@@ -1,4 +1,5 @@
 # Intervento totem
+- [x] Cassa: apertura in primo piano e chiusura nascosta in Gestione, sessione locale non fiscale; 7 prove automatiche superate e controlli isolati verificati nel browser su 1080×1920 e 390×844, inclusa persistenza dopo ricarica. Prova completa nella Cassa protetta da completare con il PIN personale; collegamento fiscale non implementato.
 - [x] Admin e sottocategorie con icone rotonde colorate 3D come Gestione menu; comandi invariati, 33 prove superate e navigazione verificata nel locale di prova su computer e telefono.
 - [x] Lingue tedesco e arabo accendibili da Admin; barra lingue/orologio compatta su telefono; pulsante chiosco accanto al logo.
 - [x] Cuoricino Lovable via da tutto il progetto: icona dei preferiti/schermata Home sostituita col logo aziendale e badge «Edit with Lovable» nascosto sul sito pubblicato. L'icona ora segue da sola il logo: indirizzo pubblico /api/public/icon che serve il logo corrente (verificato byte per byte), così cambiandolo da Admin l'icona si aggiorna entro pochi minuti senza chiedere in chat; manuale aggiornato.

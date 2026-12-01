@@ -4,7 +4,7 @@ export type ManualMode = "fast_food" | "restaurant" | "both";
 export type ManualEntry = { only?: "fast_food" | "restaurant"; title: string; where: string; steps: string[]; tips?: string[] };
 export type ManualSection = { only?: "fast_food" | "restaurant"; id: string; title: string; entries: ManualEntry[] };
 
-export const MANUAL_UPDATED = "1 dicembre 2026 (Protezione con password separata del titolare per la sezione SumUp)"
+export const MANUAL_UPDATED = "1 dicembre 2026 (Apertura in primo piano e chiusura nel menu Gestione della cassa)"
 // 16/11: bandierine e icone del totem disegnate, visibili anche su Windows 7.
 
 export const MANUAL: ManualSection[] = [
@@ -39,6 +39,7 @@ export const MANUAL: ManualSection[] = [
     { title: "Uscire dal chiosco", where: "Totem", steps: ["Tocca 5 volte di fila l'orologio in alto a sinistra (entro 2 secondi).", "Inserisci il codice di uscita (di fabbrica 1234).", "In alternativa: pulsante «Esci da chiosco» in Admin oppure tasto ESC."], tips: ["Il codice di uscita vale solo per quel dispositivo e si cambia in Admin → Password e codici."] },
   ]},
   { id: "cassa", title: "💶 Cassa", entries: [
+    { title: "Aprire e chiudere la sessione di lavoro", where: "/cassa (dopo il PIN)", steps: ["Al primo accesso e dopo la chiusura compare a tutta pagina «Cassa chiusa»: completa lo scorrimento per aprire.", "Durante il servizio la chiusura è nascosta: entra in «Gestione», scegli «Chiudi sessione di lavoro» e completa lo scorrimento.", "Dopo la chiusura torna subito la schermata di apertura, anche lasciando l’app aperta. La scelta resta ricordata per locale su questo dispositivo, anche ricaricando la pagina."], tips: ["Questi comandi aprono e chiudono solo la sessione di lavoro della nostra cassa: non comandano il registratore fiscale. Apertura, chiusura fiscale e riapertura dopo inattività restano in Cassa Pro.", "Gli ordini non vengono cancellati dalla chiusura della sessione."] },
     { title: "Confermare un pagamento", where: "/cassa (serve il PIN)", steps: ["Trova l'ordine per numero.", "Tocca «Contanti» o «Carta» dopo aver incassato (anche col POS SumUp).", "Solo ora l'ordine passa in cucina e il cliente vede «Ordine in preparazione»."], tips: ["«Annulla» toglie un ordine non pagato."] },
     { title: "Stampanti Epson", where: "/cassa → stampante", steps: ["Usa «Cerca stampanti» per trovarle sulla rete del locale.", "Scegli la stampante: lo scontrino si stampa da solo; la scelta resta su quel dispositivo.", "Sulla comanda il panino ha sotto i suoi extra; poi, separati da una riga, CONTORNO e BEVANDA. I menu col nome tuo riportano anche il nome del panino (es. «Scientifico · Picasso»)."] },
     { only: "fast_food", title: "Pulsantini in alto", where: "Cassa → fila in alto", steps: ["Sotto il titolo «Cassa» tutti i comandi sono piccoli pulsantini uguali, in fila: «Schermo», «🖨️ Stampante», «▦ Cucina», «🍳 Cucina», «← Totem», «🚪 Esci».", "Toccandone uno si apre la sua funzione; gli altri restano a portata di dito."] },

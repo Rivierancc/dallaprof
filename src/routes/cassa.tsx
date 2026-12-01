@@ -17,6 +17,7 @@ import { StaffDisplayPreview, StaffFullscreenButton } from "@/components/staff-d
 import { StaffChip, StaffCrossLink, staffChipClass } from "@/components/staff-nav";
 import { KitchenBoard } from "@/components/kitchen-board";
 import { OpenTabs } from "@/components/open-tabs";
+import { CashOpening, CashWorkspaceMenu, useCashWorkspace } from "@/components/cash-workspace";
 import { useTextScale } from "@/components/text-scale";
 import { TEXT_SCALES, nextTextScaleIndex } from "@/lib/text-scale";
 import { useKitchenFeatures } from "@/components/kitchen-features";
@@ -42,6 +43,7 @@ export const Route = createFileRoute("/cassa")({
 });
 
 function Cassa() {
+  const workspace = useCashWorkspace();
   const restaurantOnly = useRestaurantOnly();
   const router = useRouter();
   const { index: textScale, change: changeTextScale } = useTextScale();
@@ -105,11 +107,14 @@ function Cassa() {
   const test = () =>
     print({ id: "t", order_number: 0, dine_option: "qui", items: [{ id: "t", name: "PROVA STAMPA", price: 0, qty: 1 }], total: 0, status: "", created_at: new Date().toISOString() });
 
+  if (workspace.open !== true) return <CashOpening loading={workspace.open === null} error={workspace.error} onOpen={() => workspace.change(true)} controls={<StaffFullscreenButton />} />;
+
   return (
     <main className="min-h-screen p-6">
       <header className="mb-6 flex flex-wrap items-center gap-2">
         <h1 className="mr-auto font-display text-7xl text-accent">Cassa</h1>
         <StaffFullscreenButton />
+        <CashWorkspaceMenu onClose={() => workspace.change(false)} error={workspace.error} busy={busy !== null} />
         <StaffChip onClick={() => changeTextScale(nextTextScaleIndex(textScale))} aria-label="Ingrandisci il testo">
           🔠 {TEXT_SCALES[textScale]?.label}
         </StaffChip>
