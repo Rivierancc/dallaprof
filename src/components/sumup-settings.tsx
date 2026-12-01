@@ -4,6 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { CheckCircle2, CreditCard, PlugZap, Trash2, Unplug } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Fold } from "@/components/fold";
+import { SumupLockScreen, SumupPasswordSetup, SumupUnlockedBar } from "@/components/sumup-owner-gate";
 import { readerStatusLabel, type SumupReader } from "@/lib/sumup";
 import {
   disconnectSumup,
@@ -32,6 +33,7 @@ export function SumupSettings() {
   const [readers, setReaders] = useState<SumupReader[] | null>(null);
 
   const configured = status?.configured ?? false;
+  const locked = Boolean(status?.hasPassword && !status.unlocked);
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
@@ -117,7 +119,36 @@ export function SumupSettings() {
         <div className="space-y-6">
           {isLoading ? (
             <p className="text-lg text-muted-foreground">Controllo stato collegamento…</p>
-          ) : configured ? (
+          ) : locked ? (
+            <SumupLockScreen
+              onUnlocked={(next) => {
+                qc.setQueryData(["sumup-status"], next);
+                setError("");
+                setMessage("");
+              }}
+            />
+          ) : (
+            <>
+              {status?.hasPassword ? (
+                <SumupUnlockedBar
+                  onUpdated={(next) => qc.setQueryData(["sumup-status"], next)}
+                  onLocked={(next) => {
+                    qc.setQueryData(["sumup-status"], next);
+                    setReaders(null);
+                    setConfirmDisconnect(false);
+                    setError("");
+                    setMessage("");
+                  }}
+                />
+              ) : (
+                <SumupPasswordSetup
+                  onSaved={(next) => {
+                    qc.setQueryData(["sumup-status"], next);
+                    setMessage("Password del titolare attivata! La sezione SumUp ora è protetta.");
+                  }}
+                />
+              )}
+              {configured ? (
             <div className="rounded-xl border-2 border-accent/50 bg-accent/10 p-5 space-y-2">
               <div className="flex flex-wrap items-center gap-3">
                 <CheckCircle2 className="size-7 text-accent shrink-0" />
@@ -235,6 +266,8 @@ export function SumupSettings() {
                 </ul>
               )}
             </div>
+          )}
+            </>
           )}
         </div>
       </Fold>

@@ -1,27 +1,32 @@
 import { createServerFn } from "@tanstack/react-start";
-import { cleanSumupApiKey, type SumupReader, type SumupStatus } from "@/lib/sumup";
+import {
+  cleanSumupApiKey,
+  validateOwnerPasswordChange,
+  validateOwnerPasswordSetup,
+  type SumupReader,
+  type SumupStatus,
+} from "@/lib/sumup";
+import type { SumupRow } from "@/lib/sumup.server";
 
-const EMPTY_STATUS: SumupStatus = {
+function emptyStatus(hasPassword: boolean, unlocked: boolean): SumupStatus {
+  return {
+    hasPassword,
+    unlocked,
   configured: false,
   merchantCode: null,
   merchantName: null,
   currency: null,
   selectedReaderId: null,
   updatedAt: null,
-};
+  };
+}
 
-type Row = {
-  api_key: string;
-  merchant_code: string | null;
-  merchant_name: string | null;
-  currency: string | null;
-  selected_reader_id: string | null;
-  updated_at: string;
-};
-
-function toStatus(row: Row | null): SumupStatus {
-  if (!row || !row.api_key) return EMPTY_STATUS;
+function toStatus(row: SumupRow | null, gate: { hasPassword: boolean; unlocked: boolean }): SumupStatus {
+  if (gate.hasPassword && !gate.unlocked) return emptyStatus(true, false);
+  if (!row || !row.api_key) return emptyStatus(gate.hasPassword, gate.unlocked);
   return {
+    hasPassword: gate.hasPassword,
+    unlocked: gate.unlocked,
     configured: true,
     merchantCode: row.merchant_code,
     merchantName: row.merchant_name,
@@ -35,65 +40,148 @@ export type SumupActionResult =
   | { ok: true; status: SumupStatus; readers: SumupReader[] }
   | { ok: false; error: string };
 
+export type SumupGateResult =
+  | { ok: true; status: SumupStatus }
+  | { ok: false; error: string };
+
 export const getSumupStatus = createServerFn({ method: "GET" }).handler(async (): Promise<SumupStatus> => {
   const { requireStaff } = await import("@/lib/staff.server");
   await requireStaff();
-  const { venueAdmin } = await import("@/lib/venue.server");
-  const { data, error } = await (await venueAdmin())
-    .from("venue_sumup")
-    .select("api_key, merchant_code, merchant_name, currency, selected_reader_id, updated_at")
-    .maybeSingle();
-  if (error) throw new Error("Impossibile leggere lo stato di SumUp");
-  return toStatus(data as Row | null);
+  const { readSumupRow, sumupOwnerGate } = await import("@/lib/sumup.server");
+  const row = await readSumupRow();
+  return toStatus(row, await sumupOwnerGate(row));
 });
+
+export const unlockSumupOwner = createServerFn({ method: "POST" })
+  .inputValidator((data: { password: string; secure?: boolean; partitioned?: boolean }) => data)
+  .handler(async ({ data }): Promise<SumupGateResult> => {
+    const { requireStaff, verifyHash } = await import("@/lib/staff.server");
+    await requireStaff();
+    const { readSumupRow, sumupOwnerSessionConfig } = await import("@/lib/sumup.server");
+    const row = await readSumupRow();
+    if (!row?.owner_password_hash) {
+      return { ok: true, status: toStatus(row, { hasPassword: false, unlocked: true }) };
+    }
+    if (!(await verifyHash(data.password.trim(), row.owner_password_hash))) {
+      return { ok: false, error: "Password del titolare non corretta." };
+    }
+    const { useSession } = await import("@tanstack/react-start/server");
+    const session = await useSession<{ unlocked?: boolean; version?: string }>(sumupOwnerSessionConfig(data));
+    await session.update({ unlocked: true, version: row.owner_password_version ?? "v1" });
+    return { ok: true, status: toStatus(row, { hasPassword: true, unlocked: true }) };
+  });
+
+export const lockSumupOwner = createServerFn({ method: "POST" })
+  .inputValidator((data: { secure?: boolean; partitioned?: boolean }) => data)
+  .handler(async ({ data }): Promise<SumupStatus> => {
+    const { requireStaff } = await import("@/lib/staff.server");
+    await requireStaff();
+    const { readSumupRow, sumupOwnerSessionConfig } = await import("@/lib/sumup.server");
+    const { useSession } = await import("@tanstack/react-start/server");
+    const session = await useSession(sumupOwnerSessionConfig(data));
+    await session.clear();
+    const row = await readSumupRow();
+    const hasPassword = !!row?.owner_password_hash;
+    return toStatus(row, { hasPassword, unlocked: !hasPassword });
+  });
+
+export const setSumupOwnerPassword = createServerFn({ method: "POST" })
+  .inputValidator(
+    (data: { current?: string; next: string; confirmation: string; secure?: boolean; partitioned?: boolean }) => data,
+  )
+  .handler(async ({ data }): Promise<SumupGateResult> => {
+    const { requireStaff, hashPin, verifyHash } = await import("@/lib/staff.server");
+    await requireStaff();
+    const { readSumupRow, SUMUP_SELECT, sumupOwnerSessionConfig } = await import("@/lib/sumup.server");
+    const row = await readSumupRow();
+    let nextPassword: string;
+    try {
+      if (row?.owner_password_hash) {
+        const parsed = validateOwnerPasswordChange(data.current ?? "", data.next, data.confirmation);
+        if (!(await verifyHash(parsed.current, row.owner_password_hash))) {
+          return { ok: false, error: "La password attuale del titolare non è corretta." };
+        }
+        nextPassword = parsed.next;
+      } else {
+        nextPassword = validateOwnerPasswordSetup(data.next, data.confirmation);
+      }
+    } catch (err) {
+      return { ok: false, error: err instanceof Error ? err.message : "Password non valida." };
+    }
+    const { currentVenueId, venueAdmin } = await import("@/lib/venue.server");
+    const version = crypto.randomUUID();
+    const hash = await hashPin(nextPassword);
+    const now = new Date().toISOString();
+    const db = await venueAdmin();
+    const res = row
+      ? await db
+          .from("venue_sumup")
+          .update({ owner_password_hash: hash, owner_password_version: version, updated_at: now })
+          .select(SUMUP_SELECT)
+          .single()
+      : await db
+          .from("venue_sumup")
+          .upsert({
+            venue_id: await currentVenueId(),
+            api_key: "",
+            owner_password_hash: hash,
+            owner_password_version: version,
+            updated_at: now,
+          })
+          .select(SUMUP_SELECT)
+          .single();
+    if (res.error) return { ok: false, error: "Impossibile salvare la password del titolare." };
+    const { useSession } = await import("@tanstack/react-start/server");
+    const session = await useSession<{ unlocked?: boolean; version?: string }>(sumupOwnerSessionConfig(data));
+    await session.update({ unlocked: true, version });
+    return { ok: true, status: toStatus(res.data as SumupRow, { hasPassword: true, unlocked: true }) };
+  });
 
 export const saveSumupKey = createServerFn({ method: "POST" })
   .inputValidator((data: { apiKey: string }) => ({ apiKey: cleanSumupApiKey(data.apiKey) }))
   .handler(async ({ data }): Promise<SumupActionResult> => {
-    const { requireStaff } = await import("@/lib/staff.server");
-    await requireStaff();
-    const { verifySumupKey } = await import("@/lib/sumup.server");
+    const { requireSumupOwner, SUMUP_SELECT, verifySumupKey } = await import("@/lib/sumup.server");
+    const current = await requireSumupOwner();
     const check = await verifySumupKey(data.apiKey);
     if (!check.ok) return { ok: false, error: check.error };
     const { currentVenueId, venueAdmin } = await import("@/lib/venue.server");
     const db = await venueAdmin();
     const now = new Date().toISOString();
-    const { data: saved, error } = await db
-      .from("venue_sumup")
-      .upsert({
-        venue_id: await currentVenueId(),
-        api_key: data.apiKey,
-        merchant_code: check.merchantCode,
-        merchant_name: check.merchantName,
-        currency: check.currency,
-        updated_at: now,
-      })
-      .select("api_key, merchant_code, merchant_name, currency, selected_reader_id, updated_at")
-      .single();
-    if (error) return { ok: false, error: "Impossibile salvare la chiave SumUp." };
-    return { ok: true, status: toStatus(saved as Row), readers: check.readers };
+    const fields = {
+      api_key: data.apiKey,
+      merchant_code: check.merchantCode,
+      merchant_name: check.merchantName,
+      currency: check.currency,
+      updated_at: now,
+    };
+    const res = current
+      ? await db.from("venue_sumup").update(fields).select(SUMUP_SELECT).single()
+      : await db
+          .from("venue_sumup")
+          .upsert({ venue_id: await currentVenueId(), ...fields })
+          .select(SUMUP_SELECT)
+          .single();
+    if (res.error) return { ok: false, error: "Impossibile salvare la chiave SumUp." };
+    const saved = res.data as SumupRow;
+    return {
+      ok: true,
+      status: toStatus(saved, { hasPassword: !!saved.owner_password_hash, unlocked: true }),
+      readers: check.readers,
+    };
   });
 
 export const testSumupConnection = createServerFn({ method: "POST" }).handler(
   async (): Promise<SumupActionResult> => {
-    const { requireStaff } = await import("@/lib/staff.server");
-    await requireStaff();
-    const { venueAdmin } = await import("@/lib/venue.server");
-    const db = await venueAdmin();
-    const { data: row, error } = await db
-      .from("venue_sumup")
-      .select("api_key, merchant_code, merchant_name, currency, selected_reader_id, updated_at")
-      .maybeSingle();
-    if (error) return { ok: false, error: "Impossibile leggere la configurazione SumUp." };
-    const current = row as Row | null;
+    const { requireSumupOwner, SUMUP_SELECT, verifySumupKey } = await import("@/lib/sumup.server");
+    const current = await requireSumupOwner();
     if (!current?.api_key) {
       return { ok: false, error: "Nessuna chiave API salvata per questo locale." };
     }
-    const { verifySumupKey } = await import("@/lib/sumup.server");
     const check = await verifySumupKey(current.api_key);
     if (!check.ok) return { ok: false, error: check.error };
+    const { venueAdmin } = await import("@/lib/venue.server");
     const now = new Date().toISOString();
-    const { data: updated } = await db
+    const { data: updated } = await (await venueAdmin())
       .from("venue_sumup")
       .update({
         merchant_code: check.merchantCode,
@@ -101,11 +189,12 @@ export const testSumupConnection = createServerFn({ method: "POST" }).handler(
         currency: check.currency,
         updated_at: now,
       })
-      .select("api_key, merchant_code, merchant_name, currency, selected_reader_id, updated_at")
+      .select(SUMUP_SELECT)
       .maybeSingle();
+    const next = (updated as SumupRow | null) ?? current;
     return {
       ok: true,
-      status: toStatus((updated as Row | null) ?? current),
+      status: toStatus(next, { hasPassword: !!next.owner_password_hash, unlocked: true }),
       readers: check.readers,
     };
   },
@@ -116,23 +205,37 @@ export const selectSumupReader = createServerFn({ method: "POST" })
     readerId: data.readerId && data.readerId.trim().length > 0 ? data.readerId.trim().slice(0, 100) : null,
   }))
   .handler(async ({ data }): Promise<SumupStatus> => {
-    const { requireStaff } = await import("@/lib/staff.server");
-    await requireStaff();
+    const { requireSumupOwner, SUMUP_SELECT } = await import("@/lib/sumup.server");
+    await requireSumupOwner();
     const { venueAdmin } = await import("@/lib/venue.server");
     const { data: updated, error } = await (await venueAdmin())
       .from("venue_sumup")
       .update({ selected_reader_id: data.readerId, updated_at: new Date().toISOString() })
-      .select("api_key, merchant_code, merchant_name, currency, selected_reader_id, updated_at")
+      .select(SUMUP_SELECT)
       .maybeSingle();
     if (error) throw new Error("Impossibile salvare il lettore POS scelto");
-    return toStatus(updated as Row | null);
+    const next = updated as SumupRow | null;
+    return toStatus(next, { hasPassword: !!next?.owner_password_hash, unlocked: true });
   });
 
 export const disconnectSumup = createServerFn({ method: "POST" }).handler(async (): Promise<SumupStatus> => {
-  const { requireStaff } = await import("@/lib/staff.server");
-  await requireStaff();
+  const { requireSumupOwner, SUMUP_SELECT } = await import("@/lib/sumup.server");
+  const current = await requireSumupOwner();
+  if (!current) return emptyStatus(false, true);
   const { venueAdmin } = await import("@/lib/venue.server");
-  const { error } = await (await venueAdmin()).from("venue_sumup").delete();
+  const { data: updated, error } = await (await venueAdmin())
+    .from("venue_sumup")
+    .update({
+      api_key: "",
+      merchant_code: null,
+      merchant_name: null,
+      currency: null,
+      selected_reader_id: null,
+      updated_at: new Date().toISOString(),
+    })
+    .select(SUMUP_SELECT)
+    .maybeSingle();
   if (error) throw new Error("Impossibile scollegare SumUp");
-  return EMPTY_STATUS;
+  const next = (updated as SumupRow | null) ?? current;
+  return emptyStatus(!!next.owner_password_hash, true);
 });

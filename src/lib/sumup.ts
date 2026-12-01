@@ -6,6 +6,8 @@ export type SumupReader = {
 };
 
 export type SumupStatus = {
+  hasPassword: boolean;
+  unlocked: boolean;
   configured: boolean;
   merchantCode: string | null;
   merchantName: string | null;
@@ -31,6 +33,34 @@ export function cleanSumupApiKey(raw: string): string {
     throw new Error("Inserisci una chiave API SumUp valida (senza spazi).");
   }
   return key;
+}
+
+export function cleanOwnerPassword(raw: string): string {
+  const pw = raw.trim();
+  if (pw.length < 4 || pw.length > 64) {
+    throw new Error("La password del titolare deve avere da 4 a 64 caratteri.");
+  }
+  return pw;
+}
+
+export function validateOwnerPasswordSetup(next: string, confirmation: string): string {
+  const clean = cleanOwnerPassword(next);
+  if (clean !== confirmation.trim()) {
+    throw new Error("Le due password non coincidono.");
+  }
+  return clean;
+}
+
+export function validateOwnerPasswordChange(
+  current: string,
+  next: string,
+  confirmation: string,
+): { current: string; next: string } {
+  const cur = current.trim();
+  if (!cur) throw new Error("Inserisci la password attuale del titolare.");
+  const cleanNext = validateOwnerPasswordSetup(next, confirmation);
+  if (cur === cleanNext) throw new Error("Scegli una password diversa da quella attuale.");
+  return { current: cur, next: cleanNext };
 }
 
 const str = (v: unknown): string | null =>

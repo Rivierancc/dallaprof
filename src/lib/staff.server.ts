@@ -40,11 +40,13 @@ export async function hashPin(pin: string, salt: string = crypto.randomUUID()) {
   return `${salt}:${Array.from(new Uint8Array(bits), b => b.toString(16).padStart(2, "0")).join("")}`;
 }
 
+export async function verifyHash(plain: string, storedHash: string): Promise<boolean> {
+  const [salt] = storedHash.split(":");
+  return !!salt && equal(await hashPin(plain, salt), storedHash);
+}
+
 export async function matchesStaffPin(pin: string, credentials: Awaited<ReturnType<typeof staffCredentials>>) {
-  if (credentials) {
-    const [salt] = credentials.pin_hash.split(":");
-    return !!salt && equal(await hashPin(pin, salt), credentials.pin_hash);
-  }
+  if (credentials) return verifyHash(pin, credentials.pin_hash);
   if (currentSlug() !== MAIN_VENUE) return false;
   const initial = process.env["KITCHEN_PIN"];
   if (!initial) throw new Error("PIN non configurato");

@@ -798,16 +798,20 @@ export type Database = {
           currency: string | null
           merchant_code: string | null
           merchant_name: string | null
+          owner_password_hash: string | null
+          owner_password_version: string | null
           selected_reader_id: string | null
           updated_at: string
           venue_id: string
         }
         ComputedFields: never
         Insert: {
-          api_key: string
+          api_key?: string
           currency?: string | null
           merchant_code?: string | null
           merchant_name?: string | null
+          owner_password_hash?: string | null
+          owner_password_version?: string | null
           selected_reader_id?: string | null
           updated_at?: string
           venue_id: string
@@ -817,6 +821,8 @@ export type Database = {
           currency?: string | null
           merchant_code?: string | null
           merchant_name?: string | null
+          owner_password_hash?: string | null
+          owner_password_version?: string | null
           selected_reader_id?: string | null
           updated_at?: string
           venue_id?: string

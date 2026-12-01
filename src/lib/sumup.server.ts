@@ -1,6 +1,51 @@
+import { useSession } from "@tanstack/react-start/server";
+import { validStaffVersion } from "@/lib/access";
+import { requireStaff, staffSessionConfig, type GateFlags, type StaffSession } from "@/lib/staff.server";
 import { parseSumupProfile, parseSumupReaders, type SumupCheckResult, type SumupReader } from "@/lib/sumup";
+import { currentSlug, venueAdmin } from "@/lib/venue.server";
 
 const SUMUP_BASE = "https://api.sumup.com";
+export const SUMUP_SELECT =
+  "api_key, merchant_code, merchant_name, currency, selected_reader_id, updated_at, owner_password_hash, owner_password_version";
+
+export type SumupRow = {
+  api_key: string;
+  merchant_code: string | null;
+  merchant_name: string | null;
+  currency: string | null;
+  selected_reader_id: string | null;
+  updated_at: string;
+  owner_password_hash: string | null;
+  owner_password_version: string | null;
+};
+
+export function sumupOwnerSessionConfig(flags: GateFlags = {}) {
+  const base = staffSessionConfig(flags);
+  return { ...base, name: `sumup-owner-${currentSlug()}`, maxAge: 60 * 30 };
+}
+
+export async function readSumupRow(): Promise<SumupRow | null> {
+  const { data, error } = await (await venueAdmin()).from("venue_sumup").select(SUMUP_SELECT).maybeSingle();
+  if (error) throw new Error("Impossibile leggere la configurazione SumUp");
+  return (data as SumupRow | null) ?? null;
+}
+
+export async function sumupOwnerGate(row: SumupRow | null): Promise<{ hasPassword: boolean; unlocked: boolean }> {
+  if (!row?.owner_password_hash) return { hasPassword: false, unlocked: true };
+  const session = await useSession<StaffSession>(sumupOwnerSessionConfig());
+  return {
+    hasPassword: true,
+    unlocked: validStaffVersion(session.data, row.owner_password_version ?? "v1"),
+  };
+}
+
+export async function requireSumupOwner(): Promise<SumupRow | null> {
+  await requireStaff();
+  const row = await readSumupRow();
+  const gate = await sumupOwnerGate(row);
+  if (!gate.unlocked) throw new Error("Inserisci la password del titolare per accedere a SumUp");
+  return row;
+}
 
 async function sumupGet(path: string, apiKey: string): Promise<Response> {
   return fetch(`${SUMUP_BASE}${path}`, {
