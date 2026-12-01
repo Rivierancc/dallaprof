@@ -29,7 +29,7 @@ export async function venueBySlug(slug: string) {
 export const currentVenueId = async () => (await venueBySlug(currentSlug())).id;
 
 const UNSCOPED = new Set(["venues"]);
-const SINGLETON = new Set(["kiosk_banner", "license", "staff_credentials"]);
+const SINGLETON = new Set(["kiosk_banner", "license", "staff_credentials", "venue_sumup"]);
 
 type Row = Record<string, unknown>;
 const withVenue = (rows: Row | Row[], vid: string) => Array.isArray(rows) ? rows.map((r) => ({ ...r, venue_id: vid })) : { ...rows, venue_id: vid };

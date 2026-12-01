@@ -4,7 +4,7 @@ export type ManualMode = "fast_food" | "restaurant" | "both";
 export type ManualEntry = { only?: "fast_food" | "restaurant"; title: string; where: string; steps: string[]; tips?: string[] };
 export type ManualSection = { only?: "fast_food" | "restaurant"; id: string; title: string; entries: ManualEntry[] };
 
-export const MANUAL_UPDATED = "26 novembre 2026 (Orari nelle fasce orarie con due tendine grandi per ore e minuti)"
+export const MANUAL_UPDATED = "1 dicembre 2026 (Nuova sezione Integrazione SumUp in Admin con verifica collegamento e lettori POS)"
 // 16/11: bandierine e icone del totem disegnate, visibili anche su Windows 7.
 
 export const MANUAL: ManualSection[] = [
@@ -92,6 +92,7 @@ export const MANUAL: ManualSection[] = [
     { only: "fast_food", title: "Notizie ultima ora", where: "/admin → Notizie", steps: ["Accendi la striscia, scegli una o più fonti e le pagine dove mostrarla, poi Salva."] },
     { only: "fast_food", title: "Linea tra i piatti", where: "/admin → Linea tra i piatti", steps: ["Accendi/spegni e scegli colore, stile e spessore."] },
     { title: "Funzioni cucina e suonerie", where: "/admin → Funzioni cucina", steps: ["Accendi o spegni: avvisi parziali, spunta piatti, spunta consegne, storico.", "Scegli la suoneria «ordine pronto» e quella «parzialmente pronto» (▶ per ascoltare), poi Salva."] },
+    { title: "Integrazione SumUp", where: "/admin → Locale e cucina → 💳 Integrazione SumUp", steps: ["Incolla la chiave API segreta di SumUp e premi «Salva e verifica collegamento»: la chiave resta al sicuro sul server e non compare mai sui dispositivi dei clienti.", "Una volta collegato, vedi il nome della tua attività, il codice esercente e la valuta; con «🔌 Verifica collegamento» puoi ricontrollare in qualsiasi momento.", "Se hai un lettore SumUp Solo abbinato via Cloud API, compare nell'elenco e puoi sceglierlo per il totem; con «Scollega SumUp» rimuovi la chiave."] },
   ]},
 ];
 

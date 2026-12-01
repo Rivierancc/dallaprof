@@ -323,6 +323,13 @@
       "when": 1795271119197,
       "tag": "0045_category_custom_excluded",
       "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1796123162975,
+      "tag": "0046_create_venue_sumup",
+      "breakpoints": true
     }
   ]
 }

@@ -18,51 +18,52 @@ export type Database = {
         Row: {
           company_description: string
           company_logo_path: string
-          company_style: Json
+          company_style: NonNullable<Json>
           divider: Json | null
           id: number
-          kitchen: Json
-          languages: Json
-          loyalty: Json
-          news: Json
+          kitchen: NonNullable<Json>
+          languages: NonNullable<Json>
+          loyalty: NonNullable<Json>
+          news: NonNullable<Json>
           offers_title: string
-          offers_title_tr: Json
-          restaurant: Json
-          settings: Json
+          offers_title_tr: NonNullable<Json>
+          restaurant: NonNullable<Json>
+          settings: NonNullable<Json>
           updated_at: string
           venue_id: string
         }
+        ComputedFields: never
         Insert: {
           company_description?: string
           company_logo_path?: string
-          company_style?: Json
+          company_style?: NonNullable<Json>
           divider?: Json | null
           id?: number
-          kitchen?: Json
-          languages?: Json
-          loyalty?: Json
-          news?: Json
+          kitchen?: NonNullable<Json>
+          languages?: NonNullable<Json>
+          loyalty?: NonNullable<Json>
+          news?: NonNullable<Json>
           offers_title?: string
-          offers_title_tr?: Json
-          restaurant?: Json
-          settings?: Json
+          offers_title_tr?: NonNullable<Json>
+          restaurant?: NonNullable<Json>
+          settings?: NonNullable<Json>
           updated_at?: string
           venue_id?: string
         }
         Update: {
           company_description?: string
           company_logo_path?: string
-          company_style?: Json
+          company_style?: NonNullable<Json>
           divider?: Json | null
           id?: number
-          kitchen?: Json
-          languages?: Json
-          loyalty?: Json
-          news?: Json
+          kitchen?: NonNullable<Json>
+          languages?: NonNullable<Json>
+          loyalty?: NonNullable<Json>
+          news?: NonNullable<Json>
           offers_title?: string
-          offers_title_tr?: Json
-          restaurant?: Json
-          settings?: Json
+          offers_title_tr?: NonNullable<Json>
+          restaurant?: NonNullable<Json>
+          settings?: NonNullable<Json>
           updated_at?: string
           venue_id?: string
         }
@@ -96,6 +97,7 @@ export type Database = {
           start_md: string
           venue_id: string
         }
+        ComputedFields: never
         Insert: {
           accent?: string
           anim?: string
@@ -150,7 +152,7 @@ export type Database = {
           business_name: string
           city: string
           company_name: string
-          demo: Json
+          demo: NonNullable<Json>
           expires_at: string | null
           id: number
           master_hash: string | null
@@ -169,12 +171,13 @@ export type Database = {
           vat: string
           venue_id: string
         }
+        ComputedFields: never
         Insert: {
           address?: string
           business_name?: string
           city?: string
           company_name?: string
-          demo?: Json
+          demo?: NonNullable<Json>
           expires_at?: string | null
           id?: number
           master_hash?: string | null
@@ -198,7 +201,7 @@ export type Database = {
           business_name?: string
           city?: string
           company_name?: string
-          demo?: Json
+          demo?: NonNullable<Json>
           expires_at?: string | null
           id?: number
           master_hash?: string | null
@@ -236,6 +239,7 @@ export type Database = {
           public_key: string
           transports: string[]
         }
+        ComputedFields: never
         Insert: {
           counter?: number
           created_at?: string
@@ -257,7 +261,7 @@ export type Database = {
       menu_categories: {
         Row: {
           active: boolean
-          custom_excluded: Json
+          custom_excluded: NonNullable<Json>
           custom_kind: string
           custom_price: number
           custom_title: string
@@ -269,15 +273,16 @@ export type Database = {
           id: string
           image_path: string
           name: string
-          name_tr: Json
+          name_tr: NonNullable<Json>
           position: number
           slug: string
           strip: number
           venue_id: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
-          custom_excluded?: Json
+          custom_excluded?: NonNullable<Json>
           custom_kind?: string
           custom_price?: number
           custom_title?: string
@@ -289,7 +294,7 @@ export type Database = {
           id?: string
           image_path?: string
           name: string
-          name_tr?: Json
+          name_tr?: NonNullable<Json>
           position?: number
           slug: string
           strip?: number
@@ -297,7 +302,7 @@ export type Database = {
         }
         Update: {
           active?: boolean
-          custom_excluded?: Json
+          custom_excluded?: NonNullable<Json>
           custom_kind?: string
           custom_price?: number
           custom_title?: string
@@ -309,7 +314,7 @@ export type Database = {
           id?: string
           image_path?: string
           name?: string
-          name_tr?: Json
+          name_tr?: NonNullable<Json>
           position?: number
           slug?: string
           strip?: number
@@ -327,7 +332,7 @@ export type Database = {
       }
       menu_ingredients: {
         Row: {
-          allergens: Json
+          allergens: NonNullable<Json>
           available: boolean
           created_at: string
           frozen: boolean
@@ -348,8 +353,9 @@ export type Database = {
           stock_state: string
           venue_id: string
         }
+        ComputedFields: never
         Insert: {
-          allergens?: Json
+          allergens?: NonNullable<Json>
           available?: boolean
           created_at?: string
           frozen?: boolean
@@ -371,7 +377,7 @@ export type Database = {
           venue_id?: string
         }
         Update: {
-          allergens?: Json
+          allergens?: NonNullable<Json>
           available?: boolean
           created_at?: string
           frozen?: boolean
@@ -409,11 +415,11 @@ export type Database = {
           badge_on: boolean
           badge_text: string
           category_id: string
-          choice_groups: Json
-          combo_alts: Json
-          combo_extras: Json
-          combo_groups: Json
-          combo_items: Json
+          choice_groups: NonNullable<Json>
+          combo_alts: NonNullable<Json>
+          combo_extras: NonNullable<Json>
+          combo_groups: NonNullable<Json>
+          combo_items: NonNullable<Json>
           combo_name: string
           combo_offer: boolean
           combo_price: number | null
@@ -423,12 +429,12 @@ export type Database = {
           description_en: string
           description_es: string
           description_fr: string
-          extras: Json
+          extras: NonNullable<Json>
           featured_at: string | null
-          food_tags: Json
+          food_tags: NonNullable<Json>
           id: string
           image_path: string
-          ingredients: Json
+          ingredients: NonNullable<Json>
           is_featured: boolean
           max_extras: number
           name: string
@@ -437,20 +443,21 @@ export type Database = {
           recipe: string
           recipe_on: boolean
           sold_out: boolean
-          suggest: Json
+          suggest: NonNullable<Json>
           venue_id: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           badge_blink?: boolean
           badge_on?: boolean
           badge_text?: string
           category_id: string
-          choice_groups?: Json
-          combo_alts?: Json
-          combo_extras?: Json
-          combo_groups?: Json
-          combo_items?: Json
+          choice_groups?: NonNullable<Json>
+          combo_alts?: NonNullable<Json>
+          combo_extras?: NonNullable<Json>
+          combo_groups?: NonNullable<Json>
+          combo_items?: NonNullable<Json>
           combo_name?: string
           combo_offer?: boolean
           combo_price?: number | null
@@ -460,12 +467,12 @@ export type Database = {
           description_en?: string
           description_es?: string
           description_fr?: string
-          extras?: Json
+          extras?: NonNullable<Json>
           featured_at?: string | null
-          food_tags?: Json
+          food_tags?: NonNullable<Json>
           id?: string
           image_path?: string
-          ingredients?: Json
+          ingredients?: NonNullable<Json>
           is_featured?: boolean
           max_extras?: number
           name: string
@@ -474,7 +481,7 @@ export type Database = {
           recipe?: string
           recipe_on?: boolean
           sold_out?: boolean
-          suggest?: Json
+          suggest?: NonNullable<Json>
           venue_id?: string
         }
         Update: {
@@ -483,11 +490,11 @@ export type Database = {
           badge_on?: boolean
           badge_text?: string
           category_id?: string
-          choice_groups?: Json
-          combo_alts?: Json
-          combo_extras?: Json
-          combo_groups?: Json
-          combo_items?: Json
+          choice_groups?: NonNullable<Json>
+          combo_alts?: NonNullable<Json>
+          combo_extras?: NonNullable<Json>
+          combo_groups?: NonNullable<Json>
+          combo_items?: NonNullable<Json>
           combo_name?: string
           combo_offer?: boolean
           combo_price?: number | null
@@ -497,12 +504,12 @@ export type Database = {
           description_en?: string
           description_es?: string
           description_fr?: string
-          extras?: Json
+          extras?: NonNullable<Json>
           featured_at?: string | null
-          food_tags?: Json
+          food_tags?: NonNullable<Json>
           id?: string
           image_path?: string
-          ingredients?: Json
+          ingredients?: NonNullable<Json>
           is_featured?: boolean
           max_extras?: number
           name?: string
@@ -511,7 +518,7 @@ export type Database = {
           recipe?: string
           recipe_on?: boolean
           sold_out?: boolean
-          suggest?: Json
+          suggest?: NonNullable<Json>
           venue_id?: string
         }
         Relationships: [
@@ -533,35 +540,36 @@ export type Database = {
       }
       orders: {
         Row: {
-          checked_items: Json
+          checked_items: NonNullable<Json>
           created_at: string
           customer_id: string | null
-          delivered_items: Json
+          delivered_items: NonNullable<Json>
           dine_option: string
           discount: number
           id: string
-          items: Json
+          items: NonNullable<Json>
           order_number: number
           paid_at: string | null
-          partial_notes: Json
+          partial_notes: NonNullable<Json>
           payment_method: string | null
           status: string
           tab_id: string | null
           total: number
           venue_id: string
         }
+        ComputedFields: never
         Insert: {
-          checked_items?: Json
+          checked_items?: NonNullable<Json>
           created_at?: string
           customer_id?: string | null
-          delivered_items?: Json
+          delivered_items?: NonNullable<Json>
           dine_option: string
           discount?: number
           id?: string
-          items?: Json
+          items?: NonNullable<Json>
           order_number?: number
           paid_at?: string | null
-          partial_notes?: Json
+          partial_notes?: NonNullable<Json>
           payment_method?: string | null
           status?: string
           tab_id?: string | null
@@ -569,17 +577,17 @@ export type Database = {
           venue_id?: string
         }
         Update: {
-          checked_items?: Json
+          checked_items?: NonNullable<Json>
           created_at?: string
           customer_id?: string | null
-          delivered_items?: Json
+          delivered_items?: NonNullable<Json>
           dine_option?: string
           discount?: number
           id?: string
-          items?: Json
+          items?: NonNullable<Json>
           order_number?: number
           paid_at?: string | null
-          partial_notes?: Json
+          partial_notes?: NonNullable<Json>
           payment_method?: string | null
           status?: string
           tab_id?: string | null
@@ -621,6 +629,7 @@ export type Database = {
           venue_id: string
           waiter: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           fullscreen?: boolean
@@ -664,6 +673,7 @@ export type Database = {
           venue_id: string
           waiter: string
         }
+        ComputedFields: never
         Insert: {
           closed_at?: string | null
           cover_price?: number
@@ -706,6 +716,7 @@ export type Database = {
           venue_id: string
           version: string
         }
+        ComputedFields: never
         Insert: {
           id?: number
           pin_hash: string
@@ -744,6 +755,7 @@ export type Database = {
           surname: string
           venue_id: string
         }
+        ComputedFields: never
         Insert: {
           birth_day?: number | null
           birth_month?: number | null
@@ -780,6 +792,45 @@ export type Database = {
           },
         ]
       }
+      venue_sumup: {
+        Row: {
+          api_key: string
+          currency: string | null
+          merchant_code: string | null
+          merchant_name: string | null
+          selected_reader_id: string | null
+          updated_at: string
+          venue_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          api_key: string
+          currency?: string | null
+          merchant_code?: string | null
+          merchant_name?: string | null
+          selected_reader_id?: string | null
+          updated_at?: string
+          venue_id: string
+        }
+        Update: {
+          api_key?: string
+          currency?: string | null
+          merchant_code?: string | null
+          merchant_name?: string | null
+          selected_reader_id?: string | null
+          updated_at?: string
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "venue_sumup_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: true
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       venues: {
         Row: {
           created_at: string
@@ -788,6 +839,7 @@ export type Database = {
           next_order: number
           slug: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -809,11 +861,17 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      license_allows_orders: { Args: never; Returns: boolean }
+      license_allows_orders: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       license_allows_orders_v: { Args: { v: string }; Returns: boolean }
-      license_state: { Args: never; Returns: Json }
+      license_state: { Args: Record<PropertyKey, never>; Returns: Json }
       license_state_v: { Args: { v: string }; Returns: Json }
-      staff_next_order_number: { Args: never; Returns: number }
+      staff_next_order_number: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       staff_next_order_number_v: { Args: { v: string }; Returns: number }
       staff_set_order_number: { Args: { next_number: number }; Returns: number }
       staff_set_order_number_v: {

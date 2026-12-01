@@ -20,6 +20,7 @@ import { NewsSettingsPanel } from "@/components/news-ticker";
 import { DividerSettings } from "@/components/menu-divider";
 import { KitchenFeaturesSettings } from "@/components/kitchen-features";
 import { PasswordSettings } from "@/components/password-settings";
+import { SumupSettings } from "@/components/sumup-settings";
 import { TextScaleToggle, useTextScale } from "@/components/text-scale";
 import { LanguageSettings } from "@/components/language-settings";
 import { OrderNumberSettings } from "@/components/order-number-settings";
@@ -118,6 +119,7 @@ function AdminTabs({ ro, menu, refresh }: { ro: boolean; menu: { categories: Par
       { id: "restaurant", icon: "🍽️", label: "Ristorante: tavoli, coperto e tablet", content: <RestaurantSettings /> },
       { id: "kitchen", icon: "👨‍🍳", label: "Funzioni cucina", content: <KitchenFeaturesSettings /> },
       ...(!ro ? [{ id: "numbers", icon: "🔢", label: "Numerazione ordini", content: <OrderNumberSettings /> }] : []),
+      { id: "sumup", icon: "💳", label: "Integrazione SumUp", content: <SumupSettings /> },
       { id: "password", icon: "🔐", label: "Password e codici", content: <PasswordSettings restaurantOnly={ro} /> },
     ],
     clienti: [
