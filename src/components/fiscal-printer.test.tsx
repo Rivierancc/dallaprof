@@ -1,0 +1,38 @@
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { FiscalPrinter } from "./fiscal-printer";
+import { fiscalConfigKey, fiscalXml } from "@/lib/epson-fiscal";
+
+afterEach(() => { cleanup(); localStorage.clear(); vi.unstubAllGlobals(); });
+
+describe("comandi locali protetti dal controllo del personale", () => {
+  it("non contatta il registratore se l’accesso personale è scaduto", async () => {
+    const verifyStaff = vi.fn().mockRejectedValue(new Error("Accesso scaduto"));
+    const request = vi.fn();
+    vi.stubGlobal("fetch", request);
+    render(<FiscalPrinter verifyStaff={verifyStaff} />);
+    fireEvent.click(screen.getByRole("button", { name: "Stampante fiscale" }));
+    fireEvent.click(screen.getByRole("button", { name: "Verifica collegamento" }));
+    await waitFor(() => expect(verifyStaff).toHaveBeenCalledTimes(1));
+    expect(request).not.toHaveBeenCalled();
+  });
+  it("salva separatamente e invia la prova solo dopo conferma e controllo stato", async () => {
+    const verifyStaff = vi.fn().mockResolvedValue(undefined);
+    const request = vi.fn()
+      .mockResolvedValueOnce(new Response('<response success="true"><addInfo><fpStatus>00110</fpStatus></addInfo></response>'))
+      .mockResolvedValueOnce(new Response('<response success="true" status="0" />'));
+    vi.stubGlobal("fetch", request);
+    render(<FiscalPrinter verifyStaff={verifyStaff} />);
+    fireEvent.click(screen.getByRole("button", { name: "Stampante fiscale" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "Indirizzo IP fiscale" }), { target: { value: "192.168.1.60" } });
+    fireEvent.click(screen.getByRole("button", { name: "Salva impostazioni" }));
+    expect(JSON.parse(localStorage.getItem(fiscalConfigKey(window.location.pathname)) ?? "{}")).toEqual({ ip: "192.168.1.60", https: true, operator: 1 });
+    expect(localStorage.getItem("epson-printer")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Prova non fiscale…" }));
+    expect(request).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Conferma prova non fiscale" }));
+    await waitFor(() => expect(request).toHaveBeenCalledTimes(2));
+    expect(verifyStaff).toHaveBeenCalledTimes(1);
+    expect(request).toHaveBeenLastCalledWith(expect.stringContaining("192.168.1.60/cgi-bin/fpmate.cgi"), expect.objectContaining({ body: fiscalXml("test", 1) }));
+  });
+});

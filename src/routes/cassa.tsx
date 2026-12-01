@@ -18,6 +18,7 @@ import { StaffChip, StaffCrossLink, staffChipClass } from "@/components/staff-na
 import { KitchenBoard } from "@/components/kitchen-board";
 import { OpenTabs } from "@/components/open-tabs";
 import { CashOpening, CashWorkspaceMenu, useCashWorkspace } from "@/components/cash-workspace";
+import { FiscalPrinter } from "@/components/fiscal-printer";
 import { useTextScale } from "@/components/text-scale";
 import { TEXT_SCALES, nextTextScaleIndex } from "@/lib/text-scale";
 import { useKitchenFeatures } from "@/components/kitchen-features";
@@ -48,6 +49,7 @@ function Cassa() {
   const router = useRouter();
   const { index: textScale, change: changeTextScale } = useTextScale();
   const settle = useServerFn(settleOrder);
+  const checkStaff = useServerFn(kitchenStatus);
   const lock = useServerFn(lockKitchen);
   const orders = useLiveOrders(["awaiting_payment"]);
   const kitchenOrders = useLiveOrders(["preparing", "ready"]);
@@ -121,6 +123,13 @@ function Cassa() {
         <StaffChip onClick={() => setShowCfg(!showCfg)} aria-expanded={showCfg} aria-label="Stampante Epson" tone={cfg.ip ? "success" : "secondary"}>
           🖨️ Stampante {cfg.ip ? "✓" : "—"}
         </StaffChip>
+        <FiscalPrinter verifyStaff={async () => {
+          const session = await checkStaff();
+          if (!session.unlocked) {
+            router.invalidate();
+            throw new Error("Accesso personale scaduto: reinserisci il PIN prima di usare il registratore.");
+          }
+        }} />
         <StaffChip onClick={toggleSplit} aria-expanded={split} aria-label={split ? "Nascondi la cucina" : "Mostra la cucina accanto alla cassa"} tone={split ? "success" : "secondary"}>
           ▦ Cucina {split ? "✓" : ""}
         </StaffChip>

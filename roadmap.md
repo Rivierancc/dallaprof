@@ -1,4 +1,6 @@
 # Intervento totem
+- [x] Cassa → Fiscale: configurazione separata Epson FP-81II RT per locale/dispositivo, controllo accesso personale, lettura stato e prova non fiscale confermata; blocco su documento aperto, nessun ritentativo automatico. Manuale aggiornato; 170 test superati, pannello isolato provato con risposte simulate a 817×745, 390×844 e 1080×1920; build OK.
+- [ ] Epson FP-81II RT: verifica completa nella Cassa sbloccata e prova sul registratore reale; mancano indirizzo IP, accesso personale nel browser di prova e collegamento dalla rete del locale. Vendite, apertura/chiusura e riapertura fiscale non implementate, restano in Cassa Pro.
 - [x] Cassa: apertura in primo piano e chiusura nascosta in Gestione, sessione locale non fiscale; 7 prove automatiche superate e controlli isolati verificati nel browser su 1080×1920 e 390×844, inclusa persistenza dopo ricarica. Prova completa nella Cassa protetta da completare con il PIN personale; collegamento fiscale non implementato.
 - [x] Admin e sottocategorie con icone rotonde colorate 3D come Gestione menu; comandi invariati, 33 prove superate e navigazione verificata nel locale di prova su computer e telefono.
 - [x] Lingue tedesco e arabo accendibili da Admin; barra lingue/orologio compatta su telefono; pulsante chiosco accanto al logo.
