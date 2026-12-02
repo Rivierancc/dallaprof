@@ -2,7 +2,8 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { menuQueryOptions, type CartItem, type Order, type Product } from "@/lib/menu";
 import { isStandaloneDrink, itemTitle, nextStep, splitMenu, type ItemStep } from "@/lib/order-lines";
-import { loadPrinter, printTicket } from "@/lib/epson";
+import { loadPrinter, printTicket, resolvePrinters } from "@/lib/epson";
+import { bannerQueryOptions } from "@/components/display-banner";
 import type { KitchenFeatures } from "@/lib/menu.functions";
 
 export type KitchenInfo = { partial_notes?: string[]; checked_items?: string[]; delivered_items?: string[] };
@@ -42,6 +43,8 @@ export function KitchenBoard({
 }) {
   const [peek, setPeek] = useState<string[]>([]);
   const { data: menu } = useQuery(menuQueryOptions);
+  const { data: banner } = useQuery(bannerQueryOptions);
+  const kitchenPrinter = resolvePrinters(banner as Record<string, unknown> | undefined, loadPrinter()).kitchen;
   // Piatto toccato: apre il riquadro ingredienti accanto al suo ordine.
   const [sel, setSelList] = useState<{ o: string; i: string }[]>([]);
   const productOf = (i: CartItem) => menu?.products.find((p) => p.id === i.productId) ?? menu?.products.find((p) => p.name.toLowerCase() === i.name.toLowerCase());
@@ -202,7 +205,7 @@ export function KitchenBoard({
         </ul>
         {features.partial && o.status === "preparing" && <PartialNotes order={o} save={(n) => onInfo(o.id, { partial_notes: n })} />}
         <button
-          onClick={() => printTicket(loadPrinter(), o as Order, menu).catch((e) => alert(`Stampa non riuscita: ${e.message}`))}
+          onClick={() => printTicket(kitchenPrinter, o as Order, menu).catch((e) => alert(`Stampa non riuscita: ${e.message}`))}
           className="tap mb-3 h-12 rounded-2xl bg-secondary text-xl font-bold"
         >
           🖨️ Ristampa comanda

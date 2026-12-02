@@ -1,34 +1,106 @@
-// Stampa diretta su Epson TM-m30III (ePOS-Print) dal browser della cassa, in rete locale.
-import type { Order } from "@/lib/menu";
+// Stampa diretta su Epson TM-m30III (ePOS-Print) in rete locale,
+// con due configurazioni distinte: Totem (talloncino cliente) e Cucina (comanda piatti).
+import type { CartItem, Order } from "@/lib/menu";
 import { orderLines, type MenuData } from "@/lib/order-lines";
 
 const KEY = "epson-printer";
 export type PrinterCfg = { ip: string; https: boolean; auto: boolean };
+export type VenuePrinters = { totem: PrinterCfg; kitchen: PrinterCfg };
+
+export type TotemOrderTicket = {
+  order_number: number;
+  dine_option: string;
+  items: CartItem[];
+  total: number;
+  created_at: string;
+  payment_method?: string | null;
+  discount?: number | null;
+};
+
+export function cleanPrinterIp(raw: unknown): string {
+  return String(raw ?? "")
+    .trim()
+    .replace(/^https?:\/\//i, "")
+    .replace(/\/.*$/, "")
+    .replace(/\s+/g, "")
+    .slice(0, 64);
+}
+
+export function cleanPrinterCfg(raw: unknown, fallbackAuto: boolean): PrinterCfg {
+  const o = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
+  return {
+    ip: cleanPrinterIp(o["ip"]),
+    https: o["https"] !== false,
+    auto: typeof o["auto"] === "boolean" ? o["auto"] : fallbackAuto,
+  };
+}
+
+export function cleanVenuePrinters(raw: unknown): VenuePrinters {
+  const o = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
+  return {
+    totem: cleanPrinterCfg(o["totem"], false),
+    kitchen: cleanPrinterCfg(o["kitchen"], true),
+  };
+}
+
+export function resolvePrinters(
+  bannerSettings: Record<string, unknown> | undefined,
+  localKitchen?: PrinterCfg,
+): VenuePrinters {
+  const shared = cleanVenuePrinters(bannerSettings?.["printers"]);
+  if (!shared.kitchen.ip && localKitchen?.ip) {
+    return { totem: shared.totem, kitchen: cleanPrinterCfg(localKitchen, true) };
+  }
+  return shared;
+}
 
 export const loadPrinter = (): PrinterCfg => {
   try {
-    return { ip: "", https: true, auto: true, ...JSON.parse(localStorage.getItem(KEY) || "{}") };
+    return cleanPrinterCfg(JSON.parse(localStorage.getItem(KEY) || "{}"), true);
   } catch {
     return { ip: "", https: true, auto: true };
   }
 };
-export const savePrinter = (c: PrinterCfg) => localStorage.setItem(KEY, JSON.stringify(c));
+export const savePrinter = (c: PrinterCfg) => {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(cleanPrinterCfg(c, true)));
+  } catch {
+    /* Browser senza localStorage disponibile. */
+  }
+};
 
 const esc = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-export function ticketXml(o: Order, menu?: MenuData) {
+const formatEur = (n: number) => `EUR ${Number(n || 0).toFixed(2).replace(".", ",")}`;
+
+function itemsXml(items: CartItem[], menu?: MenuData) {
   const t = (s: string, attrs = "") => `<text${attrs}>${esc(s)}&#10;</text>`;
-  const time = new Date(o.created_at).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
-  const lines = o.items
+  return items
     .map((i) => {
       // Piatto con i suoi extra, poi contorno e bevanda separati da una riga.
       const l = orderLines(i, menu);
       const small = (n: string) => t(`    ${n}`, ' width="1" height="1" em="false"');
-      const block = (head: string, xs: string[]) => xs.length ? t("  ------------------------", ' width="1" height="1" em="false"') + t(`  ${head}`, ' width="1" height="1" em="true"') + xs.map(small).join("") : "";
-      return t(`${i.qty} x ${l.title}`, ' width="1" height="2" em="true"') + l.dish.map(small).join("") + block("CONTORNO", l.side) + block("BEVANDA", l.drink);
+      const block = (head: string, xs: string[]) =>
+        xs.length
+          ? t("  ------------------------", ' width="1" height="1" em="false"') +
+            t(`  ${head}`, ' width="1" height="1" em="true"') +
+            xs.map(small).join("")
+          : "";
+      return (
+        t(`${i.qty} x ${l.title}`, ' width="1" height="2" em="true"') +
+        l.dish.map(small).join("") +
+        block("CONTORNO", l.side) +
+        block("BEVANDA", l.drink)
+      );
     })
     .join("");
+}
+
+export function ticketXml(o: Order, menu?: MenuData) {
+  const t = (s: string, attrs = "") => `<text${attrs}>${esc(s)}&#10;</text>`;
+  const time = new Date(o.created_at).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
+  const lines = itemsXml(o.items, menu);
   return `<epos-print xmlns="http://www.epson-pos.com/schemas/2011/03/epos-print">
 <text lang="it" smooth="true" align="center"/>
 ${t("COMANDA CUCINA", ' width="2" height="1" em="true"')}
@@ -42,10 +114,39 @@ ${lines}
 </epos-print>`;
 }
 
-export async function printTicket(cfg: PrinterCfg, o: Order, menu?: MenuData) {
-  if (!cfg.ip) throw new Error("Stampante non impostata");
-  const url = `${cfg.https ? "https" : "http"}://${cfg.ip}/cgi-bin/epos/service.cgi?devid=local_printer&timeout=10000`;
-  const body = `<?xml version="1.0" encoding="utf-8"?><s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body>${ticketXml(o, menu)}</s:Body></s:Envelope>`;
+export function totemTicketXml(o: TotemOrderTicket, menu?: MenuData) {
+  const t = (s: string, attrs = "") => `<text${attrs}>${esc(s)}&#10;</text>`;
+  const time = new Date(o.created_at).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
+  const pay =
+    o.payment_method === "cash"
+      ? t("PAGAMENTO: CONTANTI", ' width="1" height="1" em="true"')
+      : o.payment_method === "card"
+        ? t("PAGAMENTO: CARTA", ' width="1" height="1" em="true"')
+        : "";
+  const disc = Number(o.discount ?? 0) > 0 ? t(`SCONTO: -${formatEur(Number(o.discount))}`, ' width="1" height="1" em="false"') : "";
+  const lines = itemsXml(o.items, menu);
+  return `<epos-print xmlns="http://www.epson-pos.com/schemas/2011/03/epos-print">
+<text lang="it" smooth="true" align="center"/>
+${t("ORDINE TOTEM", ' width="2" height="1" em="true"')}
+${t(String(o.order_number).padStart(2, "0"), ' width="6" height="6" em="true"')}
+${t(`${o.dine_option === "qui" ? "MANGIA QUI" : "ASPORTO"}  -  ${time}`, ' width="1" height="1" em="true"')}
+${pay}<feed line="1"/>
+<text align="left"/>
+${lines}${t("--------------------------------", ' width="1" height="1" em="false"')}${disc}<text align="center"/>
+${t(`TOTALE: ${formatEur(Number(o.total))}`, ' width="2" height="2" em="true"')}
+<feed line="1"/>
+${t("CONSEGNA QUESTO SCONTRINO", ' width="1" height="1" em="true"')}
+${t("ALLA CASSA PER PAGARE", ' width="1" height="1" em="true"')}
+<feed line="3"/>
+<cut type="feed"/>
+</epos-print>`;
+}
+
+async function sendEposXml(cfg: PrinterCfg, xml: string) {
+  const ip = cleanPrinterIp(cfg.ip);
+  if (!ip) throw new Error("Stampante non impostata");
+  const url = `${cfg.https ? "https" : "http"}://${ip}/cgi-bin/epos/service.cgi?devid=local_printer&timeout=10000`;
+  const body = `<?xml version="1.0" encoding="utf-8"?><s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body>${xml}</s:Body></s:Envelope>`;
   const r = await fetch(url, {
     method: "POST",
     headers: { "Content-Type": "text/xml; charset=utf-8", SOAPAction: '""' },
@@ -54,6 +155,9 @@ export async function printTicket(cfg: PrinterCfg, o: Order, menu?: MenuData) {
   const txt = await r.text();
   if (!/success="true"/.test(txt)) throw new Error("La stampante non ha risposto");
 }
+
+export const printTicket = (cfg: PrinterCfg, o: Order, menu?: MenuData) => sendEposXml(cfg, ticketXml(o, menu));
+export const printTotemTicket = (cfg: PrinterCfg, o: TotemOrderTicket, menu?: MenuData) => sendEposXml(cfg, totemTicketXml(o, menu));
 
 // Ricerca stampanti in rete locale: prova ogni indirizzo delle reti indicate.
 async function probe(url: string, ms: number) {

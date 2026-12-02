@@ -1,20 +1,71 @@
-import { useEffect } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useCustomer } from "@/components/customer-session";
+import { bannerQueryOptions } from "@/components/display-banner";
 import { Button } from "@/components/ui/button";
 import { getCustomerOrder } from "@/lib/menu.functions";
 import { CONFIRMATION_DELAY, copy, isPaidOrder } from "@/lib/customer";
+import { menuQueryOptions, type CartItem } from "@/lib/menu";
+import { printTotemTicket, resolvePrinters } from "@/lib/epson";
 
 export function OrderConfirmation({ id }: { id: string }) {
   const { language, reset } = useCustomer();
   const t = copy[language];
   const navigate = useNavigate();
   const valid = /^[0-9a-f-]{36}$/i.test(id);
+  const { data: banner } = useQuery(bannerQueryOptions);
+  const { data: menu } = useQuery(menuQueryOptions);
   const { data: order, isLoading, error } = useQuery({
     queryKey: ["customer-order", id], queryFn: () => getCustomerOrder({ data: { id } }), enabled: valid, refetchInterval: 2_000,
   });
+  const totemPrinter = resolvePrinters(banner as Record<string, unknown> | undefined).totem;
+  const [printState, setPrintState] = useState<"idle" | "printing" | "done" | "error">("idle");
+  const attemptedRef = useRef<string | null>(null);
   const paid = !!order && isPaidOrder(order);
+
+  const sendTotemPrint = useCallback(async () => {
+    if (!order || !totemPrinter.ip) return;
+    setPrintState("printing");
+    try {
+      await printTotemTicket(
+        totemPrinter,
+        {
+          order_number: order.order_number,
+          dine_option: order.dine_option,
+          items: (Array.isArray(order.items) ? order.items : []) as unknown as CartItem[],
+          total: Number(order.total),
+          created_at: order.created_at,
+          payment_method: order.payment_method,
+          discount: order.discount,
+        },
+        menu,
+      );
+      setPrintState("done");
+    } catch {
+      setPrintState("error");
+    }
+  }, [menu, order, totemPrinter]);
+
+  useEffect(() => {
+    if (!order || order.status !== "awaiting_payment") return;
+    if (!totemPrinter.auto || !totemPrinter.ip) return;
+    if (attemptedRef.current === order.id) return;
+    const key = `totem-printed-${order.id}`;
+    try {
+      if (sessionStorage.getItem(key) === "1") {
+        attemptedRef.current = order.id;
+        setPrintState("done");
+        return;
+      }
+      sessionStorage.setItem(key, "1");
+    } catch {
+      /* Navigazione privata senza sessionStorage. */
+    }
+    attemptedRef.current = order.id;
+    void sendTotemPrint();
+  }, [order, sendTotemPrint, totemPrinter.auto, totemPrinter.ip]);
+
   useEffect(() => {
     if (!paid) return;
     const timer = setTimeout(() => { reset(); localStorage.removeItem("last_order_id"); void navigate({ to: "/" }); }, CONFIRMATION_DELAY);
@@ -27,6 +78,18 @@ export function OrderConfirmation({ id }: { id: string }) {
       {isLoading && valid ? <p className="font-display text-6xl">{t.loading}</p> : error ? <p role="alert" className="text-3xl text-destructive">{t.error}</p> : !order ? <h1 className="font-display text-6xl">{t.notFound}</h1> : <>
         <h1 className="font-display text-7xl uppercase">{paid ? t.preparing : order.status === "cancelled" ? t.cancelled : t.waiting}</h1>
         <p className="my-8 font-display text-[16rem] leading-none text-accent">{String(order.order_number).padStart(2, "0")}</p>
+        {!paid && order.status === "awaiting_payment" && printState === "printing" && (
+          <p role="status" className="mx-auto mb-4 max-w-2xl rounded-2xl bg-card px-6 py-4 text-3xl font-bold">🖨️ Stampa del talloncino in corso…</p>
+        )}
+        {!paid && order.status === "awaiting_payment" && printState === "done" && (
+          <p role="status" className="mx-auto mb-4 max-w-2xl rounded-2xl bg-success/20 px-6 py-4 text-3xl font-bold text-success">🖨️ Talloncino stampato: ritiralo e consegnalo alla cassa</p>
+        )}
+        {!paid && order.status === "awaiting_payment" && printState === "error" && (
+          <div className="mx-auto mb-4 grid max-w-2xl justify-items-center gap-3 rounded-2xl bg-card px-6 py-4">
+            <p role="status" className="text-2xl text-muted-foreground">Il tuo ordine è valido: comunica il numero alla cassa.</p>
+            <Button type="button" variant="secondary" onClick={() => void sendTotemPrint()} className="h-14 px-6 text-2xl font-bold">🖨️ Riprova stampa</Button>
+          </div>
+        )}
       </>}
       {!paid && <Button asChild onClick={() => { reset(); localStorage.removeItem("last_order_id"); }} className="mt-6 h-auto whitespace-normal px-10 py-6 font-display text-4xl"><Link to="/">{t.newOrder}</Link></Button>}
     </div>

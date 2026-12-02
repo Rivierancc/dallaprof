@@ -22,7 +22,9 @@ import { FiscalPrinter } from "@/components/fiscal-printer";
 import { useTextScale } from "@/components/text-scale";
 import { TEXT_SCALES, nextTextScaleIndex } from "@/lib/text-scale";
 import { useKitchenFeatures } from "@/components/kitchen-features";
-import { loadPrinter, printTicket, savePrinter, scanPrinters, type PrinterCfg } from "@/lib/epson";
+import { bannerQueryOptions } from "@/components/display-banner";
+import { PrintersPanel } from "@/components/printers-panel";
+import { loadPrinter, printTicket, resolvePrinters, type PrinterCfg } from "@/lib/epson";
 
 // La scelta «cucina accanto alla cassa» resta sul dispositivo.
 const SPLIT_KEY = "cassa-kitchen-split";
@@ -65,28 +67,20 @@ function Cassa() {
     localStorage.setItem(SPLIT_KEY, next ? "1" : "0");
   };
   const { data: menu } = useQuery(menuQueryOptions);
-  const [cfg, setCfg] = useState<PrinterCfg>({ ip: "", https: true, auto: true });
+  const { data: banner } = useQuery(bannerQueryOptions);
+  const [localPrinter, setLocalPrinter] = useState<PrinterCfg>({ ip: "", https: true, auto: true });
   const [showCfg, setShowCfg] = useState(false);
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
-  const [nets, setNets] = useState("192.168.1, 192.168.0");
-  const [scan, setScan] = useState<{ done: number; total: number; found: string[] } | null>(null);
-  const runScan = async () => {
-    const subnets = nets.split(",").map((s) => s.trim().split(".").slice(0, 3).join(".")).filter(Boolean);
-    setScan({ done: 0, total: 1, found: [] });
-    const found = await scanPrinters(subnets, cfg.https, (done, total) => setScan((p) => ({ done, total, found: p?.found ?? [] })));
-    setScan({ done: 1, total: 1, found });
-  };
 
-  useEffect(() => setCfg(loadPrinter()), []);
-  const update = (c: PrinterCfg) => {
-    setCfg(c);
-    savePrinter(c);
-  };
+  useEffect(() => setLocalPrinter(loadPrinter()), []);
+  const printers = resolvePrinters(banner as Record<string, unknown> | undefined, localPrinter);
+  const kitchenPrinter = printers.kitchen;
+  const hasAnyPrinter = Boolean(printers.totem.ip || printers.kitchen.ip);
 
   const print = async (o: Order) => {
     try {
-      await printTicket(cfg, o, menu);
+      await printTicket(kitchenPrinter, o, menu);
       setMsg(`Comanda ${String(o.order_number).padStart(2, "0")} stampata`);
     } catch (e) {
       setMsg(`⚠ Stampa non riuscita: ${(e as Error).message}. L'ordine è comunque in cucina.`);
@@ -97,7 +91,7 @@ function Cassa() {
     setBusy(o.id);
     try {
       const r = await settle({ data: { id: o.id, paid, method } });
-      if (paid && r.order && cfg.auto && cfg.ip) await print(r.order as unknown as Order);
+      if (paid && r.order && kitchenPrinter.auto && kitchenPrinter.ip) await print(r.order as unknown as Order);
       else if (paid) setMsg(`Ordine ${String(o.order_number).padStart(2, "0")} inviato in cucina`);
     } catch {
       setMsg("Operazione non riuscita. Riprova: l’ordine non è stato confermato.");
@@ -105,9 +99,6 @@ function Cassa() {
     }
     setBusy(null);
   };
-
-  const test = () =>
-    print({ id: "t", order_number: 0, dine_option: "qui", items: [{ id: "t", name: "PROVA STAMPA", price: 0, qty: 1 }], total: 0, status: "", created_at: new Date().toISOString() });
 
   if (workspace.open !== true) return <CashOpening loading={workspace.open === null} error={workspace.error} onOpen={() => workspace.change(true)} controls={<StaffFullscreenButton />} />;
 
@@ -120,8 +111,8 @@ function Cassa() {
         <StaffChip onClick={() => changeTextScale(nextTextScaleIndex(textScale))} aria-label="Ingrandisci il testo">
           🔠 {TEXT_SCALES[textScale]?.label}
         </StaffChip>
-        <StaffChip onClick={() => setShowCfg(!showCfg)} aria-expanded={showCfg} aria-label="Stampante Epson" tone={cfg.ip ? "success" : "secondary"}>
-          🖨️ Stampante {cfg.ip ? "✓" : "—"}
+        <StaffChip onClick={() => setShowCfg(!showCfg)} aria-expanded={showCfg} aria-label="Stampanti Epson" tone={hasAnyPrinter ? "success" : "secondary"}>
+          🖨️ Stampanti {hasAnyPrinter ? "✓" : "—"}
         </StaffChip>
         <FiscalPrinter verifyStaff={async () => {
           const session = await checkStaff();
@@ -147,41 +138,7 @@ function Cassa() {
       </header>
 
       <OpenTabs />
-      {showCfg && (
-        <section className="mb-6 grid gap-4 rounded-3xl bg-card p-6 text-2xl">
-          <label className="grid gap-2">
-            <span className="font-bold">Indirizzo della stampante Epson (es. 192.168.1.50)</span>
-            <input
-              value={cfg.ip}
-              onChange={(e) => update({ ...cfg, ip: e.target.value.trim() })}
-              className="rounded-xl bg-muted px-4 py-3 select-text"
-              inputMode="decimal"
-            />
-          </label>
-          <div className="grid gap-3 rounded-2xl bg-muted p-4">
-            <span className="font-bold">Cerca stampanti in rete</span>
-            <input value={nets} onChange={(e) => setNets(e.target.value)} className="rounded-xl bg-card px-4 py-3 select-text" />
-            <button disabled={!!scan && scan.done < scan.total} onClick={runScan} className="tap h-14 rounded-2xl bg-secondary font-bold disabled:opacity-50">
-              {scan && scan.done < scan.total ? `Ricerca… ${Math.round((scan.done / scan.total) * 100)}%` : "🔍 Cerca stampanti"}
-            </button>
-            {scan && scan.done === scan.total && (scan.found.length ? scan.found.map((ip) => (
-              <button key={ip} onClick={() => update({ ...cfg, ip })} className="tap h-14 rounded-2xl bg-primary font-bold text-primary-foreground">
-                Usa {ip} {cfg.ip === ip ? "✓" : ""}
-              </button>
-            )) : <p className="text-xl">Nessuna stampante trovata. Prova senza "Collegamento sicuro" o stampa il foglio di stato (vedi sotto).</p>)}
-            <p className="text-lg text-muted-foreground">Per trovare l'indirizzo a mano: a stampante spenta tieni premuto il tasto FEED e accendila; il foglio stampato riporta l'indirizzo IP.</p>
-          </div>
-          <label className="flex items-center gap-3">
-            <input type="checkbox" className="h-8 w-8" checked={cfg.auto} onChange={(e) => update({ ...cfg, auto: e.target.checked })} />
-            Stampa la comanda in automatico dopo il pagamento
-          </label>
-          <label className="flex items-center gap-3">
-            <input type="checkbox" className="h-8 w-8" checked={cfg.https} onChange={(e) => update({ ...cfg, https: e.target.checked })} />
-            Collegamento sicuro (lasciare attivo)
-          </label>
-          <button onClick={test} className="tap h-16 rounded-2xl bg-primary font-bold text-primary-foreground">Stampa di prova</button>
-        </section>
-      )}
+      {showCfg && <PrintersPanel menu={menu} onMessage={setMsg} />}
 
       {msg && <p className="mb-4 rounded-2xl bg-muted p-4 text-2xl font-bold">{msg}</p>}
       <StaffDisplayPreview page="cassa" />
