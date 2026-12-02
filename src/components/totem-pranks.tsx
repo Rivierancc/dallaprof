@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { bannerQueryOptions } from "@/components/display-banner";
-import { useCustomer } from "@/components/customer-session";
+import { useCustomer } from "@/lib/customer-context";
 import { saveBanner } from "@/lib/menu.functions";
 import { cleanPranks, pickSessionPrank, type PrankCounters, type PrankKind, type PrankRule, type PranksConfig } from "@/lib/pranks";
 import { playBurp, playGlassCrack, playPacmanChomp } from "@/lib/sounds";

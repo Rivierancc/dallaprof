@@ -8,7 +8,7 @@ import { collectSaverPhotoPaths, DEFAULT_SHOWCASE_MSG, isShowcaseMode, makeNewSl
 import { ScreensaverSlotEditor } from "@/components/screensaver-slot-editor";
 import { Button } from "@/components/ui/button";
 import { NewsTicker } from "@/components/news-ticker";
-import { useCustomer } from "@/components/customer-session";
+import { useCustomer } from "@/lib/customer-context";
 import { browserSlug } from "@/lib/venue";
 
 export { readSaver, type Saver } from "@/lib/screensaver";

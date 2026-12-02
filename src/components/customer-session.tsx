@@ -1,5 +1,6 @@
 import { Flag } from "@/components/compat-icons";
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { CustomerContext } from "@/lib/customer-context";
 import { useRouterState } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { useQuery } from "@tanstack/react-query";
@@ -10,20 +11,6 @@ import { DEFAULT_EXIT_PIN, EXIT_PIN_KEY, validatePinChange } from "@/lib/access"
 function store(key: string, value: string | null) {
   try { if (value === null) localStorage.removeItem(key); else localStorage.setItem(key, value); } catch { /* Storage may be disabled by the browser. */ }
 }
-type Session = {
-  language: Language; setLanguage: (value: Language) => void;
-  orderType: OrderType | null; setOrderType: (value: OrderType | null) => void;
-  reset: () => void; fullscreen: boolean; enterKiosk: () => Promise<boolean>; exitKiosk: () => Promise<void>;
-  kioskError: string;
-  changeExitPin: (current: string, next: string, confirmation: string) => void;
-};
-const CustomerContext = createContext<Session | null>(null);
-export function useCustomer() {
-  const context = useContext(CustomerContext);
-  if (!context) throw new Error("Sessione cliente non disponibile");
-  return context;
-}
-
 export function CustomerProvider({ children }: { children: ReactNode }) {
   const [language, languageState] = useState<Language>("IT");
   const [orderType, orderState] = useState<OrderType | null>(null);

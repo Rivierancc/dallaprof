@@ -18,7 +18,7 @@ import { menuQueryOptions, type Category, type CartItem, type CartEdit, type Pro
 import { useQuery } from "@tanstack/react-query"
 import { licenseQueryOptions, realOrders } from "@/lib/license"
 import { supabase } from "@/integrations/supabase/client"
-import { useCustomer } from "@/components/customer-session"
+import { useCustomer } from "@/lib/customer-context"
 import { Button } from "@/components/ui/button"
 import { basePrice, canAddExtra, groupsValid, isCombo, menuName, removableOf, suggestPrice } from "@/lib/options"
 import { LoyaltyDialog, loyaltyCopy, type Member } from "@/components/loyalty-kiosk"

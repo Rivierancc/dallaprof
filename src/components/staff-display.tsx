@@ -1,7 +1,7 @@
 import { useCustomerDisplayAllowed } from "@/lib/venue-mode";
 import { Maximize, Minimize, Monitor, Move, Settings2, RotateCcw, Scaling } from "lucide-react";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
-import { useCustomer } from "@/components/customer-session";
+import { useCustomer } from "@/lib/customer-context";
 import { Button } from "@/components/ui/button";
 import { DisplayBoard } from "@/components/display-board";
 import { useKitchenFeatures } from "@/components/kitchen-features";

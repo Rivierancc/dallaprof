@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { useCustomer } from "@/components/customer-session";
+import { useCustomer } from "@/lib/customer-context";
 import { companyQuery } from "@/components/company-identity";
 import { bannerQueryOptions } from "@/components/display-banner";
 import { Button } from "@/components/ui/button";

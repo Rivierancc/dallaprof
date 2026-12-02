@@ -3,7 +3,7 @@ import { useRestaurantOnly } from "@/lib/venue-mode";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { kitchenStatus } from "@/lib/kitchen.functions";
 import { PinPad } from "@/components/pin-pad";
-import { useCustomer } from "@/components/customer-session";
+import { useCustomer } from "@/lib/customer-context";
 import { Button } from "@/components/ui/button";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { menuQueryOptions } from "@/lib/menu";

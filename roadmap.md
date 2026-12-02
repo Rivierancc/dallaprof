@@ -1,4 +1,5 @@
 # Intervento totem
+- [x] Corretto il collegamento condiviso della sessione tra Cassa, Cucina e Totem durante gli aggiornamenti dell’anteprima, senza modificare PIN o ordini.
 - [x] Testi selezionabili e copiabili nei pannelli del personale, anche a schermo intero; blocco mantenuto sul Totem e sugli schermi clienti. Manuale aggiornato.
 - [x] Cassa → Fiscale: pulsante «Chiudi e torna alla cassa» in fondo alla finestra, provato nel browser (apertura, chiusura, 171 prove superate, build OK).
 - [x] Cassa → Fiscale: configurazione separata Epson FP-81II RT per locale/dispositivo, controllo accesso personale, lettura stato e prova non fiscale confermata; blocco su documento aperto, nessun ritentativo automatico. Manuale aggiornato; 170 test superati, pannello isolato provato con risposte simulate a 817×745, 390×844 e 1080×1920; build OK.

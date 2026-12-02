@@ -3,7 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { LockKeyhole } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Fold } from "@/components/fold";
-import { useCustomer } from "@/components/customer-session";
+import { useCustomer } from "@/lib/customer-context";
 import { changeStaffPin } from "@/lib/kitchen.functions";
 import { gateFlags } from "@/lib/gate";
 import { validatePinChange } from "@/lib/access";

@@ -7,7 +7,7 @@ const state = vi.hoisted(() => ({
   features: { displayTill: true, displayKitchen: true, partial: true },
   orders: [] as Order[],
 }));
-vi.mock("@/components/customer-session", () => ({ useCustomer: () => state }));
+vi.mock("@/lib/customer-context", () => ({ useCustomer: () => state }));
 vi.mock("@/components/kitchen-features", () => ({ useKitchenFeatures: () => state.features }));
 vi.mock("@/hooks/use-orders", () => ({ useLiveOrders: () => state.orders }));
 vi.mock("@/lib/venue-mode", () => ({ useCustomerDisplayAllowed: () => true, useRestaurantOnly: () => false }));

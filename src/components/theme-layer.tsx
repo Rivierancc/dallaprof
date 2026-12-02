@@ -1,7 +1,7 @@
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { useRouterState } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { useCustomer } from "@/components/customer-session";
+import { useCustomer } from "@/lib/customer-context";
 import { getThemes } from "@/lib/menu.functions";
 import { decorList, greetingFor, pickTheme, type KioskTheme } from "@/lib/themes";
 
