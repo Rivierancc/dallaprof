@@ -4,12 +4,13 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   cleanPrinterIp,
   cleanVenuePrinters,
+  MENU_RULE_XML,
   printTotemTicket,
   resolvePrinters,
   ticketXml,
   totemTicketXml,
 } from "@/lib/epson";
-import { rgbaToEposMono } from "@/lib/epson-logo";
+import { LOGO_MAX_HEIGHT, LOGO_MAX_WIDTH, rgbaToEposMono, solidRuleRaster } from "@/lib/epson-logo";
 import { AFTER_PRINT_DELAY } from "@/lib/customer";
 import type { Order } from "@/lib/menu";
 
@@ -112,6 +113,55 @@ describe("due stampanti Epson (Totem e Cucina)", () => {
 
   it("imposta il ritorno automatico del Totem a 15 secondi dopo la stampa", () => {
     expect(AFTER_PRINT_DELAY).toBe(15_000);
+  });
+
+  it("usa dimensioni maggiori per il logo aziendale sullo scontrino", () => {
+    expect(LOGO_MAX_WIDTH).toBeGreaterThanOrEqual(360);
+    expect(LOGO_MAX_HEIGHT).toBeGreaterThanOrEqual(200);
+  });
+
+  it("genera una linea continua spessa non tratteggiata per i menù", () => {
+    const rule = solidRuleRaster(512, 6, 2);
+    expect(rule.width).toBe(512);
+    expect(rule.height).toBe(10);
+    expect(rule.base64.length).toBeGreaterThan(0);
+  });
+
+  it("racchiude ogni menù tra due linee continue spesse sopra e sotto senza tratteggi interni", () => {
+    const orderWithMenu: Order = {
+      ...SAMPLE_ORDER,
+      items: [
+        { id: "1", name: "Patatine", price: 3.5, qty: 1 },
+        {
+          id: "2",
+          name: "Scientifico",
+          price: 13,
+          qty: 1,
+          extras: ["🍱 Patatine", "🍱 Coca Cola"],
+          edit: { asMenu: true, dishId: "burger-1", picks: {}, extras: [], removed: [] },
+        },
+        { id: "3", name: "Acqua", price: 1.5, qty: 1 },
+      ],
+    };
+    const xml = totemTicketXml(orderWithMenu);
+    const ruleMatches = xml.split(MENU_RULE_XML).length - 1;
+    expect(ruleMatches).toBe(2);
+    const betweenRules = xml.split(MENU_RULE_XML)[1] ?? "";
+    expect(betweenRules).toContain("MENU");
+    expect(betweenRules).toContain("1 x Scientifico");
+    expect(betweenRules).not.toContain("------------------------");
+    expect(betweenRules).not.toContain("1 x Patatine");
+    expect(betweenRules).not.toContain("Acqua");
+
+    // Due menù di fila condividono la linea centrale: 3 linee spesse in totale (sopra, centro, sotto).
+    const twoMenus: Order = {
+      ...SAMPLE_ORDER,
+      items: [
+        { id: "m1", name: "Scientifico", price: 13, qty: 1, edit: { asMenu: true, dishId: "b1", picks: {}, extras: [], removed: [] } },
+        { id: "m2", name: "Classico", price: 12, qty: 1, edit: { asMenu: true, dishId: "b2", picks: {}, extras: [], removed: [] } },
+      ],
+    };
+    expect(ticketXml(twoMenus).split(MENU_RULE_XML).length - 1).toBe(3);
   });
 
   it("mantiene la comanda cucina distinta senza totale né avviso cassa", () => {

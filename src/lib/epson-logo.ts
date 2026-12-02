@@ -1,12 +1,27 @@
 // Converte il logo aziendale in immagine monocromatica raster per stampanti Epson (ePOS-Print XML).
 export type EposRasterImage = { width: number; height: number; base64: string };
 
+export const LOGO_MAX_WIDTH = 360;
+export const LOGO_MAX_HEIGHT = 200;
+
 const cache = new Map<string, EposRasterImage>();
 
 function bytesToBase64(bytes: Uint8Array): string {
   let bin = "";
   for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i] ?? 0);
   return btoa(bin);
+}
+
+/** Crea una riga continua nera piena (non tratteggiata) per separare i menù sullo scontrino. */
+export function solidRuleRaster(width = 512, thickness = 6, pad = 2): EposRasterImage {
+  const outWidth = Math.max(8, Math.ceil(width / 8) * 8);
+  const rowBytes = outWidth / 8;
+  const height = pad * 2 + thickness;
+  const out = new Uint8Array(rowBytes * height);
+  for (let y = pad; y < pad + thickness; y++) {
+    out.fill(0xff, y * rowBytes, (y + 1) * rowBytes);
+  }
+  return { width: outWidth, height, base64: bytesToBase64(out) };
 }
 
 /** Trasforma pixel RGBA in raster monocromatico 1-bit (MSB-first, dithering Floyd-Steinberg). */
@@ -53,7 +68,11 @@ export function rgbaToEposMono(rgba: Uint8ClampedArray, width: number, height: n
 }
 
 /** Carica l'URL del logo su canvas e lo converte per ePOS-Print; in caso di errore restituisce null. */
-export async function loadLogoRaster(logoUrl: string, maxWidth = 240, maxHeight = 140): Promise<EposRasterImage | null> {
+export async function loadLogoRaster(
+  logoUrl: string,
+  maxWidth = LOGO_MAX_WIDTH,
+  maxHeight = LOGO_MAX_HEIGHT,
+): Promise<EposRasterImage | null> {
   const url = logoUrl.trim();
   if (!url || typeof document === "undefined" || typeof Image === "undefined") return null;
   const hit = cache.get(url);

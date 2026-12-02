@@ -1,8 +1,9 @@
 // Stampa diretta su Epson TM-m30III (ePOS-Print) in rete locale,
 // con due configurazioni distinte: Totem (talloncino cliente) e Cucina (comanda piatti).
 import type { CartItem, Order } from "@/lib/menu";
-import { orderLines, type MenuData } from "@/lib/order-lines";
-import { loadLogoRaster, type EposRasterImage } from "@/lib/epson-logo";
+import { isCombo } from "@/lib/options";
+import { orderLines, productOf, type MenuData } from "@/lib/order-lines";
+import { loadLogoRaster, solidRuleRaster, type EposRasterImage } from "@/lib/epson-logo";
 
 const KEY = "epson-printer";
 export type PrinterCfg = { ip: string; https: boolean; auto: boolean };
@@ -77,25 +78,41 @@ const esc = (s: string) =>
 
 const formatEur = (n: number) => `EUR ${Number(n || 0).toFixed(2).replace(".", ",")}`;
 
+const MENU_RULE = solidRuleRaster(512, 6, 2);
+export const MENU_RULE_XML = `<image width="${MENU_RULE.width}" height="${MENU_RULE.height}" color="color_1" mode="mono" align="center">${MENU_RULE.base64}</image><text align="left"/>`;
+
+export function isMenuItem(i: CartItem, l: ReturnType<typeof orderLines>, menu?: MenuData): boolean {
+  if (i.edit) return i.edit.asMenu;
+  if (l.side.length > 0 || l.drink.length > 0 || !!i.dishId) return true;
+  const prod = menu ? productOf(i, menu.products) : undefined;
+  if (prod && isCombo(prod) && (prod.combo_price === null || i.name !== prod.name)) return true;
+  return /^men[uù]\b/i.test(i.name.trim());
+}
+
 function itemsXml(items: CartItem[], menu?: MenuData) {
   const t = (s: string, attrs = "") => `<text${attrs}>${esc(s)}&#10;</text>`;
+  let prevWasMenu = false;
   return items
     .map((i) => {
-      // Piatto con i suoi extra, poi contorno e bevanda separati da una riga.
       const l = orderLines(i, menu);
+      const isMenu = isMenuItem(i, l, menu);
       const small = (n: string) => t(`    ${n}`, ' width="1" height="1" em="false"');
-      const block = (head: string, xs: string[]) =>
+      const block = (head: string, xs: string[], insideMenu: boolean) =>
         xs.length
-          ? t("  ------------------------", ' width="1" height="1" em="false"') +
+          ? (insideMenu ? "" : t("  ------------------------", ' width="1" height="1" em="false"')) +
             t(`  ${head}`, ' width="1" height="1" em="true"') +
             xs.map(small).join("")
           : "";
-      return (
+      const body =
+        (isMenu ? t("MENU", ' width="1" height="1" em="true"') : "") +
         t(`${i.qty} x ${l.title}`, ' width="1" height="2" em="true"') +
         l.dish.map(small).join("") +
-        block("CONTORNO", l.side) +
-        block("BEVANDA", l.drink)
-      );
+        block("CONTORNO", l.side, isMenu) +
+        block("BEVANDA", l.drink, isMenu);
+      const topRule = isMenu && !prevWasMenu ? MENU_RULE_XML : "";
+      const bottomRule = isMenu ? MENU_RULE_XML : "";
+      prevWasMenu = isMenu;
+      return topRule + body + bottomRule;
     })
     .join("");
 }
