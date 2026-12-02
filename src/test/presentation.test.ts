@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { presentationPages, presentationTourKey, presentationUrl, showPresentationReturn } from "@/lib/presentation";
+import { LANGUAGES } from "@/lib/customer";
+import { presentationCopy, presentationPages, presentationTourKey, presentationUrl, showPresentationReturn } from "@/lib/presentation";
 import { stripSlug } from "@/lib/venue";
 
 describe("Presentazione indipendente per locale", () => {
@@ -51,5 +52,22 @@ describe("Presentazione indipendente per locale", () => {
     expect(showPresentationReturn("/cucina", "active", true)).toBe(true);
     expect(presentationTourKey("iemme")).toBe("presentation_tour:iemme");
     expect(presentationTourKey(null)).toBe("presentation_tour:dallaprof");
+  });
+  it("traduce presentazione, sezioni e pulsante di ritorno in tutte le 6 lingue", () => {
+    for (const { code } of LANGUAGES) {
+      const copy = presentationCopy(code);
+      const pages = presentationPages("both", code);
+      expect(copy.returnLabel.trim().length).toBeGreaterThan(0);
+      expect(copy.subtitle.trim().length).toBeGreaterThan(0);
+      expect(pages).toHaveLength(13);
+      for (const page of pages) {
+        expect(page.name.trim().length).toBeGreaterThan(0);
+        expect(page.description.trim().length).toBeGreaterThan(0);
+      }
+      if (code !== "IT") {
+        expect(copy.returnLabel).not.toBe(presentationCopy("IT").returnLabel);
+        expect(pages.find((p) => p.path === "/")?.name).not.toBe("Totem ordini");
+      }
+    }
   });
 });

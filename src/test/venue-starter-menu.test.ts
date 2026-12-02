@@ -66,6 +66,28 @@ describe("Menu iniziale concordato", () => {
     expect(cleanExtras(classic?.extras)).toEqual([{ name: "Cheddar", price: 1 }, { name: "Bacon", price: 1.5 }, { name: "Cipolla caramellata", price: 1 }]);
     expect(classic?.ingredients).toContain("Pomodoro");
   });
+  it("include traduzioni EN, FR, ES, DE e AR per categorie, descrizioni e ingredienti nella migrazione 0052", () => {
+    const trSql = readFileSync("drizzle/migrations/0052_starter_menu_translations.sql", "utf8");
+    const trBlocks = [...trSql.matchAll(/\$json\$([\s\S]*?)\$json\$/g)];
+    const trCats = JSON.parse(trBlocks[0]?.[1] ?? "[]") as { slug: string; name_tr?: Record<string, string> }[];
+    const trProds = JSON.parse(trBlocks[1]?.[1] ?? "[]") as { name: string; ingredients: string[]; extras?: { name: string }[]; description_en?: string; description_fr?: string; description_es?: string; description_de?: string; description_ar?: string }[];
+    const trIngs = JSON.parse(trBlocks[2]?.[1] ?? "{}") as Record<string, Record<string, string>>;
+    expect(trCats).toHaveLength(6);
+    for (const c of trCats) {
+      for (const lang of ["EN", "FR", "ES", "DE", "AR"]) expect(c.name_tr?.[lang]?.trim().length).toBeGreaterThan(0);
+    }
+    expect(trProds).toHaveLength(21);
+    for (const p of trProds) {
+      expect(p.description_en?.trim().length).toBeGreaterThan(0);
+      expect(p.description_fr?.trim().length).toBeGreaterThan(0);
+      expect(p.description_es?.trim().length).toBeGreaterThan(0);
+      expect(p.description_de?.trim().length).toBeGreaterThan(0);
+      expect(p.description_ar?.trim().length).toBeGreaterThan(0);
+      for (const ing of [...p.ingredients, ...(p.extras?.map((e) => e.name) ?? [])]) {
+        for (const lang of ["EN", "FR", "ES", "DE", "AR"]) expect(trIngs[ing]?.[lang]?.trim().length).toBeGreaterThan(0);
+      }
+    }
+  });
 });
 
 describe("Creazione autorizzata dei locali", () => {

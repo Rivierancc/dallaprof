@@ -365,6 +365,13 @@
       "when": 1796253033915,
       "tag": "0051_restrict_public_venue_directory",
       "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1796255563624,
+      "tag": "0052_starter_menu_translations",
+      "breakpoints": true
     }
   ]
 }

@@ -796,17 +796,20 @@ export type Database = {
         Row: {
           categories: NonNullable<Json>
           code: string
+          ingredients: NonNullable<Json>
           products: NonNullable<Json>
         }
         ComputedFields: never
         Insert: {
           categories: NonNullable<Json>
           code: string
+          ingredients?: NonNullable<Json>
           products: NonNullable<Json>
         }
         Update: {
           categories?: NonNullable<Json>
           code?: string
+          ingredients?: NonNullable<Json>
           products?: NonNullable<Json>
         }
         Relationships: []

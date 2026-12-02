@@ -54,3 +54,4 @@
 
 - [x] Finestra del menù compatta, ingredienti/extra a 20 pixel e Conferma e avanti fisso: Classico con Pitagora provato a 1080×1920 senza scorrimento e a 390×844 con comandi visibili; scelta extra e passaggio al contorno verificati, manuale aggiornato.
 - [x] Finestre brevi di caffè e panini singoli centrate; elenchi lunghi occupano lo spazio verso l’alto, menù a passaggi invariati. Provati caffè, Picasso e Classico con Pitagora sul totem e lista lunga su telefono; manuale aggiornato, 20 prove superate.
+- [x] Traduzioni complete in 6 lingue (IT, EN, FR, ES, DE, AR) per il menu dimostrativo (6 categorie, 21 piatti, 51 ingredienti e lingue attive su Iemme System e nuovi locali) e selettore lingua nella pagina `/presentazione` con pulsante fluttuante tradotto.
