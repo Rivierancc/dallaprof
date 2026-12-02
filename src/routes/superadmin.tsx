@@ -10,12 +10,13 @@ import { gateFlags } from "@/lib/gate";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { isMasterAccessExpired as isExpired } from "@/lib/master-access";
+import { PresentationShare } from "@/components/presentation-share";
 
 export const Route = createFileRoute("/superadmin")({
   loader: () => masterStatus(),
   head: () => ({ meta: [
-    { title: "Super Admin — Totem Burger" }, { name: "description", content: "Gestione riservata di locali, licenze e menu iniziali di Totem Burger." },
-    { property: "og:title", content: "Super Admin — Totem Burger" }, { property: "og:description", content: "Gestione riservata di locali, licenze e menu iniziali di Totem Burger." },
+    { title: "Super Admin — Riviera Menu Suite" }, { name: "description", content: "Gestione riservata di locali, licenze e menu iniziali di Riviera Menu Suite." },
+    { property: "og:title", content: "Super Admin — Riviera Menu Suite" }, { property: "og:description", content: "Gestione riservata di locali, licenze e menu iniziali di Riviera Menu Suite." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" },
   ] }),
   component: SuperAdmin,
@@ -106,6 +107,7 @@ function Venues() {
           </div>
           <div className="flex flex-wrap gap-2">
             {PAGES.filter(([p]) => cleanMode(v.mode) !== "restaurant" || (p !== "" && p !== "/display")).map(([p, l]) => <a key={l} href={`/${v.slug}${p}`} target="_blank" rel="noreferrer" className="rounded-lg border px-3 py-1 text-base">{l} ↗</a>)}
+            <PresentationShare slug={v.slug} />
             <Button size="sm" className="ml-auto" onClick={() => setOpen(v.id)}>Licenza e dati</Button>
           </div>
         </div>); })}

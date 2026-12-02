@@ -1,4 +1,7 @@
 # Intervento totem
+- [x] Riviera Menu Suite: marchio aggiornato nei titoli, nell'app installabile e nel progetto, senza cambiare le insegne dei locali.
+- [x] Presentazione pubblica per locale: descrizioni e link alle sezioni, condivisione da Admin e Super Admin, PIN non pubblicato; verificati Dalla Prof e Da Mario, menu e accesso Cassa con PIN, computer e telefono; manuale aggiornato.
+- [ ] Presentazione: provare il pulsante condivisione nel vero Admin/Super Admin sbloccato; manca il PIN/password nel browser di prova. Copia verificata con test del pulsante.
 - [x] Nuovi locali: menu iniziale facoltativo con 6 categorie, 21 piatti e ingredienti indipendenti; scelta accesa in Super Admin, limite demo a 21 con ordini simulati, manuale aggiornato. Creazioni complete, vuote e indipendenza dei prezzi provate nel database senza lasciare locali di prova; 13 prove automatiche superate, anteprima senza errori.
 - [ ] Menu iniziale: creazione dal vero pannello Super Admin e rilettura sul Totem; serve l’accesso con password Master nel browser di prova.
 - [x] Corretto il collegamento condiviso della sessione tra Cassa, Cucina e Totem durante gli aggiornamenti dell’anteprima, senza modificare PIN o ordini.

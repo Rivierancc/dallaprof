@@ -262,3 +262,22 @@ html.saver-open::-webkit-scrollbar, html.saver-open body::-webkit-scrollbar { di
 @keyframes prank-chomp-bottom { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(22deg); } }
 .prank-chomp-top { animation: prank-chomp-top 0.24s ease-in-out infinite; }
 .prank-chomp-bottom { animation: prank-chomp-bottom 0.24s ease-in-out infinite; }
+
+/* Public venue directory: normal reading sizes, independent from kiosk zoom/themes. */
+html:has(.presentation-page) { font-size: 16px; }
+.presentation-page {
+  --background: #151918;
+  --foreground: #f4f6f5;
+  --card: #202725;
+  --card-foreground: #f4f6f5;
+  --muted: #26322d;
+  --muted-foreground: #b2beb8;
+  --border: #3a4841;
+  --primary: #87d6ac;
+  --primary-foreground: #10261a;
+  --accent: #f6b19c;
+  --accent-foreground: #231914;
+  --ring: #87d6ac;
+  --radius: 8px;
+  letter-spacing: 0;
+}

@@ -29,6 +29,7 @@ import { LoyaltySettings } from "@/components/loyalty-settings";
 import { RestaurantSettings } from "@/components/restaurant-settings";
 import { DigitalMenuSettings } from "@/components/digital-menu-settings";
 import { StaffFullscreenButton } from "@/components/staff-display";
+import { PresentationShare } from "@/components/presentation-share";
 import { useState, type ReactNode } from "react";
 
 export const Route = createFileRoute("/admin/")({
@@ -61,6 +62,7 @@ function Admin() {
         if (fullscreen) await exitKiosk(); else if (await enterKiosk()) await navigate({ to: "/" });
       }}>{fullscreen ? "Esci da chiosco" : "⛶ Chiosco"}</Button>}
       <StaffFullscreenButton />
+      <PresentationShare />
       <Button asChild size="sm" variant="secondary"><Link to="/manuale">📖 Manuale</Link></Button>
       <Button asChild size="sm" variant="secondary"><Link to="/menu">Gestione menu</Link></Button>
       <Button asChild size="sm" variant="secondary"><Link to="/cassa">Cassa</Link></Button>

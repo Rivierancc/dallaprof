@@ -4,10 +4,13 @@ export type ManualMode = "fast_food" | "restaurant" | "both";
 export type ManualEntry = { only?: "fast_food" | "restaurant"; title: string; where: string; steps: string[]; tips?: string[] };
 export type ManualSection = { only?: "fast_food" | "restaurant"; id: string; title: string; entries: ManualEntry[] };
 
-export const MANUAL_UPDATED = "2 dicembre 2026 (Menu di prova per i nuovi locali; schermo intero della Cassa e testi copiabili)"
+export const MANUAL_UPDATED = "2 dicembre 2026 (Riviera Menu Suite e presentazione condivisibile del locale)"
 // 16/11: bandierine e icone del totem disegnate, visibili anche su Windows 7.
 
 export const MANUAL: ManualSection[] = [
+  { id: "presentazione", title: "Riviera Menu Suite — Presentazione del locale", entries: [
+    { title: "Condividere il locale con un ristoratore o distributore", where: "Admin → Presentazione; oppure Super Admin → locale → Presentazione", steps: ["Premi «Presentazione» e poi «Copia link»: incollalo in un messaggio per inviare il tour del tuo locale.", "«Apri presentazione» mostra il nome del locale, le descrizioni e i collegamenti a ogni sezione disponibile per la sua modalità.", "Il link non contiene il PIN. Le pagine riservate continuano a chiedere il PIN del personale, mentre la Sala usa il PIN del tablet: comunicali separatamente soltanto a chi autorizzi.", "Nei locali demo con ordini simulati, il Totem non invia ordini in Cassa o Cucina. Nei locali con ordini reali, prima delle prove disattiva lo scontrino fiscale e verifica le stampanti automatiche."], tips: ["Riviera Menu Suite è il nome del software; nome e logo del tuo locale restano invariati."] },
+  ] },
   { id: "cerca-piatti", title: "🔍 Cerca piatti", entries: [
     { title: "Trovare piatti per prezzo o ingrediente", where: "Gestione menu o Scorte → pulsante 🔍 Cerca piatti (serve il PIN)", steps: ["Scrivi il prezzo minimo e/o massimo: vedi i piatti in quella fascia, dal più economico.", "Scrivi o scegli un ingrediente: vedi i piatti che lo contengono negli ingredienti, nelle scelte, negli extra o nella descrizione.", "Per cambiare ingrediente tocca di nuovo la casella: la tendina si riapre con l’elenco degli ingredienti usati nei piatti e scegli direttamente l’altro, senza cancellare.", "Nella casella «Nome del piatto» scrivi parte del nome (es. coca) per trovarlo subito.", "I filtri si possono usare insieme; «Azzera filtri» li toglie."] },
   ] },
