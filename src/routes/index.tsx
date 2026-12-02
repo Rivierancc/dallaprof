@@ -12,7 +12,7 @@ import { ALLERGENS, ALLERGENS_TITLE, FROZEN_TEXT, dishInfo, infoFlags } from "@/
 import { cleanFilters, dishMatches, filtersOn } from "@/lib/food-filters"
 import { categoryIcon, cleanCategoryLayout, SIDEBAR_STYLE, TILE, dishLayoutFor, DISH_TILE } from "@/lib/category-layout"
 import { createFileRoute, useNavigate } from "@tanstack/react-router"
-import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react"
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { menuQueryOptions, type Category, type CartItem, type CartEdit, type Product, type Ingredient, euro, ingredientLabel, ingredientOff, customIngredients } from "@/lib/menu"
 import { useQuery } from "@tanstack/react-query"
@@ -582,17 +582,8 @@ function Customize({ product, startDish, initial, menuFirst, all, lib, onSwitch,
   const drawers = menuOn && menuGroups.length > 0
   const steps = 1 + menuGroups.length
   const [step, setStep] = useState(initial ? -1 : 0)
-  const stepRefs = useRef<(HTMLElement | null)[]>([])
-  useEffect(() => { if (drawers && step >= 0) stepRefs.current[step]?.scrollIntoView({ block: "start", behavior: "smooth" }) }, [step, drawers])
-  const drawer = (i: number, title: string, summary: string, body: ReactNode, valid: boolean) => !drawers ? body : (
-    <section key={`step-${i}`} ref={(el) => { stepRefs.current[i] = el }} className={`mt-6 scroll-mt-4 rounded-3xl border-4 p-5 ${step === i ? "border-accent bg-background" : valid ? "border-success" : "border-border"}`}>
-      <button type="button" onClick={() => setStep(step === i ? -1 : i)} className="flex w-full items-center justify-between gap-4 text-left">
-        <span className="font-display text-4xl">{valid && step !== i ? "✓ " : `${i + 1}. `}{title}</span><span className="text-3xl">{step === i ? "▲" : "▼"}</span>
-      </button>
-      {step !== i && summary && <p className="mt-2 text-2xl text-muted-foreground">{summary}</p>}
-      {step === i && <>{body}<Button variant="ghost" disabled={!valid} onClick={() => setStep(initial ? -1 : i + 1 < steps ? i + 1 : -1)} className="tap mt-6 h-20 w-full whitespace-normal rounded-2xl bg-success font-display text-4xl text-success-foreground">{initial || i + 1 >= steps ? CX[language].done : CX[language].next}</Button></>}
-    </section>
-  )
+  const scrollRef = useRef<HTMLDivElement>(null)
+  useEffect(() => { if (drawers) scrollRef.current?.scrollTo({ top: 0, behavior: "auto" }) }, [step, drawers])
   const dishSummary = [dish.name, ...dishGroups.flatMap((g) => (picks[g.name] ?? []).map(L)), ...removed.map((r) => `${t.without} ${L(r)}`), ...extras.map((e) => `+ ${L(e)}`)].join(" · ")
   const toggle = (g: { name: string; max: number }, o: string) => setPicks((cur) => {
     const list = cur[g.name] ?? []
@@ -600,10 +591,77 @@ function Customize({ product, startDish, initial, menuFirst, all, lib, onSwitch,
     if (g.max === 1) return { ...cur, [g.name]: [o] }
     return list.length >= g.max ? cur : { ...cur, [g.name]: [...list, o] }
   })
+  const renderGroup = (g: (typeof groups)[number]) => {
+    const n = (picks[g.name] ?? []).length
+    return (
+      <section key={g.name} className="mt-6">
+        <h3 className="flex flex-wrap items-center gap-3 font-display text-4xl text-muted-foreground">
+          {g.name.includes(" › ") ? g.name.split(" › ").map(L).join(" › ") : L(g.name)}
+          {g.min > 0 && <span className={`rounded-full px-3 py-1 font-sans text-lg font-bold ${n >= g.min ? "bg-success text-success-foreground" : "bg-destructive text-destructive-foreground"}`}>{n >= g.min ? "✓" : "!"} {t.required}</span>}
+          <span className="font-sans text-xl">{g.min === g.max ? `${g.min}` : g.min > 0 ? t.pickN.replace("{a}", String(g.min)).replace("{b}", String(g.max)) : t.upTo.replace("{n}", String(g.max))}</span>
+        </h3>
+        <div className="mt-3 flex flex-wrap gap-3">
+          {g.options.map((o) => {
+            const on = (picks[g.name] ?? []).includes(o.name)
+            return <Button variant="ghost" key={o.name} aria-pressed={on} onClick={() => toggle(g, o.name)} className={chip(on)}>{on ? "✓ " : ""}{L(o.name)}{o.price > 0 ? ` · ${euro(o.price)}` : ""}</Button>
+          })}
+        </div>
+      </section>
+    )
+  }
+  const mainBody: ReactNode = (
+    <>
+      {alts.length > 1 && (
+        <section className="mt-6">
+          <h3 className="font-display text-4xl text-muted-foreground">🍔 {({ IT: "Scegli il piatto", EN: "Choose your main", FR: "Choisissez le plat", ES: "Elige el plato", DE: "Wähle das Gericht", AR: "اختر الطبق" } as const)[language]}</h3>
+          <div className="mt-3 flex flex-wrap gap-3">
+            {alts.map((x) => <Button variant="ghost" key={x.id} aria-pressed={dish.id === x.id} onClick={() => pickDish(x.id)} className={chip(dish.id === x.id)}>{dish.id === x.id ? "✓ " : ""}{x.name}</Button>)}
+          </div>
+        </section>
+      )}
+      <div className={alts.length > 1 ? "mt-6 rounded-3xl border-4 border-success bg-card p-5" : ""}>
+        {alts.length > 1 && <p className="font-display text-4xl text-success">✓ {dish.name}</p>}
+        {dishGroups.map(renderGroup)}
+        {ingredients.length > 0 && (
+          <section className="mt-6">
+            <h3 className="font-display text-4xl text-muted-foreground">{t.remove}</h3>
+            <div className="mt-3 flex flex-wrap gap-3">
+              {ingredients.map((ing) => {
+                const on = removed.includes(ing)
+                return <Button variant="ghost" key={ing} onClick={() => setRemoved((r) => (on? r.filter((x) => x!== ing) : [...r, ing]))} className={chip(on, true)}>{on? `${t.without} ` : ""}{flags.allergens && flags.underline && dishInfo([ing], lib).allergens.length > 0 ? <u className="underline-offset-4">{L(ing)}</u> : L(ing)}</Button>
+              })}
+            </div>
+          </section>
+        )}
+        {offers.length > 0 && (
+          <section className="mt-6">
+            <h3 className="font-display text-4xl text-muted-foreground">Extra{dish.max_extras > 0 ? ` · ${t.maxExtras.replace("{n}", String(dish.max_extras))} (${chosen.length}/${dish.max_extras})` : ""}</h3>
+            <div className="mt-3 flex flex-wrap gap-3">
+              {offers.map((e) => {
+                const on = extras.includes(e.name)
+                const full = !on && !canAddExtra(dish.max_extras, chosen.length)
+                return <Button variant="ghost" key={e.name} disabled={full} onClick={() => setExtras((x) => (on? x.filter((n) => n!== e.name) : canAddExtra(dish.max_extras, x.length) ? [...x, e.name] : x))} className={chip(on)}>+ {L(e.name)} · {euro(e.price)}</Button>
+              })}
+            </div>
+          </section>
+        )}
+      </div>
+    </>
+  )
+  const drawerSteps = drawers ? [
+    { title: `🍔 ${CX[language].main}`, summary: dishSummary, valid: groupsValid(dishGroups, picks), body: mainBody },
+    ...menuGroups.map((g) => ({
+      title: L(g.name),
+      summary: [...(picks[g.name] ?? []), ...subGroups(g).flatMap((sg) => picks[sg.name] ?? [])].map(L).join(" · "),
+      valid: groupsValid([g, ...subGroups(g)], picks),
+      body: <>{renderGroup(g)}{subGroups(g).map((sg) => <div key={sg.name} className="ml-8 border-l-4 border-border pl-4">{renderGroup(sg)}</div>)}</>,
+    })),
+  ] : []
+  const activeDrawer = step >= 0 ? drawerSteps[step] : undefined
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center bg-background/90 pt-[12vh]" onClick={onClose}>
       <div className="flex max-h-[80vh] w-full max-w-[52rem] flex-col overflow-hidden rounded-3xl bg-card" onClick={(e) => e.stopPropagation()}>
-        <div className="min-h-0 overflow-auto p-8">
+        <div ref={scrollRef} className="min-h-0 overflow-auto p-8">
           <Button variant="secondary" onClick={onClose} className="tap float-right ml-4 rounded-full px-6 py-3 font-display text-3xl">✕ {t.exit}</Button>
           <h2 className="font-display text-7xl">{menuOn ? menuName(dish.name, product.combo_name) : product.name}</h2>
           {menuOn && <p className="mt-1 font-display text-4xl text-accent">🍔 {dish.name}</p>}
@@ -635,80 +693,36 @@ function Customize({ product, startDish, initial, menuFirst, all, lib, onSwitch,
               {[false, true].map((m) => <Button variant="ghost" key={String(m)} aria-pressed={asMenu === m} onClick={() => setAsMenu(m)} className={`tap h-auto flex-1 whitespace-normal rounded-2xl py-4 font-display text-4xl ${asMenu === m ? "bg-accent text-accent-foreground" : "bg-muted"}`}>{m ? <><OffersIcon /> Menu · {euro(product.combo_price ?? 0)}</> : `${({ IT: "Solo piatto", EN: "Single item", FR: "Seul", ES: "Solo", DE: "Nur Gericht", AR: "الطبق فقط" } as const)[language]} · ${euro(p2(product))}`}</Button>)}
             </div>
           ))}
-          {drawer(0, `🍔 ${CX[language].main}`, dishSummary, <>
-          {alts.length > 1 && (
-            <section className="mt-6">
-              <h3 className="font-display text-4xl text-muted-foreground">🍔 {({ IT: "Scegli il piatto", EN: "Choose your main", FR: "Choisissez le plat", ES: "Elige el plato", DE: "Wähle das Gericht", AR: "اختر الطبق" } as const)[language]}</h3>
-              <div className="mt-3 flex flex-wrap gap-3">
-                {alts.map((x) => <Button variant="ghost" key={x.id} aria-pressed={dish.id === x.id} onClick={() => pickDish(x.id)} className={chip(dish.id === x.id)}>{dish.id === x.id ? "✓ " : ""}{x.name}</Button>)}
+          {!drawers ? mainBody : (
+            <>
+              <div className="mt-6 flex flex-wrap gap-2">
+                {drawerSteps.map((s, i) => (
+                  <button key={`tab-${i}`} type="button" onClick={() => setStep(step === i ? -1 : i)} className={`tap min-w-[11rem] flex-1 rounded-2xl border-4 px-4 py-3 text-left font-display text-3xl ${step === i ? "border-accent bg-accent text-accent-foreground" : s.valid ? "border-success bg-background text-foreground" : "border-border bg-muted text-muted-foreground"}`}>
+                    {s.valid && step !== i ? "✓ " : `${i + 1}. `}{s.title}
+                  </button>
+                ))}
               </div>
-            </section>
-          )}
-          <div className={alts.length > 1 ? "mt-6 rounded-3xl border-4 border-success bg-card p-5" : ""}>
-          {alts.length > 1 && <p className="font-display text-4xl text-success">✓ {dish.name}</p>}
-          {(() => { const G = (g: (typeof groups)[number]) => {
-            const n = (picks[g.name] ?? []).length
-            return (
-              <section key={g.name} className="mt-6">
-                <h3 className="flex flex-wrap items-center gap-3 font-display text-4xl text-muted-foreground">
-                  {g.name.includes(" › ") ? g.name.split(" › ").map(L).join(" › ") : L(g.name)}
-                  {g.min > 0 && <span className={`rounded-full px-3 py-1 font-sans text-lg font-bold ${n >= g.min ? "bg-success text-success-foreground" : "bg-destructive text-destructive-foreground"}`}>{n >= g.min ? "✓" : "!"} {t.required}</span>}
-                  <span className="font-sans text-xl">{g.min === g.max ? `${g.min}` : g.min > 0 ? t.pickN.replace("{a}", String(g.min)).replace("{b}", String(g.max)) : t.upTo.replace("{n}", String(g.max))}</span>
-                </h3>
-                <div className="mt-3 flex flex-wrap gap-3">
-                  {g.options.map((o) => {
-                    const on = (picks[g.name] ?? []).includes(o.name)
-                    return <Button variant="ghost" key={o.name} aria-pressed={on} onClick={() => toggle(g, o.name)} className={chip(on)}>{on ? "✓ " : ""}{L(o.name)}{o.price > 0 ? ` · ${euro(o.price)}` : ""}</Button>
-                  })}
+              {activeDrawer ? (
+                <section className="mt-4 rounded-3xl border-4 border-accent bg-background p-5">
+                  <div className="flex items-center justify-between gap-4">
+                    <span className="font-display text-4xl">{step + 1}. {activeDrawer.title}</span>
+                    <span className="text-2xl text-muted-foreground">{step + 1}/{steps}</span>
+                  </div>
+                  {activeDrawer.body}
+                  <Button variant="ghost" disabled={!activeDrawer.valid} onClick={() => setStep(initial ? -1 : step + 1 < steps ? step + 1 : -1)} className="tap mt-6 h-20 w-full whitespace-normal rounded-2xl bg-success font-display text-4xl text-success-foreground">{initial || step + 1 >= steps ? CX[language].done : CX[language].next}</Button>
+                </section>
+              ) : (
+                <div className="mt-4 space-y-3">
+                  {drawerSteps.map((s, i) => (
+                    <button key={`sum-${i}`} type="button" onClick={() => setStep(i)} className={`tap flex w-full flex-col rounded-3xl border-4 p-4 text-left ${s.valid ? "border-success bg-background" : "border-border bg-muted"}`}>
+                      <span className="flex w-full items-center justify-between gap-4 font-display text-4xl"><span>{s.valid ? "✓ " : `${i + 1}. `}{s.title}</span><span className="text-2xl">▼</span></span>
+                      {s.summary && <span className="mt-1 text-2xl text-muted-foreground">{s.summary}</span>}
+                    </button>
+                  ))}
                 </div>
-              </section>
-            )
-          }
-            return <>{dishGroups.map(G)}</> })()}
-          {ingredients.length > 0 && (
-            <section className="mt-6">
-              <h3 className="font-display text-4xl text-muted-foreground">{t.remove}</h3>
-              <div className="mt-3 flex flex-wrap gap-3">
-                {ingredients.map((ing) => {
-                  const on = removed.includes(ing)
-                  return <Button variant="ghost" key={ing} onClick={() => setRemoved((r) => (on? r.filter((x) => x!== ing) : [...r, ing]))} className={chip(on, true)}>{on? `${t.without} ` : ""}{flags.allergens && flags.underline && dishInfo([ing], lib).allergens.length > 0 ? <u className="underline-offset-4">{L(ing)}</u> : L(ing)}</Button>
-                })}
-              </div>
-            </section>
+              )}
+            </>
           )}
-          {offers.length > 0 && (
-            <section className="mt-6">
-              <h3 className="font-display text-4xl text-muted-foreground">Extra{dish.max_extras > 0 ? ` · ${t.maxExtras.replace("{n}", String(dish.max_extras))} (${chosen.length}/${dish.max_extras})` : ""}</h3>
-              <div className="mt-3 flex flex-wrap gap-3">
-                {offers.map((e) => {
-                  const on = extras.includes(e.name)
-                  const full = !on && !canAddExtra(dish.max_extras, chosen.length)
-                  return <Button variant="ghost" key={e.name} disabled={full} onClick={() => setExtras((x) => (on? x.filter((n) => n!== e.name) : canAddExtra(dish.max_extras, x.length) ? [...x, e.name] : x))} className={chip(on)}>+ {L(e.name)} · {euro(e.price)}</Button>
-                })}
-              </div>
-            </section>
-          )}
-          </div>
-          </>, groupsValid(dishGroups, picks))}
-          {(() => { const G = (g: (typeof groups)[number]) => {
-            const n = (picks[g.name] ?? []).length
-            return (
-              <section key={g.name} className="mt-6">
-                <h3 className="flex flex-wrap items-center gap-3 font-display text-4xl text-muted-foreground">
-                  {g.name.includes(" › ") ? g.name.split(" › ").map(L).join(" › ") : L(g.name)}
-                  {g.min > 0 && <span className={`rounded-full px-3 py-1 font-sans text-lg font-bold ${n >= g.min ? "bg-success text-success-foreground" : "bg-destructive text-destructive-foreground"}`}>{n >= g.min ? "✓" : "!"} {t.required}</span>}
-                  <span className="font-sans text-xl">{g.min === g.max ? `${g.min}` : g.min > 0 ? t.pickN.replace("{a}", String(g.min)).replace("{b}", String(g.max)) : t.upTo.replace("{n}", String(g.max))}</span>
-                </h3>
-                <div className="mt-3 flex flex-wrap gap-3">
-                  {g.options.map((o) => {
-                    const on = (picks[g.name] ?? []).includes(o.name)
-                    return <Button variant="ghost" key={o.name} aria-pressed={on} onClick={() => toggle(g, o.name)} className={chip(on)}>{on ? "✓ " : ""}{L(o.name)}{o.price > 0 ? ` · ${euro(o.price)}` : ""}</Button>
-                  })}
-                </div>
-              </section>
-            )
-          }
-            return <>{menuGroups.map((g, k) => <Fragment key={g.name}>{drawer(k + 1, L(g.name), [...(picks[g.name] ?? []), ...subGroups(g).flatMap((sg) => picks[sg.name] ?? [])].map(L).join(" · "), <>{G(g)}{subGroups(g).map((sg) => <div key={sg.name} className="ml-8 border-l-4 border-border pl-4">{G(sg)}</div>)}</>, groupsValid([g, ...subGroups(g)], picks))}</Fragment>)}</> })()}
           {lines.length > 0 && (
             <section className="mt-6">
               <h3 className="font-display text-4xl text-muted-foreground"><OffersIcon /> {t.includes}</h3>
