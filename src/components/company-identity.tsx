@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import type { CompanyStyle } from "@/lib/company-style";
 
-const companyQuery = queryOptions({ queryKey: ["company"], queryFn: () => getCompany(), staleTime: 10_000, refetchInterval: 20_000 });
+export const companyQuery = queryOptions({ queryKey: ["company"], queryFn: () => getCompany(), staleTime: 10_000, refetchInterval: 20_000 });
 type Company = Awaited<ReturnType<typeof getCompany>>;
 const logoSizes = ["w-40", "w-56", "w-80", "w-[25rem]", "w-[35rem]", "w-[45rem]"];
 const textSizes = ["text-lg", "text-2xl", "text-3xl", "text-4xl", "text-5xl", "text-6xl", "text-7xl", "text-8xl"];

@@ -2,10 +2,13 @@
 // con due configurazioni distinte: Totem (talloncino cliente) e Cucina (comanda piatti).
 import type { CartItem, Order } from "@/lib/menu";
 import { orderLines, type MenuData } from "@/lib/order-lines";
+import { loadLogoRaster, type EposRasterImage } from "@/lib/epson-logo";
 
 const KEY = "epson-printer";
 export type PrinterCfg = { ip: string; https: boolean; auto: boolean };
 export type VenuePrinters = { totem: PrinterCfg; kitchen: PrinterCfg };
+export type TotemTicketHeader = { title?: string | undefined; logo?: EposRasterImage | null | undefined };
+export type TotemPrintHeader = { title?: string | undefined; logoUrl?: string | undefined };
 
 export type TotemOrderTicket = {
   order_number: number;
@@ -114,7 +117,7 @@ ${lines}
 </epos-print>`;
 }
 
-export function totemTicketXml(o: TotemOrderTicket, menu?: MenuData) {
+export function totemTicketXml(o: TotemOrderTicket, menu?: MenuData, header?: TotemTicketHeader) {
   const t = (s: string, attrs = "") => `<text${attrs}>${esc(s)}&#10;</text>`;
   const time = new Date(o.created_at).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
   const pay =
@@ -125,9 +128,15 @@ export function totemTicketXml(o: TotemOrderTicket, menu?: MenuData) {
         : "";
   const disc = Number(o.discount ?? 0) > 0 ? t(`SCONTO: -${formatEur(Number(o.discount))}`, ' width="1" height="1" em="false"') : "";
   const lines = itemsXml(o.items, menu);
+  const logoXml = header?.logo?.base64
+    ? `<image width="${header.logo.width}" height="${header.logo.height}" color="color_1" mode="mono" align="center">${header.logo.base64}</image>\n`
+    : "";
+  const title = header?.title?.trim() ?? "";
+  const titleXml = title ? `${t(title.toUpperCase(), ' width="2" height="2" em="true"')}\n` : "";
+  const headSep = logoXml || titleXml ? `<feed line="1"/>\n` : "";
   return `<epos-print xmlns="http://www.epson-pos.com/schemas/2011/03/epos-print">
 <text lang="it" smooth="true" align="center"/>
-${t("ORDINE TOTEM", ' width="2" height="1" em="true"')}
+${logoXml}${titleXml}${headSep}${t("ORDINE TOTEM", ' width="2" height="1" em="true"')}
 ${t(String(o.order_number).padStart(2, "0"), ' width="6" height="6" em="true"')}
 ${t(`${o.dine_option === "qui" ? "MANGIA QUI" : "ASPORTO"}  -  ${time}`, ' width="1" height="1" em="true"')}
 ${pay}<feed line="1"/>
@@ -157,7 +166,10 @@ async function sendEposXml(cfg: PrinterCfg, xml: string) {
 }
 
 export const printTicket = (cfg: PrinterCfg, o: Order, menu?: MenuData) => sendEposXml(cfg, ticketXml(o, menu));
-export const printTotemTicket = (cfg: PrinterCfg, o: TotemOrderTicket, menu?: MenuData) => sendEposXml(cfg, totemTicketXml(o, menu));
+export async function printTotemTicket(cfg: PrinterCfg, o: TotemOrderTicket, menu?: MenuData, header?: TotemPrintHeader) {
+  const logo = header?.logoUrl ? await loadLogoRaster(header.logoUrl) : null;
+  return sendEposXml(cfg, totemTicketXml(o, menu, { title: header?.title, logo }));
+}
 
 // Ricerca stampanti in rete locale: prova ogni indirizzo delle reti indicate.
 async function probe(url: string, ms: number) {

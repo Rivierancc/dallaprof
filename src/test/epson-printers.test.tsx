@@ -9,6 +9,8 @@ import {
   ticketXml,
   totemTicketXml,
 } from "@/lib/epson";
+import { rgbaToEposMono } from "@/lib/epson-logo";
+import { AFTER_PRINT_DELAY } from "@/lib/customer";
 import type { Order } from "@/lib/menu";
 
 const mockGetBanner = vi.fn(async () => ({
@@ -23,7 +25,16 @@ const mockSaveBanner = vi.fn<(arg: SaveBannerCall) => Promise<{ ok: boolean }>>(
 vi.mock("@/lib/menu.functions", () => ({
   getBanner: () => mockGetBanner(),
   saveBanner: (arg: SaveBannerCall) => mockSaveBanner(arg),
+  getCompany: () => Promise.resolve({ description: "", logoPath: "", logo: "", style: { logoSize: 2, logoShape: "original", logoZoom: 100, logoX: 0, logoY: 0, textSize: 2, bold: false, italic: false, underline: false, align: "center", color: "foreground" } }),
 }));
+
+vi.mock("@/lib/license", async (orig) => {
+  const actual = await orig<typeof import("@/lib/license")>();
+  return {
+    ...actual,
+    licenseQueryOptions: { queryKey: ["license"], queryFn: async () => ({ state: "active", plan: "annual", expires_at: null, demo: { on: false, days: 0 }, business_name: "Dalla Prof" }) },
+  };
+});
 
 const { PrintersPanel } = await import("@/components/printers-panel");
 
@@ -69,7 +80,12 @@ describe("due stampanti Epson (Totem e Cucina)", () => {
       ...SAMPLE_ORDER,
       payment_method: "cash",
       discount: 1.5,
+    }, undefined, {
+      title: "Dalla Prof",
+      logo: { width: 16, height: 2, base64: "////" },
     });
+    expect(xml).toContain('<image width="16" height="2" color="color_1" mode="mono" align="center">////</image>');
+    expect(xml).toContain("DALLA PROF");
     expect(xml).toContain("ORDINE TOTEM");
     expect(xml).toContain("07");
     expect(xml).toContain("ASPORTO");
@@ -79,6 +95,23 @@ describe("due stampanti Epson (Totem e Cucina)", () => {
     expect(xml).toContain("TOTALE: EUR 20,50");
     expect(xml).toContain("CONSEGNA QUESTO SCONTRINO");
     expect(xml).toContain("ALLA CASSA PER PAGARE");
+  });
+
+  it("converte un logo RGBA in raster monocromatico Epson trattando la trasparenza come bianco", () => {
+    // 8 pixel larghi x 1 alto: primi 4 neri opachi, ultimi 4 trasparenti (quindi bianchi = 0).
+    const rgba = new Uint8ClampedArray(8 * 4);
+    for (let x = 0; x < 4; x++) {
+      rgba[x * 4 + 3] = 255; // nero opaco (0,0,0,255)
+    }
+    const raster = rgbaToEposMono(rgba, 8, 1);
+    expect(raster.width).toBe(8);
+    expect(raster.height).toBe(1);
+    // 0b11110000 = 0xF0 -> base64 "8A=="
+    expect(raster.base64).toBe("8A==");
+  });
+
+  it("imposta il ritorno automatico del Totem a 15 secondi dopo la stampa", () => {
+    expect(AFTER_PRINT_DELAY).toBe(15_000);
   });
 
   it("mantiene la comanda cucina distinta senza totale né avviso cassa", () => {

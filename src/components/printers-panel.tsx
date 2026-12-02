@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { companyQuery } from "@/components/company-identity";
 import { bannerQueryOptions } from "@/components/display-banner";
+import { licenseQueryOptions } from "@/lib/license";
 import { saveBanner } from "@/lib/menu.functions";
 import {
   cleanVenuePrinters,
@@ -83,6 +85,8 @@ function PrinterCard({
 /** Pannello due stampanti in Cassa: Totem (talloncino cliente) e Cucina (comanda piatti). */
 export function PrintersPanel({ menu, onMessage }: { menu?: MenuData | undefined; onMessage: (m: string) => void }) {
   const { data: banner } = useQuery(bannerQueryOptions);
+  const { data: company } = useQuery(companyQuery);
+  const { data: license } = useQuery(licenseQueryOptions);
   const qc = useQueryClient();
   const [draft, setDraft] = useState<VenuePrinters | null>(null);
   const [saving, setSaving] = useState(false);
@@ -123,7 +127,7 @@ export function PrintersPanel({ menu, onMessage }: { menu?: MenuData | undefined
     setStatus("");
     try {
       const sample = TEST_ORDER();
-      if (role === "totem") await printTotemTicket(draft.totem, sample, menu);
+      if (role === "totem") await printTotemTicket(draft.totem, sample, menu, { title: license?.business_name, logoUrl: company?.logo });
       else await printTicket(draft.kitchen, sample, menu);
       const ok = role === "totem" ? "Prova talloncino Totem stampata ✓" : "Prova comanda Cucina stampata ✓";
       setStatus(ok);
