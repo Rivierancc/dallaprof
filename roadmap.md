@@ -1,4 +1,5 @@
 # Intervento totem
+- [x] Testi selezionabili e copiabili nei pannelli del personale, anche a schermo intero; blocco mantenuto sul Totem e sugli schermi clienti. Manuale aggiornato.
 - [x] Cassa → Fiscale: pulsante «Chiudi e torna alla cassa» in fondo alla finestra, provato nel browser (apertura, chiusura, 171 prove superate, build OK).
 - [x] Cassa → Fiscale: configurazione separata Epson FP-81II RT per locale/dispositivo, controllo accesso personale, lettura stato e prova non fiscale confermata; blocco su documento aperto, nessun ritentativo automatico. Manuale aggiornato; 170 test superati, pannello isolato provato con risposte simulate a 817×745, 390×844 e 1080×1920; build OK.
 - [ ] Epson FP-81II RT: verifica completa nella Cassa sbloccata e prova sul registratore reale; mancano indirizzo IP, accesso personale nel browser di prova e collegamento dalla rete del locale. Vendite, apertura/chiusura e riapertura fiscale non implementate, restano in Cassa Pro.

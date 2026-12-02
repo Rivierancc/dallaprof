@@ -43,6 +43,7 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
   const taps = useRef<number[]>([]);
   const path = useRouterState({ select: (state) => state.location.pathname });
   const customerPage = path === "/" || path.startsWith("/ordine-confermato");
+  const customerScreen = customerPage || path === "/display" || path === "/vetrina";
   const setLanguage = (value: Language) => { languageState(value); store("selected_lang", value); };
   const setOrderType = (value: OrderType | null) => { orderState(value); store("order_type", value); };
   const reset = () => { setLanguage("IT"); setOrderType(null); };
@@ -67,11 +68,15 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
     return () => { document.removeEventListener("fullscreenchange", sync); window.removeEventListener("storage", syncExitPin); };
   }, []);
   useEffect(() => {
-    if (!fullscreen) return;
+    if (!fullscreen || !customerScreen) return;
     const block = (event: MouseEvent) => event.preventDefault();
     document.addEventListener("contextmenu", block);
     return () => document.removeEventListener("contextmenu", block);
-  }, [fullscreen]);
+  }, [fullscreen, customerScreen]);
+  useEffect(() => {
+    document.documentElement.classList.toggle("customer-no-copy", customerScreen);
+    return () => document.documentElement.classList.remove("customer-no-copy");
+  }, [customerScreen]);
   const { data: enabled } = useQuery({ queryKey: ["languages"], queryFn: () => getLanguages(), staleTime: 15_000, refetchInterval: 30_000 });
   const shown = LANGUAGES.filter((l) => l.code === "IT" || (enabled ?? []).includes(l.code));
   useEffect(() => { if (enabled && language !== "IT" && !enabled.includes(language)) setLanguage("IT"); }, [enabled, language]);

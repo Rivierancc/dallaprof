@@ -103,13 +103,16 @@
   /* Tutto è misurato in rem: la dimensione base segue lo schermo (16px su 1080x1920).
      --text-scale è l'ingrandimento scelto dal personale nei pannelli (1 = aspetto di fabbrica). */
   html { font-size: calc(clamp(9px, min(100vw / 67.5, 100vh / 80), 22px) * var(--text-scale, 1)); }
-  html, body { touch-action: manipulation; user-select: none; -webkit-tap-highlight-color: transparent; }
+  html, body { touch-action: manipulation; user-select: auto; -webkit-tap-highlight-color: transparent; }
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
     font-family: var(--font-sans);
   }
 }
+
+/* La copia resta bloccata solo sugli schermi dedicati ai clienti, anche nei dialoghi. */
+html.customer-no-copy, html.customer-no-copy body { user-select: none; -webkit-user-select: none; }
 
 @utility tap {
   transition: transform 100ms ease, box-shadow 100ms ease, filter 100ms ease;

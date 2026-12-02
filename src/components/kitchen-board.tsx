@@ -166,7 +166,7 @@ export function KitchenBoard({
                   aria-label={tappable ? `${text}: ${s === "todo" ? "da fare" : s === "ready" ? "pronto" : "consegnato"}` : undefined}
                   onClick={tappable ? (e) => { e.stopPropagation(); tapId(id); } : undefined}
                   onKeyDown={tappable ? (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); tapId(id); } } : undefined}
-                  className={`mt-2 block rounded-xl pt-2 text-2xl font-bold ${cls} ${tappable ? "tap cursor-pointer select-none" : ""} ${s === "ready" ? "bg-success/15 px-2" : ""} ${s === "delivered" ? "line-through opacity-50" : ""}`}
+                  className={`mt-2 block rounded-xl pt-2 text-2xl font-bold ${cls} ${tappable ? "tap cursor-pointer" : ""} ${s === "ready" ? "bg-success/15 px-2" : ""} ${s === "delivered" ? "line-through opacity-50" : ""}`}
                 >
                   {text}
                   {s === "ready" && <span className="block text-lg text-success">✓ Pronto</span>}
@@ -184,7 +184,7 @@ export function KitchenBoard({
                   aria-label={tappable ? `${i.name}: ${step === "todo" ? "da fare" : step === "ready" ? "pronto" : "consegnato"}` : undefined}
                   onClick={tappable ? tap : undefined}
                   onKeyDown={tappable ? (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); tap(); } } : undefined}
-                  className={`min-w-0 flex-1 rounded-xl ${tappable ? "tap cursor-pointer select-none" : ""} ${step === "ready" ? "bg-success/15 px-2" : ""} ${step === "delivered" ? "line-through opacity-50" : ""}`}
+                  className={`min-w-0 flex-1 rounded-xl ${tappable ? "tap cursor-pointer" : ""} ${step === "ready" ? "bg-success/15 px-2" : ""} ${step === "delivered" ? "line-through opacity-50" : ""}`}
                 >
                   <span className={drinkSolo ? "text-2xl text-kitchen-drink" : ""}>{i.qty} × {drinkSolo && "🥤 "}{itemTitle(i, dishOf(i))}</span>
                   {(() => { const m = splitMenu(i, productOf(i), menu?.products ?? [], menu?.categories ?? []); return <>
