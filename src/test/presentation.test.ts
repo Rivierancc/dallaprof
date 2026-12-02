@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { presentationPages, presentationUrl } from "@/lib/presentation";
+import { presentationPages, presentationTourKey, presentationUrl, showPresentationReturn } from "@/lib/presentation";
 import { stripSlug } from "@/lib/venue";
 
 describe("Presentazione indipendente per locale", () => {
@@ -34,5 +34,22 @@ describe("Presentazione indipendente per locale", () => {
     expect(pages.find((page) => page.path === "/cassa")?.access).toBe("staff");
     expect(pages.find((page) => page.path === "/admin")?.access).toBe("staff");
     expect(pages.find((page) => page.path === "/sala")?.access).toBe("tablet");
+  });
+  it("mostra il pulsante di ritorno su ogni pagina dei locali demo ma non sulla presentazione o in superadmin", () => {
+    expect(showPresentationReturn("/", "demo", false)).toBe(true);
+    expect(showPresentationReturn("/cassa", "demo", false)).toBe(true);
+    expect(showPresentationReturn("/menu-digitale", "demo", false)).toBe(true);
+    expect(showPresentationReturn("/vetrina", "demo", false)).toBe(true);
+    expect(showPresentationReturn("/presentazione", "demo", true)).toBe(false);
+    expect(showPresentationReturn("/iemme/presentazione", "demo", true)).toBe(false);
+    expect(showPresentationReturn("/superadmin", "demo", true)).toBe(false);
+  });
+  it("mostra il pulsante nei locali attivi solo se la visita è partita dalla presentazione", () => {
+    expect(showPresentationReturn("/", "active", false)).toBe(false);
+    expect(showPresentationReturn("/cassa", "active", false)).toBe(false);
+    expect(showPresentationReturn("/", "active", true)).toBe(true);
+    expect(showPresentationReturn("/cucina", "active", true)).toBe(true);
+    expect(presentationTourKey("iemme")).toBe("presentation_tour:iemme");
+    expect(presentationTourKey(null)).toBe("presentation_tour:dallaprof");
   });
 });

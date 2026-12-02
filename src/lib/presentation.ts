@@ -1,5 +1,5 @@
-import type { VenueMode } from "@/lib/license";
-import { MAIN_VENUE, validSlug } from "@/lib/venue";
+import type { LicenseState, VenueMode } from "@/lib/license";
+import { MAIN_VENUE, stripSlug, validSlug } from "@/lib/venue";
 
 export const SOFTWARE_NAME = "Riviera Menu Suite";
 
@@ -37,4 +37,15 @@ export function presentationUrl(origin: string, slug: string | null) {
   const venue = slug ?? MAIN_VENUE;
   if (!validSlug(venue)) throw new Error("Nome breve del locale non valido");
   return new URL(`/${venue}/presentazione`, origin).href;
+}
+
+export function presentationTourKey(slug: string | null) {
+  return `presentation_tour:${slug ?? MAIN_VENUE}`;
+}
+
+/** Mostra il ritorno alla presentazione sulle pagine dei locali demo o durante una visita partita dalla presentazione. */
+export function showPresentationReturn(pathname: string, licenseState: LicenseState | undefined, fromPresentation: boolean) {
+  const clean = stripSlug(pathname).path;
+  if (clean === "/presentazione" || clean === "/superadmin") return false;
+  return licenseState === "demo" || fromPresentation;
 }
