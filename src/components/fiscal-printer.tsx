@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { Cable, CircleCheck, LoaderCircle, Printer, Save, ShieldAlert } from "lucide-react";
+import { Cable, CircleCheck, LoaderCircle, Printer, Save, ShieldAlert, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { StaffChip } from "@/components/staff-nav";
 import { DEFAULT_FISCAL_CONFIG, fiscalConfigKey, fiscalEndpoint, readFiscalConfig, sendFiscalCommand, type FiscalConfig, type FiscalReply } from "@/lib/epson-fiscal";
 
@@ -85,6 +85,9 @@ export function FiscalPrinter({ verifyStaff }: { verifyStaff: () => Promise<void
           {status.rt.info['rtNoWorkingPeriod'] === "1" && <dd className="col-span-2 text-destructive">Il registratore segnala una chiusura richiesta dopo inattività: gestiscila in Cassa Pro.</dd>}
         </dl>}
         <div className="flex items-start gap-3 border-t border-border pt-4 text-muted-foreground"><ShieldAlert className="mt-1 size-5 shrink-0" /><p>Scontrini di vendita, apertura, chiusura e riapertura fiscale restano in Cassa Pro. Il collegamento va verificato sulla rete del locale; non invia ordini al gestionale SumUp.</p></div>
+        <DialogClose asChild>
+          <Button variant="secondary" className="h-auto min-h-12 w-full whitespace-normal text-lg"><X />Chiudi e torna alla cassa</Button>
+        </DialogClose>
       </DialogContent>
     </Dialog>
   </>;

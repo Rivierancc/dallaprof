@@ -35,4 +35,10 @@ describe("comandi locali protetti dal controllo del personale", () => {
     expect(verifyStaff).toHaveBeenCalledTimes(1);
     expect(request).toHaveBeenLastCalledWith(expect.stringContaining("192.168.1.60/cgi-bin/fpmate.cgi"), expect.objectContaining({ body: fiscalXml("test", 1) }));
   });
+  it("chiude la schermata fiscale con il pulsante visibile in fondo", () => {
+    render(<FiscalPrinter verifyStaff={async () => {}} />);
+    fireEvent.click(screen.getByRole("button", { name: "Stampante fiscale" }));
+    fireEvent.click(screen.getByRole("button", { name: "Chiudi e torna alla cassa" }));
+    expect(screen.queryByRole("heading", { name: "Epson FP-81II RT" })).toBeNull();
+  });
 });
