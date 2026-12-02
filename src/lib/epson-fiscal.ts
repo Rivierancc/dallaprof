@@ -27,7 +27,7 @@ export function readFiscalConfig(value: string | null): FiscalConfig {
   } catch { return { ...DEFAULT_FISCAL_CONFIG }; }
 }
 
-export function fiscalEndpoint(config: FiscalConfig, securePage: boolean) {
+export function fiscalEndpoint(config: FiscalConfig, _securePage?: boolean) {
   const parts = config.ip.trim().split(".");
   if (parts.length !== 4 || parts.some((p) => !/^(0|[1-9]\d{0,2})$/.test(p) || Number(p) > 255)) {
     throw new Error("Inserisci l’indirizzo IP locale della stampante fiscale, senza http o altri testi.");
@@ -38,7 +38,6 @@ export function fiscalEndpoint(config: FiscalConfig, securePage: boolean) {
   }
   if (!Number.isInteger(config.operator) || config.operator < 1 || config.operator > 12) throw new Error("L’operatore deve essere tra 1 e 12.");
   if (!Number.isInteger(config.department) || config.department < 1 || config.department > 99) throw new Error("Il reparto IVA deve essere tra 1 e 99.");
-  if (securePage && !config.https) throw new Error("Questa pagina è sicura: anche il collegamento alla stampante deve usare HTTPS.");
   return `${config.https ? "https" : "http"}://${config.ip.trim()}/cgi-bin/fpmate.cgi?devid=local_printer&timeout=10000`;
 }
 
@@ -137,7 +136,7 @@ async function postFiscalXml(url: string, body: string): Promise<FiscalReply> {
     return parseFiscalReply(await response.text());
   } catch (error) {
     if (controller.signal.aborted) throw new Error("Tempo scaduto: esito non confermato. Controlla la stampante prima di ripetere la prova.");
-    if (error instanceof TypeError) throw new Error("Stampante non raggiungibile: verifica rete, indirizzo, certificato HTTPS e permesso del browser alla rete locale. Se hai chiesto una stampa, controlla il foglietto prima di riprovare.");
+    if (error instanceof TypeError) throw new Error("Stampante non raggiungibile: verifica rete, indirizzo e permessi del browser (contenuti non protetti per HTTP, certificato per HTTPS). Se hai chiesto una stampa, controlla il foglietto prima di riprovare.");
     throw error;
   } finally { clearTimeout(timeout); }
 }

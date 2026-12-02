@@ -26,9 +26,9 @@ describe("Epson FP-81II RT separata dalla cucina", () => {
       expect(() => fiscalEndpoint({ ...config, ip }, true)).toThrow();
     }
   });
-  it("blocca HTTP dalla pagina sicura", () => {
-    expect(() => fiscalEndpoint({ ...config, https: false }, true)).toThrow();
-    expect(fiscalEndpoint({ ...config, https: false }, false)).toContain("http://");
+  it("consente HTTP anche dalla pagina sicura quando HTTPS è disattivato", () => {
+    expect(fiscalEndpoint({ ...config, https: false }, true)).toBe("http://192.168.1.50/cgi-bin/fpmate.cgi?devid=local_printer&timeout=10000");
+    expect(fiscalEndpoint({ ...config, https: false }, false)).toBe("http://192.168.1.50/cgi-bin/fpmate.cgi?devid=local_printer&timeout=10000");
   });
   it("legge lo stato senza aprire o chiudere documenti", () => {
     expect(fiscalXml("rt-status", 1)).toContain('<queryPrinterStatus operator="1" statusType="1" />');
