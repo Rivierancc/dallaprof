@@ -358,6 +358,13 @@
       "when": 1796252786417,
       "tag": "0050_delete_venue_safely",
       "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1796253033915,
+      "tag": "0051_restrict_public_venue_directory",
+      "breakpoints": true
     }
   ]
 }

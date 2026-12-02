@@ -910,6 +910,7 @@ export type Database = {
       license_allows_orders_v: { Args: { v: string }; Returns: boolean }
       license_state: { Args: Record<PropertyKey, never>; Returns: Json }
       license_state_v: { Args: { v: string }; Returns: Json }
+      public_venue_id: { Args: { p_slug: string }; Returns: string }
       staff_next_order_number: {
         Args: Record<PropertyKey, never>
         Returns: number

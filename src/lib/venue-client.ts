@@ -8,9 +8,9 @@ export function browserVenueId(): Promise<string> {
   const slug = browserSlug() ?? MAIN_VENUE;
   let p = cache.get(slug);
   if (!p) {
-    p = Promise.resolve(supabase.from("venues").select("id").eq("slug", slug).maybeSingle()).then(({ data }) => {
+    p = Promise.resolve(supabase.rpc("public_venue_id", { p_slug: slug })).then(({ data }) => {
       if (!data) { cache.delete(slug); throw new Error("Locale non trovato"); }
-      return data.id;
+      return data;
     });
     cache.set(slug, p);
   }

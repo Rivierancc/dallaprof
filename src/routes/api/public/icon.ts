@@ -28,8 +28,8 @@ export const Route = createFileRoute("/api/public/icon")({
           try { seg = new URL(request.headers.get("referer") ?? "").pathname.split("/")[1] ?? ""; } catch { seg = ""; }
         }
         const slug = slugFromPath("/" + seg) ?? MAIN_VENUE;
-        const { data: venue } = await db.from("venues").select("id").eq("slug", slug).maybeSingle();
-        const venueId = venue?.id ?? "00000000-0000-0000-0000-000000000001";
+        const { data: venueId } = await db.rpc("public_venue_id", { p_slug: slug });
+        if (!venueId) return new Response("Locale non trovato", { status: 404 });
         const { data } = await db.from("kiosk_banner").select("company_logo_path").eq("venue_id", venueId).maybeSingle();
         const path = data?.company_logo_path ?? "";
         if (!/^logo-[a-z0-9-]+\.png$/.test(path)) {
