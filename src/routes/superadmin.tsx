@@ -8,13 +8,14 @@ import { createVenue, getLicense, listVenues, masterLogin, requestMasterReset, r
 import { MODES, PLANS, cleanMode } from "@/lib/license";
 import { gateFlags } from "@/lib/gate";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 import { isMasterAccessExpired as isExpired } from "@/lib/master-access";
 
 export const Route = createFileRoute("/superadmin")({
   loader: () => masterStatus(),
   head: () => ({ meta: [
-    { title: "Licenza — area riservata" }, { name: "description", content: "Area riservata al fornitore del software." },
-    { property: "og:title", content: "Licenza — area riservata" }, { property: "og:description", content: "Area riservata al fornitore del software." },
+    { title: "Super Admin — Totem Burger" }, { name: "description", content: "Gestione riservata di locali, licenze e menu iniziali di Totem Burger." },
+    { property: "og:title", content: "Super Admin — Totem Burger" }, { property: "og:description", content: "Gestione riservata di locali, licenze e menu iniziali di Totem Burger." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" },
   ] }),
   component: SuperAdmin,
@@ -116,12 +117,13 @@ function NewVenue({ onDone }: { onDone: (id: string) => void }) {
   const router = useRouter();
   const create = useServerFn(createVenue);
   const [f, setF] = useState({ name: "", slug: "", email: "", pin: "", status: "demo", plan: "prova", expires_at: "" });
+  const [starterMenu, setStarterMenu] = useState(true);
   const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
   const set = (k: keyof typeof f, v: string) => setF((o) => ({ ...o, [k]: v, ...(k === "name" && !o.slug ? {} : {}) }));
   const auto = (name: string) => name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "").slice(0, 40);
   const submit = async () => {
     setErr(""); setBusy(true);
-    try { const r = await create({ data: { ...f, expires_at: f.expires_at || null } }); onDone(r.id); }
+    try { const r = await create({ data: { ...f, expires_at: f.expires_at || null, starterMenu } }); onDone(r.id); }
     catch (e) { if (isExpired(e)) { await router.invalidate(); return; } setErr(e instanceof Error ? e.message : "Errore"); }
     finally { setBusy(false); }
   };
@@ -142,6 +144,12 @@ function NewVenue({ onDone }: { onDone: (id: string) => void }) {
         <select value={f.plan} onChange={(e) => set("plan", e.target.value)} className={input}>
           {Object.entries(PLANS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
       {field("expires_at", "Scadenza", { type: "date" })}
+    </div>
+    <div className="flex items-center justify-between gap-4 border-y py-4">
+      <label htmlFor="starter-menu" className="text-lg">Pre-carica menu di prova
+        <span className="mt-1 block text-base text-muted-foreground">21 piatti · Antipasti, Primi, Secondi, Pizze, Hamburger, Bevande e Caffetteria</span>
+      </label>
+      <Switch id="starter-menu" checked={starterMenu} onCheckedChange={setStarterMenu} disabled={busy} />
     </div>
     {err && <p className="text-lg text-destructive">⚠️ {err}</p>}
     <Button disabled={busy} onClick={submit} className="h-14 text-xl">{busy ? "Creazione…" : "Crea locale"}</Button>

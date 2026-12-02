@@ -792,6 +792,25 @@ export type Database = {
           },
         ]
       }
+      venue_menu_templates: {
+        Row: {
+          categories: NonNullable<Json>
+          code: string
+          products: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          categories: NonNullable<Json>
+          code: string
+          products: NonNullable<Json>
+        }
+        Update: {
+          categories?: NonNullable<Json>
+          code?: string
+          products?: NonNullable<Json>
+        }
+        Relationships: []
+      }
       venue_sumup: {
         Row: {
           api_key: string
@@ -867,6 +886,19 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      create_venue_with_starter_menu: {
+        Args: {
+          p_email: string
+          p_expires_at?: string
+          p_name: string
+          p_pin_hash: string
+          p_plan: string
+          p_slug: string
+          p_starter_menu?: boolean
+          p_status: string
+        }
+        Returns: string
+      }
       license_allows_orders: {
         Args: Record<PropertyKey, never>
         Returns: boolean

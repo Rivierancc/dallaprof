@@ -129,7 +129,7 @@ export const listVenues = createServerFn({ method: "GET" }).handler(async (): Pr
 });
 
 export const createVenue = createServerFn({ method: "POST" })
-  .inputValidator((d: { slug: string; name: string; email: string; pin: string; status: string; plan: string; expires_at: string | null }) => {
+  .inputValidator((d: { slug: string; name: string; email: string; pin: string; status: string; plan: string; expires_at: string | null; starterMenu?: boolean }) => {
     const slug = String(d.slug ?? "").trim().toLowerCase();
     if (!validSlug(slug) || slugFromPath("/" + slug) !== slug) throw new Error("Nome breve non valido: usa solo lettere minuscole, numeri e trattini (almeno 2), e non una parola già usata dall'app");
     const name = String(d.name ?? "").trim().slice(0, 200);
@@ -141,22 +141,20 @@ export const createVenue = createServerFn({ method: "POST" })
     const status = ["active", "demo", "expired"].includes(d.status) ? d.status : "demo";
     const plan = d.plan in PLANS ? d.plan : "prova";
     const expires_at = d.expires_at && /^\d{4}-\d{2}-\d{2}$/.test(d.expires_at) ? d.expires_at : null;
-    return { slug, name, email, pin, status, plan, expires_at };
+    return { slug, name, email, pin, status, plan, expires_at, starterMenu: d.starterMenu !== false };
   })
   .handler(async ({ data }) => {
     await requireMaster();
     const db = await admin();
     const { hashPin } = await import("@/lib/staff.server");
-    const { data: v, error } = await db.from("venues").insert({ slug: data.slug, name: data.name }).select("id").single();
+    const { data: id, error } = await db.rpc("create_venue_with_starter_menu", {
+      p_slug: data.slug, p_name: data.name, p_email: data.email,
+      p_pin_hash: await hashPin(data.pin), p_status: data.status, p_plan: data.plan,
+      ...(data.expires_at ? { p_expires_at: data.expires_at } : {}), p_starter_menu: data.starterMenu,
+    });
     if (error) throw new Error(error.code === "23505" ? "Questo nome breve è già usato da un altro locale" : error.message);
-    const rows = await Promise.all([
-      db.from("license").insert({ venue_id: v.id, business_name: data.name, owner_email: data.email, status: data.status, plan: data.plan, expires_at: data.expires_at }),
-      db.from("kiosk_banner").insert({ venue_id: v.id, offers_title: "Menu in offerta" }),
-      db.from("staff_credentials").insert({ venue_id: v.id, pin_hash: await hashPin(data.pin) }),
-    ]);
-    const bad = rows.find((r) => r.error);
-    if (bad?.error) { await db.from("venues").delete().eq("id", v.id); throw new Error(bad.error.message); }
-    return { id: v.id, slug: data.slug };
+    if (!id) throw new Error("Creazione del locale non riuscita");
+    return { id, slug: data.slug };
   });
 
 export const resetVenuePin = createServerFn({ method: "POST" })

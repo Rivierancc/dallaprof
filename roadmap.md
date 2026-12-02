@@ -1,4 +1,6 @@
 # Intervento totem
+- [x] Nuovi locali: menu iniziale facoltativo con 6 categorie, 21 piatti e ingredienti indipendenti; scelta accesa in Super Admin, limite demo a 21 con ordini simulati, manuale aggiornato. Creazioni complete, vuote e indipendenza dei prezzi provate nel database senza lasciare locali di prova; 13 prove automatiche superate, anteprima senza errori.
+- [ ] Menu iniziale: creazione dal vero pannello Super Admin e rilettura sul Totem; serve l’accesso con password Master nel browser di prova.
 - [x] Corretto il collegamento condiviso della sessione tra Cassa, Cucina e Totem durante gli aggiornamenti dell’anteprima, senza modificare PIN o ordini.
 - [x] Testi selezionabili e copiabili nei pannelli del personale, anche a schermo intero; blocco mantenuto sul Totem e sugli schermi clienti. Manuale aggiornato.
 - [x] Cassa → Fiscale: pulsante «Chiudi e torna alla cassa» in fondo alla finestra, provato nel browser (apertura, chiusura, 171 prove superate, build OK).

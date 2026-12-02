@@ -337,6 +337,20 @@
       "when": 1796124207273,
       "tag": "0047_add_sumup_owner_password",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1796249169176,
+      "tag": "0048_venue_starter_menu",
+      "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1796249225561,
+      "tag": "0049_starter_menu_optional_expiry",
+      "breakpoints": true
     }
   ]
 }
