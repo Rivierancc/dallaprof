@@ -17,11 +17,12 @@ const mockGetBanner = vi.fn(async () => ({
     kitchen: { ip: "192.168.1.9", https: true, auto: true },
   },
 }));
-const mockSaveBanner = vi.fn(async () => ({ ok: true }));
+type SaveBannerCall = { data: { settings: { printers: { totem: { ip: string }; kitchen: { ip: string } } } } };
+const mockSaveBanner = vi.fn<(arg: SaveBannerCall) => Promise<{ ok: boolean }>>(async () => ({ ok: true }));
 
 vi.mock("@/lib/menu.functions", () => ({
   getBanner: () => mockGetBanner(),
-  saveBanner: (arg: unknown) => mockSaveBanner(arg),
+  saveBanner: (arg: SaveBannerCall) => mockSaveBanner(arg),
 }));
 
 const { PrintersPanel } = await import("@/components/printers-panel");
@@ -119,8 +120,8 @@ describe("due stampanti Epson (Totem e Cucina)", () => {
     fireEvent.click(screen.getByRole("button", { name: /Salva stampanti/i }));
 
     await waitFor(() => expect(mockSaveBanner).toHaveBeenCalledTimes(1));
-    const payload = (mockSaveBanner.mock.calls[0]?.[0] as { data: { settings: { printers: { totem: { ip: string }; kitchen: { ip: string } } } } }).data.settings.printers;
-    expect(payload.totem.ip).toBe("192.168.1.10");
-    expect(payload.kitchen.ip).toBe("192.168.1.9");
+    const payload = mockSaveBanner.mock.calls[0]?.[0].data.settings.printers;
+    expect(payload?.totem.ip).toBe("192.168.1.10");
+    expect(payload?.kitchen.ip).toBe("192.168.1.9");
   });
 });
