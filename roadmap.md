@@ -1,4 +1,5 @@
 # Intervento totem
+- [x] Presentazione: software e destinatario distinti, senza attribuire sviluppo o partnership; manuale aggiornato, Iemme System verificato su computer e telefono, collegamento al manuale funzionante e 11 prove superate.
 - [x] Eliminazione locale da Super Admin: doppia conferma nome/password Master, cancellazione atomica con cascata solo del locale scelto, locale principale protetto e manuale aggiornato; prove automatiche e accesso protetto verificati.
 - [ ] Eliminazione locale: prova completa nel vero Super Admin sbloccato su un locale temporaneo; manca la password Master nel browser e la connessione di prova non ha permesso di eseguire la cancellazione protetta.
 - [x] Riviera Menu Suite: marchio aggiornato nei titoli, nell'app installabile e nel progetto, senza cambiare le insegne dei locali.

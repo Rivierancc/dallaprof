@@ -41,17 +41,18 @@ function Presentation() {
     <header className="border-b border-border">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-6 py-5">
         <span className="font-bold">{SOFTWARE_NAME}</span>
-        <span className="text-sm text-muted-foreground">{license.business_name || "Il tuo locale"}</span>
+        <span className="text-sm text-muted-foreground">Configurazione per {license.business_name || "questo locale"}</span>
       </div>
     </header>
     <section className="mx-auto max-w-6xl px-6 pb-10 pt-10 sm:pt-14">
-      <div className="mb-6 flex items-center gap-4">
-        {company.logo && <img src={company.logo} alt={`Logo ${license.business_name}`} className="h-20 w-32 object-contain" />}
-        <p className="text-sm font-bold uppercase text-accent">Il locale, in un unico sistema</p>
+      <p className="mb-6 text-sm font-bold uppercase text-accent">{license.state === "demo" ? "Ambiente dimostrativo" : "Presentazione del gestionale"}</p>
+      <h1 className="max-w-3xl text-4xl font-bold leading-tight sm:text-5xl">{SOFTWARE_NAME}</h1>
+      <p className="mt-4 text-xl">Piattaforma gestionale per la ristorazione</p>
+      <div className="mt-6 flex flex-wrap items-center gap-4">
+        {company.logo && <img src={company.logo} alt={`Logo di ${license.business_name || "questo locale"}, destinatario della presentazione`} className="h-20 w-32 object-contain" />}
+        <p className="text-lg">Presentazione preparata per <strong>{license.business_name || "questo locale"}</strong></p>
       </div>
-      <h1 className="max-w-3xl text-4xl font-bold leading-tight sm:text-5xl">Riviera Menu Suite</h1>
-      <p className="mt-4 text-xl">Benvenuto in {license.business_name || "questo locale"}.</p>
-      <p className="mt-3 max-w-2xl text-lg leading-relaxed text-muted-foreground">Dal menu alla comanda, dalla cucina alla cassa: entra nelle sezioni del locale e scopri il servizio dal punto di vista dei clienti e del personale.</p>
+      <p className="mt-3 max-w-2xl text-lg leading-relaxed text-muted-foreground">Esplora questa configurazione di Riviera Menu Suite: dal menu alla comanda, dalla cucina alla cassa, scopri le sezioni dal punto di vista dei clienti e del personale.</p>
       <div className="mt-6 flex flex-wrap gap-3">
         <Button asChild><Link to={mode === "restaurant" ? "/menu-digitale" : "/"}> {mode === "restaurant" ? "Consulta il menu" : "Prova il totem"}<ArrowRight className="size-4" /></Link></Button>
         <Button asChild variant="outline"><Link to="/manuale">Apri il manuale</Link></Button>
@@ -78,6 +79,6 @@ function Presentation() {
         </article>)}
       </div>
     </section>
-    <footer className="border-t border-border px-6 py-6 text-center text-sm text-muted-foreground">{SOFTWARE_NAME} · {license.business_name}</footer>
+    <footer className="border-t border-border px-6 py-6 text-center text-sm text-muted-foreground">Software: {SOFTWARE_NAME} · Presentazione preparata per {license.business_name || "questo locale"}</footer>
   </main>;
 }
