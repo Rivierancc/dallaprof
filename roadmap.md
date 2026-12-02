@@ -43,3 +43,4 @@
 - [x] Descrizione azienda: due misure in più («Gigante» e «Colossale»), cursore fino a 8 e prova nel locale di prova con anteprima a schermo intero senza sovrapposizioni; manuale aggiornato.
 
 - [x] Finestra del menù compatta, ingredienti/extra a 20 pixel e Conferma e avanti fisso: Classico con Pitagora provato a 1080×1920 senza scorrimento e a 390×844 con comandi visibili; scelta extra e passaggio al contorno verificati, manuale aggiornato.
+- [x] Finestre brevi di caffè e panini singoli centrate; elenchi lunghi occupano lo spazio verso l’alto, menù a passaggi invariati. Provati caffè, Picasso e Classico con Pitagora sul totem e lista lunga su telefono; manuale aggiornato, 20 prove superate.
