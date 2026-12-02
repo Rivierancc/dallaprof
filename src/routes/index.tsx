@@ -69,6 +69,7 @@ function Totem() {
 function TotemMain({ simulate, limit }: { simulate: boolean; limit: number | null }) {
   const { data: bannerSettings } = useQuery(bannerQueryOptions)
   const catLayout = cleanCategoryLayout(bannerSettings)
+  const cartLift = Math.min(20, Math.max(0, Number(bannerSettings?.["cart_lift"] ?? 4) || 0))
   const tile = TILE[catLayout.size]!
   const sb = SIDEBAR_STYLE[catLayout.sidebarSize + 1]!
   const { data, isLoading } = useQuery(menuQueryOptions)
@@ -291,51 +292,54 @@ function TotemMain({ simulate, limit }: { simulate: boolean; limit: number | nul
   )
 
   if (showCart) return (
-    <main className="min-h-screen p-8 pt-20">
-      
-      <header className="mb-8 flex items-center justify-between pt-8">
-        <span className="rounded-full bg-muted px-6 py-2 font-display text-4xl uppercase">{dineOption === "qui" ? <><HereIcon /> {t.here}</> : <><TakeawayIcon /> {t.takeaway}</>}</span>
-        <Button variant="ghost" onClick={() => setShowCart(false)} className="whitespace-normal tap rounded-2xl bg-secondary px-8 py-4 font-display text-4xl">✕ {t.close}</Button>
-      </header>
-      {memberDialog}
-      {partyBanner}
-      <h1 className="mb-8 font-display text-8xl">{t.yourOrder}</h1>
-      {memberBar}
-      <div className="grid gap-4">
-        {priced.map((i) => {
-          const prod = i.productId ? products.find((x) => x.id === i.productId) : undefined
-          const setQty = (q: number) => setCart((c) => q < 1 ? c.filter((x) => x.id !== i.id) : c.map((x) => x.id === i.id ? { ...x, qty: q } : x))
-          return (
-          <div key={i.id} className="flex flex-wrap items-start justify-between gap-6 rounded-3xl bg-card p-6">
-            <div className="min-w-0 flex-1"><CartDetails item={i} products={products} categories={categories} /></div>
-            <div className="flex flex-col items-end gap-4">
-              <p className="font-display text-5xl text-accent">{(i.offer || i.gift) && i.price === 0 ? t.free : euro(i.price * i.qty)}</p>
-              {!i.gift && <div className="flex items-center gap-3">
-                <Button variant="ghost" aria-label="-" onClick={() => setQty(i.qty - 1)} className="tap h-16 w-16 rounded-full bg-secondary font-display text-4xl">−</Button>
-                <span className="w-12 text-center font-display text-5xl">{i.qty}</span>
-                <Button variant="ghost" aria-label="+" onClick={() => setQty(i.qty + 1)} className="tap h-16 w-16 rounded-full bg-accent font-display text-4xl text-accent-foreground">+</Button>
-              </div>}
-              <div className="flex items-center gap-3">
-                {i.edit && prod && <Button variant="ghost" onClick={() => { setEditing(i.id); setStartDish(i.edit!.dishId); setCustom(prod); setActiveCat(prod.category_id); setShowCart(false) }} className="tap h-16 rounded-full bg-secondary px-6 font-display text-3xl">✏️ {CX[language].edit}</Button>}
-                <Button variant="ghost" aria-label={t.close} onClick={() => setCart((c) => c.filter((x) => x.id!== i.id))} className="whitespace-normal tap h-16 w-16 rounded-full bg-destructive font-display text-4xl text-destructive-foreground">✕</Button>
+    <main className="flex h-dvh flex-col overflow-hidden bg-background">
+      <div className="shrink-0 px-8 pt-20 pb-4">
+        <header className="mb-4 flex items-center justify-between pt-8">
+          <span className="rounded-full bg-muted px-6 py-2 font-display text-4xl uppercase">{dineOption === "qui" ? <><HereIcon /> {t.here}</> : <><TakeawayIcon /> {t.takeaway}</>}</span>
+          <Button variant="ghost" onClick={() => setShowCart(false)} className="whitespace-normal tap rounded-2xl bg-secondary px-8 py-4 font-display text-4xl">✕ {t.close}</Button>
+        </header>
+        {memberDialog}
+        {partyBanner}
+        <h1 className="font-display text-6xl sm:text-8xl">{t.yourOrder}</h1>
+      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-8 py-4">
+        {memberBar}
+        <div className="grid gap-4 pb-4">
+          {priced.map((i) => {
+            const prod = i.productId ? products.find((x) => x.id === i.productId) : undefined
+            const setQty = (q: number) => setCart((c) => q < 1 ? c.filter((x) => x.id !== i.id) : c.map((x) => x.id === i.id ? { ...x, qty: q } : x))
+            return (
+            <div key={i.id} className="flex flex-wrap items-start justify-between gap-6 rounded-3xl bg-card p-6">
+              <div className="min-w-0 flex-1"><CartDetails item={i} products={products} categories={categories} /></div>
+              <div className="flex flex-col items-end gap-4">
+                <p className="font-display text-5xl text-accent">{(i.offer || i.gift) && i.price === 0 ? t.free : euro(i.price * i.qty)}</p>
+                {!i.gift && <div className="flex items-center gap-3">
+                  <Button variant="ghost" aria-label="-" onClick={() => setQty(i.qty - 1)} className="tap h-16 w-16 rounded-full bg-secondary font-display text-4xl">−</Button>
+                  <span className="w-12 text-center font-display text-5xl">{i.qty}</span>
+                  <Button variant="ghost" aria-label="+" onClick={() => setQty(i.qty + 1)} className="tap h-16 w-16 rounded-full bg-accent font-display text-4xl text-accent-foreground">+</Button>
+                </div>}
+                <div className="flex items-center gap-3">
+                  {i.edit && prod && <Button variant="ghost" onClick={() => { setEditing(i.id); setStartDish(i.edit!.dishId); setCustom(prod); setActiveCat(prod.category_id); setShowCart(false) }} className="tap h-16 rounded-full bg-secondary px-6 font-display text-3xl">✏️ {CX[language].edit}</Button>}
+                  <Button variant="ghost" aria-label={t.close} onClick={() => setCart((c) => c.filter((x) => x.id!== i.id))} className="whitespace-normal tap h-16 w-16 rounded-full bg-destructive font-display text-4xl text-destructive-foreground">✕</Button>
+                </div>
               </div>
             </div>
-          </div>
-        )})}
+          )})}
+        </div>
       </div>
-      <div className="mt-10 border-t-4 border-border pt-8">
-        {disc.amount > 0 && <div className="mb-4 flex items-baseline justify-between text-success">
+      <div style={{ paddingBottom: `${Math.max(5.5, cartLift + 1.5)}rem` }} className="shrink-0 border-t-4 border-border bg-background px-8 pt-5">
+        {disc.amount > 0 && <div className="mb-3 flex items-baseline justify-between text-success">
           <p className="font-display text-4xl">🎁 {lt.discount}{disc.step ? "" : ` -${disc.pct}%`}</p>
           <p className="font-display text-5xl">-{euro(disc.amount)}</p>
         </div>}
         <div className="flex items-baseline justify-between">
-          <p className="font-display text-6xl text-muted-foreground">{t.total}</p>
-          <p className="font-display text-9xl text-accent">{euro(toPay)}</p>
+          <p className="font-display text-5xl text-muted-foreground sm:text-6xl">{t.total}</p>
+          <p className="font-display text-7xl text-accent sm:text-9xl">{euro(toPay)}</p>
         </div>
-        {orderError && <p role="alert" className="mt-4 text-2xl text-destructive">{orderError}</p>}
-        <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Button disabled={createOrder.isPending || !dineOption || cart.length === 0} onClick={() => createOrder.mutate("cash")} className="whitespace-normal tap h-28 whitespace-normal rounded-2xl bg-accent font-display text-5xl text-accent-foreground">{createOrder.isPending ? t.sending : t.cash}</Button>
-          <Button disabled={createOrder.isPending || !dineOption || cart.length === 0} onClick={() => createOrder.mutate("card")} className="whitespace-normal tap h-28 whitespace-normal rounded-2xl font-display text-5xl">{createOrder.isPending ? t.sending : t.card}</Button>
+        {orderError && <p role="alert" className="mt-3 text-2xl text-destructive">{orderError}</p>}
+        <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Button disabled={createOrder.isPending || !dineOption || cart.length === 0} onClick={() => createOrder.mutate("cash")} className="whitespace-normal tap h-24 rounded-2xl bg-accent font-display text-5xl text-accent-foreground sm:h-28">{createOrder.isPending ? t.sending : t.cash}</Button>
+          <Button disabled={createOrder.isPending || !dineOption || cart.length === 0} onClick={() => createOrder.mutate("card")} className="whitespace-normal tap h-24 rounded-2xl font-display text-5xl sm:h-28">{createOrder.isPending ? t.sending : t.card}</Button>
         </div>
       </div>
     </main>
@@ -356,7 +360,6 @@ function TotemMain({ simulate, limit }: { simulate: boolean; limit: number | nul
   const isOffers = viewCat === OFFERS
   const dl = dishLayoutFor(bannerSettings, viewCat ?? "")
   const dt = DISH_TILE[dl.size]!
-  const cartLift = Math.min(20, Math.max(0, Number(bannerSettings?.["cart_lift"] ?? 4) || 0))
   const currentCatTitle = isOffers ? translatedFor(data?.offersTitle ?? "Menu in offerta", data?.offersTitleTr, language) : ffCat ? `${ffCat.emoji} ${ffCat.label}` : cat ? translatedFor(cat.name, cat.name_tr, language) : sidebarMode && ffOn ? `${ffOn.emoji} ${ffOn.label}` : ""
   const sidebarGridClass = dt.cols === 1 ? "grid grid-cols-1 gap-4 sm:gap-5" : dt.cols === 2 ? "grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5" : "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 sm:gap-5"
   const dishesContent = (
