@@ -1,11 +1,12 @@
 import { MAIN_VENUE, slugFromPath } from "@/lib/venue";
 
 // Epson ePOS Fiscal Print Solution Development Guide Rev U, §§2.2, 5.7, 5.9.16.
-// Browser/local network only. Deliberately no sales, Z reports, resets or retries.
-export type FiscalConfig = { ip: string; https: boolean; operator: number };
-export const DEFAULT_FISCAL_CONFIG: FiscalConfig = { ip: "", https: true, operator: 1 };
+// Browser/local network only. Deliberately no Z reports, resets or automatic retries.
+export type FiscalConfig = { ip: string; https: boolean; operator: number; department: number; auto: boolean };
+export const DEFAULT_FISCAL_CONFIG: FiscalConfig = { ip: "", https: true, operator: 1, department: 1, auto: false };
 export type FiscalAction = "basic-status" | "rt-status" | "test";
 export type FiscalReply = { status: string; info: Record<string, string> };
+export type FiscalOrderInput = { order_number?: number; items: Array<{ name: string; price: number; qty: number }>; total: number };
 
 export function fiscalConfigKey(path: string) {
   return `epson-fiscal:${slugFromPath(path) ?? MAIN_VENUE}`;
@@ -20,6 +21,8 @@ export function readFiscalConfig(value: string | null): FiscalConfig {
       ip: typeof record['ip'] === "string" ? record['ip'] : "",
       https: record['https'] !== false,
       operator: typeof record['operator'] === "number" && Number.isInteger(record['operator']) && record['operator'] >= 1 && record['operator'] <= 12 ? record['operator'] : 1,
+      department: typeof record['department'] === "number" && Number.isInteger(record['department']) && record['department'] >= 1 && record['department'] <= 99 ? record['department'] : 1,
+      auto: record['auto'] === true,
     };
   } catch { return { ...DEFAULT_FISCAL_CONFIG }; }
 }
@@ -34,8 +37,46 @@ export function fiscalEndpoint(config: FiscalConfig, securePage: boolean) {
     throw new Error("Serve un indirizzo della rete locale (10…, 172.16–31… oppure 192.168…).");
   }
   if (!Number.isInteger(config.operator) || config.operator < 1 || config.operator > 12) throw new Error("L’operatore deve essere tra 1 e 12.");
+  if (!Number.isInteger(config.department) || config.department < 1 || config.department > 99) throw new Error("Il reparto IVA deve essere tra 1 e 99.");
   if (securePage && !config.https) throw new Error("Questa pagina è sicura: anche il collegamento alla stampante deve usare HTTPS.");
   return `${config.https ? "https" : "http"}://${config.ip.trim()}/cgi-bin/fpmate.cgi?devid=local_printer&timeout=10000`;
+}
+
+const xmlEsc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
+const fiscalText = (raw: string, maxLen = 30) => {
+  const clean = raw.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\x20-\x7E]/g, " ").replace(/\s+/g, " ").trim().slice(0, maxLen).trim();
+  return xmlEsc(clean || "ARTICOLO");
+};
+const round2 = (n: number) => Math.round(n * 100) / 100;
+
+export function fiscalReceiptXml(order: FiscalOrderInput, method: "cash" | "card", operator: number, department: number, labels?: string[]) {
+  if (!Number.isInteger(operator) || operator < 1 || operator > 12) throw new Error("Operatore non valido");
+  if (!Number.isInteger(department) || department < 1 || department > 99) throw new Error("Reparto non valido");
+  const total = round2(Number(order.total));
+  if (!Number.isFinite(total) || total <= 0) throw new Error("Importo nullo: nessuno scontrino fiscale da emettere.");
+  const lines: string[] = [];
+  let itemsSum = 0;
+  order.items.forEach((item, idx) => {
+    const qty = Math.round(Number(item.qty));
+    const unit = round2(Number(item.price));
+    if (!Number.isFinite(qty) || qty <= 0 || !Number.isFinite(unit) || unit <= 0) return;
+    itemsSum = round2(itemsSum + unit * qty);
+    const desc = fiscalText(labels?.[idx] ?? item.name);
+    lines.push(`<printRecItem operator="${operator}" description="${desc}" quantity="${qty}" unitPrice="${unit.toFixed(2)}" department="${department}" justification="1" />`);
+  });
+  if (lines.length === 0) {
+    lines.push(`<printRecItem operator="${operator}" description="CONSUMAZIONE" quantity="1" unitPrice="${total.toFixed(2)}" department="${department}" justification="1" />`);
+  } else if (itemsSum > total + 0.005) {
+    const discount = round2(itemsSum - total);
+    lines.push(`<printRecSubtotalAdjustment operator="${operator}" description="SCONTO" amount="${discount.toFixed(2)}" adjustmentType="0" justification="1" />`);
+  } else if (total > itemsSum + 0.005) {
+    const diff = round2(total - itemsSum);
+    lines.push(`<printRecItem operator="${operator}" description="SUPPLEMENTO" quantity="1" unitPrice="${diff.toFixed(2)}" department="${department}" justification="1" />`);
+  }
+  const payDesc = method === "cash" ? "CONTANTI" : "CARTA DI CREDITO";
+  const payType = method === "cash" ? "0" : "2";
+  const payment = `<printRecTotal operator="${operator}" description="${payDesc}" payment="${total.toFixed(2)}" paymentType="${payType}" index="1" justification="1" />`;
+  return `<?xml version="1.0" encoding="utf-8"?><s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body><printerFiscalReceipt><beginFiscalReceipt operator="${operator}" />${lines.join("")}${payment}<endFiscalReceipt operator="${operator}" /></printerFiscalReceipt></s:Body></s:Envelope>`;
 }
 
 export function fiscalXml(action: FiscalAction, operator: number) {
@@ -77,6 +118,17 @@ export async function sendFiscalCommand(config: FiscalConfig, action: FiscalActi
   const url = fiscalEndpoint(config, securePage);
   const body = fiscalXml(action, config.operator);
   if (action === "test") assertFiscalIdle(await sendFiscalCommand(config, "basic-status", securePage));
+  return postFiscalXml(url, body);
+}
+
+export async function sendFiscalReceipt(config: FiscalConfig, order: FiscalOrderInput, method: "cash" | "card", securePage: boolean, labels?: string[]): Promise<FiscalReply> {
+  const url = fiscalEndpoint(config, securePage);
+  const body = fiscalReceiptXml(order, method, config.operator, config.department, labels);
+  assertFiscalIdle(await sendFiscalCommand(config, "basic-status", securePage));
+  return postFiscalXml(url, body);
+}
+
+async function postFiscalXml(url: string, body: string): Promise<FiscalReply> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 15000);
   try {

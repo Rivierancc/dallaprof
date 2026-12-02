@@ -26,7 +26,7 @@ describe("comandi locali protetti dal controllo del personale", () => {
     fireEvent.click(screen.getByRole("button", { name: "Stampante fiscale" }));
     fireEvent.change(screen.getByRole("textbox", { name: "Indirizzo IP fiscale" }), { target: { value: "192.168.1.60" } });
     fireEvent.click(screen.getByRole("button", { name: "Salva impostazioni" }));
-    expect(JSON.parse(localStorage.getItem(fiscalConfigKey(window.location.pathname)) ?? "{}")).toEqual({ ip: "192.168.1.60", https: true, operator: 1 });
+    expect(JSON.parse(localStorage.getItem(fiscalConfigKey(window.location.pathname)) ?? "{}")).toEqual({ ip: "192.168.1.60", https: true, operator: 1, department: 1, auto: false });
     expect(localStorage.getItem("epson-printer")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Prova non fiscale…" }));
     expect(request).not.toHaveBeenCalled();
@@ -40,5 +40,20 @@ describe("comandi locali protetti dal controllo del personale", () => {
     fireEvent.click(screen.getByRole("button", { name: "Stampante fiscale" }));
     fireEvent.click(screen.getByRole("button", { name: "Chiudi e torna alla cassa" }));
     expect(screen.queryByRole("heading", { name: "Epson FP-81II RT" })).toBeNull();
+  });
+  it("attiva e disattiva l’emissione fiscale per le prove salvando subito", () => {
+    const onConfigChange = vi.fn();
+    render(<FiscalPrinter verifyStaff={async () => {}} onConfigChange={onConfigChange} />);
+    fireEvent.click(screen.getByRole("button", { name: "Stampante fiscale" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "Indirizzo IP fiscale" }), { target: { value: "192.168.1.253" } });
+    const toggle = screen.getByRole("checkbox", { name: "Emetti scontrino fiscale al pagamento" });
+    expect((toggle as HTMLInputElement).checked).toBe(false);
+    fireEvent.click(toggle);
+    expect((toggle as HTMLInputElement).checked).toBe(true);
+    expect(JSON.parse(localStorage.getItem(fiscalConfigKey(window.location.pathname)) ?? "{}").auto).toBe(true);
+    fireEvent.click(toggle);
+    expect((toggle as HTMLInputElement).checked).toBe(false);
+    expect(JSON.parse(localStorage.getItem(fiscalConfigKey(window.location.pathname)) ?? "{}").auto).toBe(false);
+    expect(onConfigChange).toHaveBeenLastCalledWith(expect.objectContaining({ ip: "192.168.1.253", auto: false }));
   });
 });

@@ -1,18 +1,21 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { assertFiscalIdle, fiscalConfigKey, fiscalEndpoint, fiscalXml, parseFiscalReply, readFiscalConfig, sendFiscalCommand } from "./epson-fiscal";
+import { assertFiscalIdle, fiscalConfigKey, fiscalEndpoint, fiscalReceiptXml, fiscalXml, parseFiscalReply, readFiscalConfig, sendFiscalCommand, sendFiscalReceipt } from "./epson-fiscal";
 
-const config = { ip: "192.168.1.50", https: true, operator: 1 };
+const config = { ip: "192.168.1.50", https: true, operator: 1, department: 1, auto: false };
 afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); });
 
 describe("Epson FP-81II RT separata dalla cucina", () => {
   it("separa configurazione fiscale e locali", () => {
     expect(fiscalConfigKey("/cassa")).toBe("epson-fiscal:dallaprof");
     expect(fiscalConfigKey("/damario/cassa")).toBe("epson-fiscal:damario");
-    expect(readFiscalConfig(null)).toEqual({ ip: "", https: true, operator: 1 });
+    expect(readFiscalConfig(null)).toEqual({ ip: "", https: true, operator: 1, department: 1, auto: false });
   });
   it("rilegge le impostazioni e ripara dati corrotti", () => {
     expect(readFiscalConfig(JSON.stringify(config))).toEqual(config);
+    expect(readFiscalConfig(JSON.stringify({ ...config, auto: true, department: 2 }))).toEqual({ ...config, auto: true, department: 2 });
     expect(readFiscalConfig('{"operator":99}').operator).toBe(1);
+    expect(readFiscalConfig('{"department":0}').department).toBe(1);
+    expect(readFiscalConfig('{"auto":"yes"}').auto).toBe(false);
     expect(readFiscalConfig("broken").ip).toBe("");
   });
   it("usa l’indirizzo fiscale, non quello delle comande", () => {
@@ -73,5 +76,30 @@ describe("Epson FP-81II RT separata dalla cucina", () => {
     vi.stubGlobal("fetch", request);
     await expect(sendFiscalCommand(config, "test", true)).resolves.toEqual({ status: "0", info: {} });
     expect(request).toHaveBeenCalledWith(fiscalEndpoint(config, true), expect.objectContaining({ credentials: "omit", redirect: "error", body: fiscalXml("test", 1) }));
+  });
+  it("genera lo scontrino fiscale per contanti e carta con articoli, accenti puliti e sconto", () => {
+    const cashXml = fiscalReceiptXml({ items: [{ name: "Caffè", price: 1.2, qty: 2 }], total: 2.4 }, "cash", 1, 1);
+    const cashDoc = new DOMParser().parseFromString(cashXml, "application/xml");
+    expect(cashDoc.getElementsByTagName("printerFiscalReceipt")).toHaveLength(1);
+    expect(cashXml).toContain('<printRecItem operator="1" description="Caffe" quantity="2" unitPrice="1.20" department="1" justification="1" />');
+    expect(cashXml).toContain('<printRecTotal operator="1" description="CONTANTI" payment="2.40" paymentType="0" index="1" justification="1" />');
+
+    const cardXml = fiscalReceiptXml({ items: [{ name: "Menù Classico", price: 12, qty: 1 }], total: 10 }, "card", 2, 3);
+    expect(cardXml).toContain('<printRecItem operator="2" description="Menu Classico" quantity="1" unitPrice="12.00" department="3" justification="1" />');
+    expect(cardXml).toContain('<printRecSubtotalAdjustment operator="2" description="SCONTO" amount="2.00" adjustmentType="0" justification="1" />');
+    expect(cardXml).toContain('<printRecTotal operator="2" description="CARTA DI CREDITO" payment="10.00" paymentType="2" index="1" justification="1" />');
+  });
+  it("rifiuta scontrini fiscali con importo nullo o negativo", () => {
+    expect(() => fiscalReceiptXml({ items: [{ name: "Omaggio", price: 0, qty: 1 }], total: 0 }, "cash", 1, 1)).toThrow();
+  });
+  it("controlla lo stato libero prima di emettere lo scontrino fiscale e non ritenta", async () => {
+    const request = vi.fn()
+      .mockResolvedValueOnce(new Response('<response success="true"><addInfo><fpStatus>00110</fpStatus></addInfo></response>'))
+      .mockResolvedValueOnce(new Response('<response success="true" status="0" />'));
+    vi.stubGlobal("fetch", request);
+    const order = { items: [{ name: "Caffè", price: 1.2, qty: 1 }], total: 1.2 };
+    await expect(sendFiscalReceipt(config, order, "card", true)).resolves.toEqual({ status: "0", info: {} });
+    expect(request).toHaveBeenCalledTimes(2);
+    expect(request).toHaveBeenLastCalledWith(fiscalEndpoint(config, true), expect.objectContaining({ body: fiscalReceiptXml(order, "card", 1, 1) }));
   });
 });

@@ -25,6 +25,7 @@ import { useKitchenFeatures } from "@/components/kitchen-features";
 import { bannerQueryOptions } from "@/components/display-banner";
 import { PrintersPanel } from "@/components/printers-panel";
 import { loadPrinter, printTicket, resolvePrinters, type PrinterCfg } from "@/lib/epson";
+import { DEFAULT_FISCAL_CONFIG, sendFiscalReceipt, type FiscalConfig } from "@/lib/epson-fiscal";
 
 // La scelta «cucina accanto alla cassa» resta sul dispositivo.
 const SPLIT_KEY = "cassa-kitchen-split";
@@ -69,6 +70,7 @@ function Cassa() {
   const { data: menu } = useQuery(menuQueryOptions);
   const { data: banner } = useQuery(bannerQueryOptions);
   const [localPrinter, setLocalPrinter] = useState<PrinterCfg>({ ip: "", https: true, auto: true });
+  const [fiscalCfg, setFiscalCfg] = useState<FiscalConfig>(DEFAULT_FISCAL_CONFIG);
   const [showCfg, setShowCfg] = useState(false);
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
@@ -78,21 +80,35 @@ function Cassa() {
   const kitchenPrinter = printers.kitchen;
   const hasAnyPrinter = Boolean(printers.totem.ip || printers.kitchen.ip);
 
-  const print = async (o: Order) => {
-    try {
-      await printTicket(kitchenPrinter, o, menu);
-      setMsg(`Comanda ${String(o.order_number).padStart(2, "0")} stampata`);
-    } catch (e) {
-      setMsg(`⚠ Stampa non riuscita: ${(e as Error).message}. L'ordine è comunque in cucina.`);
-    }
-  };
-
   const act = async (o: Order, paid: boolean, method: PaymentMethod = "card") => {
     setBusy(o.id);
     try {
       const r = await settle({ data: { id: o.id, paid, method } });
-      if (paid && r.order && kitchenPrinter.auto && kitchenPrinter.ip) await print(r.order as unknown as Order);
-      else if (paid) setMsg(`Ordine ${String(o.order_number).padStart(2, "0")} inviato in cucina`);
+      if (paid && r.order) {
+        const settled = r.order as unknown as Order;
+        const num = String(o.order_number).padStart(2, "0");
+        const notes: string[] = [];
+        if (kitchenPrinter.auto && kitchenPrinter.ip) {
+          try {
+            await printTicket(kitchenPrinter, settled, menu);
+            notes.push(`Comanda ${num} stampata`);
+          } catch (e) {
+            notes.push(`⚠ Comanda non stampata: ${(e as Error).message} (ordine comunque in cucina)`);
+          }
+        } else {
+          notes.push(`Ordine ${num} inviato in cucina`);
+        }
+        if (fiscalCfg.auto && fiscalCfg.ip) {
+          try {
+            const labels = settled.items.map((item) => orderLines(item, menu).title);
+            await sendFiscalReceipt(fiscalCfg, settled, method, window.location.protocol === "https:", labels);
+            notes.push("Scontrino fiscale emesso");
+          } catch (e) {
+            notes.push(`⚠ Scontrino fiscale non emesso: ${(e as Error).message}`);
+          }
+        }
+        setMsg(notes.join(" · "));
+      }
     } catch {
       setMsg("Operazione non riuscita. Riprova: l’ordine non è stato confermato.");
       router.invalidate();
@@ -114,7 +130,7 @@ function Cassa() {
         <StaffChip onClick={() => setShowCfg(!showCfg)} aria-expanded={showCfg} aria-label="Stampanti Epson" tone={hasAnyPrinter ? "success" : "secondary"}>
           🖨️ Stampanti {hasAnyPrinter ? "✓" : "—"}
         </StaffChip>
-        <FiscalPrinter verifyStaff={async () => {
+        <FiscalPrinter onConfigChange={setFiscalCfg} verifyStaff={async () => {
           const session = await checkStaff();
           if (!session.unlocked) {
             router.invalidate();
