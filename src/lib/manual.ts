@@ -4,7 +4,7 @@ export type ManualMode = "fast_food" | "restaurant" | "both";
 export type ManualEntry = { only?: "fast_food" | "restaurant"; title: string; where: string; steps: string[]; tips?: string[] };
 export type ManualSection = { only?: "fast_food" | "restaurant"; id: string; title: string; entries: ManualEntry[] };
 
-export const MANUAL_UPDATED = "2 dicembre 2026 (Scelte dei menù sempre alla stessa altezza senza scendere verso il basso)"
+export const MANUAL_UPDATED = "2 dicembre 2026 (Finestra delle scelte del menù alzata e più alta: il pulsante «Conferma e avanti» resta ben sopra «Aggiungi»)"
 // 16/11: bandierine e icone del totem disegnate, visibili anche su Windows 7.
 
 export const MANUAL: ManualSection[] = [
