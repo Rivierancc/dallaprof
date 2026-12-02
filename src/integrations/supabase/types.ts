@@ -899,6 +899,10 @@ export type Database = {
         }
         Returns: string
       }
+      delete_venue_safely: {
+        Args: { p_confirmation_name: string; p_venue_id: string }
+        Returns: boolean
+      }
       license_allows_orders: {
         Args: Record<PropertyKey, never>
         Returns: boolean

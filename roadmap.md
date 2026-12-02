@@ -1,4 +1,6 @@
 # Intervento totem
+- [x] Eliminazione locale da Super Admin: doppia conferma nome/password Master, cancellazione atomica con cascata solo del locale scelto, locale principale protetto e manuale aggiornato; prove automatiche e accesso protetto verificati.
+- [ ] Eliminazione locale: prova completa nel vero Super Admin sbloccato su un locale temporaneo; manca la password Master nel browser e la connessione di prova non ha permesso di eseguire la cancellazione protetta.
 - [x] Riviera Menu Suite: marchio aggiornato nei titoli, nell'app installabile e nel progetto, senza cambiare le insegne dei locali.
 - [x] Presentazione pubblica per locale: descrizioni e link alle sezioni, condivisione da Admin e Super Admin, PIN non pubblicato; verificati Dalla Prof e Da Mario, menu e accesso Cassa con PIN, computer e telefono; manuale aggiornato.
 - [ ] Presentazione: provare il pulsante condivisione nel vero Admin/Super Admin sbloccato; manca il PIN/password nel browser di prova. Copia verificata con test del pulsante.

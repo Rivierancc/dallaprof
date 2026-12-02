@@ -75,12 +75,12 @@ export type LicenseRow = Record<(typeof FIELDS)[number], string> & { status: str
 
 export const getLicense = createServerFn({ method: "GET" })
   .inputValidator((d: { venueId: string }) => ({ venueId: String(d.venueId) }))
-  .handler(async ({ data: q }): Promise<LicenseRow> => {
+  .handler(async ({ data: q }): Promise<LicenseRow & { deletionProtected: boolean }> => {
   await requireMaster();
   const { data, error } = await (await admin()).from("license").select("*").eq("venue_id", q.venueId).single();
   if (error) throw new Error(error.message);
   const out = Object.fromEntries(FIELDS.map((f) => [f, String(data[f] ?? "")])) as unknown as LicenseRow;
-  return { ...out, status: data.status, plan: data.plan, mode: cleanMode(data.mode), expires_at: data.expires_at, demo: cleanDemo(data.demo) };
+  return { ...out, status: data.status, plan: data.plan, mode: cleanMode(data.mode), expires_at: data.expires_at, demo: cleanDemo(data.demo), deletionProtected: data.id === 1 || q.venueId === "00000000-0000-0000-0000-000000000001" };
 });
 
 export const saveLicense = createServerFn({ method: "POST" })
@@ -155,6 +155,30 @@ export const createVenue = createServerFn({ method: "POST" })
     if (error) throw new Error(error.code === "23505" ? "Questo nome breve è già usato da un altro locale" : error.message);
     if (!id) throw new Error("Creazione del locale non riuscita");
     return { id, slug: data.slug };
+  });
+
+export const deleteVenue = createServerFn({ method: "POST" })
+  .inputValidator((d: { venueId: string; confirmationName: string; password: string }) => {
+    const venueId = String(d.venueId ?? "");
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(venueId)) throw new Error("Locale non valido");
+    const confirmationName = String(d.confirmationName ?? "").trim().slice(0, 200);
+    const password = String(d.password ?? "").slice(0, 100);
+    if (!confirmationName || !password) throw new Error("Inserisci il nome del locale e la password Master");
+    return { venueId, confirmationName, password };
+  })
+  .handler(async ({ data }) => {
+    await requireMaster();
+    const hash = await masterHash();
+    const { hashPin } = await import("@/lib/staff.server");
+    const salt = hash?.split(":")[0];
+    if (!hash || !salt || await hashPin(data.password, salt) !== hash) throw new Error("Password Master errata");
+    const { data: deleted, error } = await (await admin()).rpc("delete_venue_safely", { p_venue_id: data.venueId, p_confirmation_name: data.confirmationName });
+    if (error) {
+      const safeMessages = ["Locale non trovato", "Scrivi esattamente il nome del locale per confermare", "Il locale principale custodisce l’accesso Super Admin e non può essere eliminato"];
+      throw new Error(safeMessages.includes(error.message) ? error.message : "Eliminazione non riuscita: nessun dato è stato cancellato");
+    }
+    if (!deleted) throw new Error("Eliminazione non riuscita");
+    return { ok: true };
   });
 
 export const resetVenuePin = createServerFn({ method: "POST" })

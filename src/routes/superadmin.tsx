@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { isMasterAccessExpired as isExpired } from "@/lib/master-access";
 import { PresentationShare } from "@/components/presentation-share";
+import { VenueDelete } from "@/components/venue-delete";
 
 export const Route = createFileRoute("/superadmin")({
   loader: () => masterStatus(),
@@ -245,6 +246,7 @@ function LicensePanel({ venueId, onBack }: { venueId: string; onBack: () => void
       <p className="text-muted-foreground">Serve per entrare in Cucina, Cassa, Menu e Admin di questo locale. Il titolare può cambiarlo anche da solo.</p>
       <PinReset venueId={venueId} />
     </section>
+    {data && <VenueDelete venueId={venueId} name={data.business_name} protectedVenue={data.deletionProtected} onDeleted={onBack} />}
   </main></div>;
 }
 
