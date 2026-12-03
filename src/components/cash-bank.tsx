@@ -5,10 +5,13 @@ import { useRouter } from '@tanstack/react-router';
 import { ChevronLeft, ChevronRight, Settings, Plus, Minus, Trash2, Split, Save, X, Search, Palette, Maximize, Lock, ReceiptText, FolderOpen, ShoppingBag, Store, Utensils, Banknote, CreditCard, Printer } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { archiveCashTab, cashData, payCashTab, saveCashColor, saveCashTab } from '@/lib/cash-bank.functions';
-import { cashLineNotes, cashMethodLabel, cashPaidTotal, cashReference, cashTotal, cashUnpaidTotal, CASH_PALETTE, pageProducts, splitCashLine, unpaidLineIds, type CashLine, type CashTab } from '@/lib/cash-bank';
+import { cashLineNotes, cashMethodLabel, cashPaidTotal, cashReference, cashTotal, cashUnpaidTotal, CASH_PALETTE, defaultCategoryColor, OFFERS_CATEGORY, pageProducts, splitCashLine, unpaidLineIds, type CashLine, type CashTab } from '@/lib/cash-bank';
 import { CashProductDetail } from '@/components/cash-product-detail';
+import { CashComposeDetail } from '@/components/cash-compose-detail';
 import { CashOpenTabs } from '@/components/cash-open-tabs';
-import { menuQueryOptions, euro, type Product } from '@/lib/menu';
+import { customIngredients, menuQueryOptions, euro, type Category, type Product } from '@/lib/menu';
+import { customTitleFor } from '@/lib/customer';
+import { isCombo, menuName } from '@/lib/options';
 import { cashQueryOptions } from '@/lib/cash-bank-query';
 import { lockKitchen } from '@/lib/kitchen.functions';
 import { gateFlags } from '@/lib/gate';
@@ -31,7 +34,8 @@ export function CashBank({ name }: { name: string }) {
  const [lines, setLines] = useState<CashLine[]>([]); const [id, setId] = useState(''); const [revision, setRevision] = useState(0);
  const [label, setLabel] = useState(''); const [dineOption, setDineOption] = useState('qui');
  const [people,setPeople] = useState<number | null>(null); const [customerNumber,setCustomerNumber] = useState<number | null>(null);
- const [detail,setDetail] = useState<{product:Product;line:CashLine | null} | null>(null);
+ const [detail,setDetail] = useState<{product:Product;line:CashLine | null;asMenu?:boolean} | null>(null);
+ const [compose,setCompose] = useState<{category:Category;line:CashLine | null} | null>(null);
  const [dirty, setDirty] = useState(false); const [busy, setBusy] = useState(false); const [message, setMessage] = useState('');
  const [settings, setSettings] = useState(false); const [openTabs, setOpenTabs] = useState(false);
  const [colorsMode, setColorsMode] = useState(false); const [colorProduct, setColorProduct] = useState<Product | null>(null); const [colorDraft, setColorDraft] = useState('#218b62');
@@ -52,15 +56,25 @@ export function CashBank({ name }: { name: string }) {
    const onUnload = (event: BeforeUnloadEvent) => { if (dirty) { event.preventDefault(); event.returnValue = ''; } };
    window.addEventListener('beforeunload', onUnload); return () => window.removeEventListener('beforeunload', onUnload);
  }, [dirty]);
- const products = menu.products.filter(p => p.category_id === category && p.name.toLocaleLowerCase('it').includes(search.toLocaleLowerCase('it')));
- const pages = pageProducts(products, capacity); const activePage = Math.min(page, Math.max(0, pages.length - 1));
+ const offerProducts = menu.products.filter(p => isCombo(p) || p.combo_offer).sort((a, b) => Number(b.combo_offer) - Number(a.combo_offer));
+ const isOffers = category === OFFERS_CATEGORY;
+ const activeCat = isOffers ? undefined : menu.categories.find(c => c.id === category);
+ const hasCompose = Boolean(activeCat && !search.trim() && customIngredients(activeCat.custom_kind, menu.ingredients, activeCat.custom_excluded).length > 0);
+ const q = search.toLocaleLowerCase('it');
+ const products = isOffers
+   ? offerProducts.filter(p => !q || p.name.toLocaleLowerCase('it').includes(q) || menuName(p.name, p.combo_name).toLocaleLowerCase('it').includes(q))
+   : menu.products.filter(p => p.category_id === category && p.name.toLocaleLowerCase('it').includes(q));
+ type CatalogTile = { kind: 'compose'; category: Category } | { kind: 'product'; product: Product };
+ const tiles: CatalogTile[] = [...(hasCompose && activeCat ? [{ kind: 'compose' as const, category: activeCat }] : []), ...products.map(product => ({ kind: 'product' as const, product }))];
+ const pages = pageProducts(tiles, capacity); const activePage = Math.min(page, Math.max(0, pages.length - 1));
  const total = cashTotal(lines); const paid = cashPaidTotal(lines); const unpaid = cashUnpaidTotal(lines);
  const update = (next: CashLine[]) => { setLines(next); setDirty(true); setMessage(''); };
+ const tileColorFor = (p: Product) => data.colors[p.id] || defaultCategoryColor(isOffers ? OFFERS_CATEGORY : p.category_id, menu.categories);
  const addProduct = (p: Product) => {
    if (swiped.current) { swiped.current = false; return; }
-   if (colorsMode) { setColorProduct(p); setColorDraft(data.colors[p.id] || '#218b62'); return; }
+   if (colorsMode) { setColorProduct(p); setColorDraft(tileColorFor(p)); return; }
    if (p.sold_out) return;
-   setDetail({product:p,line:null});
+   setDetail({ product: p, line: null, asMenu: isOffers });
  };
  const loadTab = (tab: CashTab | 'new') => {
    if (tab === 'new') { setId(''); setRevision(0); setLabel(''); setPeople(null); setCustomerNumber(null); setLines([]); setDineOption('qui'); }
@@ -124,28 +138,48 @@ export function CashBank({ name }: { name: string }) {
   <div className="cash-workarea">
     <nav aria-label="Categorie" className="cash-categories border-r bg-card">
      <p className="cash-section-label">CATEGORIE</p>
-     {menu.categories.map(c => <Button variant="ghost" key={c.id} aria-pressed={category === c.id} className="cash-category" onClick={() => { setCategory(c.id); setPage(0); setSearch(''); }}>
+    {offerProducts.length > 0 && <Button variant="ghost" aria-pressed={isOffers} className="cash-category" style={{ '--cat-color': defaultCategoryColor(OFFERS_CATEGORY, menu.categories) } as CSSProperties} onClick={() => { setCategory(OFFERS_CATEGORY); setPage(0); setSearch(''); }}>
+      <span aria-hidden="true" className="text-xl leading-none">🍱</span>
+      <span>{menu.offersTitle || 'Menu in offerta'}</span><span className="cash-category-count">{offerProducts.length}</span>
+    </Button>}
+    {menu.categories.map(c => <Button variant="ghost" key={c.id} aria-pressed={category === c.id} className="cash-category" style={{ '--cat-color': defaultCategoryColor(c.id, menu.categories) } as CSSProperties} onClick={() => { setCategory(c.id); setPage(0); setSearch(''); }}>
        {c.image ? <img src={c.image} alt="" className="cash-category-image"/> : <Utensils size={22}/>}
        <span>{c.name}</span><span className="cash-category-count">{menu.products.filter(p => p.category_id === c.id).length}</span>
      </Button>)}
     </nav>
     <main className="cash-catalog">
-     <div className="cash-catalog-heading"><div><p className="cash-section-label">{colorsMode ? 'PERSONALIZZA CORNICI' : 'MENU DEL LOCALE'}</p><h2 className="text-xl font-bold">{menu.categories.find(c => c.id === category)?.name || 'Prodotti'}</h2></div>
+    <div className="cash-catalog-heading"><div><p className="cash-section-label">{colorsMode ? 'PERSONALIZZA CORNICI' : 'MENU DEL LOCALE'}</p><h2 className="text-xl font-bold">{isOffers ? (menu.offersTitle || 'Menu in offerta') : activeCat?.name || 'Prodotti'}</h2></div>
       <label className="cash-search"><Search size={18}/><input aria-label="Cerca prodotto" value={search} onChange={e => { setSearch(e.target.value); setPage(0); }} placeholder="Cerca prodotto…"/></label>
      </div>
      <div ref={viewport} className="cash-product-viewport" onPointerDown={e => { startX.current = e.clientX; swiped.current = false; }} onPointerUp={e => { const start = startX.current; startX.current = null; if (start !== null && Math.abs(e.clientX - start) > 55) { swiped.current = true; setPage(Math.max(0, Math.min(pages.length - 1, activePage + (e.clientX < start ? 1 : -1)))); } }} onPointerCancel={() => { startX.current = null; }}>
       <div className="cash-product-grid" style={{ '--cash-columns': columns } as CSSProperties} key={`${category}-${activePage}`}>
-       {(pages[activePage] ?? []).map(p => <Button variant="outline" key={p.id} disabled={p.sold_out && !colorsMode} onClick={() => addProduct(p)} className="cash-product" style={{ '--tile-color': data.colors[p.id] || 'var(--border)' } as CSSProperties}>
+      {(pages[activePage] ?? []).map(tile => {
+       if (tile.kind === 'compose') {
+         return <Button variant="outline" key={`compose-${tile.category.id}`} disabled={colorsMode} onClick={() => { if (swiped.current) { swiped.current = false; return; } setCompose({ category: tile.category, line: null }); }} className="cash-product cash-product-compose" style={{ '--tile-color': defaultCategoryColor(tile.category.id, menu.categories) } as CSSProperties}>
+           <span aria-hidden="true" className="text-2xl leading-none">✨</span>
+           <span className="cash-product-name">{customTitleFor(tile.category, 'IT')}</span>
+           <span className="cash-product-ingredients">Scegli gli ingredienti dall’archivio</span>
+           <span className="cash-product-price">{euro(tile.category.custom_price)}</span>
+         </Button>;
+       }
+       const p = tile.product;
+       const displayName = isOffers ? menuName(p.name, p.combo_name) : p.name;
+       const includedNames = isOffers ? p.combo_items.map(cid => menu.products.find(x => x.id === cid)?.name).filter(Boolean).join(', ') : '';
+       const displayPrice = isOffers ? (p.combo_price ?? p.price) : p.price;
+       return <Button variant="outline" key={p.id} disabled={p.sold_out && !colorsMode} onClick={() => addProduct(p)} className="cash-product" style={{ '--tile-color': tileColorFor(p) } as CSSProperties}>
          {p.image && <img src={p.image} alt="" className="cash-product-image" loading="lazy"/>}
-         <span className="cash-product-name">{p.name}</span><span className="cash-product-ingredients">{p.ingredients.join(', ') || p.description}</span><span className="cash-product-price">{p.sold_out ? 'Esaurito' : euro(p.price)}</span>
-       </Button>)}
+         <span className="cash-product-name">{isOffers ? `🍱 ${displayName}` : displayName}</span>
+         <span className="cash-product-ingredients">{isOffers ? ([p.name, includedNames].filter(Boolean).join(' · ') || p.description) : (p.ingredients.join(', ') || p.description)}</span>
+         <span className="cash-product-price">{p.sold_out ? 'Esaurito' : euro(displayPrice)}</span>
+       </Button>;
+      })}
       </div>
-      {!products.length && <p className="py-16 text-center text-muted-foreground">Nessun prodotto</p>}
+     {!tiles.length && <p className="py-16 text-center text-muted-foreground">Nessun prodotto</p>}
      </div>
      <footer className="cash-pagination">
        <Button variant="outline" size="icon" className="cash-icon" aria-label="Pagina precedente" disabled={activePage === 0} onClick={() => setPage(activePage - 1)}><ChevronLeft size={22}/></Button>
        <div className="flex flex-wrap justify-center gap-2">{pages.map((_, i) => <Button key={i} variant="ghost" aria-label={`Pagina ${i + 1}`} aria-current={activePage === i ? 'page' : undefined} className="cash-dot-target" onClick={() => setPage(i)}><span className={i === activePage ? 'cash-dot active' : 'cash-dot'}/></Button>)}</div>
-       <span className="text-sm text-muted-foreground">{products.length ? `${activePage + 1} / ${pages.length}` : '0 / 0'}</span>
+      <span className="text-sm text-muted-foreground">{tiles.length ? `${activePage + 1} / ${pages.length}` : '0 / 0'}</span>
        <Button variant="outline" size="icon" className="cash-icon" aria-label="Pagina successiva" disabled={activePage >= pages.length - 1} onClick={() => setPage(activePage + 1)}><ChevronRight size={22}/></Button>
      </footer>
     </main>
@@ -156,7 +190,17 @@ export function CashBank({ name }: { name: string }) {
       <div className="cash-lines">
        {!lines.length && <div className="cash-empty"><ReceiptText size={42}/><p>Conto vuoto</p></div>}
        {lines.map(l => <div key={l.id} className={`cash-line border-b${l.paid ? ' cash-line-paid' : ''}`}>{l.paid ? <div className="cash-paid-row"><strong className="min-w-0 flex-1">{l.name}</strong><span className="cash-paid-tag">PAGATO</span><strong className="whitespace-nowrap">{euro(l.price * l.qty)}</strong></div> : <>
-        <Button variant="ghost" className="cash-line-edit" aria-label={`Modifica ${l.name}`} onClick={()=>{const product=menu.products.find(p=>p.id===l.productId);if(product)setDetail({product,line:l});else setMessage('Prodotto non più presente nel menu.');}}><strong className="min-w-0 flex-1">{l.name}</strong><strong className="whitespace-nowrap">{euro(l.price*l.qty)}</strong></Button>
+        <Button variant="ghost" className="cash-line-edit" aria-label={`Modifica ${l.name}`} onClick={()=>{
+          if (l.customCategoryId) {
+            const cat = menu.categories.find(c => c.id === l.customCategoryId);
+            if (cat) setCompose({ category: cat, line: l });
+            else setMessage('Categoria non più presente nel menu.');
+            return;
+          }
+          const product=menu.products.find(p=>p.id===l.productId);
+          if(product)setDetail({product,line:l,asMenu:Boolean(l.asMenu)});
+          else setMessage('Prodotto non più presente nel menu.');
+        }}><strong className="min-w-0 flex-1">{l.name}</strong><strong className="whitespace-nowrap">{euro(l.price*l.qty)}</strong></Button>
         {cashLineNotes(l).length>0 && <p className="mt-2 text-sm text-muted-foreground">{cashLineNotes(l).join(' · ')}</p>}
         <div className="cash-line-controls"><span className="text-sm text-muted-foreground">{euro(l.price)}</span>
           <Button size="icon" variant="outline" aria-label={`Riduci ${l.name}`} onClick={() => update(lines.flatMap(row => row.id === l.id ? row.qty > 1 ? [{ ...row, qty: row.qty-1 }] : [] : [row]))}><Minus size={15}/></Button><span className="cash-qty">{l.qty}</span>
@@ -184,9 +228,10 @@ export function CashBank({ name }: { name: string }) {
   {colorProduct && <div className="cash-modal-backdrop"><section role="dialog" aria-modal="true" aria-label="Colore tessera" className="cash-modal bg-card"><div className="flex items-center justify-between"><h2 className="text-xl font-bold">{colorProduct.name}</h2><Button variant="ghost" size="icon" aria-label="Chiudi colori" onClick={() => setColorProduct(null)}><X/></Button></div><p className="my-4 text-muted-foreground">Colore della cornice</p>
     <div className="cash-palette">{CASH_PALETTE.map((color,i) => <Button key={color} variant="outline" aria-label={`Colore ${i+1}`} aria-pressed={colorDraft === color} title={color} style={{ '--swatch': color } as CSSProperties} className="cash-swatch" onClick={() => setColorDraft(color)}/>)}</div>
     <label className="my-5 flex items-center gap-3">Colore libero<input type="color" aria-label="Colore libero" value={colorDraft || '#218b62'} onChange={e => setColorDraft(e.target.value)}/></label>
-    <div className="flex gap-3"><Button variant="outline" disabled={busy} onClick={() => setColorDraft('')}>Nessun colore</Button><Button disabled={busy} onClick={async () => { setBusy(true); try { await saveColor({ data: { productId:colorProduct.id, color:colorDraft } }); await qc.invalidateQueries({ queryKey:cashQueryOptions.queryKey }); setColorProduct(null); } catch { setMessage('Colore non salvato'); } finally { setBusy(false); } }}>Salva colore</Button></div>
+   <div className="flex gap-3"><Button variant="outline" disabled={busy} onClick={() => setColorDraft('')}>Colore categoria</Button><Button disabled={busy} onClick={async () => { setBusy(true); try { await saveColor({ data: { productId:colorProduct.id, color:colorDraft } }); await qc.invalidateQueries({ queryKey:cashQueryOptions.queryKey }); setColorProduct(null); } catch { setMessage('Colore non salvato'); } finally { setBusy(false); } }}>Salva colore</Button></div>
   </section></div>}
-  {detail && <CashProductDetail key={detail.line?.id ?? detail.product.id} product={detail.product} line={detail.line} ingredients={menu.ingredients} onClose={()=>setDetail(null)} onConfirm={line=>{update(detail.line ? lines.map(l=>l.id===line.id?line:l) : [...lines,line]);setDetail(null);}}/>}
+ {detail && <CashProductDetail key={detail.line?.id ?? `${detail.product.id}-${detail.asMenu ? 'm' : 's'}`} product={detail.product} allProducts={menu.products} line={detail.line} ingredients={menu.ingredients} initialAsMenu={Boolean(detail.asMenu)} onClose={()=>setDetail(null)} onConfirm={line=>{update(detail.line ? lines.map(l=>l.id===line.id?line:l) : [...lines,line]);setDetail(null);}}/>}
+ {compose && <CashComposeDetail key={compose.line?.id ?? compose.category.id} category={compose.category} line={compose.line} ingredients={menu.ingredients} onClose={()=>setCompose(null)} onConfirm={line=>{update(compose.line ? lines.map(l=>l.id===line.id?line:l) : [...lines,line]);setCompose(null);}}/>}
   {receipt && <div className="cash-modal-backdrop"><section role="dialog" aria-modal="true" aria-label="Scontrino di banco" className="cash-modal bg-card">
     <div className="flex items-center justify-between"><h2 className="text-xl font-bold">Scontrino di banco</h2><Button variant="ghost" size="icon" aria-label="Chiudi scontrino" onClick={() => setReceipt(null)}><X/></Button></div>
     <p className="mt-2 text-muted-foreground">{receipt.reference} · {new Date(receipt.created_at).toLocaleString('it-IT', { day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit' })}</p>

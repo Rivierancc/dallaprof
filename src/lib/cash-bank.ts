@@ -1,20 +1,39 @@
 export const CASH_MODES = { off: 'Spenta', alongside: 'Cassa Banco + modalità del locale', standalone: 'Solo Cassa Banco' } as const;
 export type CashMode = keyof typeof CASH_MODES;
 export const cleanCashMode = (value: unknown): CashMode => value === 'alongside' || value === 'standalone' ? value : 'off';
-import { canAddExtra, groupsValid, removableOf, type ChoiceGroup } from './options';
-export type CashLine = { id: string; productId: string; name: string; price: number; qty: number; note: string; extras?: string[]; removed?: string[]; picks?: Record<string,string[]>; paid?: boolean };
+import { basePrice, canAddExtra, groupsValid, isCombo, menuName, removableOf, type ChoiceGroup } from './options';
+export type CashLine = { id: string; productId: string; dishId?: string; asMenu?: boolean; customCategoryId?: string; name: string; price: number; qty: number; note: string; extras?: string[]; removed?: string[]; picks?: Record<string,string[]>; paid?: boolean };
 export type CashTab = { id: string; label: string; dine_option: string; items: CashLine[]; total: number; revision: number; updated_at: string; people: number | null; customer_number: number };
-export type CashProduct = { id: string; name: string; price: number; sold_out: boolean; ingredients?: string[]; description?: string; food_tags?: string[]; extras?: {name:string;price:number}[]; max_extras?: number; choice_groups?: ChoiceGroup[] };
+export type CashProduct = { id: string; name: string; price: number; sold_out: boolean; ingredients?: string[]; description?: string; food_tags?: string[]; extras?: {name:string;price:number}[]; max_extras?: number; choice_groups?: ChoiceGroup[]; combo_items?: string[]; combo_price?: number | null; combo_name?: string; combo_alts?: string[]; combo_groups?: ChoiceGroup[]; combo_extras?: {name:string;price:number;to?: 'dish'|'side'|'drink'|undefined}[] };
+export type CashIngredient = { id?: string; name: string; price: number; available: boolean; kind?: 'dolce' | 'salato' };
+export type CashCustomCategory = { id: string; name: string; custom_kind: 'none' | 'dolce' | 'salato' | 'entrambi'; custom_price: number; custom_title: string; custom_excluded: string[] };
 export const cashReference = (label: string, number: number) => label.trim().slice(0,80) || `Cliente ${number}`;
 export const cashLineNotes = (line: CashLine) => [...(line.removed ?? []).map(n => `Senza ${n}`), ...(line.extras ?? []).map(n => `+ ${n}`), ...Object.values(line.picks ?? {}).flat()];
-export function customizeCashLine(item: CashLine, product: CashProduct, unavailable: string[] = []): CashLine {
+export function customizeCashLine(item: CashLine, product: CashProduct, unavailable: string[] = [], allProducts: CashProduct[] = [], library: CashIngredient[] = []): CashLine {
   const extras = [...new Set(item.extras ?? [])]; const removed = [...new Set(item.removed ?? [])];
-  const options = product.extras ?? []; const ingredients = removableOf({ ...product, ingredients: product.ingredients ?? [] });
-  if (extras.some(n => !options.some(o => o.name === n) || unavailable.includes(n.toLowerCase())) || !canAddExtra(product.max_extras ?? 0, Math.max(0,extras.length-1))) throw new Error('Extra non disponibili o limite superato.');
+  const hasCombo = isCombo({ combo_items: product.combo_items ?? [], combo_groups: product.combo_groups ?? [] });
+  const hasMenuPrice = hasCombo && product.combo_price !== null && product.combo_price !== undefined;
+  const menuOn = hasCombo && (!hasMenuPrice || Boolean(item.asMenu));
+  const altDish = menuOn && item.dishId && (product.combo_alts ?? []).includes(item.dishId)
+    ? allProducts.find(p => p.id === item.dishId && !p.sold_out) : undefined;
+  const dish = altDish ?? product;
+  const dishExtras = dish.extras ?? [];
+  const comboExtras = menuOn ? (product.combo_extras ?? []).filter(e => !dishExtras.some(x => x.name === e.name)) : [];
+  const libExtras = library.filter(i => i.available && !dishExtras.some(x => x.name === i.name) && !comboExtras.some(x => x.name === i.name)).map(i => ({ name: i.name, price: i.price }));
+  const options = [...dishExtras, ...comboExtras, ...libExtras];
+  const ingredients = removableOf({ ...dish, ingredients: dish.ingredients ?? [] });
+  if (extras.some(n => !options.some(o => o.name === n) || unavailable.includes(n.toLowerCase())) || !canAddExtra(dish.max_extras ?? 0, Math.max(0,extras.length-1))) throw new Error('Extra non disponibili o limite superato.');
   if (removed.some(n => !ingredients.includes(n))) throw new Error('Ingrediente da togliere non valido.');
-  const groups = product.choice_groups ?? []; const picks = item.picks ?? {};
+  const dishGroups = dish.choice_groups ?? [];
+  const menuGroups = menuOn ? (product.combo_groups ?? []) : [];
+  const picks = item.picks ?? {};
+  const subGroups = (g: ChoiceGroup) => (picks[g.name] ?? []).flatMap(o => {
+    const x = allProducts.find(y => y.name === o);
+    return x ? (x.choice_groups ?? []).map(sg => ({ ...sg, name: `${g.name} › ${sg.name}` })) : [];
+  });
+  const groups = [...dishGroups, ...menuGroups.flatMap(g => [g, ...subGroups(g)])];
   if (!groupsValid(groups,picks) || Object.keys(picks).some(n => !groups.some(g => g.name === n))) throw new Error('Completa le scelte del piatto.');
-  let cents = Math.round(Number(product.price)*100);
+  let cents = Math.round(basePrice(Number(product.price), product.combo_price ?? null, hasMenuPrice && menuOn) * 100);
   for (const n of extras) { const option = options.find(o => o.name === n); if (option) cents += Math.round(option.price*100); }
   const savedPicks: Record<string,string[]> = {};
   for (const group of groups) {
@@ -23,7 +42,25 @@ export function customizeCashLine(item: CashLine, product: CashProduct, unavaila
     for (const n of selected) { const option = group.options.find(o => o.name === n); if (!option || unavailable.includes(n.toLowerCase())) throw new Error('Scelta non disponibile.'); cents += Math.round(option.price*100); }
     savedPicks[group.name] = selected;
   }
-  return { ...item, name:product.name, price:cents/100, extras, removed, picks:savedPicks };
+  const name = menuOn ? menuName(dish.name, product.combo_name ?? '') : product.name;
+  const out: CashLine = { ...item, name, price: cents / 100, extras, removed, picks: savedPicks, ...(menuOn ? { asMenu: true } : {}) };
+  if (menuOn && dish.id !== product.id) out.dishId = dish.id;
+  else delete out.dishId;
+  if (!menuOn) delete out.asMenu;
+  return out;
+}
+export function customizeCustomCashLine(item: CashLine, category: CashCustomCategory, library: CashIngredient[]): CashLine {
+  if (category.custom_kind === 'none') throw new Error('Composizione non attiva per questa categoria.');
+  const allowed = library.filter(g => g.available && !(category.custom_excluded ?? []).includes(g.id ?? '') && (category.custom_kind === 'entrambi' || g.kind === category.custom_kind));
+  const extras = [...new Set(item.extras ?? [])];
+  if (!extras.length) throw new Error('Scegli almeno un ingrediente.');
+  let cents = Math.round(Number(category.custom_price) * 100);
+  for (const n of extras) {
+    const found = allowed.find(g => g.name === n);
+    if (!found) throw new Error('Ingrediente non disponibile.');
+    cents += Math.round(Number(found.price) * 100);
+  }
+  return { ...item, productId: '', customCategoryId: category.id, name: category.custom_title.trim() || 'Piatto personalizzato', price: cents / 100, extras, removed: [], picks: {} };
 }
 export const cashTotal = (items: CashLine[]) => items.reduce((sum, item) => sum + Math.round(item.price * 100) * item.qty, 0) / 100;
 export const cashPaidTotal = (items: CashLine[]) => cashTotal(items.filter(item => item.paid));
@@ -38,15 +75,28 @@ export function pageProducts<T>(items: T[], capacity: number): T[][] {
   return Array.from({ length: Math.ceil(items.length / size) }, (_, i) => items.slice(i * size, (i + 1) * size));
 }
 export const CASH_PALETTE = ['#dc3636','#bd244a','#ef6a25','#c57937','#e4bd17','#b29619','#218b62','#62a43c','#71b8a4','#42a8d3','#3063c9','#147e89','#8051b1','#c846a2','#89604c','#48535d','#f2a2a7','#ffbe85','#f2dd76','#b6d895','#97d2c3','#a4d9ed','#acb9ed','#c6a9df','#eeb3d6','#c5cbd0','#b33429','#436338','#234e86','#693859','#8e7954','#252b30'];
+export const CASH_CATEGORY_COLORS = ['#ef6a25','#218b62','#3063c9','#bd244a','#8051b1','#147e89','#c57937','#62a43c','#c846a2','#dc3636','#42a8d3','#b29619','#89604c','#48535d'];
+export const OFFERS_CATEGORY = '__offers__';
+export function defaultCategoryColor(categoryId: string, categories: { id: string }[]): string {
+  if (categoryId === OFFERS_CATEGORY) return '#e4bd17';
+  const idx = categories.findIndex(c => c.id === categoryId);
+  return CASH_CATEGORY_COLORS[(idx >= 0 ? idx : 0) % CASH_CATEGORY_COLORS.length] ?? '#218b62';
+}
 export const validCashColor = (value: string) => value === '' || /^#[0-9a-f]{6}$/i.test(value);
-export function priceCashLines(items: CashLine[], products: CashProduct[], unavailable: string[] = []): CashLine[] {
+export function priceCashLines(items: CashLine[], products: CashProduct[], unavailable: string[] = [], library: CashIngredient[] = [], customCategories: CashCustomCategory[] = []): CashLine[] {
   if (!items.length || items.length > 200) throw new Error('Aggiungi almeno un prodotto (massimo 200 righe).');
   const ids = new Set<string>();
   return items.map(item => {
-    const product = products.find(p => p.id === item.productId);
-    if (!product || product.sold_out) throw new Error('Un prodotto non è più disponibile.');
     if (!item.id || ids.has(item.id) || !Number.isInteger(item.qty) || item.qty < 1 || item.qty > 99) throw new Error('Quantità o riga non valida.');
     ids.add(item.id);
-    return customizeCashLine({ ...item, id:item.id.slice(0,80), note:String(item.note ?? '').trim().slice(0,300) }, product, unavailable);
+    const clean = { ...item, id: item.id.slice(0, 80), note: String(item.note ?? '').trim().slice(0, 300) };
+    if (item.customCategoryId) {
+      const cat = customCategories.find(c => c.id === item.customCategoryId);
+      if (!cat) throw new Error('Categoria personalizzata non disponibile.');
+      return customizeCustomCashLine(clean, cat, library);
+    }
+    const product = products.find(p => p.id === item.productId);
+    if (!product || product.sold_out) throw new Error('Un prodotto non è più disponibile.');
+    return customizeCashLine(clean, product, unavailable, products, library);
   });
 }

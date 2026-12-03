@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cashMethodLabel, cashPaidTotal, cashReference, cashTotal, cashUnpaidTotal, cleanCashMode, pageProducts, priceCashLines, splitCashLine, unpaidLineIds, validCashColor, type CashLine } from './cash-bank';
+import { cashMethodLabel, cashPaidTotal, cashReference, cashTotal, cashUnpaidTotal, cleanCashMode, defaultCategoryColor, OFFERS_CATEGORY, pageProducts, priceCashLines, splitCashLine, unpaidLineIds, validCashColor, type CashLine } from './cash-bank';
 const line: CashLine = { id: 'one', productId: 'p', name: 'Panino', price: 7.1, qty: 3, note: '' };
 describe('Cassa Banco', () => {
  it('il nome occupa il terzo posto e il conto successivo resta Cliente 4',()=>{expect([cashReference('',1),cashReference('',2),cashReference('Mario',3),cashReference('',4)]).toEqual(['Cliente 1','Cliente 2','Mario','Cliente 4']);});
@@ -18,4 +18,30 @@ describe('Cassa Banco', () => {
  it('considera non pagate le righe senza indicazione', () => expect(cashUnpaidTotal([line])).toBe(21.3));
  it('chiama il pagamento col nome giusto', () => expect([cashMethodLabel('carta'), cashMethodLabel('contanti')]).toEqual(['Carta', 'Contanti']));
  it('mantiene il segno di pagamento quando il conto viene salvato di nuovo', () => { const rows = priceCashLines([{ ...line, paid: true }], [{ id: 'p', name: 'Panino', price: 7.1, sold_out: false }]); expect(rows[0]?.paid).toBe(true); });
+ it('calcola prezzo e nome di un menu in offerta con scelte e piatto alternativo', () => {
+  const alt = { id: 'p2', name: 'Diavola', price: 8, sold_out: false };
+  const combo = { id: 'p1', name: 'Classico', price: 7, sold_out: false, combo_name: 'Menu Scientifico', combo_price: 11.5, combo_alts: ['p2'], combo_groups: [{ name: 'Bibita', min: 1, max: 1, options: [{ name: 'Cola', price: 0.5 }] }] };
+  const rows = priceCashLines([{ ...line, productId: 'p1', qty: 1, asMenu: true, dishId: 'p2', picks: { Bibita: ['Cola'] } }], [combo, alt]);
+  expect(rows[0]?.name).toBe('Menu Scientifico');
+  expect(rows[0]?.price).toBe(12);
+  expect(rows[0]?.asMenu).toBe(true);
+  expect(rows[0]?.dishId).toBe('p2');
+ });
+ it('consente di aggiungere ingredienti disponibili dall’archivio del locale con il loro prezzo', () => {
+  const rows = priceCashLines([{ ...line, qty: 1, extras: ['Bacon'] }], [{ id: 'p', name: 'Panino', price: 7.1, sold_out: false }], [], [{ id: 'i1', name: 'Bacon', price: 1.5, available: true, kind: 'salato' }]);
+  expect(rows[0]?.price).toBe(8.6);
+  expect(rows[0]?.extras).toEqual(['Bacon']);
+ });
+ it('calcola un piatto composto personalizzato dalla categoria abilitata', () => {
+  const rows = priceCashLines([{ id: 'c1', productId: '', customCategoryId: 'cat1', name: 'x', price: 0, qty: 2, note: '', extras: ['Prosciutto', 'Brie'] }], [], [], [{ id: 'i1', name: 'Prosciutto', price: 2, available: true, kind: 'salato' }, { id: 'i2', name: 'Brie', price: 1.5, available: true, kind: 'salato' }], [{ id: 'cat1', name: 'Schiacciate', custom_kind: 'salato', custom_price: 4, custom_title: 'Crea la tua schiacciata', custom_excluded: [] }]);
+  expect(rows[0]?.name).toBe('Crea la tua schiacciata');
+  expect(rows[0]?.price).toBe(7.5);
+  expect(cashTotal(rows)).toBe(15);
+ });
+ it('assegna colori di default distinti per categoria e per i menu in offerta', () => {
+  const cats = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
+  const colors = [defaultCategoryColor('a', cats), defaultCategoryColor('b', cats), defaultCategoryColor('c', cats), defaultCategoryColor(OFFERS_CATEGORY, cats)];
+  expect(new Set(colors).size).toBe(4);
+  expect(colors.every(validCashColor)).toBe(true);
+ });
 });

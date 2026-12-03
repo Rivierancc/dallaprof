@@ -302,6 +302,9 @@ html:has(.cash-bank) { font-size: 16px; }
 .cash-bank button { border-radius: 8px; letter-spacing: 0; }
 .cash-bank * { border-color: var(--border); }
 .cash-bank .cash-product { border-color: var(--tile-color,var(--border)); }
+.cash-bank .cash-product-compose { border-style: dashed; }
+.cash-bank .cash-category { border-left: 4px solid var(--cat-color,transparent); }
+.cash-bank .cash-category[aria-pressed=true] { border-color: var(--primary); border-left-color: var(--cat-color,var(--primary)); }
 .cash-bank .cash-swatch { border-color: var(--border); }
 .cash-header { min-height: 80px; padding: 16px 24px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .cash-brand-icon { width: 44px; height: 44px; display: grid; place-items: center; background: var(--accent); color: var(--accent-foreground); border-radius: 8px; }
@@ -372,11 +375,11 @@ html:has(.cash-bank) { font-size: 16px; }
 .cash-save { width: 100%; height: 56px; font-size: 18px; }
 .cash-modal-backdrop { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; background: color-mix(in srgb,var(--foreground) 35%,transparent); padding: 20px; }
 .cash-modal { border-radius: 8px; padding: 24px; width: min(600px,100%); max-height: 85dvh; overflow-y: auto; border: 1px solid var(--border); }
-.cash-bank.cash-open-tabs { min-height:100dvh; display:flex; flex-direction:column; }
+.cash-bank.cash-open-tabs { min-height:100dvh; display:flex; flex-direction:column; border:2px solid color-mix(in srgb,var(--primary) 55%,var(--border)); box-sizing:border-box; }
 .cash-open-header { position:sticky; top:0; z-index:10; display:flex; flex-wrap:wrap; align-items:center; gap:24px; padding:18px 24px; flex-shrink:0; }
 .cash-open-body { flex:1; padding:24px; }
 .cash-open-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr)); gap:20px; align-items:start; }
-.cash-open-card { border-radius:8px; padding:20px; min-width:0; display:flex; flex-direction:column; gap:16px; box-shadow:var(--cash-shadow); }
+.cash-bank .cash-open-card { border-radius:8px; padding:20px; min-width:0; display:flex; flex-direction:column; gap:16px; box-shadow:var(--cash-shadow); border:1.5px solid color-mix(in srgb,var(--primary) 50%,var(--border)); }
 .cash-open-reference { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; padding-bottom:16px; }
 .cash-open-card h2,.cash-open-card p,.cash-open-item-title strong { overflow-wrap:anywhere; }
 .cash-open-amount { font-size:22px; color:var(--primary); white-space:nowrap; }

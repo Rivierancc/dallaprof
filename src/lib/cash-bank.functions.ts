@@ -1,6 +1,6 @@
 import { createServerFn, createServerOnlyFn } from '@tanstack/react-start';
-import { cashReference, cashTotal, cleanCashMode, priceCashLines, validCashColor, type CashLine, type CashTab } from '@/lib/cash-bank';
-import { cleanExtras, cleanGroups, cleanMaxExtras } from '@/lib/options';
+import { cashReference, cashTotal, cleanCashMode, priceCashLines, validCashColor, type CashCustomCategory, type CashIngredient, type CashLine, type CashTab } from '@/lib/cash-bank';
+import { cleanComboPrice, cleanExtras, cleanGroups, cleanMaxExtras } from '@/lib/options';
 
 const cashDb = createServerOnlyFn(async () => {
   const { requireStaff } = await import('@/lib/staff.server');
@@ -36,12 +36,20 @@ export const saveCashTab = createServerFn({ method: 'POST' })
    return d;
  }).handler(async ({ data }) => {
    const db = await cashDb();
-   const ids = [...new Set(data.items.map(i => i.productId))];
-   const { data: products, error } = await db.from('menu_products').select('id,name,price,sold_out,ingredients,description,food_tags,extras,max_extras,choice_groups').eq('active', true).in('id', ids);
-   if (error) throw new Error('Prodotti non disponibili.');
-   const ingredients = await db.from('menu_ingredients').select('name').eq('available',false).limit(1000);
-   if (ingredients.error) throw new Error('Ingredienti non disponibili.');
-   const items = priceCashLines(data.items, (products ?? []).map(p => ({...p, ingredients:Array.isArray(p.ingredients) ? p.ingredients.map(String) : [], food_tags:Array.isArray(p.food_tags) ? p.food_tags.map(String) : [], extras:cleanExtras(p.extras), max_extras:cleanMaxExtras(p.max_extras), choice_groups:cleanGroups(p.choice_groups)})), (ingredients.data ?? []).map(i => i.name.toLowerCase()));
+   const [productsRes, ingredientsRes, categoriesRes] = await Promise.all([
+     db.from('menu_products').select('id,name,price,sold_out,ingredients,description,food_tags,extras,max_extras,choice_groups,combo_items,combo_price,combo_name,combo_alts,combo_groups,combo_extras').eq('active', true).limit(1000),
+     db.from('menu_ingredients').select('id,name,kind,price,available').limit(1000),
+     data.items.some(i => i.customCategoryId)
+       ? db.from('menu_categories').select('id,name,custom_kind,custom_price,custom_title,custom_excluded').limit(200)
+       : Promise.resolve({ data: [], error: null }),
+   ]);
+   if (productsRes.error) throw new Error('Prodotti non disponibili.');
+   if (ingredientsRes.error) throw new Error('Ingredienti non disponibili.');
+   if (categoriesRes.error) throw new Error('Categorie non disponibili.');
+   const library: CashIngredient[] = (ingredientsRes.data ?? []).map(i => ({ id: i.id, name: i.name, price: Number(i.price), available: Boolean(i.available), kind: i.kind === 'dolce' ? 'dolce' : 'salato' }));
+   const unavailable = library.filter(i => !i.available).map(i => i.name.toLowerCase());
+   const customCats: CashCustomCategory[] = (categoriesRes.data ?? []).map(c => ({ id: c.id, name: c.name, custom_kind: (c.custom_kind === 'dolce' || c.custom_kind === 'salato' || c.custom_kind === 'entrambi' ? c.custom_kind : 'none'), custom_price: Number(c.custom_price ?? 0), custom_title: String(c.custom_title ?? ''), custom_excluded: Array.isArray(c.custom_excluded) ? c.custom_excluded.map(String) : [] }));
+   const items = priceCashLines(data.items, (productsRes.data ?? []).map(p => ({ ...p, ingredients: Array.isArray(p.ingredients) ? p.ingredients.map(String) : [], food_tags: Array.isArray(p.food_tags) ? p.food_tags.map(String) : [], extras: cleanExtras(p.extras), max_extras: cleanMaxExtras(p.max_extras), choice_groups: cleanGroups(p.choice_groups), combo_items: Array.isArray(p.combo_items) ? p.combo_items.map(String) : [], combo_price: cleanComboPrice(p.combo_price), combo_name: String(p.combo_name ?? ''), combo_alts: Array.isArray(p.combo_alts) ? p.combo_alts.map(String) : [], combo_groups: cleanGroups(p.combo_groups), combo_extras: cleanExtras(p.combo_extras) })), unavailable, library, customCats);
    let label = String(data.label).trim().slice(0,80);
    if (data.revision > 0 && !label) {
      const existing = await db.from('cash_tabs').select('customer_number').eq('id',data.id).maybeSingle();
