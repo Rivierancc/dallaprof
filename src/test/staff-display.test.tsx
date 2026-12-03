@@ -59,6 +59,13 @@ describe("Miniatura Display", () => {
     view.rerender(<StaffDisplayPreview page="cucina" />);
     expect(screen.queryByRole("region", { name: "Miniatura Display" })).toBeNull();
   });
+  it("permette di accendere o spegnere la miniatura dalla pagina cucina", () => {
+    state.features.displayKitchen = false;
+    const view = render(<StaffDisplayPreview page="cucina" enabled={true} />);
+    expect(screen.getByRole("region", { name: "Miniatura Display" })).toBeInTheDocument();
+    view.rerender(<StaffDisplayPreview page="cucina" enabled={false} />);
+    expect(screen.queryByRole("region", { name: "Miniatura Display" })).toBeNull();
+  });
   it("rilegge il passaggio reale dei dati da preparazione a pronto", () => {
     const order: Order = { id: "order", order_number: 62, dine_option: "qui", items: [], total: 10, status: "preparing", created_at: "2026-11-07T22:00:00Z", partial_notes: ["Bevande pronte"] };
     state.orders = [order];

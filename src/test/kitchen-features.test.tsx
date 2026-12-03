@@ -35,20 +35,20 @@ const renderPanel = (saved: unknown) => {
 };
 
 const FULL = { partial: true, history: true, checklist: true, delivery: true, displayTill: true, displayKitchen: true, readySound: "campanello", partialSound: "fischio" };
-const DEFAULTS = { ...FULL, displayTill: false };
+const DEFAULTS = { ...FULL, displayTill: false, displayKitchen: false };
 
 describe("cleanKitchenFeatures", () => {
-  it("controlla la miniatura Cassa senza spegnere quella Cucina", () => {
+  it("controlla la miniatura Cassa senza accendere quella Cucina", () => {
     const flags = cleanKitchenFeatures({ displayTill: true });
     expect(flags.displayTill).toBe(true);
-    expect(flags.displayKitchen).toBe(true);
-  });
-  it("controlla la miniatura Cucina senza spegnere quella Cassa", () => {
-    const flags = cleanKitchenFeatures({ displayTill: true, displayKitchen: false });
     expect(flags.displayKitchen).toBe(false);
-    expect(flags.displayTill).toBe(true);
   });
-  it("parte con la miniatura Display in Cassa spenta e il resto acceso quando non c'è nulla di salvato", () => {
+  it("controlla la miniatura Cucina senza accendere quella Cassa", () => {
+    const flags = cleanKitchenFeatures({ displayKitchen: true });
+    expect(flags.displayKitchen).toBe(true);
+    expect(flags.displayTill).toBe(false);
+  });
+  it("parte con le miniature Display in Cassa e Cucina spente e il resto acceso quando non c'è nulla di salvato", () => {
     expect(cleanKitchenFeatures(null)).toEqual(DEFAULTS);
     expect(cleanKitchenFeatures({})).toEqual(DEFAULTS);
   });

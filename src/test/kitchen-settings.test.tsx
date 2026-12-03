@@ -21,4 +21,16 @@ describe("Comandi nel menu Cucina", () => {
     fireEvent.click(settings);
     expect(screen.queryByRole("button", { name: "Ingrandisci il testo" })).toBeNull();
   });
+
+  it("permette di accendere la miniatura display dall'ingranaggio", () => {
+    const toggleDisplay = vi.fn();
+    render(<KitchenSettingsMenu>
+      <StaffChip onClick={toggleDisplay} aria-pressed={false} aria-label="Accendi miniatura display">📺 Display</StaffChip>
+    </KitchenSettingsMenu>);
+    fireEvent.click(screen.getByRole("button", { name: "Impostazioni cucina" }));
+    const btn = screen.getByRole("button", { name: "Accendi miniatura display" });
+    expect(btn).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(btn);
+    expect(toggleDisplay).toHaveBeenCalledOnce();
+  });
 });

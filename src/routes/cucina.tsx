@@ -69,7 +69,7 @@ function Kitchen() {
   const features = useKitchenFeatures();
   const info = useServerFn(setOrderKitchenInfo);
   const [showHistory, setShowHistory] = useState(false);
-  const [layout, setLayout] = useState({ width: 0, twoCols: false, hideDrinks: false });
+  const [layout, setLayout] = useState<{ width: number; twoCols: boolean; hideDrinks: boolean; showDisplay?: boolean }>({ width: 0, twoCols: false, hideDrinks: false });
   useEffect(() => {
     try { const v = JSON.parse(localStorage.getItem("kitchen-layout") ?? "{}"); setLayout((l) => ({ ...l, ...v })); } catch { /* ignora */ }
   }, []);
@@ -78,6 +78,7 @@ function Kitchen() {
     localStorage.setItem("kitchen-layout", JSON.stringify(n));
     return n;
   });
+  const showDisplay = layout.showDisplay ?? features.displayKitchen;
 
   const saveInfo = (id: string, d: { partial_notes?: string[]; checked_items?: string[]; delivered_items?: string[] }) =>
     info({ data: { id, ...d } }).catch((e) => alert(`Non salvato: ${e.message}`));
@@ -108,6 +109,16 @@ function Kitchen() {
         <StaffChip onClick={() => setL({ twoCols: !layout.twoCols })} aria-label="Colonne dei piatti">
           {layout.twoCols ? "▥ 2 colonne" : "▯ 1 colonna"}
         </StaffChip>
+        {!restaurantOnly && (
+          <StaffChip
+            onClick={() => setL({ showDisplay: !showDisplay })}
+            aria-pressed={showDisplay}
+            aria-label={showDisplay ? "Spegni miniatura display" : "Accendi miniatura display"}
+            tone={showDisplay ? "success" : "secondary"}
+          >
+            📺 Display {showDisplay ? "✓" : ""}
+          </StaffChip>
+        )}
         <StaffChip
           onClick={() => {
             ctx.current ??= new AudioContext();
@@ -130,7 +141,7 @@ function Kitchen() {
         <StaffChip onClick={logout} aria-label="Esci">🚪 Esci</StaffChip>
         </KitchenSettingsMenu>
       </header>
-      <StaffDisplayPreview page="cucina" />
+      <StaffDisplayPreview page="cucina" enabled={showDisplay} />
       {showHistory && features.history ? <History /> : (
         <KitchenBoard orders={orders} features={features} onStatus={setStatus} onInfo={saveInfo} width={layout.width} twoCols={layout.twoCols} hideDrinks={layout.hideDrinks} />
       )}

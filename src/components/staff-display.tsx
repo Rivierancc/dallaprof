@@ -25,10 +25,10 @@ export function StaffFullscreenButton() {
   </div>;
 }
 
-export function StaffDisplayPreview({ page }: { page: "cassa" | "cucina" }) {
+export function StaffDisplayPreview({ page, enabled: enabledProp }: { page: "cassa" | "cucina"; enabled?: boolean }) {
   const features = useKitchenFeatures();
   const displayAllowed = useCustomerDisplayAllowed();
-  const enabled = page === "cassa" ? features.displayTill : features.displayKitchen;
+  const enabled = enabledProp !== undefined ? enabledProp : (page === "cassa" ? features.displayTill : features.displayKitchen);
   return enabled && displayAllowed ? <LivePreview key={page} page={page} partial={features.partial} /> : null;
 }
 
