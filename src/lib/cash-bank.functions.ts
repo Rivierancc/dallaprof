@@ -1,6 +1,7 @@
 import { createServerFn, createServerOnlyFn } from '@tanstack/react-start';
 import { cashReference, cashTotal, cleanCashMode, cashIsTotemTab, cashTotemTab, priceCashLines, validCashColor, type CashCustomCategory, type CashIngredient, type CashLine, type CashTab, type TotemOrderRow } from '@/lib/cash-bank';
 import { computeCashTotals, deliveryCatalog, type CashDiscountType, type DeliveryProduct } from '@/lib/deliveroo';
+import type { PaymentDiscountType, PaymentLineSelection, PaymentSplitMode } from '@/lib/cash-payment';
 import { cleanComboPrice, cleanExtras, cleanGroups, cleanMaxExtras } from '@/lib/options';
 import { computeReorderReport, extractOrderSoldLines, extractPaidCashLines, OPEN_TOTEM_WINDOW_MS, type ReorderCatalogCategory, type ReorderCatalogProduct, type ReorderReport } from '@/lib/reorder-report';
 
@@ -25,7 +26,7 @@ export const cashData = createServerFn({ method: 'GET' }).handler(async () => {
   const db = await cashDb();
   const totemSince = new Date(Date.now() - OPEN_TOTEM_WINDOW_MS).toISOString();
   const [tabs, products, latest, delivery, totemOrders] = await Promise.all([
-    db.from('cash_tabs').select('id,label,dine_option,items,total,revision,updated_at,people,customer_number,discount_type,discount_value,fee').is('closed_at', null).order('updated_at', { ascending: false }).limit(200),
+    db.from('cash_tabs').select('id,label,dine_option,items,total,revision,updated_at,people,customer_number,discount_type,discount_value,fee,paid_partial').is('closed_at', null).order('updated_at', { ascending: false }).limit(200),
     db.from('menu_products').select('id,cash_color').order('position').limit(1000),
     db.from('cash_tabs').select('customer_number').order('customer_number', {ascending:false}).limit(1),
     db.from('cash_delivery_products').select('id,platform,category,name,description,price,position,active,choice_groups').order('position').limit(1000),
@@ -33,7 +34,7 @@ export const cashData = createServerFn({ method: 'GET' }).handler(async () => {
   ]);
   if (tabs.error || products.error || latest.error || delivery.error || totemOrders.error) throw new Error('Impossibile leggere i conti aperti.');
   const totemTabs = (totemOrders.data ?? []).map(r => cashTotemTab({ ...r, items: Array.isArray(r.items) ? r.items : [] } satisfies TotemOrderRow));
-  return { delivery: (delivery.data ?? []).map(r => ({ ...r, platform: r.platform === 'justeat' ? 'justeat' : 'deliveroo', price: r.price === null ? null : Number(r.price) })) satisfies DeliveryProduct[], nextNumber: Number(latest.data?.[0]?.customer_number ?? 0)+1, tabs: [...(tabs.data ?? []).map(t => ({ ...t, customer_number:Number(t.customer_number), total: Number(t.total), discount_type: (t.discount_type === 'percent' || t.discount_type === 'amount' ? t.discount_type : 'none') as CashDiscountType, discount_value: Number(t.discount_value ?? 0), fee: Number(t.fee ?? 0), items: t.items as unknown as CashLine[] })) as CashTab[], ...totemTabs].sort((a, b) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime()), colors: Object.fromEntries((products.data ?? []).map(p => [p.id, p.cash_color])) as Record<string, string> };
+  return { delivery: (delivery.data ?? []).map(r => ({ ...r, platform: r.platform === 'justeat' ? 'justeat' : 'deliveroo', price: r.price === null ? null : Number(r.price) })) satisfies DeliveryProduct[], nextNumber: Number(latest.data?.[0]?.customer_number ?? 0)+1, tabs: [...(tabs.data ?? []).map(t => ({ ...t, customer_number:Number(t.customer_number), total: Number(t.total), discount_type: (t.discount_type === 'percent' || t.discount_type === 'amount' ? t.discount_type : 'none') as CashDiscountType, discount_value: Number(t.discount_value ?? 0), fee: Number(t.fee ?? 0), paid_partial: Number(t.paid_partial ?? 0), items: t.items as unknown as CashLine[] })) as CashTab[], ...totemTabs].sort((a, b) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime()), colors: Object.fromEntries((products.data ?? []).map(p => [p.id, p.cash_color])) as Record<string, string> };
 });
 export const saveCashTab = createServerFn({ method: 'POST' })
  .inputValidator((d: { id: string; revision: number; label: string; dineOption: string; items: CashLine[]; people?: number | null; discountType?: CashDiscountType; discountValue?: number; fee?: number }) => {
@@ -112,32 +113,103 @@ export const archiveCashTab = createServerFn({ method: 'POST' })
    return { ok: true };
  });
 
-export type CashPaymentResult = { amount: number; subtotal: number; discount: number; fee: number; method: string; revision: number; paymentId: string; createdAt: string; remaining: number; lines: CashLine[] };
+export type CashPaymentResult = {
+  amount: number;
+  subtotal: number;
+  discount: number;
+  fee: number;
+  method: string;
+  splitMode: PaymentSplitMode;
+  note: string;
+  revision: number;
+  paymentId: string;
+  createdAt: string;
+  remaining: number;
+  paidPartial: number;
+  lines: CashLine[];
+  items: CashLine[];
+};
 
-// Incassa le righe non ancora pagate di un conto: l'importo nasce dai prezzi salvati
-// nel conto e il pagamento viene registrato in un solo passaggio nel database.
+// Incassa righe selezionate, quote alla romana, omaggi e sconti in un solo passaggio atomico nel database.
 export const payCashTab = createServerFn({ method: 'POST' })
- .inputValidator((d: { id: string; revision: number; method: string; lineIds: string[] }) => {
+ .inputValidator((d: {
+   id: string;
+   revision: number;
+   method: string;
+   splitMode?: PaymentSplitMode;
+   selections?: PaymentLineSelection[];
+   lineIds?: string[];
+   romanaPeople?: number;
+   romanaShares?: number;
+   discountType?: PaymentDiscountType;
+   discountValue?: number;
+   fee?: number;
+   note?: string;
+ }) => {
    if (!/^[a-f0-9-]{36}$/i.test(d.id) || !Number.isInteger(d.revision) || d.revision < 0) throw new Error('Conto non valido.');
    if (!['contanti', 'carta', 'deliveroo', 'justeat'].includes(d.method)) throw new Error('Metodo di pagamento non valido.');
-   if (!Array.isArray(d.lineIds) || d.lineIds.length < 1 || d.lineIds.length > 200) throw new Error('Seleziona le righe da incassare.');
-   return { id: d.id, revision: d.revision, method: d.method, lineIds: d.lineIds.map(String).slice(0, 200) };
+   const splitMode: PaymentSplitMode = d.splitMode === 'genovese' || d.splitMode === 'romana' ? d.splitMode : 'full';
+   const discountType: PaymentDiscountType = d.discountType === 'percent' || d.discountType === 'amount' || d.discountType === 'ten_for_one' ? d.discountType : 'none';
+   const discountValue = Number(d.discountValue ?? 0);
+   if (!Number.isFinite(discountValue) || discountValue < 0 || (discountType === 'percent' && discountValue > 100) || discountValue >= 100000) throw new Error('Sconto non valido.');
+   const fee = Number(d.fee ?? 0);
+   if (!Number.isFinite(fee) || fee < 0 || fee >= 10000) throw new Error('Commissione non valida.');
+   const selections: PaymentLineSelection[] = Array.isArray(d.selections) && d.selections.length > 0
+     ? d.selections.slice(0, 200).map(s => ({ id: String(s.id), qty: Math.max(1, Math.min(99, Math.floor(Number(s.qty) || 1))), free: Boolean(s.free) }))
+     : (Array.isArray(d.lineIds) ? d.lineIds.slice(0, 200).map(id => ({ id: String(id), qty: 99, free: false })) : []);
+   if (splitMode !== 'romana' && selections.length === 0) throw new Error('Seleziona almeno un prodotto da incassare.');
+   const romanaPeople = splitMode === 'romana' ? Math.max(1, Math.min(99, Math.floor(Number(d.romanaPeople) || 1))) : 1;
+   const romanaShares = splitMode === 'romana' ? Math.max(1, Math.min(romanaPeople, Math.floor(Number(d.romanaShares) || 1))) : 1;
+   return {
+     id: d.id,
+     revision: d.revision,
+     method: d.method,
+     splitMode,
+     selections,
+     romanaPeople,
+     romanaShares,
+     discountType,
+     discountValue: Math.round(discountValue * 100) / 100,
+     fee: Math.round(fee * 100) / 100,
+     note: String(d.note ?? '').trim().slice(0, 160),
+   };
  })
  .handler(async ({ data }) => {
    const db = await cashDb();
    const { currentVenueId } = await import('@/lib/venue.server');
-   const { data: result, error } = await db.rpc('record_cash_payment', {
-     p_venue: await currentVenueId(), p_tab: data.id, p_revision: data.revision, p_method: data.method, p_line_ids: data.lineIds,
+   const { data: result, error } = await db.rpc('record_cash_payment_v2', {
+     p_venue: await currentVenueId(),
+     p_tab: data.id,
+     p_revision: data.revision,
+     p_method: data.method,
+     p_split_mode: data.splitMode,
+     p_selections: data.selections,
+     p_romana_people: data.romanaPeople,
+     p_romana_shares: data.romanaShares,
+     p_discount_type: data.discountType,
+     p_discount_value: data.discountValue,
+     p_fee: data.fee,
+     p_note: data.note,
    });
-   if (error || !result) throw new Error(/modificato altrove/i.test(error?.message ?? '') ? 'Conto modificato altrove. Riaprilo dagli ordini aperti prima di riprovare.' : 'Pagamento non registrato.');
+   if (error || !result) throw new Error(/modificato altrove/i.test(error?.message ?? '') ? 'Conto modificato altrove. Riaprilo dagli ordini aperti prima di riprovare.' : (error?.message || 'Pagamento non registrato.'));
    const r = result as Record<string, unknown>;
    const amount = Number(r['amount'] ?? 0);
-   if (!Number.isFinite(amount) || amount <= 0) throw new Error('Pagamento non registrato.');
+   if (!Number.isFinite(amount) || amount < 0) throw new Error('Pagamento non registrato.');
    return {
-     amount, subtotal: Number(r['subtotal'] ?? amount), discount: Number(r['discount'] ?? 0), fee: Number(r['fee'] ?? 0),
-     method: String(r['method'] ?? data.method), revision: Number(r['revision'] ?? data.revision + 1),
-     paymentId: String(r['paymentId'] ?? ''), createdAt: String(r['createdAt'] ?? new Date().toISOString()),
-     remaining: Number(r['remaining'] ?? 0), lines: Array.isArray(r['lines']) ? r['lines'] as CashLine[] : [],
+     amount,
+     subtotal: Number(r['subtotal'] ?? amount),
+     discount: Number(r['discount'] ?? 0),
+     fee: Number(r['fee'] ?? 0),
+     method: String(r['method'] ?? data.method),
+     splitMode: (r['splitMode'] === 'genovese' || r['splitMode'] === 'romana' ? r['splitMode'] : 'full') as PaymentSplitMode,
+     note: String(r['note'] ?? ''),
+     revision: Number(r['revision'] ?? data.revision + 1),
+     paymentId: String(r['paymentId'] ?? ''),
+     createdAt: String(r['createdAt'] ?? new Date().toISOString()),
+     remaining: Number(r['remaining'] ?? 0),
+     paidPartial: Number(r['paidPartial'] ?? 0),
+     lines: Array.isArray(r['lines']) ? r['lines'] as CashLine[] : [],
+     items: Array.isArray(r['items']) ? r['items'] as CashLine[] : [],
    } satisfies CashPaymentResult;
  });
 
@@ -168,7 +240,7 @@ export const cashSoldHistory = createServerFn({ method: 'GET' })
   .handler(async ({ data }): Promise<CashSoldEntry[]> => {
     const db = await cashDb();
     const [paymentsRes, ordersRes] = await Promise.all([
-      db.from('cash_payments').select('id,tab_id,amount,method,created_at').gte('created_at', data.fromIso).lte('created_at', data.toIso).order('created_at', { ascending: false }).limit(500),
+      db.from('cash_payments').select('id,tab_id,amount,subtotal,discount,fee,method,split_mode,note,lines,created_at').gte('created_at', data.fromIso).lte('created_at', data.toIso).order('created_at', { ascending: false }).limit(500),
       db.from('orders').select('id,order_number,dine_option,items,total,discount,payment_method,paid_at,created_at').not('paid_at', 'is', null).neq('status', 'cancelled').gte('paid_at', data.fromIso).lte('paid_at', data.toIso).order('paid_at', { ascending: false }).limit(500),
     ]);
     if (paymentsRes.error || ordersRes.error) throw new Error('Impossibile leggere la cronologia venduti.');
@@ -181,18 +253,22 @@ export const cashSoldHistory = createServerFn({ method: 'GET' })
 
     const bankEntries: CashSoldEntry[] = (paymentsRes.data ?? []).map(p => {
       const tab = tabMap.get(p.tab_id);
-      const items = Array.isArray(tab?.items) ? (tab.items as unknown as CashLine[]) : [];
+      const savedLines = Array.isArray(p.lines) && (p.lines as unknown[]).length > 0 ? (p.lines as unknown as CashLine[]) : null;
+      const items = savedLines ?? (Array.isArray(tab?.items) ? (tab.items as unknown as CashLine[]) : []);
       const sub = cashTotal(items);
-      const disc = tab ? computeCashTotals(sub, tab.discount_type === 'percent' || tab.discount_type === 'amount' ? tab.discount_type : 'none', Number(tab.discount_value ?? 0), Number(tab.fee ?? 0)).discount : 0;
+      const disc = Number(p.discount ?? 0) > 0
+        ? Number(p.discount)
+        : (tab ? computeCashTotals(sub, tab.discount_type === 'percent' || tab.discount_type === 'amount' ? tab.discount_type : 'none', Number(tab.discount_value ?? 0), Number(tab.fee ?? 0)).discount : 0);
+      const baseRef = tab ? cashReference(tab.label, Number(tab.customer_number ?? 0)) : 'Conto banco';
       return {
         id: p.id,
         source: 'banco',
-        reference: tab ? cashReference(tab.label, Number(tab.customer_number ?? 0)) : 'Conto banco',
+        reference: p.note ? `${baseRef} · ${p.note}` : baseRef,
         dineOption: tab?.dine_option ?? 'qui',
         method: p.method,
         amount: Number(p.amount),
         discount: disc,
-        fee: Number(tab?.fee ?? 0),
+        fee: Number(p.fee ?? 0) > 0 ? Number(p.fee) : Number(tab?.fee ?? 0),
         paidAt: p.created_at,
         items,
       };

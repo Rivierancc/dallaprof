@@ -66,8 +66,14 @@ export type Database = {
         Row: {
           amount: number
           created_at: string
+          discount: number
+          fee: number
           id: string
+          lines: NonNullable<Json>
           method: string
+          note: string
+          split_mode: string
+          subtotal: number
           tab_id: string
           venue_id: string
         }
@@ -75,16 +81,28 @@ export type Database = {
         Insert: {
           amount: number
           created_at?: string
+          discount?: number
+          fee?: number
           id?: string
+          lines?: NonNullable<Json>
           method: string
+          note?: string
+          split_mode?: string
+          subtotal?: number
           tab_id: string
           venue_id: string
         }
         Update: {
           amount?: number
           created_at?: string
+          discount?: number
+          fee?: number
           id?: string
+          lines?: NonNullable<Json>
           method?: string
+          note?: string
+          split_mode?: string
+          subtotal?: number
           tab_id?: string
           venue_id?: string
         }
@@ -117,6 +135,7 @@ export type Database = {
           id: string
           items: NonNullable<Json>
           label: string
+          paid_partial: number
           people: number | null
           revision: number
           total: number
@@ -135,6 +154,7 @@ export type Database = {
           id?: string
           items?: NonNullable<Json>
           label?: string
+          paid_partial?: number
           people?: number | null
           revision?: number
           total?: number
@@ -152,6 +172,7 @@ export type Database = {
           id?: string
           items?: NonNullable<Json>
           label?: string
+          paid_partial?: number
           people?: number | null
           revision?: number
           total?: number
@@ -1079,6 +1100,23 @@ export type Database = {
           p_line_ids: string[]
           p_method: string
           p_revision: number
+          p_tab: string
+          p_venue: string
+        }
+        Returns: Json
+      }
+      record_cash_payment_v2: {
+        Args: {
+          p_discount_type: string
+          p_discount_value: number
+          p_fee: number
+          p_method: string
+          p_note: string
+          p_revision: number
+          p_romana_people: number
+          p_romana_shares: number
+          p_selections: Json
+          p_split_mode: string
           p_tab: string
           p_venue: string
         }

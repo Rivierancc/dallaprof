@@ -456,6 +456,13 @@
       "when": 1796306018602,
       "tag": "0064_cash_justeat_catalog_and_pricing",
       "breakpoints": true
+    },
+    {
+      "idx": 65,
+      "version": "7",
+      "when": 1796310265027,
+      "tag": "0065_cash_payment_splits_and_discounts",
+      "breakpoints": true
     }
   ]
 }

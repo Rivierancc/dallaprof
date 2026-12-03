@@ -75,7 +75,7 @@
 - [ ] Cassa Banco: prova completa dell’incasso con PIN reale sul locale (salvataggio, pagamento, scontrino stampato, chiusura) e controllo nel vero Super Admin; bloccata dalla mancanza delle credenziali attuali nel browser di prova.
 - [x] Conti persistenti con revisione per modifiche concorrenti, colori personalizzati delle tessere, dettagli prodotto con aggiunte/sottrazioni e quantità; provati con menu reale.
 - [ ] Prodotti e listini delivery separati (Deliveroo, Just Eat) con commissione configurabile.
-- [ ] Pagamenti parziali, divisione conti, sconti e righe pagate barrate; richiede la fase conti persistenti.
+- [x] Pagamenti parziali, divisione conti (Alla romana e Alla genovese con quantità parziali), omaggi, sconti (1 € ogni 10 €, Gold/percentuale, importo fisso) e layout iPad con tasto unico «Paga conto» sempre visibile.
 - [ ] Fiscalità: reparti verificati, scontrini per quota, annulli, chiusura e inattività; richiede documentazione e prove sulla Epson del locale.
 - [ ] Fatture separate: XML validato e collegamento ai documenti; richiede conferma procedura contabile e canale di invio.
 
