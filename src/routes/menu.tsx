@@ -8,6 +8,8 @@ import { useServerFn } from "@tanstack/react-start";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { ProductRules } from "@/components/product-rules";
 import { EditOption } from "@/components/edit-option";
+import { ColorSwatchPicker } from "@/components/color-swatch-picker";
+import { defaultCategoryColor } from "@/lib/cash-bank";
 import { FIXED_TAG } from "@/lib/food-filters";
 import { removableOf } from "@/lib/options";
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
@@ -152,14 +154,40 @@ function MenuEditor() {
     router.invalidate();
   };
 
-  const addCategory = async () => {
+  const [newCatOpen, setNewCatOpen] = useState(false);
+  const [newCatName, setNewCatName] = useState("");
+  const [newCatColor, setNewCatColor] = useState("");
+  const [newCatBusy, setNewCatBusy] = useState(false);
+
+  const createCategory = async () => {
+    const name = newCatName.trim();
+    if (!name) {
+      toast.error("Scrivi il nome della categoria");
+      return;
+    }
+    setNewCatBusy(true);
     try {
       const r = await saveCategory({
-        data: { name: `Categoria ${menu.categories.length + 1}`, position: menu.categories.length + 1 },
+        data: { name, position: menu.categories.length + 1, cashColor: newCatColor },
       });
       setSel(r.id);
+      setNewCatName("");
+      setNewCatColor("");
+      setNewCatOpen(false);
       refresh();
       toast.success("Categoria aggiunta");
+    } catch (e) {
+      err(e);
+    } finally {
+      setNewCatBusy(false);
+    }
+  };
+
+  const colorCategory = async (c: MenuCategory, cashColor: string) => {
+    try {
+      await saveCategory({ data: { id: c.id, name: c.name, imagePath: c.image_path, position: c.position, cashColor } });
+      refresh();
+      toast.success(cashColor ? "Colore categoria salvato" : "Colore categoria ripristinato");
     } catch (e) {
       err(e);
     }
@@ -237,20 +265,42 @@ function MenuEditor() {
     }
   };
 
-  const addProduct = async () => {
+  const addProduct = async (name: string, price: number, cashColor: string) => {
     if (!active) return;
     const list = menu.products.filter((p) => p.category_id === active.id);
     try {
       await saveProduct({
         data: {
           category_id: active.id,
-          name: "Nuovo piatto",
-          price: 0,
+          name,
+          price,
           position: list.length ? Math.max(...list.map((p) => p.position)) + 1 : 1,
+          cashColor,
         },
       });
       refresh();
-      toast.success("Piatto aggiunto: scrivi nome e prezzo");
+      toast.success("Piatto aggiunto");
+    } catch (e) {
+      err(e);
+      throw e;
+    }
+  };
+
+  const colorProduct = async (p: MenuProduct, cashColor: string) => {
+    try {
+      await saveProduct({
+        data: {
+          id: p.id,
+          category_id: p.category_id,
+          name: p.name,
+          price: p.price,
+          imagePath: p.image_path,
+          position: p.position,
+          cashColor,
+        },
+      });
+      refresh();
+      toast.success(cashColor ? "Colore tessera salvato" : "Il piatto ora usa il colore della categoria");
     } catch (e) {
       err(e);
     }
@@ -333,6 +383,7 @@ function MenuEditor() {
   const handlers: ProductHandlers = {
     add: addProduct,
     save: saveRow,
+    color: colorProduct,
     photo: productPhoto,
     remove: removeProduct,
     move,
@@ -489,10 +540,48 @@ function MenuEditor() {
         {(panel === "salato" || panel === "dolce") && <IngredientsPanel only={panel} ingredients={menu.ingredients} refresh={refresh} />}
         {(foldOpen || !!active) && !panel && <Fold bare title="📂 Categorie e piatti"><div className="space-y-4">
           <div className="flex items-center justify-end gap-4">
-            <button onClick={addCategory} className="tap rounded-xl bg-primary px-5 py-3 text-xl font-bold text-primary-foreground">
+            <button
+              onClick={() => {
+                setNewCatName("");
+                setNewCatColor("");
+                setNewCatOpen((v) => !v);
+              }}
+              className="tap rounded-xl bg-primary px-5 py-3 text-xl font-bold text-primary-foreground"
+            >
               + Nuova
             </button>
           </div>
+          {newCatOpen && (
+            <div className="rounded-2xl border-2 border-primary bg-card p-4 space-y-3">
+              <p className="text-xl font-bold">Nuova categoria</p>
+              <div className="flex flex-wrap items-center gap-3">
+                <input
+                  autoFocus
+                  value={newCatName}
+                  onChange={(e) => setNewCatName(e.target.value)}
+                  onKeyDown={(e) => e.key === "Enter" && void createCategory()}
+                  placeholder="Nome categoria (es. Hamburger, Bibite…)"
+                  className="min-w-[14rem] flex-1 rounded-xl bg-muted px-4 py-3 text-xl font-bold outline-none"
+                />
+                <ColorSwatchPicker
+                  value={newCatColor}
+                  fallbackColor={defaultCategoryColor("__new__", [...menu.categories, { id: "__new__" }])}
+                  resetLabel="Colore automatico"
+                  title="Colore della nuova categoria"
+                  buttonLabel={newCatColor ? "Colore scelto" : "Scegli colore"}
+                  onPick={(color) => setNewCatColor(color)}
+                />
+              </div>
+              <div className="flex flex-wrap justify-end gap-2">
+                <button type="button" disabled={newCatBusy} onClick={() => setNewCatOpen(false)} className="tap rounded-xl bg-secondary px-5 py-2.5 text-lg font-bold">
+                  Annulla
+                </button>
+                <button type="button" disabled={newCatBusy || !newCatName.trim()} onClick={() => void createCategory()} className="tap rounded-xl bg-primary px-5 py-2.5 text-lg font-bold text-primary-foreground disabled:opacity-40">
+                  Crea categoria
+                </button>
+              </div>
+            </div>
+          )}
           {cats.map((c, i) => (
             <div key={c.id} data-cat={c.id} className="space-y-3">
               <div
@@ -525,10 +614,12 @@ function MenuEditor() {
                 <div className="min-w-0 flex-1">
                   <CategoryRow
                     c={c}
+                    categories={menu.categories}
                     count={productsOf(c.id).length}
                     selected={active?.id === c.id}
                     onOpen={() => (active?.id === c.id ? closeCategory(c.id) : openCategory(c.id))}
                     onRename={(name) => renameCategory(c, name)}
+                    onColor={(color) => colorCategory(c, color)}
                     onPhoto={(file) => categoryPhoto(c, file)}
                     onDelete={() => removeCategory(c)}
                   />
@@ -574,8 +665,9 @@ function ViewToggle({ view, onChange }: { view: View; onChange: (v: View) => voi
 }
 
 type ProductHandlers = {
-  add: () => void;
+  add: (name: string, price: number, cashColor: string) => Promise<unknown>;
   save: (p: MenuProduct, name: string, price: number) => Promise<unknown>;
+  color: (p: MenuProduct, cashColor: string) => Promise<unknown>;
   photo: (p: MenuProduct, file: File | null) => Promise<unknown>;
   remove: (p: MenuProduct) => Promise<unknown>;
   move: (p: MenuProduct, dir: -1 | 1) => void;
@@ -598,7 +690,36 @@ function ProductsSection({ active, products, h, onClose }: { active: MenuCategor
   const { data: menuData } = useSuspenseQuery(menuQueryOptions);
   const [busy, setBusy] = useState(false);
   const [closed, setClosed] = useState<Set<string>>(new Set());
+  const [newOpen, setNewOpen] = useState(false);
+  const [newName, setNewName] = useState("");
+  const [newPrice, setNewPrice] = useState("");
+  const [newColor, setNewColor] = useState("");
+  const [newBusy, setNewBusy] = useState(false);
   const toggleRow = (id: string) => setClosed((c) => { const n = new Set(c); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const catColor = defaultCategoryColor(active.id, h.categories);
+
+  const submitNewProduct = async () => {
+    const name = newName.trim();
+    const parsed = newPrice.trim() === "" ? 0 : Number(newPrice.replace(",", "."));
+    if (!name) {
+      toast.error("Scrivi il nome del piatto");
+      return;
+    }
+    if (!Number.isFinite(parsed) || parsed < 0) {
+      toast.error("Controlla il prezzo");
+      return;
+    }
+    setNewBusy(true);
+    try {
+      await h.add(name, Math.round(parsed * 100) / 100, newColor);
+      setNewName("");
+      setNewPrice("");
+      setNewColor("");
+      setNewOpen(false);
+    } finally {
+      setNewBusy(false);
+    }
+  };
   const allClosed = products.length > 0 && products.every((p) => closed.has(p.id));
   // Acceso se almeno un piatto ha la scheda ingredienti attiva: un tocco spegne tutto.
   const anyOn = products.some((p) => p.recipe_on !== false);
@@ -618,10 +739,52 @@ function ProductsSection({ active, products, h, onClose }: { active: MenuCategor
     <>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h3 className="font-display text-4xl">{active.name} · {products.length} piatti</h3>
-        <button onClick={h.add} className="tap pill3d bg-accent px-6 py-4 text-2xl font-bold text-accent-foreground">
+        <button onClick={() => setNewOpen((v) => !v)} className="tap pill3d bg-accent px-6 py-4 text-2xl font-bold text-accent-foreground">
           + Nuovo piatto
         </button>
       </div>
+      {newOpen && (
+        <div className="mb-4 rounded-2xl border-2 border-accent bg-card p-4 space-y-3">
+          <p className="text-xl font-bold">Nuovo piatto in {active.name}</p>
+          <div className="flex flex-wrap items-center gap-3">
+            <input
+              autoFocus
+              value={newName}
+              onChange={(e) => setNewName(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && void submitNewProduct()}
+              placeholder="Nome piatto"
+              className="min-w-[14rem] flex-1 rounded-xl bg-muted px-4 py-3 text-xl font-bold outline-none"
+            />
+            <div className="flex items-center gap-2">
+              <span className="text-xl font-bold text-muted-foreground">€</span>
+              <input
+                value={newPrice}
+                inputMode="decimal"
+                onChange={(e) => setNewPrice(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && void submitNewProduct()}
+                placeholder="0,00"
+                className="w-28 rounded-xl bg-muted px-3 py-3 text-center text-xl font-bold outline-none"
+              />
+            </div>
+            <ColorSwatchPicker
+              value={newColor}
+              fallbackColor={catColor}
+              resetLabel="Colore categoria"
+              title="Colore tessera del nuovo piatto"
+              buttonLabel={newColor ? "Colore scelto" : "Colore categoria"}
+              onPick={(color) => setNewColor(color)}
+            />
+          </div>
+          <div className="flex flex-wrap justify-end gap-2">
+            <button type="button" disabled={newBusy} onClick={() => setNewOpen(false)} className="tap rounded-xl bg-secondary px-5 py-2.5 text-lg font-bold">
+              Annulla
+            </button>
+            <button type="button" disabled={newBusy || !newName.trim()} onClick={() => void submitNewProduct()} className="tap rounded-xl bg-primary px-5 py-2.5 text-lg font-bold text-primary-foreground disabled:opacity-40">
+              Crea piatto
+            </button>
+          </div>
+        </div>
+      )}
       <CategoryCustomBlock divider={divider}>
       <CategoryCustom key={[active.id, active.custom_kind, active.custom_price, active.custom_title, active.custom_title_en, active.custom_title_fr, active.custom_title_es, active.custom_title_de, active.custom_title_ar].join("|")} c={active} ingredients={menuData.ingredients} refresh={() => qc.invalidateQueries({ queryKey: ["menu"] })} />
       </CategoryCustomBlock>
@@ -645,6 +808,7 @@ function ProductsSection({ active, products, h, onClose }: { active: MenuCategor
               collapsed={closed.has(p.id)}
               onToggle={() => toggleRow(p.id)}
               onSave={(name, price) => h.save(p, name, price)}
+              onColor={(color) => h.color(p, color)}
               onPhoto={(file) => h.photo(p, file)}
               onDelete={() => h.remove(p)}
               categories={h.categories}
@@ -663,7 +827,7 @@ function ProductsSection({ active, products, h, onClose }: { active: MenuCategor
         {!products.length && <li className="text-xl text-muted-foreground">Nessun piatto: premi «+ Nuovo piatto» qui sopra.</li>}
         <li className="list-none flex flex-wrap gap-3 pt-2">
           {products.length > 0 && (
-            <button onClick={h.add} className="tap pill3d bg-accent px-6 py-4 text-2xl font-bold text-accent-foreground">
+            <button onClick={() => { setNewOpen(true); }} className="tap pill3d bg-accent px-6 py-4 text-2xl font-bold text-accent-foreground">
               + Aggiungi altro piatto
             </button>
           )}
@@ -767,24 +931,29 @@ function DeleteButton({ onConfirm, small }: { onConfirm: () => void; small?: boo
 
 function CategoryRow({
   c,
+  categories,
   count,
   selected,
   onOpen,
   onRename,
+  onColor,
   onPhoto,
   onDelete,
 }: {
   c: MenuCategory;
+  categories: MenuCategory[];
   count: number;
   selected: boolean;
   onOpen: () => void;
   onRename: (name: string) => Promise<unknown>;
+  onColor: (color: string) => Promise<unknown>;
   onPhoto: (f: File | null) => Promise<unknown>;
   onDelete: () => Promise<unknown>;
 }) {
   const [name, setName] = useState(c.name);
   const run = useSerial();
   const dirty = name.trim() !== c.name;
+  const fallbackColor = defaultCategoryColor(c.id, categories);
 
   return (
     <div className={`rounded-2xl border-4 bg-card p-3 ${selected ? "border-accent" : "border-transparent"}`}>
@@ -809,6 +978,14 @@ function CategoryRow({
           {selected ? "Chiudi i piatti ▲" : "Apri i piatti ▼"}
         </button>
         <span className="mr-auto text-lg text-muted-foreground">{count} piatti</span>
+        <ColorSwatchPicker
+          value={c.cash_color}
+          fallbackColor={fallbackColor}
+          resetLabel="Colore automatico"
+          title={`Colore categoria · ${c.name}`}
+          buttonLabel="Colore"
+          onPick={(color) => run(() => onColor(color))}
+        />
         <DeleteButton small onConfirm={() => void run(onDelete)} />
       </div>
     </div>
@@ -818,6 +995,7 @@ function CategoryRow({
 function ProductRow({
   p,
   onSave,
+  onColor,
   onPhoto,
   onDelete,
   onMove,
@@ -844,6 +1022,7 @@ function ProductRow({
   onFeatured: (v: boolean) => Promise<unknown>;
   onBadge: (on: boolean, text: string, blink: boolean) => Promise<unknown>;
   onSave: (name: string, price: number) => Promise<unknown>;
+  onColor: (color: string) => Promise<unknown>;
   onPhoto: (f: File | null) => Promise<unknown>;
   onDelete: () => Promise<unknown>;
   onMove: (dir: -1 | 1) => void;
@@ -859,6 +1038,7 @@ function ProductRow({
   const n = Number(price.replace(",", "."));
   const valid = !!name.trim() && Number.isFinite(n) && n >= 0;
   const dirty = name.trim() !== p.name || Number(price.replace(",", ".")) !== p.price;
+  const catColor = defaultCategoryColor(p.category_id, categories);
 
   const commit = () => {
     if (!valid) {
@@ -914,6 +1094,13 @@ function ProductRow({
       >
         ✓
       </button>
+      <ColorSwatchPicker
+        value={p.cash_color}
+        fallbackColor={catColor}
+        resetLabel="Colore categoria"
+        title={`Colore tessera · ${p.name}`}
+        onPick={(color) => run(() => onColor(color))}
+      />
       <div className="flex flex-col gap-1">
         <button onClick={() => onMove(-1)} className="tap h-8 w-10 rounded-lg bg-secondary text-lg" title="Sposta sopra">
           ▲

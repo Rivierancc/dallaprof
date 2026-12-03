@@ -484,6 +484,13 @@
       "when": 1796316414622,
       "tag": "0068_cash_back_office_and_book",
       "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1796320956913,
+      "tag": "0069_menu_category_cash_color",
+      "breakpoints": true
     }
   ]
 }

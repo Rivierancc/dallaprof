@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Link } from '@tanstack/react-router';
-import { useQuery } from '@tanstack/react-query';
+import { Link, useRouter } from '@tanstack/react-router';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useServerFn } from '@tanstack/react-start';
 import {
   ArrowLeft,
   Bike,
@@ -8,23 +9,29 @@ import {
   ClipboardList,
   ExternalLink,
   History,
+  Lock,
   Package,
+  Palette,
   Printer,
   UtensilsCrossed,
   Wallet,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { BackOfficeBook } from '@/components/back-office-book';
+import { BackOfficeColors } from '@/components/back-office-colors';
 import { BackOfficeDelivery } from '@/components/back-office-delivery';
 import { BackOfficePrinters } from '@/components/back-office-printers';
+import { CashBookModal } from '@/components/cash-book-modal';
 import { CashSoldHistory } from '@/components/cash-sold-history';
 import { CashReorderReport } from '@/components/cash-reorder-report';
 import { loadPrinter, printCashReceipt, resolvePrinters, type CashReceipt } from '@/lib/epson';
+import { lockKitchen } from '@/lib/kitchen.functions';
+import { gateFlags } from '@/lib/gate';
 import { companyQuery } from '@/components/company-identity';
 import { bannerQueryOptions } from '@/components/display-banner';
 import { menuQueryOptions } from '@/lib/menu';
 
-type TabKey = 'incassi' | 'venduti' | 'riordino' | 'scorte' | 'menu' | 'delivery' | 'stampanti';
+type TabKey = 'incassi' | 'venduti' | 'riordino' | 'scorte' | 'menu' | 'colori' | 'delivery' | 'stampanti';
 
 const TABS: { key: TabKey; label: string; icon: typeof Wallet }[] = [
   { key: 'incassi', label: 'Incassi & Prima Nota', icon: Wallet },
@@ -32,13 +39,19 @@ const TABS: { key: TabKey; label: string; icon: typeof Wallet }[] = [
   { key: 'riordino', label: 'Riordino materie prime', icon: ClipboardList },
   { key: 'scorte', label: 'Scorte & Giacenze', icon: Package },
   { key: 'menu', label: 'Gestione Menu', icon: UtensilsCrossed },
+  { key: 'colori', label: 'Colori tessere', icon: Palette },
   { key: 'delivery', label: 'Canali Delivery', icon: Bike },
   { key: 'stampanti', label: 'Stampanti & Fiscale', icon: Printer },
 ];
 
 export function CashBackOffice({ name }: { name: string }) {
+  const router = useRouter();
+  const qc = useQueryClient();
+  const lock = useServerFn(lockKitchen);
   const [tab, setTab] = useState<TabKey>('incassi');
   const [notice, setNotice] = useState('');
+  const [bookModal, setBookModal] = useState(false);
+  const [locking, setLocking] = useState(false);
   const { data: menu } = useQuery(menuQueryOptions);
   const { data: company } = useQuery(companyQuery);
   const { data: banner } = useQuery(bannerQueryOptions);
@@ -67,9 +80,30 @@ export function CashBackOffice({ name }: { name: string }) {
             <p className="text-sm text-muted-foreground">Back Office · Incassi, Prima Nota e gestione locale</p>
           </div>
         </div>
-        <Button asChild variant="outline" className="cash-command">
-          <Link to="/cassa-banco"><ArrowLeft size={18} />Torna alla Cassa</Link>
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="outline" className="cash-command" onClick={() => setBookModal(true)}>
+            <Wallet size={18} /><span className="hidden sm:inline">Spesa / Prelievo</span>
+          </Button>
+          <Button
+            variant="outline"
+            className="cash-command"
+            disabled={locking}
+            onClick={async () => {
+              setLocking(true);
+              try {
+                await lock({ data: gateFlags() });
+                await router.invalidate();
+              } finally {
+                setLocking(false);
+              }
+            }}
+          >
+            <Lock size={18} /><span className="hidden sm:inline">Blocca</span>
+          </Button>
+          <Button asChild variant="outline" className="cash-command">
+            <Link to="/cassa-banco"><ArrowLeft size={18} />Torna alla Cassa</Link>
+          </Button>
+        </div>
       </header>
 
       <div className="cash-bo-layout">
@@ -162,9 +196,26 @@ export function CashBackOffice({ name }: { name: string }) {
 
           {tab === 'delivery' && <BackOfficeDelivery />}
 
+          {tab === 'colori' && (
+            <BackOfficeColors
+              categories={menu?.categories ?? []}
+              products={menu?.products ?? []}
+              onNotice={setNotice}
+            />
+          )}
+
           {tab === 'stampanti' && <BackOfficePrinters menu={menu} />}
         </main>
       </div>
+      {bookModal && (
+        <CashBookModal
+          onClose={() => setBookModal(false)}
+          onSaved={() => {
+            void qc.invalidateQueries({ queryKey: ['cash-backoffice-summary'] });
+            setNotice('Movimento registrato in Prima Nota ✓');
+          }}
+        />
+      )}
     </div>
   );
 }

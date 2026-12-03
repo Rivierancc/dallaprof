@@ -44,6 +44,13 @@ describe('Cassa Banco', () => {
   expect(new Set(colors).size).toBe(4);
   expect(colors.every(validCashColor)).toBe(true);
  });
+ it('usa il colore personalizzato della categoria quando impostato e torna al predefinito se vuoto', () => {
+  const cats = [{ id: 'a', cash_color: '#3063c9' }, { id: 'b', cash_color: '' }, { id: 'c', cash_color: 'non-valido' }];
+  expect(defaultCategoryColor('a', cats)).toBe('#3063c9');
+  expect(defaultCategoryColor('b', cats)).not.toBe('');
+  expect(validCashColor(defaultCategoryColor('b', cats))).toBe(true);
+  expect(validCashColor(defaultCategoryColor('c', cats))).toBe(true);
+ });
  it('salva automaticamente un ordine avviato o modificato quando si esce o si cambia conto', () => {
   expect(cashLeaveAction({ dirty: true, revision: 0, linesCount: 1 })).toBe('save');
   expect(cashLeaveAction({ dirty: true, revision: 2, linesCount: 3 })).toBe('save');

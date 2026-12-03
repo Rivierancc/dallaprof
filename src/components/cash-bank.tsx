@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
-import { Link, useBlocker, useRouter } from '@tanstack/react-router';
-import { ChevronLeft, ChevronRight, Settings, Plus, Minus, Trash2, Split, X, Search, Palette, Maximize, Lock, ReceiptText, FolderOpen, ShoppingBag, Store, Utensils, Wallet, Printer, Monitor, ChefHat, Building2 } from 'lucide-react';
+import { Link, useBlocker } from '@tanstack/react-router';
+import { ChevronLeft, ChevronRight, Settings, Plus, Minus, Trash2, Split, X, Search, Maximize, ReceiptText, FolderOpen, ShoppingBag, Store, Utensils, Wallet, Printer, Monitor, ChefHat, Building2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { archiveCashTab, cashData, openTotemOrder, payCashTab, saveCashColor, saveCashTab, sendCashTabToKitchen } from '@/lib/cash-bank.functions';
-import { cashDirectDeliveryPayload, cashIsTotemTab, cashKitchenButtonLabel, cashLeaveAction, cashLineNotes, cashMethodLabel, cashPayButtonLabel, cashReference, cashTotal, CASH_PALETTE, defaultCategoryColor, OFFERS_CATEGORY, pageProducts, splitCashLine, type CashLine, type CashTab } from '@/lib/cash-bank';
+import { archiveCashTab, cashData, openTotemOrder, payCashTab, saveCashTab, sendCashTabToKitchen } from '@/lib/cash-bank.functions';
+import { cashDirectDeliveryPayload, cashIsTotemTab, cashKitchenButtonLabel, cashLeaveAction, cashLineNotes, cashMethodLabel, cashPayButtonLabel, cashReference, cashTotal, defaultCategoryColor, OFFERS_CATEGORY, pageProducts, splitCashLine, type CashLine, type CashTab } from '@/lib/cash-bank';
 import { tabPaidAmount, tabRemainingAmount } from '@/lib/cash-payment';
 import { canAddProductToChannel, computeCashTotals, deliveryCatalog, deliveryDineOption, JUSTEAT_DEFAULT_FEE, productChannel, tabChannel, type CashChannel, type CashDiscountType } from '@/lib/deliveroo';
 import { DeliverooIcon } from '@/components/deliveroo-icon';
@@ -13,14 +13,11 @@ import { JustEatIcon } from '@/components/justeat-icon';
 import { CashProductDetail } from '@/components/cash-product-detail';
 import { CashComposeDetail } from '@/components/cash-compose-detail';
 import { CashOpenTabs } from '@/components/cash-open-tabs';
-import { CashBookModal } from '@/components/cash-book-modal';
 import { CashPaymentScreen, type CashPaySubmit } from '@/components/cash-payment-screen';
 import { customIngredients, menuQueryOptions, euro, type CartItem, type Category, type Product } from '@/lib/menu';
 import { customTitleFor } from '@/lib/customer';
 import { isCombo, menuName } from '@/lib/options';
 import { cashQueryOptions } from '@/lib/cash-bank-query';
-import { lockKitchen } from '@/lib/kitchen.functions';
-import { gateFlags } from '@/lib/gate';
 import { loadPrinter, printCashReceipt, printTicket, resolvePrinters, type CashReceipt } from '@/lib/epson';
 import { fiscalConfigKey, readFiscalConfig, sendFiscalReceipt } from '@/lib/epson-fiscal';
 import { getRestaurant } from '@/lib/restaurant.functions';
@@ -40,8 +37,8 @@ export function CashBank({ name }: { name: string }) {
  const activeDeliveryMenu = channel === 'deliveroo' ? deliverooMenu : channel === 'justeat' ? justeatMenu : null;
  const menu = { ...baseMenu, ...(activeDeliveryMenu ?? {}) };
  const allProducts = [...baseMenu.products, ...deliverooMenu.products, ...justeatMenu.products];
- const qc = useQueryClient(); const router = useRouter();
- const saveTab = useServerFn(saveCashTab); const saveColor = useServerFn(saveCashColor); const lock = useServerFn(lockKitchen); const refresh = useServerFn(cashData);
+ const qc = useQueryClient();
+ const saveTab = useServerFn(saveCashTab); const refresh = useServerFn(cashData);
  const archive = useServerFn(archiveCashTab); const [archiveConfirm, setArchiveConfirm] = useState(false);
  const payTab = useServerFn(payCashTab); const openTotem = useServerFn(openTotemOrder); const sendKitchen = useServerFn(sendCashTabToKitchen);
  const restaurantInfo = useServerFn(getRestaurant); const readSala = useServerFn(salaState); const closeSala = useServerFn(closeSalaTabFn);
@@ -68,8 +65,7 @@ export function CashBank({ name }: { name: string }) {
  const [detail,setDetail] = useState<{product:Product;line:CashLine | null;asMenu?:boolean} | null>(null);
  const [compose,setCompose] = useState<{category:Category;line:CashLine | null} | null>(null);
  const [dirty, setDirty] = useState(false); const [busy, setBusy] = useState(false); const [message, setMessage] = useState('');
- const [settings, setSettings] = useState(false); const [openTabs, setOpenTabs] = useState(false); const [bookModal, setBookModal] = useState(false); const [payScreen, setPayScreen] = useState(false);
- const [colorsMode, setColorsMode] = useState(false); const [colorProduct, setColorProduct] = useState<Product | null>(null); const [colorDraft, setColorDraft] = useState('#218b62');
+ const [settings, setSettings] = useState(false); const [openTabs, setOpenTabs] = useState(false); const [payScreen, setPayScreen] = useState(false);
  const viewport = useRef<HTMLDivElement>(null); const startX = useRef<number | null>(null); const swiped = useRef(false);
  const draftRef = useRef({ id, revision, label, people, dineOption, lines, dirty, discountType, discountValue, fee });
  draftRef.current = { id, revision, label, people, dineOption, lines, dirty, discountType, discountValue, fee };
@@ -110,10 +106,9 @@ export function CashBank({ name }: { name: string }) {
  const total = pricing.total;
  const payButtonAmount = isJustEatTab ? unpaidPricing.total : unpaid;
  const update = (next: CashLine[]) => { setLines(next); setDirty(true); setMessage(''); };
- const tileColorFor = (p: Product) => channel === 'deliveroo' ? 'var(--delivery-brand)' : channel === 'justeat' ? 'var(--justeat-brand)' : data.colors[p.id] || defaultCategoryColor(isOffers ? OFFERS_CATEGORY : p.category_id, menu.categories);
+ const tileColorFor = (p: Product) => channel === 'deliveroo' ? 'var(--delivery-brand)' : channel === 'justeat' ? 'var(--justeat-brand)' : data.colors[p.id] || p.cash_color || defaultCategoryColor(isOffers ? OFFERS_CATEGORY : p.category_id, menu.categories);
  const addProduct = (p: Product) => {
    if (swiped.current) { swiped.current = false; return; }
-   if (colorsMode) { setColorProduct(p); setColorDraft(tileColorFor(p)); return; }
    if (p.sold_out) return;
    if (isTotemTab && (deliverooIds.includes(p.id) || justeatIds.includes(p.id))) {
      setMessage('Non puoi aggiungere prodotti Deliveroo o Just Eat in un ordine del Totem.');
@@ -223,7 +218,6 @@ export function CashBank({ name }: { name: string }) {
    setPayScreen(true);
  };
  const returnToShopMainMenu = (nextMessage = '') => {
-   setColorsMode(false);
    setChannel('shop');
    setCategory(firstCategoryFor('shop'));
    setSearch('');
@@ -453,7 +447,7 @@ export function CashBank({ name }: { name: string }) {
  const switchChannel = async (next: CashChannel) => {
    const res = await ensureSavedBeforeLeave();
    if (res === 'failed') return;
-   loadTab('new', '', next); setColorsMode(false); setChannel(next); setCategory(firstCategoryFor(next)); setSearch(''); setPage(0);
+  loadTab('new', '', next); setChannel(next); setCategory(firstCategoryFor(next)); setSearch(''); setPage(0);
  };
  return <div className={`cash-bank bg-background text-foreground${channel === 'deliveroo' ? ' cash-deliveroo' : channel === 'justeat' ? ' cash-justeat' : ''}`}>
   <header className="cash-header border-b bg-card">
@@ -466,10 +460,7 @@ export function CashBank({ name }: { name: string }) {
   </header>
   {settings && <div className="cash-settings border-b bg-card">
     <Button asChild><Link to="/back-office"><Building2 size={18}/>Back Office</Link></Button>
-    <Button variant="outline" onClick={() => { setBookModal(true); setSettings(false); }}><Wallet size={18}/>Spesa / Prelievo</Button>
-    <Button disabled={isDeliveryView} variant={colorsMode ? 'default' : 'outline'} onClick={() => { setColorsMode(!colorsMode); setSettings(false); }}><Palette size={18}/>Colori tessere</Button>
     <Button variant="outline" onClick={async () => { if (document.fullscreenElement) await document.exitFullscreen(); else await document.documentElement.requestFullscreen().catch(() => setMessage('Schermo intero non disponibile')); }}><Maximize size={18}/>Schermo intero</Button>
-    <Button variant="outline" disabled={busy} onClick={async () => { const res = await ensureSavedBeforeLeave(); if (res === 'failed') return; await lock({ data: gateFlags() }); await router.invalidate(); }}><Lock size={18}/>Blocca</Button>
   </div>}
   <div className="cash-workarea">
     <nav aria-label="Categorie" className="cash-categories border-r bg-card">
@@ -501,14 +492,14 @@ export function CashBank({ name }: { name: string }) {
     </div>
     </nav>
     <main className="cash-catalog">
-    <div className="cash-catalog-heading"><div><p className="cash-section-label">{colorsMode ? 'PERSONALIZZA CORNICI' : channel === 'deliveroo' ? 'LISTINO DELIVEROO' : channel === 'justeat' ? 'LISTINO JUST EAT' : 'MENU DEL LOCALE'}</p><h2 className="text-xl font-bold">{isOffers ? (menu.offersTitle || 'Menu in offerta') : activeCat?.name || 'Prodotti'}</h2></div>
+    <div className="cash-catalog-heading"><div><p className="cash-section-label">{channel === 'deliveroo' ? 'LISTINO DELIVEROO' : channel === 'justeat' ? 'LISTINO JUST EAT' : 'MENU DEL LOCALE'}</p><h2 className="text-xl font-bold">{isOffers ? (menu.offersTitle || 'Menu in offerta') : activeCat?.name || 'Prodotti'}</h2></div>
       <label className="cash-search"><Search size={18}/><input aria-label="Cerca prodotto" value={search} onChange={e => { setSearch(e.target.value); setPage(0); }} placeholder="Cerca prodotto…"/></label>
      </div>
      <div ref={viewport} className="cash-product-viewport" onPointerDown={e => { startX.current = e.clientX; swiped.current = false; }} onPointerUp={e => { const start = startX.current; startX.current = null; if (start !== null && Math.abs(e.clientX - start) > 55) { swiped.current = true; setPage(Math.max(0, Math.min(pages.length - 1, activePage + (e.clientX < start ? 1 : -1)))); } }} onPointerCancel={() => { startX.current = null; }}>
       <div className="cash-product-grid" style={{ '--cash-columns': columns } as CSSProperties} key={`${category}-${activePage}`}>
       {(pages[activePage] ?? []).map(tile => {
        if (tile.kind === 'compose') {
-        return <Button variant="outline" key={`compose-${tile.category.id}`} disabled={colorsMode} onClick={() => { if (swiped.current) { swiped.current = false; return; } if (currentTabChannel !== 'shop') { setMessage(`Non puoi aggiungere prodotti del locale in un conto ${currentTabChannel === 'justeat' ? 'Just Eat' : 'Deliveroo'}.`); return; } setCompose({ category: tile.category, line: null }); }} className="cash-product cash-product-compose" style={{ '--tile-color': defaultCategoryColor(tile.category.id, menu.categories) } as CSSProperties}>
+        return <Button variant="outline" key={`compose-${tile.category.id}`} onClick={() => { if (swiped.current) { swiped.current = false; return; } if (currentTabChannel !== 'shop') { setMessage(`Non puoi aggiungere prodotti del locale in un conto ${currentTabChannel === 'justeat' ? 'Just Eat' : 'Deliveroo'}.`); return; } setCompose({ category: tile.category, line: null }); }} className="cash-product cash-product-compose" style={{ '--tile-color': defaultCategoryColor(tile.category.id, menu.categories) } as CSSProperties}>
            <span aria-hidden="true" className="text-2xl leading-none">✨</span>
            <span className="cash-product-name">{customTitleFor(tile.category, 'IT')}</span>
            <span className="cash-product-ingredients">Scegli gli ingredienti dall’archivio</span>
@@ -520,7 +511,7 @@ export function CashBank({ name }: { name: string }) {
        const includedNames = isOffers ? p.combo_items.map(cid => menu.products.find(x => x.id === cid)?.name).filter(Boolean).join(', ') : '';
        const displayPrice = isOffers ? (p.combo_price ?? p.price) : p.price;
        const pCh = productChannel(p.category_id);
-       return <Button variant="outline" key={p.id} disabled={p.sold_out && !colorsMode} onClick={() => addProduct(p)} className="cash-product" style={{ '--tile-color': tileColorFor(p) } as CSSProperties}>
+       return <Button variant="outline" key={p.id} disabled={p.sold_out} onClick={() => addProduct(p)} className="cash-product" style={{ '--tile-color': tileColorFor(p) } as CSSProperties}>
         {pCh === 'deliveroo' && <span className="cash-product-deliveroo-mark" aria-hidden="true" title="Deliveroo"><DeliverooIcon size={18}/></span>}
         {pCh === 'justeat' && <span className="cash-product-justeat-mark" aria-hidden="true" title="Just Eat"><JustEatIcon size={18}/></span>}
          {p.image && <img src={p.image} alt="" className="cash-product-image" loading="lazy"/>}
@@ -629,14 +620,8 @@ export function CashBank({ name }: { name: string }) {
     </aside>
   </div>
   {archiveConfirm && <div className="cash-modal-backdrop"><section role="dialog" aria-modal="true" aria-label="Archivia conto" className="cash-modal bg-card"><h2 className="text-xl font-bold">{unpaid > 0 ? (isTotemTab ? 'Annullare questo ordine del Totem?' : kitchenSentAt ? 'Annullare questo conto inviato in Cucina?' : 'Archiviare senza incassare?') : 'Chiudere il conto saldato?'}</h2><p className="my-5">{unpaid > 0 ? (isTotemTab || kitchenSentAt ? 'L’ordine sarà annullato anche in Cucina e rimosso dagli ordini aperti. Nessun pagamento verrà registrato.' : 'Il conto sarà rimosso dagli ordini aperti. Nessun pagamento o scontrino verrà registrato.') : 'Il conto è saldato: verrà tolto dagli ordini aperti. Gli scontrini già emessi restano registrati.'}</p><div className="flex gap-3"><Button variant="outline" disabled={busy} onClick={() => setArchiveConfirm(false)}>Indietro</Button><Button disabled={busy} onClick={async () => { setBusy(true); try { await archive({ data: { id, revision } }); await qc.invalidateQueries({ queryKey: cashQueryOptions.queryKey }); setArchiveConfirm(false); loadTab('new'); } catch (error) { setMessage(error instanceof Error ? error.message : 'Archiviazione non riuscita'); setArchiveConfirm(false); } finally { setBusy(false); } }}>{unpaid > 0 && (isTotemTab || kitchenSentAt) ? 'Conferma annullamento' : 'Conferma archiviazione'}</Button></div></section></div>}
-  {colorProduct && <div className="cash-modal-backdrop"><section role="dialog" aria-modal="true" aria-label="Colore tessera" className="cash-modal bg-card"><div className="flex items-center justify-between"><h2 className="text-xl font-bold">{colorProduct.name}</h2><Button variant="ghost" size="icon" aria-label="Chiudi colori" onClick={() => setColorProduct(null)}><X/></Button></div><p className="my-4 text-muted-foreground">Colore della cornice</p>
-    <div className="cash-palette">{CASH_PALETTE.map((color,i) => <Button key={color} variant="outline" aria-label={`Colore ${i+1}`} aria-pressed={colorDraft === color} title={color} style={{ '--swatch': color } as CSSProperties} className="cash-swatch" onClick={() => setColorDraft(color)}/>)}</div>
-    <label className="my-5 flex items-center gap-3">Colore libero<input type="color" aria-label="Colore libero" value={colorDraft || '#218b62'} onChange={e => setColorDraft(e.target.value)}/></label>
-   <div className="flex gap-3"><Button variant="outline" disabled={busy} onClick={() => setColorDraft('')}>Colore categoria</Button><Button disabled={busy} onClick={async () => { setBusy(true); try { await saveColor({ data: { productId:colorProduct.id, color:colorDraft } }); await qc.invalidateQueries({ queryKey:cashQueryOptions.queryKey }); setColorProduct(null); } catch { setMessage('Colore non salvato'); } finally { setBusy(false); } }}>Salva colore</Button></div>
-  </section></div>}
  {detail && <CashProductDetail key={detail.line?.id ?? `${detail.product.id}-${detail.asMenu ? 'm' : 's'}`} product={detail.product} allProducts={allProducts} line={detail.line} ingredients={menu.ingredients} initialAsMenu={Boolean(detail.asMenu)} onClose={()=>setDetail(null)} onConfirm={line=>{if (!detail.line) { const check = canAddProductToChannel(line.productId, lines.map(l => l.productId), deliverooIds, justeatIds); if (!check.ok) { setMessage(check.reason); setDetail(null); return; } } if (deliverooIds.includes(line.productId) || justeatIds.includes(line.productId)) setDineOption('asporto'); update(detail.line ? lines.map(l=>l.id===line.id?line:l) : [...lines,line]);setDetail(null);}}/>}
  {compose && <CashComposeDetail key={compose.line?.id ?? compose.category.id} category={compose.category} line={compose.line} ingredients={menu.ingredients} onClose={()=>setCompose(null)} onConfirm={line=>{if (!compose.line && currentTabChannel !== 'shop') { setMessage(`Non puoi aggiungere prodotti del locale in un conto ${currentTabChannel === 'justeat' ? 'Just Eat' : 'Deliveroo'}.`); setCompose(null); return; } update(compose.line ? lines.map(l=>l.id===line.id?line:l) : [...lines,line]);setCompose(null);}}/>}
   {receiptModal}
-  {bookModal && <CashBookModal onClose={() => setBookModal(false)} onSaved={() => setMessage('Movimento registrato in Prima Nota ✓')} />}
  </div>;
 }

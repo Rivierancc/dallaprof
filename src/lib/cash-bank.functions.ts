@@ -239,6 +239,17 @@ export const saveCashColor = createServerFn({ method: 'POST' })
    return { ok: true };
  });
 
+export const saveCashCategoryColor = createServerFn({ method: 'POST' })
+ .inputValidator((d: { categoryId: string; color: string }) => {
+   if (!validCashColor(d.color)) throw new Error('Colore non valido.');
+   return d;
+ }).handler(async ({ data }) => {
+   const db = await cashDb();
+   const { data: category, error } = await db.from('menu_categories').update({ cash_color: data.color }).eq('id', data.categoryId).select('id').maybeSingle();
+   if (error || !category) throw new Error('Colore categoria non salvato.');
+   return { ok: true };
+ });
+
 export const archiveCashTab = createServerFn({ method: 'POST' })
  .inputValidator((d: { id: string; revision: number }) => d)
  .handler(async ({ data }) => {

@@ -509,6 +509,7 @@ export type Database = {
       menu_categories: {
         Row: {
           active: boolean
+          cash_color: string
           custom_excluded: NonNullable<Json>
           custom_kind: string
           custom_price: number
@@ -530,6 +531,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           active?: boolean
+          cash_color?: string
           custom_excluded?: NonNullable<Json>
           custom_kind?: string
           custom_price?: number
@@ -550,6 +552,7 @@ export type Database = {
         }
         Update: {
           active?: boolean
+          cash_color?: string
           custom_excluded?: NonNullable<Json>
           custom_kind?: string
           custom_price?: number

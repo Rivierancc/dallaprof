@@ -68,6 +68,7 @@ export type MenuCategory = {
   custom_excluded: string[];
   name_tr: Translations;
   strip: number;
+  cash_color: string;
 };
 
 export type CustomKind = "none" | "dolce" | "salato" | "entrambi";
@@ -126,6 +127,7 @@ export type MenuProduct = {
   recipe_on: boolean;
   recipe: string;
   food_tags: string[];
+  cash_color: string;
 };
 
 export type MenuExtra = { name: string; price: number };
@@ -148,11 +150,11 @@ export const getMenu = createServerFn({ method: "GET" }).handler(async (): Promi
   const db = (await publishable());
   const [c, p, g, b] = await Promise.all([
     db.from("menu_categories")
-      .select("id, slug, name, image_path, position, custom_kind, custom_price, custom_title, custom_title_en, custom_title_fr, custom_title_es, custom_title_de, custom_title_ar, custom_excluded, name_tr, strip")
+      .select("id, slug, name, image_path, position, custom_kind, custom_price, custom_title, custom_title_en, custom_title_fr, custom_title_es, custom_title_de, custom_title_ar, custom_excluded, name_tr, strip, cash_color")
       .eq("active", true)
       .order("position", { ascending: true }),
     db.from("menu_products")
-      .select("id, category_id, name, price, image_path, position, sold_out, description, description_en, description_fr, description_es, description_de, description_ar, ingredients, extras, is_featured, badge_on, badge_text, badge_blink, max_extras, choice_groups, combo_items, combo_price, combo_offer, combo_name, combo_alts, combo_groups, combo_extras, suggest, recipe_on, recipe, food_tags")
+      .select("id, category_id, name, price, image_path, position, sold_out, description, description_en, description_fr, description_es, description_de, description_ar, ingredients, extras, is_featured, badge_on, badge_text, badge_blink, max_extras, choice_groups, combo_items, combo_price, combo_offer, combo_name, combo_alts, combo_groups, combo_extras, suggest, recipe_on, recipe, food_tags, cash_color")
       .eq("active", true)
       .order("position", { ascending: true }),
     db.from("menu_ingredients")
@@ -187,6 +189,7 @@ export const getMenu = createServerFn({ method: "GET" }).handler(async (): Promi
       custom_excluded: Array.isArray(r.custom_excluded) ? (r.custom_excluded as unknown[]).map(String) : [],
       name_tr: cleanTranslations(r.name_tr),
       strip: Number(r.strip) || 0,
+      cash_color: r.cash_color ?? "",
     })),
     ingredients: (g.data ?? []).map((r) => ({
       id: r.id,
@@ -242,6 +245,7 @@ export const getMenu = createServerFn({ method: "GET" }).handler(async (): Promi
       recipe_on: r.recipe_on !== false,
       recipe: r.recipe ?? "",
       food_tags: (Array.isArray(r.food_tags) ? r.food_tags : []).filter((x): x is string => typeof x === "string"),
+      cash_color: r.cash_color ?? "",
     })),
   };
 });
@@ -365,15 +369,20 @@ const slugify = (s: string) =>
     .replace(/^-|-$/g, "") || "categoria";
 
 export const saveCategory = createServerFn({ method: "POST" })
-  .inputValidator((d: { id?: string; name: string; imagePath?: string; position?: number }) => {
+  .inputValidator((d: { id?: string; name: string; imagePath?: string; position?: number; cashColor?: string }) => {
     const name = String(d.name ?? "").trim().slice(0, 40);
     if (!name) throw new Error("Il nome della categoria è obbligatorio");
     const position = Number(d.position ?? 0);
+    const rawColor = d.cashColor === undefined ? undefined : String(d.cashColor).trim();
+    if (rawColor !== undefined && rawColor !== "" && !/^#[0-9a-f]{6}$/i.test(rawColor)) {
+      throw new Error("Colore categoria non valido");
+    }
     return {
       id: d.id ? String(d.id) : null,
       name,
       imagePath: String(d.imagePath ?? "").slice(0, 200),
       position: Number.isFinite(position) ? Math.trunc(position) : 0,
+      ...(rawColor !== undefined ? { cashColor: rawColor } : {}),
     };
   })
   .handler(async ({ data }) => {
@@ -382,7 +391,12 @@ export const saveCategory = createServerFn({ method: "POST" })
     if (data.id) {
       const { error } = await supabase
         .from("menu_categories")
-        .update({ name: data.name, image_path: data.imagePath, position: data.position })
+        .update({
+          name: data.name,
+          image_path: data.imagePath,
+          position: data.position,
+          ...(data.cashColor !== undefined ? { cash_color: data.cashColor } : {}),
+        })
         .eq("id", data.id);
       if (error) throw new Error(error.message);
       return { id: data.id };
@@ -392,7 +406,13 @@ export const saveCategory = createServerFn({ method: "POST" })
     const slug = clash ? `${base}-${Math.random().toString(36).slice(2, 5)}` : base;
     const { data: row, error } = await supabase
       .from("menu_categories")
-      .insert({ name: data.name, slug, image_path: data.imagePath, position: data.position })
+      .insert({
+        name: data.name,
+        slug,
+        image_path: data.imagePath,
+        position: data.position,
+        cash_color: data.cashColor ?? "",
+      })
       .select("id")
       .single();
     if (error) throw new Error(error.message);
@@ -466,12 +486,16 @@ export const duplicateProduct = createServerFn({ method: "POST" })
   });
 
 export const saveProduct = createServerFn({ method: "POST" })
-  .inputValidator((d: { id?: string; category_id: string; name: string; price: number; imagePath?: string; position?: number }) => {
+  .inputValidator((d: { id?: string; category_id: string; name: string; price: number; imagePath?: string; position?: number; cashColor?: string }) => {
     const name = String(d.name ?? "").trim().slice(0, 60);
     const price = Number(String(d.price ?? "").replace(",", "."));
     if (!name) throw new Error("Il nome del piatto è obbligatorio");
     if (!Number.isFinite(price) || price < 0) throw new Error("Prezzo non valido");
     const position = Number(d.position ?? 0);
+    const rawColor = d.cashColor === undefined ? undefined : String(d.cashColor).trim();
+    if (rawColor !== undefined && rawColor !== "" && !/^#[0-9a-f]{6}$/i.test(rawColor)) {
+      throw new Error("Colore piatto non valido");
+    }
     return {
       id: d.id ? String(d.id) : null,
       category_id: String(d.category_id),
@@ -479,6 +503,7 @@ export const saveProduct = createServerFn({ method: "POST" })
       price: Math.round(price * 100) / 100,
       imagePath: String(d.imagePath ?? "").slice(0, 200),
       position: Number.isFinite(position) ? Math.trunc(position) : 0,
+      ...(rawColor !== undefined ? { cashColor: rawColor } : {}),
     };
   })
   .handler(async ({ data }) => {
@@ -495,6 +520,7 @@ export const saveProduct = createServerFn({ method: "POST" })
           price: data.price,
           image_path: data.imagePath,
           position: data.position,
+          ...(data.cashColor !== undefined ? { cash_color: data.cashColor } : {}),
         })
         .eq("id", data.id);
       if (error) throw new Error(error.message);
@@ -509,6 +535,7 @@ export const saveProduct = createServerFn({ method: "POST" })
         price: data.price,
         image_path: data.imagePath,
         position: data.position,
+        cash_color: data.cashColor ?? "",
       })
       .select("id")
       .single();

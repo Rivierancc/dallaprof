@@ -15,6 +15,7 @@ export function deliveryCatalog(rows: DeliveryProduct[], originals: Product[] = 
   const categories: Category[] = [...new Set(scoped.map(r => r.category))].map((name, position) => ({
     id: deliveryCategoryId(name, platform), slug: '', name, position, image: '', image_path: '', strip: 0,
     custom_kind: 'none', custom_price: 0, custom_title: '', custom_title_en: '', custom_title_fr: '', custom_title_es: '', custom_title_de: '', custom_title_ar: '', custom_excluded: [], name_tr: {},
+    cash_color: '',
   }));
   const normalize = (name: string) => name.toLocaleLowerCase('it').replace(/^(piadina|panino|hamburger|hot dog|schiacciata|toast|crêpe|insalata)\s+/, '').trim();
   const products: Product[] = scoped.map(r => {
@@ -28,7 +29,7 @@ export function deliveryCatalog(rows: DeliveryProduct[], originals: Product[] = 
       combo_items: [], combo_price: null, combo_groups: [], combo_extras: [], combo_offer: false, combo_name: '', combo_alts: [],
       is_featured: false, badge_on: false, badge_text: '', badge_blink: false,
       description_en: '', description_fr: '', description_es: '', description_de: '', description_ar: '',
-      suggest: { on: false, price: null, min: 0 }, recipe_on: false, recipe: '', food_tags: [],
+      suggest: { on: false, price: null, min: 0 }, recipe_on: false, recipe: '', food_tags: [], cash_color: '',
     };
   });
   return { categories, products };

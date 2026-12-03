@@ -57,6 +57,7 @@ export type Product = {
   recipe_on: boolean;
   recipe: string;
   food_tags: string[];
+  cash_color: string;
 };
 
 export type Category = {
@@ -77,6 +78,7 @@ export type Category = {
   custom_excluded: string[];
   name_tr: import("@/lib/customer").Translations;
   strip: number;
+  cash_color: string;
 };
 
 export type Ingredient = {

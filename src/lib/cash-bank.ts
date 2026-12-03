@@ -165,9 +165,11 @@ export function pageProducts<T>(items: T[], capacity: number): T[][] {
 export const CASH_PALETTE = ['#dc3636','#bd244a','#ef6a25','#c57937','#e4bd17','#b29619','#218b62','#62a43c','#71b8a4','#42a8d3','#3063c9','#147e89','#8051b1','#c846a2','#89604c','#48535d','#f2a2a7','#ffbe85','#f2dd76','#b6d895','#97d2c3','#a4d9ed','#acb9ed','#c6a9df','#eeb3d6','#c5cbd0','#b33429','#436338','#234e86','#693859','#8e7954','#252b30'];
 export const CASH_CATEGORY_COLORS = ['#89604c','#218b62','#3063c9','#bd244a','#8051b1','#147e89','#c57937','#62a43c','#c846a2','#dc3636','#42a8d3','#b29619','#252b30','#48535d'];
 export const OFFERS_CATEGORY = '__offers__';
-export function defaultCategoryColor(categoryId: string, categories: { id: string }[]): string {
+export function defaultCategoryColor(categoryId: string, categories: { id: string; cash_color?: string }[]): string {
   if (categoryId === OFFERS_CATEGORY) return '#e4bd17';
   const idx = categories.findIndex(c => c.id === categoryId);
+  const custom = idx >= 0 ? (categories[idx]?.cash_color ?? '').trim() : '';
+  if (custom && validCashColor(custom)) return custom;
   return CASH_CATEGORY_COLORS[(idx >= 0 ? idx : 0) % CASH_CATEGORY_COLORS.length] ?? '#218b62';
 }
 export const validCashColor = (value: string) => value === '' || /^#[0-9a-f]{6}$/i.test(value);
