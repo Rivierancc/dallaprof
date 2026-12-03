@@ -2,6 +2,7 @@ import type { Language } from "@/lib/customer";
 import type { LicenseState, VenueMode } from "@/lib/license";
 import { PRESENTATION_COPY, type PresentationCopy, type PresentationPath } from "@/lib/presentation-copy";
 import { MAIN_VENUE, stripSlug, validSlug } from "@/lib/venue";
+import { availableGuides } from "@/lib/manual-guides";
 
 export const SOFTWARE_NAME = "Riviera Menu Suite";
 
@@ -39,6 +40,10 @@ export function presentationPages(mode: VenueMode, language: Language = "IT"): P
   return PAGE_META
     .filter((page) => !page.mode || mode === "both" || page.mode === mode)
     .map((page) => ({ ...page, ...localized[page.path] }));
+}
+
+export function presentationTrials(mode: VenueMode): ("/" | "/sala")[] {
+  return availableGuides(mode).map((guide) => guide === "restaurant" ? "/sala" : "/");
 }
 
 /** Share one explicit venue, including when Admin is opened without a slug. */

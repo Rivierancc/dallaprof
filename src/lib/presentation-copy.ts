@@ -16,6 +16,17 @@ export type PresentationPath =
   | "/manuale";
 
 export type PresentationCopy = {
+  modulesTitle: string;
+  modulesIntro: string;
+  fastFoodTitle: string;
+  fastFoodDescription: string;
+  restaurantTitle: string;
+  restaurantDescription: string;
+  bothTitle: string;
+  bothDescription: string;
+  ctaTablet: string;
+  manualFastFood: string;
+  manualRestaurant: string;
   configFor: string;
   fallbackVenue: string;
   eyebrowDemo: string;
@@ -49,6 +60,17 @@ export type PresentationCopy = {
 
 export const PRESENTATION_COPY: Record<Language, PresentationCopy> = {
   IT: {
+    modulesTitle: "Due modalità, anche indipendenti",
+    modulesIntro: "Riviera Menu Suite si può usare per il Fast Food, per il Ristorante oppure per entrambi: non è necessario attivare tutte e due le modalità.",
+    fastFoodTitle: "Solo Fast Food",
+    fastFoodDescription: "Il cliente ordina al Totem, paga in Cassa e ritira quando il Tabellone segnala che è pronto.",
+    restaurantTitle: "Solo Ristorante",
+    restaurantDescription: "Il cameriere prende le comande dal tablet, le invia in Cucina e gestisce tavoli e conto in Cassa. Non serve un Totem.",
+    bothTitle: "Fast Food + Ristorante",
+    bothDescription: "Entrambi i percorsi nello stesso locale, con menu condiviso e ordini distinti per numero o tavolo.",
+    ctaTablet: "Prova il tablet Ristorante",
+    manualFastFood: "Manuale Fast Food",
+    manualRestaurant: "Manuale Ristorante",
     configFor: "Configurazione per {venue}", fallbackVenue: "questo locale",
     eyebrowDemo: "Ambiente dimostrativo", eyebrowLive: "Presentazione del gestionale",
     subtitle: "Piattaforma gestionale per la ristorazione", preparedFor: "Presentazione preparata per",
@@ -82,6 +104,17 @@ export const PRESENTATION_COPY: Record<Language, PresentationCopy> = {
     },
   },
   EN: {
+    modulesTitle: "Two modes, also independent",
+    modulesIntro: "Riviera Menu Suite works for Fast Food, Restaurant service or both: you do not need to activate both modes.",
+    fastFoodTitle: "Fast Food only",
+    fastFoodDescription: "Customers order at the Kiosk, pay at the Till and collect when the Customer Display shows the order is ready.",
+    restaurantTitle: "Restaurant only",
+    restaurantDescription: "Waiters take orders on a tablet, send them to the Kitchen and manage tables and bills at the Till. No Kiosk is needed.",
+    bothTitle: "Fast Food + Restaurant",
+    bothDescription: "Both workflows in one venue, with a shared menu and orders identified by number or table.",
+    ctaTablet: "Try the Restaurant tablet",
+    manualFastFood: "Fast Food manual",
+    manualRestaurant: "Restaurant manual",
     configFor: "Setup for {venue}", fallbackVenue: "this venue",
     eyebrowDemo: "Demo environment", eyebrowLive: "Software overview",
     subtitle: "Restaurant management platform", preparedFor: "Presentation prepared for",
@@ -115,6 +148,17 @@ export const PRESENTATION_COPY: Record<Language, PresentationCopy> = {
     },
   },
   FR: {
+    modulesTitle: "Deux modes, également indépendants",
+    modulesIntro: "Riviera Menu Suite fonctionne pour le Fast Food, le Restaurant ou les deux : il n’est pas nécessaire d’activer les deux modes.",
+    fastFoodTitle: "Fast Food uniquement",
+    fastFoodDescription: "Le client commande à la Borne, paie en Caisse et retire sa commande lorsque l’Écran clients indique qu’elle est prête.",
+    restaurantTitle: "Restaurant uniquement",
+    restaurantDescription: "Le serveur prend les commandes sur tablette, les envoie en Cuisine et gère les tables et les additions en Caisse. Aucune Borne nécessaire.",
+    bothTitle: "Fast Food + Restaurant",
+    bothDescription: "Les deux parcours dans un même établissement, avec un menu partagé et des commandes identifiées par numéro ou table.",
+    ctaTablet: "Essayer la tablette Restaurant",
+    manualFastFood: "Manuel Fast Food",
+    manualRestaurant: "Manuel Restaurant",
     configFor: "Configuration pour {venue}", fallbackVenue: "cet établissement",
     eyebrowDemo: "Environnement de démonstration", eyebrowLive: "Présentation du logiciel",
     subtitle: "Plateforme de gestion pour la restauration", preparedFor: "Présentation préparée pour",
@@ -148,6 +192,17 @@ export const PRESENTATION_COPY: Record<Language, PresentationCopy> = {
     },
   },
   ES: {
+    modulesTitle: "Dos modos, también independientes",
+    modulesIntro: "Riviera Menu Suite funciona para Fast Food, Restaurante o ambos: no es necesario activar los dos modos.",
+    fastFoodTitle: "Solo Fast Food",
+    fastFoodDescription: "El cliente pide en el Tótem, paga en Caja y recoge cuando la Pantalla de clientes indica que está listo.",
+    restaurantTitle: "Solo Restaurante",
+    restaurantDescription: "El camarero toma pedidos en la tablet, los envía a Cocina y gestiona mesas y cuentas en Caja. No necesita un Tótem.",
+    bothTitle: "Fast Food + Restaurante",
+    bothDescription: "Ambos recorridos en el mismo local, con menú compartido y pedidos identificados por número o mesa.",
+    ctaTablet: "Probar la tablet Restaurante",
+    manualFastFood: "Manual Fast Food",
+    manualRestaurant: "Manual Restaurante",
     configFor: "Configuración para {venue}", fallbackVenue: "este local",
     eyebrowDemo: "Entorno de demostración", eyebrowLive: "Presentación del software",
     subtitle: "Plataforma de gestión para restauración", preparedFor: "Presentación preparada para",
@@ -181,6 +236,17 @@ export const PRESENTATION_COPY: Record<Language, PresentationCopy> = {
     },
   },
   DE: {
+    modulesTitle: "Zwei Betriebsarten, auch unabhängig",
+    modulesIntro: "Riviera Menu Suite eignet sich für Fast Food, Restaurantbetrieb oder beides: Sie müssen nicht beide Betriebsarten aktivieren.",
+    fastFoodTitle: "Nur Fast Food",
+    fastFoodDescription: "Gäste bestellen am Kiosk, zahlen an der Kasse und holen ab, sobald die Gästeanzeige die Bestellung als fertig meldet.",
+    restaurantTitle: "Nur Restaurant",
+    restaurantDescription: "Kellner nehmen Bestellungen am Tablet auf, senden sie an die Küche und verwalten Tische und Rechnungen an der Kasse. Kein Kiosk erforderlich.",
+    bothTitle: "Fast Food + Restaurant",
+    bothDescription: "Beide Abläufe im selben Lokal, mit gemeinsamem Menü und Bestellungen nach Nummer oder Tisch.",
+    ctaTablet: "Restaurant-Tablet testen",
+    manualFastFood: "Fast-Food-Handbuch",
+    manualRestaurant: "Restaurant-Handbuch",
     configFor: "Konfiguration für {venue}", fallbackVenue: "dieses Lokal",
     eyebrowDemo: "Demo-Umgebung", eyebrowLive: "Software-Präsentation",
     subtitle: "Management-Plattform für die Gastronomie", preparedFor: "Präsentation vorbereitet für",
@@ -214,6 +280,17 @@ export const PRESENTATION_COPY: Record<Language, PresentationCopy> = {
     },
   },
   AR: {
+    modulesTitle: "وضعان يمكن استخدامهما بشكل مستقل",
+    modulesIntro: "يمكن استخدام Riviera Menu Suite للوجبات السريعة أو لخدمة المطعم أو لكليهما: لا يلزم تفعيل الوضعين معاً.",
+    fastFoodTitle: "الوجبات السريعة فقط",
+    fastFoodDescription: "يطلب العميل من الكشك ويدفع عند الصندوق ويستلم طلبه عندما تعرض شاشة العملاء أنه جاهز.",
+    restaurantTitle: "المطعم فقط",
+    restaurantDescription: "يأخذ النادل الطلبات على الجهاز اللوحي ويرسلها إلى المطبخ ويدير الطاولات والفواتير عند الصندوق. لا حاجة إلى كشك.",
+    bothTitle: "الوجبات السريعة + المطعم",
+    bothDescription: "المساران في المكان نفسه، مع قائمة مشتركة وطلبات مميزة برقم الطلب أو الطاولة.",
+    ctaTablet: "جرّب الجهاز اللوحي للمطعم",
+    manualFastFood: "دليل الوجبات السريعة",
+    manualRestaurant: "دليل المطعم",
     configFor: "إعداد مخصّص لـ {venue}", fallbackVenue: "هذا المطعم",
     eyebrowDemo: "بيئة تجريبية", eyebrowLive: "عرض البرنامج",
     subtitle: "منصة متكاملة لإدارة المطاعم", preparedFor: "عرض مُعدّ خصيصاً لـ",

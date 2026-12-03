@@ -2,41 +2,53 @@ import { venuePageTitle } from "@/lib/page-title";
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
-import { MANUAL_UPDATED, manualAsText, searchManual, type ManualMode } from "@/lib/manual";
-import { useQuery } from "@tanstack/react-query";
+import { MANUAL_UPDATED, manualAsText, searchManual } from "@/lib/manual";
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { venueModeQuery } from "@/lib/venue-mode";
+import { availableGuides, manualTitle, selectedGuide, type ManualGuide } from "@/lib/manual-guides";
 
 export const Route = createFileRoute("/manuale")({
+  validateSearch: (search: Record<string, unknown>): { guida?: ManualGuide } =>
+    search["guida"] === "fast_food" || search["guida"] === "restaurant" ? { guida: search["guida"] } : {},
+  loader: ({ context }) => context.queryClient.ensureQueryData(venueModeQuery),
   head: ({ matches }) => ({ meta: [
     { title: venuePageTitle("Manuale istruzioni", matches) },
-    { name: "description", content: "Manuale dettagliato di totem, cassa, cucina, tabellone, gestione menu e admin, con ricerca." },
+    { name: "description", content: "Guide separate Fast Food e Ristorante di Riviera Menu Suite: Totem o tablet camerieri, Cassa, Cucina e Admin, con ricerca, stampa e download." },
     { property: "og:title", content: venuePageTitle("Manuale istruzioni", matches) },
-    { property: "og:description", content: "Manuale dettagliato di tutte le funzioni, con ricerca e download." },
+    { property: "og:description", content: "Guide separate Fast Food e Ristorante di Riviera Menu Suite, con ricerca, stampa e download della guida scelta." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" },
   ] }),
   component: Manuale,
 });
 
-function download(mode?: ManualMode) {
+function download(mode: ManualGuide) {
   const blob = new Blob([manualAsText(mode)], { type: "text/plain;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
-  a.href = url; a.download = "manuale.txt";
+  a.href = url; a.download = `manuale-${mode === "restaurant" ? "ristorante" : "fast-food"}.txt`;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 30_000);
 }
 
 function Manuale() {
   const [q, setQ] = useState("");
-  const { data: mode } = useQuery(venueModeQuery);
-  const sections = searchManual(q, mode as ManualMode | undefined);
+  const { data: mode } = useSuspenseQuery(venueModeQuery);
+  const { guida } = Route.useSearch();
+  const guide = selectedGuide(mode, guida);
+  const sections = searchManual(q, guide);
+  const title = manualTitle(guide);
   return <main className="mx-auto min-h-screen max-w-5xl p-6 print:p-0">
     <header className="mb-6 flex flex-wrap items-center gap-4 print:hidden">
-      <h1 className="mr-auto font-display text-7xl text-accent">Manuale</h1>
+      <h1 className="mr-auto font-display text-5xl text-accent sm:text-6xl">{title}</h1>
       <Button asChild variant="secondary"><Link to="/admin">Admin</Link></Button>
       <Button asChild variant="secondary"><Link to="/menu">Gestione menu</Link></Button>
     </header>
-    <h1 className="hidden font-display text-4xl print:block">Manuale</h1>
+    <h1 className="hidden font-display text-4xl print:block">{title} — Riviera Menu Suite</h1>
+    {availableGuides(mode).length > 1 && <nav aria-label="Scegli il manuale" className="mb-5 flex flex-wrap gap-2 print:hidden">
+      {availableGuides(mode).map((option) => <Button key={option} asChild variant={guide === option ? "default" : "outline"}>
+        <Link to="/manuale" search={{ guida: option }} aria-current={guide === option ? "page" : undefined} onClick={() => setQ("")}>{manualTitle(option)}</Link>
+      </Button>)}
+    </nav>}
     <p className="mb-4 text-xl text-muted-foreground">Aggiornato al {MANUAL_UPDATED}</p>
     <div className="mb-6 flex flex-wrap gap-3 print:hidden">
       <input
@@ -44,7 +56,7 @@ function Manuale() {
         placeholder="🔍 Cerca una funzione (es. suoneria, PIN, foto)…" aria-label="Cerca nel manuale"
         className="h-16 min-w-0 flex-1 rounded-2xl border border-input bg-background px-5 text-2xl"
       />
-      <Button className="h-16 px-6 text-xl" onClick={() => download(mode as ManualMode | undefined)}>⬇️ Scarica (testo)</Button>
+      <Button className="h-16 px-6 text-xl" onClick={() => download(guide)}>⬇️ Scarica (testo)</Button>
       <Button variant="secondary" className="h-16 px-6 text-xl" onClick={() => window.print()}>🖨️ Stampa / PDF</Button>
     </div>
     {!q && <nav className="mb-6 flex flex-wrap gap-2 print:hidden">

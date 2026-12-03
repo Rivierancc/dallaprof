@@ -7,10 +7,11 @@ import { useCustomer } from "@/lib/customer-context";
 import { isRtl, LANGUAGES } from "@/lib/customer";
 import { licenseQueryOptions, realOrders } from "@/lib/license";
 import { venueModeQuery } from "@/lib/venue-mode";
-import { presentationCopy, presentationPages, SOFTWARE_NAME } from "@/lib/presentation";
+import { presentationCopy, presentationPages, presentationTrials, SOFTWARE_NAME } from "@/lib/presentation";
 import { venuePageTitle } from "@/lib/page-title";
+import { availableGuides, selectedGuide } from "@/lib/manual-guides";
 
-const description = "Scopri Riviera Menu Suite: totem, menu digitale, cassa, cucina e gestione del locale, con collegamenti per provare ogni sezione.";
+const description = "Scopri Riviera Menu Suite per Fast Food, Ristorante o entrambi: prova il Totem o il tablet camerieri e consulta i manuali dedicati.";
 
 export const Route = createFileRoute("/presentazione")({
   loader: async ({ context }) => {
@@ -76,17 +77,31 @@ function Presentation() {
       </div>
       <p className="mt-3 max-w-2xl text-lg leading-relaxed text-muted-foreground">{t.intro}</p>
       <div className="mt-6 flex flex-wrap gap-3">
-        <Button asChild><Link to={mode === "restaurant" ? "/menu-digitale" : "/"}>{mode === "restaurant" ? t.ctaRestaurant : t.ctaKiosk}<ArrowRight className="size-4" /></Link></Button>
-        <Button asChild variant="outline"><Link to="/manuale">{t.ctaManual}</Link></Button>
+        {presentationTrials(mode).map((path) => <Button key={path} asChild><Link to={path}>{path === "/sala" ? t.ctaTablet : t.ctaKiosk}<ArrowRight className="size-4" /></Link></Button>)}
+        {availableGuides(mode).map((guide) => <Button key={guide} asChild variant="outline"><Link to="/manuale" search={{ guida: guide }}>{guide === "restaurant" ? t.manualRestaurant : t.manualFastFood}</Link></Button>)}
+      </div>
+    </section>
+    <section className="border-t border-border">
+      <div className="mx-auto max-w-6xl px-6 py-8">
+        <h2 className="text-2xl font-bold">{t.modulesTitle}</h2>
+        <p className="mt-3 max-w-3xl text-base leading-relaxed text-muted-foreground">{t.modulesIntro}</p>
+        <dl className="mt-6 grid gap-6 md:grid-cols-3">
+          {[
+            { title: t.fastFoodTitle, text: t.fastFoodDescription },
+            { title: t.restaurantTitle, text: t.restaurantDescription },
+            { title: t.bothTitle, text: t.bothDescription },
+          ].map((item) => <div key={item.title} className="min-w-0 border-s-2 border-accent ps-4"><dt className="text-lg font-bold">{item.title}</dt><dd className="mt-2 text-base leading-relaxed text-muted-foreground">{item.text}</dd></div>)}
+        </dl>
       </div>
     </section>
     <section className="border-y border-border bg-muted/40">
       <div className="mx-auto grid max-w-6xl gap-6 px-6 py-7 md:grid-cols-[1fr_2fr]">
-        <div><h2 className="text-xl font-bold">{t.tourTitle}</h2><p className="mt-2 text-sm text-muted-foreground">{simulation ? t.statusSim : t.statusReal}</p></div>
+        <div><h2 className="text-xl font-bold">{t.tourTitle}</h2><p className="mt-2 text-sm text-muted-foreground">{simulation && mode === "fast_food" ? t.statusSim : t.statusReal}</p></div>
         <div className="space-y-3 text-base leading-relaxed">
-          {simulation ? <p>{t.tourSim}</p> : mode === "restaurant" ? <p>{t.tourRestaurant}</p> : <p>{t.tourFastFood}</p>}
+          {mode !== "restaurant" && <p>{simulation ? t.tourSim : t.tourFastFood}</p>}
+          {mode !== "fast_food" && <p>{t.tourRestaurant}</p>}
           <p className="flex items-start gap-2 text-muted-foreground"><LockKeyhole className="mt-1 size-4 shrink-0" /><span>{t.pinNotice}</span></p>
-          {!simulation && <p className="text-sm text-muted-foreground">{t.realWarning}</p>}
+          {(!simulation || mode !== "fast_food") && <p className="text-sm text-muted-foreground">{t.realWarning}</p>}
         </div>
       </div>
     </section>
@@ -97,7 +112,7 @@ function Presentation() {
           <div className="mb-4 flex items-center justify-between gap-2"><span aria-hidden="true" className="text-3xl">{page.icon}</span><span className="text-xs font-bold text-muted-foreground">{page.access === "staff" ? t.accessStaff : page.access === "tablet" ? t.accessTablet : t.accessPublic}</span></div>
           <h3 className="text-lg font-bold">{page.name}</h3>
           <p className="mb-5 mt-2 text-base leading-relaxed text-muted-foreground">{page.description}</p>
-          <Button asChild variant="outline" className="mt-auto justify-between"><Link to={page.path}>{t.openPage.replace("{name}", page.name)}<ArrowUpRight className="size-4 shrink-0" /></Link></Button>
+          <Button asChild variant="outline" className="mt-auto justify-between"><Link to={page.path} search={page.path === "/manuale" ? { guida: selectedGuide(mode) } : {}}>{t.openPage.replace("{name}", page.name)}<ArrowUpRight className="size-4 shrink-0" /></Link></Button>
         </article>)}
       </div>
     </section>

@@ -1,9 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { LANGUAGES } from "@/lib/customer";
-import { presentationCopy, presentationPages, presentationTourKey, presentationUrl, showPresentationReturn } from "@/lib/presentation";
+import { presentationCopy, presentationPages, presentationTrials, presentationTourKey, presentationUrl, showPresentationReturn } from "@/lib/presentation";
 import { stripSlug } from "@/lib/venue";
 
 describe("Presentazione indipendente per locale", () => {
+  it("offre solo la prova Totem per Solo Fast Food", () => {
+    expect(presentationTrials("fast_food")).toEqual(["/"]);
+  });
+  it("offre solo la prova tablet per Solo Ristorante", () => {
+    expect(presentationTrials("restaurant")).toEqual(["/sala"]);
+  });
+  it("offre entrambe le prove nella modalità combinata", () => {
+    expect(presentationTrials("both")).toEqual(["/", "/sala"]);
+  });
   it("condivide il locale corrente e non quello principale", () => {
     expect(presentationUrl("https://app.dallaprof.food", "damario")).toBe("https://app.dallaprof.food/damario/presentazione");
   });
