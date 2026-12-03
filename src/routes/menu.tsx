@@ -38,8 +38,10 @@ import { IngredientsPanel, CategoryCustom } from "@/components/ingredients-panel
 import { DividerView, useDivider } from "@/components/menu-divider";
 import { Fold } from "@/components/fold";
 import { ComboOffersPanel } from "@/components/combo-offers-panel";
-import { TextScaleToggle, useTextScale } from "@/components/text-scale";
-import { Button } from "@/components/ui/button";
+import { MenuSettingsMenu } from "@/components/menu-settings-menu";
+import { StaffChip, staffChipBase, staffChipClass } from "@/components/staff-nav";
+import { useTextScale } from "@/components/text-scale";
+import { TEXT_SCALES, nextTextScaleIndex } from "@/lib/text-scale";
 
 export const Route = createFileRoute("/menu")({
   loader: async ({ context }) => {
@@ -413,27 +415,23 @@ function MenuEditor() {
             </p>
           </div>
         </div>
-        <div className="flex flex-col items-end gap-3">
-          <div className="flex flex-wrap items-center justify-end gap-3">
-            <Button asChild variant="secondary" className="h-auto px-6 py-4 text-2xl font-bold"><Link to="/cerca-piatti">🔍 Cerca piatti</Link></Button>
-            <Button asChild variant="secondary" className="h-auto px-6 py-4 text-2xl font-bold"><Link to="/admin">Admin</Link></Button>
-            <Button asChild variant="secondary" className="h-auto px-6 py-4 text-2xl font-bold"><Link to="/manuale">📖 Manuale</Link></Button>
-            <Link to="/cucina" className="tap rounded-2xl bg-secondary px-6 py-4 text-2xl font-bold">
-              Cucina
-            </Link>
-            <Link to="/" className="tap rounded-2xl bg-secondary px-6 py-4 text-2xl font-bold">
-              Totem
-            </Link>
-            <button onClick={logout} className="tap rounded-2xl bg-card px-6 py-4 text-2xl font-bold">
-              Esci
-            </button>
+        <MenuSettingsMenu>
+          <div className="grid gap-2 border-b border-border pb-2">
+            <Link to="/cerca-piatti" className={staffChipClass}>🔍 Cerca piatti</Link>
+            <Link to="/admin" className={staffChipClass}>⚙️ Admin</Link>
+            <Link to="/manuale" className={staffChipClass}>📖 Manuale</Link>
+            <Link to="/cucina" className={staffChipClass}>🍳 Cucina</Link>
+            <Link to="/" className={staffChipClass}>← Totem</Link>
           </div>
-          <div className="flex flex-wrap items-center justify-end gap-3">
-            <div className="flex h-14 items-center rounded-xl bg-secondary px-1"><TextScaleToggle index={textScale} onChange={changeTextScale} /></div>
-            <TranslateMenuButton hasManual={menu.products.some((p) => [p.description_en, p.description_fr, p.description_es, p.description_de, p.description_ar].some((t) => t.trim()))} onDone={refresh} />
-            <ViewToggle view={view} onChange={changeView} />
+          <StaffChip onClick={() => changeTextScale(nextTextScaleIndex(textScale))} aria-label="Ingrandisci il testo">
+            🔠 Testo: {TEXT_SCALES[textScale]?.label}
+          </StaffChip>
+          <TranslateMenuButton hasManual={menu.products.some((p) => [p.description_en, p.description_fr, p.description_es, p.description_de, p.description_ar].some((t) => t.trim()))} onDone={refresh} />
+          <ViewToggle view={view} onChange={changeView} />
+          <div className="border-t border-border pt-2">
+            <StaffChip onClick={logout} aria-label="Esci">🚪 Esci</StaffChip>
           </div>
-        </div>
+        </MenuSettingsMenu>
       </header>
 
       {view === "focus" && active ? (
@@ -551,16 +549,17 @@ type View = "inline" | "focus";
 function ViewToggle({ view, onChange }: { view: View; onChange: (v: View) => void }) {
   const btn = (v: View, label: string) => (
     <button
+      type="button"
       onClick={() => onChange(v)}
       aria-pressed={view === v}
-      className={`tap h-14 rounded-xl px-5 text-xl font-bold ${view === v ? "bg-accent text-accent-foreground" : "bg-secondary"}`}
+      className={`${staffChipBase} ${view === v ? "bg-accent text-accent-foreground" : "bg-secondary"}`}
     >
       {label}
     </button>
   );
   return (
-    <div className="contents">
-      <span className="text-xl text-muted-foreground">I piatti:</span>
+    <div className="grid gap-1.5 border-t border-border pt-2">
+      <span className="px-1 text-sm font-semibold text-muted-foreground">I piatti:</span>
       {btn("inline", "Sotto alla categoria")}
       {btn("focus", "In una pagina a sé")}
     </div>
@@ -1213,15 +1212,15 @@ function TranslateMenuButton({ hasManual, onDone }: { hasManual: boolean; onDone
     } catch { toast.error("Traduzione non riuscita, riprova", { id }); }
     finally { setBusy(false); }
   };
-  return <div className="contents">
-    <button type="button" disabled={busy} onClick={() => (hasManual ? setAsk(true) : void go(false))} className="tap h-14 rounded-xl bg-secondary px-5 text-xl font-bold disabled:opacity-50">
+  return <div className="grid gap-2">
+    <StaffChip disabled={busy} onClick={() => (hasManual ? setAsk(true) : void go(false))} className="disabled:opacity-50">
       {busy ? "⏳ Traduzione in corso…" : "🌍 Traduci menu con IA"}
-    </button>
-    {ask && <div role="alertdialog" className="order-last flex basis-full flex-wrap items-center gap-3 rounded-xl bg-card p-4 text-xl">
-      <span className="basis-full font-bold">⚠️ Alcuni piatti hanno già descrizioni nelle altre lingue. Cosa faccio?</span>
-      <button type="button" onClick={() => void go(false)} className="tap rounded-xl bg-primary px-4 py-3 font-bold text-primary-foreground">Traduci solo le lingue vuote</button>
-      <button type="button" onClick={() => void go(true)} className="tap rounded-xl bg-destructive px-4 py-3 font-bold text-destructive-foreground">Sostituisci tutto</button>
-      <button type="button" onClick={() => setAsk(false)} className="tap rounded-xl bg-secondary px-4 py-3 font-bold">Annulla</button>
+    </StaffChip>
+    {ask && <div role="alertdialog" className="grid gap-2 rounded-xl border border-border bg-card p-3 text-base">
+      <span className="font-bold">⚠️ Alcuni piatti hanno già descrizioni nelle altre lingue. Cosa faccio?</span>
+      <StaffChip tone="primary" onClick={() => void go(false)}>Traduci solo le lingue vuote</StaffChip>
+      <StaffChip tone="destructive" onClick={() => void go(true)}>Sostituisci tutto</StaffChip>
+      <StaffChip onClick={() => setAsk(false)}>Annulla</StaffChip>
     </div>}
   </div>;
 }
