@@ -412,7 +412,7 @@ export function CashBank({ name }: { name: string }) {
     <nav aria-label="Categorie" className="cash-categories border-r bg-card">
      <p className="cash-section-label">{channel === 'deliveroo' ? 'DELIVEROO' : channel === 'justeat' ? 'JUST EAT' : 'CATEGORIE'}</p>
      {isDeliveryView && (
-        <Button variant="outline" disabled={busy} className={`cash-category ${channel === 'justeat' ? 'cash-justeat-entry' : 'cash-delivery-entry'}`} onClick={() => void switchChannel('shop')}>
+        <Button variant="outline" disabled={busy} className={`cash-category cash-return-shop ${channel === 'justeat' ? 'cash-justeat-entry' : 'cash-delivery-entry'}`} onClick={() => void switchChannel('shop')}>
          <ChevronLeft size={22}/><span>Torna al banco</span>
        </Button>
      )}
