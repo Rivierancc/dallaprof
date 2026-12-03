@@ -68,6 +68,7 @@
 - [x] Manuali: guide Fast Food e Ristorante separate, selettore e collegamenti dedicati, ricerca/stampa/download solo della guida scelta; 19 prove automatiche e verifica browser su Iemme System (computer, telefono, arabo RTL) superate.
 
 ## Cassa Banco — sviluppo per fasi
+- [x] Dettaglio prodotti con aggiunte/sottrazioni e quantità, righe riapribili, tessere più grandi con ingredienti; nome e persone facoltativi con progressivo condiviso. Controlli provati con menu reale a 817×745, telefono e computer; prezzi e salvataggio coperti da test.
 - [x] Prima fase: interfaccia chiara, categorie e prodotti a pagine, carrello modificabile, conti aperti persistenti con revisione, 32 colori e colore libero, accesso personale e attivazione Super Admin (anche autonoma), Dalla Prof abilitata. 36 test superati; schermata isolata con menu reale verificata su tre formati.
 - [ ] Cassa Banco: salvataggio e rilettura completa con PIN attuale e controllo nel vero Super Admin; bloccato dalla mancanza delle credenziali attuali nel browser di prova.
 - [ ] Conti persistenti e modifiche concorrenti, prodotti/listini delivery, colori personalizzati, commissione Just Eat configurabile.

@@ -18,10 +18,12 @@ export type Database = {
         Row: {
           closed_at: string | null
           created_at: string
+          customer_number: number | null
           dine_option: string
           id: string
           items: NonNullable<Json>
           label: string
+          people: number | null
           revision: number
           total: number
           updated_at: string
@@ -31,10 +33,12 @@ export type Database = {
         Insert: {
           closed_at?: string | null
           created_at?: string
+          customer_number?: number | null
           dine_option?: string
           id?: string
           items?: NonNullable<Json>
           label?: string
+          people?: number | null
           revision?: number
           total?: number
           updated_at?: string
@@ -43,10 +47,12 @@ export type Database = {
         Update: {
           closed_at?: string | null
           created_at?: string
+          customer_number?: number | null
           dine_option?: string
           id?: string
           items?: NonNullable<Json>
           label?: string
+          people?: number | null
           revision?: number
           total?: number
           updated_at?: string

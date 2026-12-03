@@ -5,7 +5,8 @@ import { useRouter } from '@tanstack/react-router';
 import { ChevronLeft, ChevronRight, Settings, Plus, Minus, Trash2, Split, Save, X, Search, Palette, Maximize, Lock, ReceiptText, FolderOpen, ShoppingBag, Store, Utensils } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { archiveCashTab, cashData, saveCashColor, saveCashTab } from '@/lib/cash-bank.functions';
-import { cashTotal, CASH_PALETTE, pageProducts, splitCashLine, type CashLine, type CashTab } from '@/lib/cash-bank';
+import { cashLineNotes, cashReference, cashTotal, CASH_PALETTE, pageProducts, splitCashLine, type CashLine, type CashTab } from '@/lib/cash-bank';
+import { CashProductDetail } from '@/components/cash-product-detail';
 import { menuQueryOptions, euro, type Product } from '@/lib/menu';
 import { cashQueryOptions } from '@/lib/cash-bank-query';
 import { lockKitchen } from '@/lib/kitchen.functions';
@@ -22,6 +23,8 @@ export function CashBank({ name }: { name: string }) {
  const [capacity, setCapacity] = useState(12); const [columns, setColumns] = useState(3);
  const [lines, setLines] = useState<CashLine[]>([]); const [id, setId] = useState(''); const [revision, setRevision] = useState(0);
  const [label, setLabel] = useState(''); const [dineOption, setDineOption] = useState('qui');
+ const [people,setPeople] = useState<number | null>(null); const [customerNumber,setCustomerNumber] = useState<number | null>(null);
+ const [detail,setDetail] = useState<{product:Product;line:CashLine | null} | null>(null);
  const [dirty, setDirty] = useState(false); const [busy, setBusy] = useState(false); const [message, setMessage] = useState('');
  const [settings, setSettings] = useState(false); const [openTabs, setOpenTabs] = useState(false);
  const [colorsMode, setColorsMode] = useState(false); const [colorProduct, setColorProduct] = useState<Product | null>(null); const [colorDraft, setColorDraft] = useState('#218b62');
@@ -33,8 +36,8 @@ export function CashBank({ name }: { name: string }) {
    const observer = new ResizeObserver(entries => {
      const rect = entries[0]?.contentRect;
      if (!rect) return;
-     const cols = Math.max(1, Math.floor((rect.width + 12) / 152));
-     const rows = Math.max(1, Math.floor((rect.height + 12) / 140));
+     const cols = Math.max(1, Math.floor((rect.width + 12) / 202));
+     const rows = Math.max(1, Math.floor((rect.height + 12) / 208));
      setColumns(cols); setCapacity(cols * rows);
    }); observer.observe(element); return () => observer.disconnect();
  }, []);
@@ -50,13 +53,11 @@ export function CashBank({ name }: { name: string }) {
    if (swiped.current) { swiped.current = false; return; }
    if (colorsMode) { setColorProduct(p); setColorDraft(data.colors[p.id] || '#218b62'); return; }
    if (p.sold_out) return;
-   const existing = lines.find(l => l.productId === p.id && !l.note);
-   if (existing && existing.qty < 99) update(lines.map(l => l.id === existing.id ? { ...l, qty: l.qty + 1 } : l));
-   else update([...lines, { id: crypto.randomUUID(), productId: p.id, name: p.name, price: p.price, qty: 1, note: '' }]);
+   setDetail({product:p,line:null});
  };
  const loadTab = (tab: CashTab | 'new') => {
-   if (tab === 'new') { setId(''); setRevision(0); setLabel(''); setLines([]); setDineOption('qui'); }
-   else { setId(tab.id); setRevision(tab.revision); setLabel(tab.label); setLines(tab.items); setDineOption(tab.dine_option); }
+   if (tab === 'new') { setId(''); setRevision(0); setLabel(''); setPeople(null); setCustomerNumber(null); setLines([]); setDineOption('qui'); }
+   else { setId(tab.id); setRevision(tab.revision); setLabel(tab.label); setPeople(tab.people); setCustomerNumber(tab.customer_number); setLines(tab.items); setDineOption(tab.dine_option); }
    setDirty(false); setOpenTabs(false); setPendingTab(null); setMessage('');
  };
  const requestTab = (tab: CashTab | 'new') => { if (dirty) setPendingTab(tab); else loadTab(tab); };
@@ -65,8 +66,8 @@ export function CashBank({ name }: { name: string }) {
    setBusy(true); setMessage('');
    const newId = id || crypto.randomUUID(); setId(newId);
    try {
-     const result = await saveTab({ data: { id: newId, revision, label, dineOption, items: lines } });
-     setRevision(result.revision); setDirty(false); setMessage('Conto salvato');
+     const result = await saveTab({ data: { id: newId, revision, label, people, dineOption, items: lines } });
+     setRevision(result.revision); setLabel(result.label); setCustomerNumber(result.customerNumber); setDirty(false); setMessage('Conto salvato');
      qc.setQueryData(cashQueryOptions.queryKey, await refresh());
    } catch (error) { setMessage(error instanceof Error ? error.message : 'Conto non salvato'); }
    finally { setBusy(false); }
@@ -101,7 +102,7 @@ export function CashBank({ name }: { name: string }) {
       <div className="cash-product-grid" style={{ '--cash-columns': columns } as CSSProperties} key={`${category}-${activePage}`}>
        {(pages[activePage] ?? []).map(p => <Button variant="outline" key={p.id} disabled={p.sold_out && !colorsMode} onClick={() => addProduct(p)} className="cash-product" style={{ '--tile-color': data.colors[p.id] || 'var(--border)' } as CSSProperties}>
          {p.image && <img src={p.image} alt="" className="cash-product-image" loading="lazy"/>}
-         <span className="cash-product-name">{p.name}</span><span className="cash-product-price">{p.sold_out ? 'Esaurito' : euro(p.price)}</span>
+         <span className="cash-product-name">{p.name}</span><span className="cash-product-ingredients">{p.ingredients.join(', ') || p.description}</span><span className="cash-product-price">{p.sold_out ? 'Esaurito' : euro(p.price)}</span>
        </Button>)}
       </div>
       {!products.length && <p className="py-16 text-center text-muted-foreground">Nessun prodotto</p>}
@@ -115,12 +116,13 @@ export function CashBank({ name }: { name: string }) {
     </main>
     <aside className="cash-receipt border-l bg-card" aria-label="Conto">
       <div className="cash-receipt-heading"><ReceiptText size={20}/><strong>{revision ? 'Conto aperto' : 'Nuovo conto'}</strong><span className="ml-auto text-sm text-muted-foreground">{lines.reduce((n,l) => n+l.qty,0)} pezzi</span></div>
-      <input aria-label="Nome del conto" className="cash-label-input" placeholder="Nome cliente o riferimento" value={label} onChange={e => { setLabel(e.target.value); setDirty(true); }}/>
+      <div className="cash-reference-fields"><label><span>Riferimento</span><input aria-label="Nome del conto" className="cash-label-input" placeholder={cashReference('',customerNumber ?? data.nextNumber)} value={label} maxLength={80} onChange={e => { setLabel(e.target.value); setDirty(true); }}/></label><label><span>Persone</span><input aria-label="Numero di persone" className="cash-label-input" type="number" min={1} placeholder="—" value={people ?? ''} onChange={e=>{const n=e.target.value===''?null:Number(e.target.value);if(n===null||(Number.isInteger(n)&&n>0)){setPeople(n);setDirty(true);}}}/></label></div>
       <div className="cash-dine-selector">{[['qui','Al banco'],['asporto','Asporto']].map(([value,text]) => <Button key={value} variant={dineOption === value ? 'default' : 'outline'} onClick={() => { if(value) setDineOption(value); setDirty(true); }}><ShoppingBag size={16}/>{text}</Button>)}</div>
       <div className="cash-lines">
        {!lines.length && <div className="cash-empty"><ReceiptText size={42}/><p>Conto vuoto</p></div>}
        {lines.map(l => <div key={l.id} className="cash-line border-b">
-        <div className="flex items-start gap-2"><strong className="min-w-0 flex-1">{l.name}</strong><strong className="whitespace-nowrap">{euro(l.price*l.qty)}</strong></div>
+        <Button variant="ghost" className="cash-line-edit" aria-label={`Modifica ${l.name}`} onClick={()=>{const product=menu.products.find(p=>p.id===l.productId);if(product)setDetail({product,line:l});else setMessage('Prodotto non più presente nel menu.');}}><strong className="min-w-0 flex-1">{l.name}</strong><strong className="whitespace-nowrap">{euro(l.price*l.qty)}</strong></Button>
+        {cashLineNotes(l).length>0 && <p className="mt-2 text-sm text-muted-foreground">{cashLineNotes(l).join(' · ')}</p>}
         <div className="cash-line-controls"><span className="text-sm text-muted-foreground">{euro(l.price)}</span>
           <Button size="icon" variant="outline" aria-label={`Riduci ${l.name}`} onClick={() => update(lines.flatMap(row => row.id === l.id ? row.qty > 1 ? [{ ...row, qty: row.qty-1 }] : [] : [row]))}><Minus size={15}/></Button><span className="cash-qty">{l.qty}</span>
           <Button size="icon" variant="outline" disabled={l.qty >= 99} aria-label={`Aumenta ${l.name}`} onClick={() => update(lines.map(row => row.id === l.id ? { ...row, qty: row.qty+1 } : row))}><Plus size={15}/></Button>
@@ -138,7 +140,7 @@ export function CashBank({ name }: { name: string }) {
     </aside>
   </div>
   {openTabs && <div className="cash-modal-backdrop"><section role="dialog" aria-modal="true" aria-label="Ordini aperti" className="cash-modal bg-card"><div className="flex items-center justify-between gap-4"><h2 className="text-2xl font-bold">Ordini aperti</h2><Button variant="ghost" size="icon" aria-label="Chiudi ordini aperti" onClick={() => setOpenTabs(false)}><X/></Button></div>
-    <div className="cash-tabs-list">{data.tabs.map(tab => <Button variant="outline" className="cash-tab" key={tab.id} onClick={() => requestTab(tab)}><div><strong>{tab.label}</strong><p className="text-sm text-muted-foreground">{tab.dine_option === 'asporto' ? 'Asporto' : 'Al banco'} · {new Date(tab.updated_at).toLocaleTimeString('it',{hour:'2-digit',minute:'2-digit'})}</p></div><strong>{euro(tab.total)}</strong></Button>)}{!data.tabs.length && <p className="py-10 text-muted-foreground">Nessun conto aperto</p>}</div>
+    <div className="cash-tabs-list">{data.tabs.map(tab => <Button variant="outline" className="cash-tab" key={tab.id} onClick={() => requestTab(tab)}><div><strong>{tab.label}{tab.people ? ` · ${tab.people} pers.` : ''}</strong><p className="text-sm text-muted-foreground">{tab.dine_option === 'asporto' ? 'Asporto' : 'Al banco'} · {new Date(tab.updated_at).toLocaleTimeString('it',{hour:'2-digit',minute:'2-digit'})}</p></div><strong>{euro(tab.total)}</strong></Button>)}{!data.tabs.length && <p className="py-10 text-muted-foreground">Nessun conto aperto</p>}</div>
   </section></div>}
   {pendingTab && <div className="cash-modal-backdrop"><section role="dialog" aria-modal="true" aria-label="Modifiche non salvate" className="cash-modal bg-card"><h2 className="text-xl font-bold">Modifiche non salvate</h2><p className="my-5">Vuoi scartare le modifiche al conto corrente?</p><div className="flex gap-3"><Button variant="outline" onClick={() => setPendingTab(null)}>Torna al conto</Button><Button variant="destructive" onClick={() => loadTab(pendingTab)}>Scarta modifiche</Button></div></section></div>}
   {archiveConfirm && <div className="cash-modal-backdrop"><section role="dialog" aria-modal="true" aria-label="Archivia conto" className="cash-modal bg-card"><h2 className="text-xl font-bold">Archiviare senza incassare?</h2><p className="my-5">Il conto sarà rimosso dagli ordini aperti. Nessun pagamento o scontrino verrà registrato.</p><div className="flex gap-3"><Button variant="outline" disabled={busy} onClick={() => setArchiveConfirm(false)}>Indietro</Button><Button disabled={busy} onClick={async () => { setBusy(true); try { await archive({ data: { id, revision } }); await qc.invalidateQueries({ queryKey: cashQueryOptions.queryKey }); setArchiveConfirm(false); loadTab('new'); } catch (error) { setMessage(error instanceof Error ? error.message : 'Archiviazione non riuscita'); setArchiveConfirm(false); } finally { setBusy(false); } }}>Conferma archiviazione</Button></div></section></div>}
@@ -147,5 +149,6 @@ export function CashBank({ name }: { name: string }) {
     <label className="my-5 flex items-center gap-3">Colore libero<input type="color" aria-label="Colore libero" value={colorDraft || '#218b62'} onChange={e => setColorDraft(e.target.value)}/></label>
     <div className="flex gap-3"><Button variant="outline" disabled={busy} onClick={() => setColorDraft('')}>Nessun colore</Button><Button disabled={busy} onClick={async () => { setBusy(true); try { await saveColor({ data: { productId:colorProduct.id, color:colorDraft } }); await qc.invalidateQueries({ queryKey:cashQueryOptions.queryKey }); setColorProduct(null); } catch { setMessage('Colore non salvato'); } finally { setBusy(false); } }}>Salva colore</Button></div>
   </section></div>}
+  {detail && <CashProductDetail key={detail.line?.id ?? detail.product.id} product={detail.product} line={detail.line} ingredients={menu.ingredients} onClose={()=>setDetail(null)} onConfirm={line=>{update(detail.line ? lines.map(l=>l.id===line.id?line:l) : [...lines,line]);setDetail(null);}}/>}
  </div>;
 }

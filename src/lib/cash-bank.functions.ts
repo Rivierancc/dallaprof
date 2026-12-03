@@ -1,5 +1,6 @@
 import { createServerFn, createServerOnlyFn } from '@tanstack/react-start';
-import { cashTotal, cleanCashMode, priceCashLines, validCashColor, type CashLine, type CashTab } from '@/lib/cash-bank';
+import { cashReference, cashTotal, cleanCashMode, priceCashLines, validCashColor, type CashLine, type CashTab } from '@/lib/cash-bank';
+import { cleanExtras, cleanGroups, cleanMaxExtras } from '@/lib/options';
 
 const cashDb = createServerOnlyFn(async () => {
   const { requireStaff } = await import('@/lib/staff.server');
@@ -20,30 +21,40 @@ export const cashStatus = createServerFn({ method: 'GET' }).handler(async () => 
 });
 export const cashData = createServerFn({ method: 'GET' }).handler(async () => {
   const db = await cashDb();
-  const [tabs, products] = await Promise.all([
-    db.from('cash_tabs').select('id,label,dine_option,items,total,revision,updated_at').is('closed_at', null).order('updated_at', { ascending: false }).limit(200),
+  const [tabs, products, latest] = await Promise.all([
+    db.from('cash_tabs').select('id,label,dine_option,items,total,revision,updated_at,people,customer_number').is('closed_at', null).order('updated_at', { ascending: false }).limit(200),
     db.from('menu_products').select('id,cash_color').order('position').limit(1000),
+    db.from('cash_tabs').select('customer_number').order('customer_number', {ascending:false}).limit(1),
   ]);
-  if (tabs.error || products.error) throw new Error('Impossibile leggere i conti aperti.');
-  return { tabs: (tabs.data ?? []).map(t => ({ ...t, total: Number(t.total), items: t.items as unknown as CashLine[] })) as CashTab[], colors: Object.fromEntries((products.data ?? []).map(p => [p.id, p.cash_color])) as Record<string, string> };
+  if (tabs.error || products.error || latest.error) throw new Error('Impossibile leggere i conti aperti.');
+  return { nextNumber: Number(latest.data?.[0]?.customer_number ?? 0)+1, tabs: (tabs.data ?? []).map(t => ({ ...t, customer_number:Number(t.customer_number), total: Number(t.total), items: t.items as unknown as CashLine[] })) as CashTab[], colors: Object.fromEntries((products.data ?? []).map(p => [p.id, p.cash_color])) as Record<string, string> };
 });
 export const saveCashTab = createServerFn({ method: 'POST' })
- .inputValidator((d: { id: string; revision: number; label: string; dineOption: string; items: CashLine[] }) => {
+ .inputValidator((d: { id: string; revision: number; label: string; dineOption: string; items: CashLine[]; people?: number | null }) => {
    if (!/^[a-f0-9-]{36}$/i.test(d.id) || !Number.isInteger(d.revision) || d.revision < 0 || !['qui','asporto'].includes(d.dineOption)) throw new Error('Conto non valido.');
+   if (d.people != null && (!Number.isInteger(d.people) || d.people < 1)) throw new Error('Numero di persone non valido.');
    return d;
  }).handler(async ({ data }) => {
    const db = await cashDb();
    const ids = [...new Set(data.items.map(i => i.productId))];
-   const { data: products, error } = await db.from('menu_products').select('id,name,price,sold_out').eq('active', true).in('id', ids);
+   const { data: products, error } = await db.from('menu_products').select('id,name,price,sold_out,ingredients,description,food_tags,extras,max_extras,choice_groups').eq('active', true).in('id', ids);
    if (error) throw new Error('Prodotti non disponibili.');
-   const items = priceCashLines(data.items, products ?? []);
-   const row = { label: String(data.label).trim().slice(0,80) || 'Conto banco', dine_option: data.dineOption, items, total: cashTotal(items), updated_at: new Date().toISOString(), revision: data.revision + 1 };
+   const ingredients = await db.from('menu_ingredients').select('name').eq('available',false).limit(1000);
+   if (ingredients.error) throw new Error('Ingredienti non disponibili.');
+   const items = priceCashLines(data.items, (products ?? []).map(p => ({...p, ingredients:Array.isArray(p.ingredients) ? p.ingredients.map(String) : [], food_tags:Array.isArray(p.food_tags) ? p.food_tags.map(String) : [], extras:cleanExtras(p.extras), max_extras:cleanMaxExtras(p.max_extras), choice_groups:cleanGroups(p.choice_groups)})), (ingredients.data ?? []).map(i => i.name.toLowerCase()));
+   let label = String(data.label).trim().slice(0,80);
+   if (data.revision > 0 && !label) {
+     const existing = await db.from('cash_tabs').select('customer_number').eq('id',data.id).maybeSingle();
+     if (existing.error || !existing.data) throw new Error('Conto non disponibile.');
+     label = cashReference('',Number(existing.data.customer_number));
+   }
+   const row = { label, ...(data.people !== undefined ? {people:data.people} : {}), dine_option: data.dineOption, items, total: cashTotal(items), updated_at: new Date().toISOString(), revision: data.revision + 1 };
    const { currentVenueId } = await import('@/lib/venue.server');
    const result = data.revision === 0
-     ? await db.from('cash_tabs').insert({ ...row, id: data.id, venue_id: await currentVenueId() }).select('id').single()
-     : await db.from('cash_tabs').update(row).eq('id', data.id).eq('revision', data.revision).is('closed_at', null).select('id').maybeSingle();
+     ? await db.from('cash_tabs').insert({ ...row, id: data.id, venue_id: await currentVenueId() }).select('id,label,customer_number').single()
+     : await db.from('cash_tabs').update(row).eq('id', data.id).eq('revision', data.revision).is('closed_at', null).select('id,label,customer_number').maybeSingle();
    if (result.error || !result.data) throw new Error('Conto modificato altrove o già salvato. Riaprilo dagli ordini aperti prima di riprovare.');
-   return { id: result.data.id, revision: row.revision };
+   return { id: result.data.id, revision: row.revision, label:result.data.label, customerNumber:Number(result.data.customer_number) };
  });
 export const saveCashColor = createServerFn({ method: 'POST' })
  .inputValidator((d: { productId: string; color: string }) => {

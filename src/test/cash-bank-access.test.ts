@@ -17,6 +17,7 @@ describe('Accesso Cassa Banco', () => {
   mocks.from.mockImplementation((table:string) => {
    if(table==='license') return { select: () => ({ single: async () => ({ data:{ cash_mode:mocks.mode, status:'active', expires_at:null },error:null }) }) };
    if(table==='menu_products') return { update:mocks.write, select: () => ({ eq: () => ({ in: async () => ({ data:[{ id:'p',name:'Panino',price:7,sold_out:false }],error:null }) }) }) };
+   if(table==='menu_ingredients') return { select:()=>({eq:()=>({limit:async()=>({data:[],error:null})})}) };
    if(table==='cash_tabs') return { update: () => ({ eq: (key:string,value:unknown) => {
     mocks.revisionFilter(key,value);
     return { eq:(key2:string,value2:unknown) => { mocks.revisionFilter(key2,value2); return { is: () => ({ select: () => ({ maybeSingle: async () => ({ data:null,error:null }) }) }) }; } };
@@ -37,5 +38,19 @@ describe('Accesso Cassa Banco', () => {
  it('non sovrascrive un conto modificato da un altro dispositivo', async () => {
   await expect(saveCashTab({ data:{ id:'00000000-0000-0000-0000-000000000099',revision:3,label:'Banco',dineOption:'qui',items:[{ id:'line',productId:'p',name:'Panino',price:7,qty:1,note:'' }] } })).rejects.toThrow('modificato altrove');
   expect(mocks.revisionFilter).toHaveBeenCalledWith('revision',3);
+ });
+ it('conserva quattro persone e il nome Mario quando salva un conto',async()=>{
+  const from=mocks.from.getMockImplementation();
+  mocks.from.mockImplementation((table:string)=>table==='cash_tabs'?{update:(row:unknown)=>{mocks.write(row);return {eq:()=>({eq:()=>({is:()=>({select:()=>({maybeSingle:async()=>({data:{id:'00000000-0000-0000-0000-000000000099',label:'Mario',customer_number:3},error:null})})})})})};}}:from?.(table));
+  const saved=await saveCashTab({data:{id:'00000000-0000-0000-0000-000000000099',revision:1,label:'Mario',people:4,dineOption:'qui',items:[{id:'line',productId:'p',name:'Panino',price:7,qty:1,note:''}]}});
+  expect(mocks.write).toHaveBeenCalledWith(expect.objectContaining({people:4,label:'Mario'}));
+  expect(saved.customerNumber).toBe(3);
+ });
+ it('accetta nome e persone entrambi assenti al primo salvataggio',async()=>{
+  const from=mocks.from.getMockImplementation();
+  mocks.from.mockImplementation((table:string)=>table==='cash_tabs'?{insert:(row:unknown)=>{mocks.write(row);return {select:()=>({single:async()=>({data:{id:'00000000-0000-0000-0000-000000000099',label:'Cliente 4',customer_number:4},error:null})})};}}:from?.(table));
+  const saved=await saveCashTab({data:{id:'00000000-0000-0000-0000-000000000099',revision:0,label:'',people:null,dineOption:'qui',items:[{id:'line',productId:'p',name:'Panino',price:7,qty:1,note:''}]}});
+  expect(mocks.write).toHaveBeenCalledWith(expect.objectContaining({people:null,label:''}));
+  expect(saved.label).toBe('Cliente 4');
  });
 });
