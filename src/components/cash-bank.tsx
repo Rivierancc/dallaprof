@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
 import { Link, useBlocker, useRouter } from '@tanstack/react-router';
-import { ChevronLeft, ChevronRight, Settings, Plus, Minus, Trash2, Split, X, Search, Palette, Maximize, Lock, ReceiptText, FolderOpen, ShoppingBag, Store, Utensils, Wallet, Printer, History, ClipboardList, Monitor, ChefHat } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Settings, Plus, Minus, Trash2, Split, X, Search, Palette, Maximize, Lock, ReceiptText, FolderOpen, ShoppingBag, Store, Utensils, Wallet, Printer, Monitor, ChefHat, Building2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { archiveCashTab, cashData, openTotemOrder, payCashTab, saveCashColor, saveCashTab, sendCashTabToKitchen } from '@/lib/cash-bank.functions';
 import { cashDirectDeliveryPayload, cashIsTotemTab, cashKitchenButtonLabel, cashLeaveAction, cashLineNotes, cashMethodLabel, cashPayButtonLabel, cashReference, cashTotal, CASH_PALETTE, defaultCategoryColor, OFFERS_CATEGORY, pageProducts, splitCashLine, type CashLine, type CashTab } from '@/lib/cash-bank';
@@ -13,7 +13,7 @@ import { JustEatIcon } from '@/components/justeat-icon';
 import { CashProductDetail } from '@/components/cash-product-detail';
 import { CashComposeDetail } from '@/components/cash-compose-detail';
 import { CashOpenTabs } from '@/components/cash-open-tabs';
-import { CashSoldHistory } from '@/components/cash-sold-history';
+import { CashBookModal } from '@/components/cash-book-modal';
 import { CashPaymentScreen, type CashPaySubmit } from '@/components/cash-payment-screen';
 import { customIngredients, menuQueryOptions, euro, type CartItem, type Category, type Product } from '@/lib/menu';
 import { customTitleFor } from '@/lib/customer';
@@ -59,7 +59,7 @@ export function CashBank({ name }: { name: string }) {
  const [detail,setDetail] = useState<{product:Product;line:CashLine | null;asMenu?:boolean} | null>(null);
  const [compose,setCompose] = useState<{category:Category;line:CashLine | null} | null>(null);
  const [dirty, setDirty] = useState(false); const [busy, setBusy] = useState(false); const [message, setMessage] = useState('');
- const [settings, setSettings] = useState(false); const [openTabs, setOpenTabs] = useState(false); const [soldHistory, setSoldHistory] = useState(false); const [payScreen, setPayScreen] = useState(false);
+ const [settings, setSettings] = useState(false); const [openTabs, setOpenTabs] = useState(false); const [bookModal, setBookModal] = useState(false); const [payScreen, setPayScreen] = useState(false);
  const [colorsMode, setColorsMode] = useState(false); const [colorProduct, setColorProduct] = useState<Product | null>(null); const [colorDraft, setColorDraft] = useState('#218b62');
  const viewport = useRef<HTMLDivElement>(null); const startX = useRef<number | null>(null); const swiped = useRef(false);
  const draftRef = useRef({ id, revision, label, people, dineOption, lines, dirty, discountType, discountValue, fee });
@@ -110,18 +110,19 @@ export function CashBank({ name }: { name: string }) {
    if (!check.ok) { setMessage(check.reason); return; }
    setDetail({ product: p, line: null, asMenu: isOffers });
  };
+ const defaultJustEatFee = data.channels?.justeatFee ?? JUSTEAT_DEFAULT_FEE;
  const firstCategoryFor = (ch: CashChannel) => ch === 'deliveroo' ? deliverooMenu.categories[0]?.id ?? '' : ch === 'justeat' ? justeatMenu.categories[0]?.id ?? '' : baseMenu.categories[0]?.id ?? '';
  const loadTab = (tab: CashTab | 'new', nextMessage = '', nextChannel: CashChannel = channel) => {
    if (tab === 'new') {
      setId(''); setRevision(0); setLabel(''); setPeople(null); setCustomerNumber(null); setIsTotemTab(false); setKitchenSentAt(null); setKitchenOrderNumber(null); setLines([]);
      setDineOption(deliveryDineOption(nextChannel !== 'shop', 'qui'));
-     setDiscountType('none'); setDiscountValue(0); setFee(nextChannel === 'justeat' ? JUSTEAT_DEFAULT_FEE : 0); setPaidPartial(0);
+     setDiscountType('none'); setDiscountValue(0); setFee(nextChannel === 'justeat' ? defaultJustEatFee : 0); setPaidPartial(0);
    } else {
      const tabCh = tabChannel(tab.items, deliverooIds, justeatIds);
      setId(tab.id); setRevision(tab.revision); setLabel(tab.label); setPeople(tab.people); setCustomerNumber(tab.customer_number); setIsTotemTab(cashIsTotemTab(tab)); setKitchenSentAt(tab.kitchen_sent_at ?? null); setKitchenOrderNumber(tab.kitchen_order_number ?? null); setLines(tab.items);
      setDineOption(deliveryDineOption(tabCh !== 'shop', tab.dine_option));
      setDiscountType(tab.discount_type ?? 'none'); setDiscountValue(Number(tab.discount_value ?? 0));
-     setFee(tabCh === 'justeat' ? Number(tab.fee ?? JUSTEAT_DEFAULT_FEE) : 0);
+     setFee(tabCh === 'justeat' ? Number(tab.fee ?? defaultJustEatFee) : 0);
      setPaidPartial(Number(tab.paid_partial ?? 0));
      setChannel(tabCh); setCategory(firstCategoryFor(tabCh));
    }
@@ -184,11 +185,6 @@ export function CashBank({ name }: { name: string }) {
    const res = await ensureSavedBeforeLeave();
    if (res === 'failed') return;
    setOpenTabs(true);
- };
- const openSoldHistory = async () => {
-   const res = await ensureSavedBeforeLeave();
-   if (res === 'failed') return;
-   setSoldHistory(true);
  };
  const autoSaveRef = useRef(() => {});
  autoSaveRef.current = () => {
@@ -350,9 +346,6 @@ export function CashBank({ name }: { name: string }) {
  if (openTabs) {
    return <CashOpenTabs tabs={data.tabs} products={allProducts} onClose={() => setOpenTabs(false)} onSelect={tab => void selectOpenTab(tab)}/>;
  }
- if (soldHistory) {
-   return <CashSoldHistory onClose={() => setSoldHistory(false)} onReprint={reprintReceipt} />;
- }
  const receiptModal = receipt && <div className="cash-modal-backdrop"><section role="dialog" aria-modal="true" aria-label="Scontrino di banco" className="cash-modal bg-card">
    <div className="flex items-center justify-between"><h2 className="text-xl font-bold">Scontrino di banco</h2><Button variant="ghost" size="icon" aria-label="Chiudi scontrino" onClick={() => setReceipt(null)}><X/></Button></div>
    <p className="mt-2 text-muted-foreground">{receipt.reference} · {new Date(receipt.created_at).toLocaleString('it-IT', { day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit' })}</p>
@@ -400,13 +393,13 @@ export function CashBank({ name }: { name: string }) {
     <div className="flex min-w-0 items-center gap-3"><span className="cash-brand-icon">{channel === 'deliveroo' ? <DeliverooIcon size={24}/> : channel === 'justeat' ? <JustEatIcon size={24}/> : <Store size={24}/>}</span><div className="min-w-0"><h1 className="cash-brand-name">{name || 'Cassa Banco'}</h1><p className="text-sm text-muted-foreground">{channel === 'deliveroo' ? 'Deliveroo' : channel === 'justeat' ? 'Just Eat' : 'Cassa Banco'} <span className="ml-2 text-xs">· Incassi e scontrini</span></p></div></div>
     <div className="flex items-center gap-2">
       <Button variant="outline" disabled={busy} onClick={() => void openTabsList()} className="cash-command"><FolderOpen size={18}/>Ordini aperti <span className="cash-count">{data.tabs.length}</span></Button>
-      <Button variant="outline" disabled={busy} onClick={() => void openSoldHistory()} className="cash-command"><History size={18}/><span className="hidden sm:inline">Venduti</span></Button>
       <Button variant="outline" disabled={busy} onClick={() => void requestTab('new')} className="cash-command"><Plus size={18}/><span className="hidden sm:inline">Nuovo conto</span></Button>
-      <Button variant="outline" size="icon" aria-label="Impostazioni" title="Impostazioni" className="cash-icon" onClick={() => setSettings(!settings)}><Settings size={20}/></Button>
+      <Button variant="outline" size="icon" aria-label="Back Office e impostazioni" title="Back Office e impostazioni" className="cash-icon" onClick={() => setSettings(!settings)}><Settings size={20}/></Button>
     </div>
   </header>
   {settings && <div className="cash-settings border-b bg-card">
-    <Button asChild variant="outline"><Link to="/report-riordino"><ClipboardList size={18}/>Report riordino</Link></Button>
+    <Button asChild><Link to="/back-office"><Building2 size={18}/>Back Office</Link></Button>
+    <Button variant="outline" onClick={() => { setBookModal(true); setSettings(false); }}><Wallet size={18}/>Spesa / Prelievo</Button>
     <Button disabled={isDeliveryView} variant={colorsMode ? 'default' : 'outline'} onClick={() => { setColorsMode(!colorsMode); setSettings(false); }}><Palette size={18}/>Colori tessere</Button>
     <Button variant="outline" onClick={async () => { if (document.fullscreenElement) await document.exitFullscreen(); else await document.documentElement.requestFullscreen().catch(() => setMessage('Schermo intero non disponibile')); }}><Maximize size={18}/>Schermo intero</Button>
     <Button variant="outline" disabled={busy} onClick={async () => { const res = await ensureSavedBeforeLeave(); if (res === 'failed') return; await lock({ data: gateFlags() }); await router.invalidate(); }}><Lock size={18}/>Blocca</Button>
@@ -428,10 +421,10 @@ export function CashBank({ name }: { name: string }) {
        <span>{c.name}</span><span className="cash-category-count">{menu.products.filter(p => p.category_id === c.id).length}</span>
      </Button>)}
     {!isDeliveryView && <>
-      {deliverooMenu.products.length > 0 && <Button variant="outline" disabled={busy} className="cash-category cash-delivery-entry" onClick={() => void switchChannel('deliveroo')}>
+      {data.channels.deliverooEnabled && <Button variant="outline" disabled={busy} className="cash-category cash-delivery-entry" onClick={() => void switchChannel('deliveroo')}>
         <DeliverooIcon size={24} className="shrink-0"/><span className="cash-delivery-entry-title">Deliveroo</span>
       </Button>}
-      {justeatMenu.products.length > 0 && <Button variant="outline" disabled={busy} className="cash-category cash-justeat-entry" onClick={() => void switchChannel('justeat')}>
+      {data.channels.justeatEnabled && <Button variant="outline" disabled={busy} className="cash-category cash-justeat-entry" onClick={() => void switchChannel('justeat')}>
         <JustEatIcon size={24} className="shrink-0"/><span className="cash-delivery-entry-title">Just Eat</span>
       </Button>}
     </>}
@@ -573,5 +566,6 @@ export function CashBank({ name }: { name: string }) {
  {detail && <CashProductDetail key={detail.line?.id ?? `${detail.product.id}-${detail.asMenu ? 'm' : 's'}`} product={detail.product} allProducts={allProducts} line={detail.line} ingredients={menu.ingredients} initialAsMenu={Boolean(detail.asMenu)} onClose={()=>setDetail(null)} onConfirm={line=>{if (!detail.line) { const check = canAddProductToChannel(line.productId, lines.map(l => l.productId), deliverooIds, justeatIds); if (!check.ok) { setMessage(check.reason); setDetail(null); return; } } if (deliverooIds.includes(line.productId) || justeatIds.includes(line.productId)) setDineOption('asporto'); update(detail.line ? lines.map(l=>l.id===line.id?line:l) : [...lines,line]);setDetail(null);}}/>}
  {compose && <CashComposeDetail key={compose.line?.id ?? compose.category.id} category={compose.category} line={compose.line} ingredients={menu.ingredients} onClose={()=>setCompose(null)} onConfirm={line=>{if (!compose.line && currentTabChannel !== 'shop') { setMessage(`Non puoi aggiungere prodotti del locale in un conto ${currentTabChannel === 'justeat' ? 'Just Eat' : 'Deliveroo'}.`); setCompose(null); return; } update(compose.line ? lines.map(l=>l.id===line.id?line:l) : [...lines,line]);setCompose(null);}}/>}
   {receiptModal}
+  {bookModal && <CashBookModal onClose={() => setBookModal(false)} onSaved={() => setMessage('Movimento registrato in Prima Nota ✓')} />}
  </div>;
 }

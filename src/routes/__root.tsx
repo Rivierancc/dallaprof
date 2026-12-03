@@ -85,7 +85,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   loader: async ({ context, location }) => {
     const license = await context.queryClient.ensureQueryData(licenseQueryOptions);
     const path = stripSlug(location.pathname).path;
-    if (license.cash_mode === "standalone" && !["/cassa-banco", "/superadmin", "/menu", "/admin", "/manuale", "/scorte", "/cerca-piatti", "/clienti"].includes(path) && !path.startsWith("/api/")) {
+    if (license.cash_mode === "standalone" && !["/cassa-banco", "/back-office", "/report-riordino", "/superadmin", "/menu", "/admin", "/manuale", "/scorte", "/cerca-piatti", "/clienti"].includes(path) && !path.startsWith("/api/")) {
       throw redirect({ to: "/cassa-banco" });
     }
     return { venueName: license.business_name };

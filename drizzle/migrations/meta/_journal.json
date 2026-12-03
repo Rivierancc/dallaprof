@@ -477,6 +477,13 @@
       "when": 1796314391644,
       "tag": "0067_cash_tabs_kitchen_send",
       "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "7",
+      "when": 1796316414622,
+      "tag": "0068_cash_back_office_and_book",
+      "breakpoints": true
     }
   ]
 }

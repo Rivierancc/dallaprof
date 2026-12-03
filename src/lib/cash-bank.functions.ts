@@ -25,15 +25,16 @@ export const cashStatus = createServerFn({ method: 'GET' }).handler(async () => 
 export const cashData = createServerFn({ method: 'GET' }).handler(async () => {
   const db = await cashDb();
   const totemSince = new Date(Date.now() - OPEN_TOTEM_WINDOW_MS).toISOString();
-  const [tabs, products, latest, delivery, totemOrders, customCats] = await Promise.all([
+  const [tabs, products, latest, delivery, totemOrders, customCats, licRes] = await Promise.all([
     db.from('cash_tabs').select('id,order_id,source,kitchen_sent_at,kitchen_order_number,label,dine_option,items,total,revision,updated_at,people,customer_number,discount_type,discount_value,fee,paid_partial').is('closed_at', null).order('updated_at', { ascending: false }).limit(200),
     db.from('menu_products').select('id,cash_color').order('position').limit(1000),
     db.from('cash_tabs').select('customer_number').order('customer_number', {ascending:false}).limit(1),
     db.from('cash_delivery_products').select('id,platform,category,name,description,price,position,active,choice_groups').order('position').limit(1000),
     db.from('orders').select('id,order_number,dine_option,total,created_at,items').eq('status', 'awaiting_payment').gte('created_at', totemSince).order('created_at', { ascending: false }).limit(100),
     db.from('menu_categories').select('id,name,custom_title').neq('custom_kind', 'none').limit(200),
+    db.from('license').select('cash_deliveroo_enabled,cash_justeat_enabled,cash_justeat_fee').single(),
   ]);
-  if (tabs.error || products.error || latest.error || delivery.error || totemOrders.error || customCats.error) throw new Error('Impossibile leggere i conti aperti.');
+  if (tabs.error || products.error || latest.error || delivery.error || totemOrders.error || customCats.error || licRes.error) throw new Error('Impossibile leggere i conti aperti.');
   const openCashTabs: CashTab[] = (tabs.data ?? []).map(t => ({
     ...t,
     order_id: t.order_id ?? null,
@@ -52,7 +53,17 @@ export const cashData = createServerFn({ method: 'GET' }).handler(async () => {
   const totemTabs = (totemOrders.data ?? [])
     .filter(r => !linkedOrderIds.has(r.id))
     .map(r => cashTotemTab({ ...r, items: Array.isArray(r.items) ? r.items : [] } satisfies TotemOrderRow, customCats.data ?? []));
-  return { delivery: (delivery.data ?? []).map(r => ({ ...r, platform: r.platform === 'justeat' ? 'justeat' : 'deliveroo', price: r.price === null ? null : Number(r.price) })) satisfies DeliveryProduct[], nextNumber: Number(latest.data?.[0]?.customer_number ?? 0)+1, tabs: [...openCashTabs, ...totemTabs].sort((a, b) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime()), colors: Object.fromEntries((products.data ?? []).map(p => [p.id, p.cash_color])) as Record<string, string> };
+  return {
+    delivery: (delivery.data ?? []).map(r => ({ ...r, platform: r.platform === 'justeat' ? 'justeat' : 'deliveroo', price: r.price === null ? null : Number(r.price) })) satisfies DeliveryProduct[],
+    channels: {
+      deliverooEnabled: Boolean(licRes.data?.cash_deliveroo_enabled),
+      justeatEnabled: Boolean(licRes.data?.cash_justeat_enabled),
+      justeatFee: Number(licRes.data?.cash_justeat_fee ?? 0.3),
+    },
+    nextNumber: Number(latest.data?.[0]?.customer_number ?? 0)+1,
+    tabs: [...openCashTabs, ...totemTabs].sort((a, b) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime()),
+    colors: Object.fromEntries((products.data ?? []).map(p => [p.id, p.cash_color])) as Record<string, string>,
+  };
 });
 
 export const openTotemOrder = createServerFn({ method: 'POST' })

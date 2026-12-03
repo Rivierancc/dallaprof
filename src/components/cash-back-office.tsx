@@ -1,0 +1,165 @@
+import { useState } from 'react';
+import { Link } from '@tanstack/react-router';
+import { useQuery } from '@tanstack/react-query';
+import {
+  ArrowLeft,
+  Bike,
+  Building2,
+  ClipboardList,
+  ExternalLink,
+  History,
+  Package,
+  UtensilsCrossed,
+  Wallet,
+} from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { BackOfficeBook } from '@/components/back-office-book';
+import { BackOfficeDelivery } from '@/components/back-office-delivery';
+import { CashSoldHistory } from '@/components/cash-sold-history';
+import { CashReorderReport } from '@/components/cash-reorder-report';
+import { loadPrinter, printCashReceipt, resolvePrinters, type CashReceipt } from '@/lib/epson';
+import { companyQuery } from '@/components/company-identity';
+import { bannerQueryOptions } from '@/components/display-banner';
+import { menuQueryOptions } from '@/lib/menu';
+
+type TabKey = 'incassi' | 'venduti' | 'riordino' | 'scorte' | 'menu' | 'delivery';
+
+const TABS: { key: TabKey; label: string; icon: typeof Wallet }[] = [
+  { key: 'incassi', label: 'Incassi & Prima Nota', icon: Wallet },
+  { key: 'venduti', label: 'Ordini chiusi', icon: History },
+  { key: 'riordino', label: 'Riordino materie prime', icon: ClipboardList },
+  { key: 'scorte', label: 'Scorte & Giacenze', icon: Package },
+  { key: 'menu', label: 'Gestione Menu', icon: UtensilsCrossed },
+  { key: 'delivery', label: 'Canali Delivery', icon: Bike },
+];
+
+export function CashBackOffice({ name }: { name: string }) {
+  const [tab, setTab] = useState<TabKey>('incassi');
+  const [notice, setNotice] = useState('');
+  const { data: menu } = useQuery(menuQueryOptions);
+  const { data: company } = useQuery(companyQuery);
+  const { data: banner } = useQuery(bannerQueryOptions);
+
+  const reprint = async (receipt: CashReceipt) => {
+    try {
+      const shared = resolvePrinters(banner as Record<string, unknown> | undefined, loadPrinter()).totem;
+      await printCashReceipt(shared.ip ? shared : loadPrinter(), receipt, { title: name || 'Cassa Banco', logoUrl: company?.logo });
+      setNotice('Ricevuta inviata alla stampante.');
+    } catch {
+      setNotice('Stampante non raggiungibile: controlla l’indirizzo nelle Stampanti della Cassa.');
+    }
+  };
+
+  const lowStockCount = (menu?.ingredients ?? []).filter(
+    i => (i.stock_mode === 'pezzi' ? i.stock_qty <= i.stock_min : i.stock_state !== 'ok'),
+  ).length;
+
+  return (
+    <div className="cash-bank bg-background text-foreground">
+      <header className="cash-header border-b bg-card print:hidden">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="cash-brand-icon"><Building2 size={24} /></span>
+          <div className="min-w-0">
+            <h1 className="cash-brand-name">{name || 'Back Office'}</h1>
+            <p className="text-sm text-muted-foreground">Back Office · Incassi, Prima Nota e gestione locale</p>
+          </div>
+        </div>
+        <Button asChild variant="outline" className="cash-command">
+          <Link to="/cassa-banco"><ArrowLeft size={18} />Torna alla Cassa</Link>
+        </Button>
+      </header>
+
+      <div className="cash-bo-layout">
+        <nav aria-label="Sezioni Back Office" className="cash-bo-nav border-r bg-card print:hidden">
+          <p className="cash-section-label">BACK OFFICE</p>
+          {TABS.map(item => {
+            const Icon = item.icon;
+            return (
+              <Button
+                key={item.key}
+                variant="ghost"
+                aria-pressed={tab === item.key}
+                className="cash-category"
+                onClick={() => { setTab(item.key); setNotice(''); }}
+              >
+                <Icon size={20} className="shrink-0" />
+                <span>{item.label}</span>
+              </Button>
+            );
+          })}
+        </nav>
+
+        <main className="cash-bo-content">
+          {notice && (
+            <div className="mb-4 flex items-center justify-between gap-3 rounded-lg border bg-card px-4 py-3 text-sm font-semibold">
+              <span>{notice}</span>
+              <Button size="sm" variant="ghost" onClick={() => setNotice('')}>OK</Button>
+            </div>
+          )}
+
+          {tab === 'incassi' && <BackOfficeBook />}
+
+          {tab === 'venduti' && (
+            <CashSoldHistory embedded onClose={() => setTab('incassi')} onReprint={reprint} />
+          )}
+
+          {tab === 'riordino' && <CashReorderReport embedded name={name} />}
+
+          {tab === 'scorte' && (
+            <section className="cash-bo-card bg-card space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <h2 className="text-xl font-bold">Scorte, Giacenze e Allergeni</h2>
+                  <p className="text-sm text-muted-foreground">
+                    Controlla la disponibilità degli ingredienti, le soglie minime di riordino, gli allergeni e i prodotti surgelati.
+                  </p>
+                </div>
+                <Button asChild className="cash-command">
+                  <Link to="/scorte"><Package size={18} />Apri Scorte e Giacenze<ExternalLink size={16} /></Link>
+                </Button>
+              </div>
+              <div className="grid gap-3 border-t pt-4 sm:grid-cols-2">
+                <div className="rounded-lg border bg-background p-4">
+                  <span className="text-xs font-bold uppercase text-muted-foreground">Ingredienti in archivio</span>
+                  <strong className="mt-1 block text-2xl font-extrabold">{menu?.ingredients.length ?? 0}</strong>
+                </div>
+                <div className="rounded-lg border bg-background p-4">
+                  <span className="text-xs font-bold uppercase text-muted-foreground">Da riordinare / in esaurimento</span>
+                  <strong className={`mt-1 block text-2xl font-extrabold ${lowStockCount > 0 ? 'text-destructive' : 'text-primary'}`}>{lowStockCount}</strong>
+                </div>
+              </div>
+            </section>
+          )}
+
+          {tab === 'menu' && (
+            <section className="cash-bo-card bg-card space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <h2 className="text-xl font-bold">Gestione Menu del Locale</h2>
+                  <p className="text-sm text-muted-foreground">
+                    Aggiungi o modifica categorie, piatti, prezzi, ingredienti e foto. Ogni modifica si aggiorna automaticamente su Cassa Banco, Totem e Tablet della sala.
+                  </p>
+                </div>
+                <Button asChild className="cash-command">
+                  <Link to="/menu"><UtensilsCrossed size={18} />Apri Gestione Menu<ExternalLink size={16} /></Link>
+                </Button>
+              </div>
+              <div className="grid gap-3 border-t pt-4 sm:grid-cols-2">
+                <div className="rounded-lg border bg-background p-4">
+                  <span className="text-xs font-bold uppercase text-muted-foreground">Categorie attive</span>
+                  <strong className="mt-1 block text-2xl font-extrabold">{menu?.categories.length ?? 0}</strong>
+                </div>
+                <div className="rounded-lg border bg-background p-4">
+                  <span className="text-xs font-bold uppercase text-muted-foreground">Piatti e prodotti</span>
+                  <strong className="mt-1 block text-2xl font-extrabold">{menu?.products.length ?? 0}</strong>
+                </div>
+              </div>
+            </section>
+          )}
+
+          {tab === 'delivery' && <BackOfficeDelivery />}
+        </main>
+      </div>
+    </div>
+  );
+}

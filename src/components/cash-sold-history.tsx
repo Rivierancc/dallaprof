@@ -30,9 +30,11 @@ function rangeForPreset(preset: Exclude<Preset, 'custom'>): { from: string; to: 
 export function CashSoldHistory({
   onClose,
   onReprint,
+  embedded = false,
 }: {
   onClose: () => void;
   onReprint: (receipt: CashReceipt) => Promise<void>;
+  embedded?: boolean;
 }) {
   const initial = rangeForPreset('today');
   const [preset, setPreset] = useState<Preset>('today');
@@ -100,13 +102,15 @@ export function CashSoldHistory({
   };
 
   return (
-    <div className="cash-bank cash-open-tabs bg-background text-foreground">
-      <header className="cash-open-header border-b bg-card">
-        <Button variant="outline" className="cash-command" onClick={onClose}>
-          <ArrowLeft size={20} />Torna alla cassa
-        </Button>
+    <div className={embedded ? 'space-y-4' : 'cash-bank cash-open-tabs bg-background text-foreground'}>
+      <header className={embedded ? 'cash-bo-card bg-card flex flex-wrap items-center justify-between gap-4' : 'cash-open-header border-b bg-card'}>
+        {!embedded && (
+          <Button variant="outline" className="cash-command" onClick={onClose}>
+            <ArrowLeft size={20} />Torna alla cassa
+          </Button>
+        )}
         <div className="min-w-0 flex-1">
-          <h1 className="text-2xl font-bold">Cronologia venduti</h1>
+          <h1 className="text-2xl font-bold">{embedded ? 'Archivio ordini chiusi' : 'Cronologia venduti'}</h1>
           <p className="text-sm text-muted-foreground">
             {filtered.length} {filtered.length === 1 ? 'vendita' : 'vendite'} · Totale <strong>{euro(totalRevenue)}</strong>
           </p>
@@ -122,7 +126,7 @@ export function CashSoldHistory({
         </label>
       </header>
 
-      <div className="cash-filter-bar border-b bg-card">
+      <div className={embedded ? 'cash-bo-card bg-card flex flex-wrap items-center justify-between gap-3' : 'cash-filter-bar border-b bg-card'}>
         <div className="flex flex-wrap gap-2">
           <Button variant={preset === 'today' ? 'default' : 'outline'} onClick={() => applyPreset('today')}>Oggi</Button>
           <Button variant={preset === 'yesterday' ? 'default' : 'outline'} onClick={() => applyPreset('yesterday')}>Ieri</Button>

@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as BackOfficeRouteImport } from './routes/back-office'
 import { Route as CassaRouteImport } from './routes/cassa'
 import { Route as CassaBancoRouteImport } from './routes/cassa-banco'
 import { Route as CercaPiattiRouteImport } from './routes/cerca-piatti'
@@ -33,6 +34,11 @@ import { Route as ApiPublicIconRouteImport } from './routes/api/public/icon'
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BackOfficeRoute = BackOfficeRouteImport.update({
+  id: '/back-office',
+  path: '/back-office',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CassaRoute = CassaRouteImport.update({
@@ -133,6 +139,7 @@ const ApiPublicIconRoute = ApiPublicIconRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/back-office': typeof BackOfficeRoute
   '/cassa': typeof CassaRoute
   '/cassa-banco': typeof CassaBancoRoute
   '/cerca-piatti': typeof CercaPiattiRoute
@@ -155,6 +162,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/back-office': typeof BackOfficeRoute
   '/cassa': typeof CassaRoute
   '/cassa-banco': typeof CassaBancoRoute
   '/cerca-piatti': typeof CercaPiattiRoute
@@ -178,6 +186,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/back-office': typeof BackOfficeRoute
   '/cassa': typeof CassaRoute
   '/cassa-banco': typeof CassaBancoRoute
   '/cerca-piatti': typeof CercaPiattiRoute
@@ -202,6 +211,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/back-office'
     | '/cassa'
     | '/cassa-banco'
     | '/cerca-piatti'
@@ -224,6 +234,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/back-office'
     | '/cassa'
     | '/cassa-banco'
     | '/cerca-piatti'
@@ -246,6 +257,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/back-office'
     | '/cassa'
     | '/cassa-banco'
     | '/cerca-piatti'
@@ -269,6 +281,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  BackOfficeRoute: typeof BackOfficeRoute
   CassaRoute: typeof CassaRoute
   CassaBancoRoute: typeof CassaBancoRoute
   CercaPiattiRoute: typeof CercaPiattiRoute
@@ -297,6 +310,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/back-office': {
+      id: '/back-office'
+      path: '/back-office'
+      fullPath: '/back-office'
+      preLoaderRoute: typeof BackOfficeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/cassa': {
@@ -437,6 +457,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  BackOfficeRoute: BackOfficeRoute,
   CassaRoute: CassaRoute,
   CassaBancoRoute: CassaBancoRoute,
   CercaPiattiRoute: CercaPiattiRoute,

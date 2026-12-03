@@ -14,6 +14,48 @@ export type Database = {
   }
   public: {
     Tables: {
+      cash_book_entries: {
+        Row: {
+          amount: number
+          category: string
+          created_at: string
+          id: string
+          kind: string
+          note: string
+          occurred_at: string
+          venue_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          category?: string
+          created_at?: string
+          id?: string
+          kind: string
+          note?: string
+          occurred_at?: string
+          venue_id: string
+        }
+        Update: {
+          amount?: number
+          category?: string
+          created_at?: string
+          id?: string
+          kind?: string
+          note?: string
+          occurred_at?: string
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cash_book_entries_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       cash_delivery_products: {
         Row: {
           active: boolean
@@ -344,6 +386,9 @@ export type Database = {
         Row: {
           address: string
           business_name: string
+          cash_deliveroo_enabled: boolean
+          cash_justeat_enabled: boolean
+          cash_justeat_fee: number
           cash_mode: string
           city: string
           company_name: string
@@ -370,6 +415,9 @@ export type Database = {
         Insert: {
           address?: string
           business_name?: string
+          cash_deliveroo_enabled?: boolean
+          cash_justeat_enabled?: boolean
+          cash_justeat_fee?: number
           cash_mode?: string
           city?: string
           company_name?: string
@@ -395,6 +443,9 @@ export type Database = {
         Update: {
           address?: string
           business_name?: string
+          cash_deliveroo_enabled?: boolean
+          cash_justeat_enabled?: boolean
+          cash_justeat_fee?: number
           cash_mode?: string
           city?: string
           company_name?: string
