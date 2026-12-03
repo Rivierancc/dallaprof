@@ -20,6 +20,7 @@ import { Route as ManualeRouteImport } from './routes/manuale'
 import { Route as MenuRouteImport } from './routes/menu'
 import { Route as MenuDigitaleRouteImport } from './routes/menu-digitale'
 import { Route as PresentazioneRouteImport } from './routes/presentazione'
+import { Route as ReportRiordinoRouteImport } from './routes/report-riordino'
 import { Route as SalaRouteImport } from './routes/sala'
 import { Route as ScorteRouteImport } from './routes/scorte'
 import { Route as SuperadminRouteImport } from './routes/superadmin'
@@ -84,6 +85,11 @@ const PresentazioneRoute = PresentazioneRouteImport.update({
   path: '/presentazione',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ReportRiordinoRoute = ReportRiordinoRouteImport.update({
+  id: '/report-riordino',
+  path: '/report-riordino',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SalaRoute = SalaRouteImport.update({
   id: '/sala',
   path: '/sala',
@@ -137,6 +143,7 @@ export interface FileRoutesByFullPath {
   '/menu': typeof MenuRoute
   '/menu-digitale': typeof MenuDigitaleRoute
   '/presentazione': typeof PresentazioneRoute
+  '/report-riordino': typeof ReportRiordinoRoute
   '/sala': typeof SalaRoute
   '/scorte': typeof ScorteRoute
   '/superadmin': typeof SuperadminRoute
@@ -158,6 +165,7 @@ export interface FileRoutesByTo {
   '/menu': typeof MenuRoute
   '/menu-digitale': typeof MenuDigitaleRoute
   '/presentazione': typeof PresentazioneRoute
+  '/report-riordino': typeof ReportRiordinoRoute
   '/sala': typeof SalaRoute
   '/scorte': typeof ScorteRoute
   '/superadmin': typeof SuperadminRoute
@@ -180,6 +188,7 @@ export interface FileRoutesById {
   '/menu': typeof MenuRoute
   '/menu-digitale': typeof MenuDigitaleRoute
   '/presentazione': typeof PresentazioneRoute
+  '/report-riordino': typeof ReportRiordinoRoute
   '/sala': typeof SalaRoute
   '/scorte': typeof ScorteRoute
   '/superadmin': typeof SuperadminRoute
@@ -203,6 +212,7 @@ export interface FileRouteTypes {
     | '/menu'
     | '/menu-digitale'
     | '/presentazione'
+    | '/report-riordino'
     | '/sala'
     | '/scorte'
     | '/superadmin'
@@ -224,6 +234,7 @@ export interface FileRouteTypes {
     | '/menu'
     | '/menu-digitale'
     | '/presentazione'
+    | '/report-riordino'
     | '/sala'
     | '/scorte'
     | '/superadmin'
@@ -245,6 +256,7 @@ export interface FileRouteTypes {
     | '/menu'
     | '/menu-digitale'
     | '/presentazione'
+    | '/report-riordino'
     | '/sala'
     | '/scorte'
     | '/superadmin'
@@ -267,6 +279,7 @@ export interface RootRouteChildren {
   MenuRoute: typeof MenuRoute
   MenuDigitaleRoute: typeof MenuDigitaleRoute
   PresentazioneRoute: typeof PresentazioneRoute
+  ReportRiordinoRoute: typeof ReportRiordinoRoute
   SalaRoute: typeof SalaRoute
   ScorteRoute: typeof ScorteRoute
   SuperadminRoute: typeof SuperadminRoute
@@ -356,6 +369,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PresentazioneRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/report-riordino': {
+      id: '/report-riordino'
+      path: '/report-riordino'
+      fullPath: '/report-riordino'
+      preLoaderRoute: typeof ReportRiordinoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sala': {
       id: '/sala'
       path: '/sala'
@@ -427,6 +447,7 @@ const rootRouteChildren: RootRouteChildren = {
   MenuRoute: MenuRoute,
   MenuDigitaleRoute: MenuDigitaleRoute,
   PresentazioneRoute: PresentazioneRoute,
+  ReportRiordinoRoute: ReportRiordinoRoute,
   SalaRoute: SalaRoute,
   ScorteRoute: ScorteRoute,
   SuperadminRoute: SuperadminRoute,
