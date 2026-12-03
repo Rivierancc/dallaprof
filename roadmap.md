@@ -1,4 +1,5 @@
 # Intervento totem
+- [x] Cucina: tutti i comandi sotto Impostazioni, tranne Bibite e Cassa; numerazione aperta dentro il menu senza sovrapposizioni, manuale aggiornato. 18 prove automatiche superate e menu isolato verificato su computer e telefono senza errori; pagina completa protetta dal PIN personale.
 - [x] Cassa: tutti i comandi (Schermo, Cucina, Totem/Sala, Gestione, Testo, Stampanti, Fiscale, Cucina affiancata ed Esci) raccolti sotto «Impostazioni»; in barra resta solo l’ingranaggio. Miniatura Display spenta di default. Manuale aggiornato, 9 prove automatiche superate e menu isolato verificato nel browser su computer e telefono senza errori; Cassa completa sbloccata da verificare col PIN personale.
 - [x] Presentazione: software e destinatario distinti, senza attribuire sviluppo o partnership; manuale aggiornato, Iemme System verificato su computer e telefono, collegamento al manuale funzionante e 11 prove superate.
 - [x] Eliminazione locale da Super Admin: doppia conferma nome/password Master, cancellazione atomica con cascata solo del locale scelto, locale principale protetto e manuale aggiornato; prove automatiche e accesso protetto verificati.

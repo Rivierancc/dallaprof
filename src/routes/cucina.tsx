@@ -16,6 +16,7 @@ import { OrderNumberSettings } from "@/components/order-number-settings";
 import { StaffDisplayPreview, StaffFullscreenButton } from "@/components/staff-display";
 import { StaffChip, StaffCrossLink, staffChipClass } from "@/components/staff-nav";
 import { KitchenBoard } from "@/components/kitchen-board";
+import { KitchenSettingsMenu } from "@/components/kitchen-settings-menu";
 import { useTextScale } from "@/components/text-scale";
 import { TEXT_SCALES, nextTextScaleIndex } from "@/lib/text-scale";
 
@@ -92,6 +93,11 @@ function Kitchen() {
     <main className="min-h-screen p-6">
       <header className="mb-6 flex flex-wrap items-center gap-2">
         <h1 className="mr-auto font-display text-7xl text-accent">Cucina</h1>
+        <StaffChip onClick={() => setL({ hideDrinks: !layout.hideDrinks })} aria-label="Bibite">
+          {layout.hideDrinks ? "🥤 Bibite nascoste" : "🥤 Bibite visibili"}
+        </StaffChip>
+        <StaffCrossLink page="cucina" />
+        <KitchenSettingsMenu>
         <StaffFullscreenButton />
         <StaffChip onClick={() => changeTextScale(nextTextScaleIndex(textScale))} aria-label="Ingrandisci il testo">
           🔠 {TEXT_SCALES[textScale]?.label}
@@ -101,9 +107,6 @@ function Kitchen() {
         </StaffChip>
         <StaffChip onClick={() => setL({ twoCols: !layout.twoCols })} aria-label="Colonne dei piatti">
           {layout.twoCols ? "▥ 2 colonne" : "▯ 1 colonna"}
-        </StaffChip>
-        <StaffChip onClick={() => setL({ hideDrinks: !layout.hideDrinks })} aria-label="Bibite">
-          {layout.hideDrinks ? "🥤 Bibite nascoste" : "🥤 Bibite visibili"}
         </StaffChip>
         <StaffChip
           onClick={() => {
@@ -122,10 +125,10 @@ function Kitchen() {
             {showHistory ? "🍳 Aperti" : "📋 Storico"}
           </StaffChip>
         )}
-        <OrderNumberSettings />
-        <StaffCrossLink page="cucina" />
+        <OrderNumberSettings inline />
         {!restaurantOnly && <Link to="/" className={staffChipClass}>← Totem</Link>}{restaurantOnly && <Link to="/sala" className={staffChipClass}>🍽️ Sala</Link>}
         <StaffChip onClick={logout} aria-label="Esci">🚪 Esci</StaffChip>
+        </KitchenSettingsMenu>
       </header>
       <StaffDisplayPreview page="cucina" />
       {showHistory && features.history ? <History /> : (
