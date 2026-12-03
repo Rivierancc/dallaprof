@@ -80,5 +80,6 @@
 - [ ] Fatture separate: XML validato e collegamento ai documenti; richiede conferma procedura contabile e canale di invio.
 
 - [x] Deliveroo: 123 prodotti in 19 sottocategorie, interfaccia turchese e Pagamento Deliveroo separato, listino modificabile da Gestione menu. 52 controlli automatici superati, categorie/dettaglio/pulsante verificati in schermata isolata con listino reale a 817×745 e 390×844, senza errori.
-- [ ] Deliveroo: conferma prezzi Bubble tea Pesca/Tropical blue e prezzi/composizione dei due menù hamburger; quattro tessere non vendibili in attesa della risposta.
+- [x] Deliveroo: Bubble tea Pesca e Tropical blue confermati a 6,00 € e rimessi in vendita (migrazione 0062); listino verificato nel database.
+- [ ] Deliveroo: prezzi e composizione dei due menù hamburger da confermare; due tessere restano non vendibili in attesa della risposta.
 - [ ] Deliveroo: incasso completo dalla Cassa Banco sbloccata e prova stampa reale; servono PIN del personale e stampante locale.

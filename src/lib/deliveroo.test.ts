@@ -15,9 +15,16 @@ describe('Listino Deliveroo separato', () => {
     expect(lines[0]?.price).toBe(price);
     expect(lines[0]?.qty).toBe(2);
   });
-  it('non vende Bubble tea Pesca a zero mentre manca il prezzo confermato', () => {
+  it('non vende un prodotto Deliveroo mentre manca il prezzo', () => {
     const products = deliveryCatalog([row('Bubble tea Pesca',null)]).products;
     expect(() => priceCashLines([{id:'r',productId:'Bubble tea Pesca',name:'Pesca',price:6,qty:1,note:''}],products)).toThrow('disponibile');
+  });
+  it('vende i Bubble tea confermati a 6 euro', () => {
+    const products = deliveryCatalog([row('Bubble tea 450 ml Pesca',6,'Bubble tea'),row('Bubble tea 450 ml Tropical blue',6,'Bubble tea')]).products;
+    expect(products.map(p => p.sold_out)).toEqual([false,false]);
+    const lines = priceCashLines([{id:'r',productId:'Bubble tea 450 ml Pesca',name:'Pesca',price:0.01,qty:2,note:''}],products);
+    expect(lines[0]?.price).toBe(6);
+    expect(lines[0]?.qty).toBe(2);
   });
   it('non tratta Pagamento Deliveroo come contanti o carta', () => {
     expect(cashMethodLabel('deliveroo')).toBe('Deliveroo');

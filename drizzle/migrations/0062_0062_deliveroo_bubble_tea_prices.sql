@@ -1,0 +1,1 @@
+update public.cash_delivery_products set price = 6.00, active = true, description = case when name = 'Bubble tea 450 ml Pesca' then 'Pesca' else 'Tropical blue' end where category = 'Bubble tea' and name in ('Bubble tea 450 ml Pesca','Bubble tea 450 ml Tropical blue') and price is null
