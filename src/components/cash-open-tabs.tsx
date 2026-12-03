@@ -116,7 +116,7 @@ export function CashOpenTabs({
                   : <span className="cash-kitchen-tag cash-kitchen-pending">In cassa · Da inviare</span>}
               </div>
               <h2 className="text-xl font-bold">{tab.label}</h2>
-              <p className="mt-1 text-sm text-muted-foreground">{tab.people ? `${tab.people} persone · ` : ''}{tabCh !== 'shop' || tab.dine_option === 'asporto' ? 'Asporto' : 'Al banco'} · {new Date(tab.updated_at).toLocaleTimeString('it', { hour: '2-digit', minute: '2-digit' })}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{tab.people ? `${tab.people} persone · ` : ''}{tabCh !== 'shop' || tab.dine_option === 'asporto' ? 'Asporto' : 'Qui'} · {new Date(tab.updated_at).toLocaleTimeString('it', { hour: '2-digit', minute: '2-digit' })}</p>
               {tabCh === 'justeat' && ((tab.discount_type && tab.discount_type !== 'none' && Number(tab.discount_value ?? 0) > 0) || Number(tab.fee ?? 0) > 0) && (
                 <p className="mt-1 text-xs font-semibold text-muted-foreground">
                   {tab.discount_type === 'percent' && Number(tab.discount_value ?? 0) > 0 ? `Sconto ${tab.discount_value}% · ` : tab.discount_type === 'amount' && Number(tab.discount_value ?? 0) > 0 ? `Sconto ${euro(Number(tab.discount_value))} · ` : ''}

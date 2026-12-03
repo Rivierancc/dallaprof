@@ -192,7 +192,7 @@ export function CashSoldHistory({
                       {' · '}
                       {cashMethodLabel(entry.method)}
                       {' · '}
-                      {entry.dineOption === 'asporto' ? 'Asporto' : 'Al banco'}
+                      {entry.dineOption === 'asporto' ? 'Asporto' : 'Qui'}
                     </p>
                   </div>
                   <strong className="cash-open-amount">{euro(entry.amount)}</strong>
