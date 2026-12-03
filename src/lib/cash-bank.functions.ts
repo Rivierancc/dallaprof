@@ -75,3 +75,31 @@ export const archiveCashTab = createServerFn({ method: 'POST' })
    if (error || !tab) throw new Error('Conto modificato altrove. Riaprilo prima di archiviarlo.');
    return { ok: true };
  });
+
+export type CashPaymentResult = { amount: number; method: string; revision: number; paymentId: string; createdAt: string; remaining: number; lines: CashLine[] };
+
+// Incassa le righe non ancora pagate di un conto: l'importo nasce dai prezzi salvati
+// nel conto e il pagamento viene registrato in un solo passaggio nel database.
+export const payCashTab = createServerFn({ method: 'POST' })
+ .inputValidator((d: { id: string; revision: number; method: string; lineIds: string[] }) => {
+   if (!/^[a-f0-9-]{36}$/i.test(d.id) || !Number.isInteger(d.revision) || d.revision < 0) throw new Error('Conto non valido.');
+   if (!['contanti', 'carta'].includes(d.method)) throw new Error('Metodo di pagamento non valido.');
+   if (!Array.isArray(d.lineIds) || d.lineIds.length < 1 || d.lineIds.length > 200) throw new Error('Seleziona le righe da incassare.');
+   return { id: d.id, revision: d.revision, method: d.method, lineIds: d.lineIds.map(String).slice(0, 200) };
+ })
+ .handler(async ({ data }) => {
+   const db = await cashDb();
+   const { currentVenueId } = await import('@/lib/venue.server');
+   const { data: result, error } = await db.rpc('record_cash_payment', {
+     p_venue: await currentVenueId(), p_tab: data.id, p_revision: data.revision, p_method: data.method, p_line_ids: data.lineIds,
+   });
+   if (error || !result) throw new Error(/modificato altrove/i.test(error?.message ?? '') ? 'Conto modificato altrove. Riaprilo dagli ordini aperti prima di riprovare.' : 'Pagamento non registrato.');
+   const r = result as Record<string, unknown>;
+   const amount = Number(r['amount'] ?? 0);
+   if (!Number.isFinite(amount) || amount <= 0) throw new Error('Pagamento non registrato.');
+   return {
+     amount, method: String(r['method'] ?? data.method), revision: Number(r['revision'] ?? data.revision + 1),
+     paymentId: String(r['paymentId'] ?? ''), createdAt: String(r['createdAt'] ?? new Date().toISOString()),
+     remaining: Number(r['remaining'] ?? 0), lines: Array.isArray(r['lines']) ? r['lines'] as CashLine[] : [],
+   } satisfies CashPaymentResult;
+ });

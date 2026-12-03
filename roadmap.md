@@ -71,8 +71,10 @@
 - [x] Ordini aperti a tutto schermo con ritorno alla cassa, dettaglio prodotti e menù distinti dai piatti singoli, con ingredienti e componenti disponibili; 8 test superati, apertura conto e ritorno verificati nella schermata isolata a 817×745, 390×844 e 1280×1800. La prova con conti salvati reali resta nel controllo con PIN sotto.
 - [x] Dettaglio prodotti con aggiunte/sottrazioni e quantità, righe riapribili, tessere più grandi con ingredienti; nome e persone facoltativi con progressivo condiviso. Controlli provati con menu reale a 817×745, telefono e computer; prezzi e salvataggio coperti da test.
 - [x] Prima fase: interfaccia chiara, categorie e prodotti a pagine, carrello modificabile, conti aperti persistenti con revisione, 32 colori e colore libero, accesso personale e attivazione Super Admin (anche autonoma), Dalla Prof abilitata. 36 test superati; schermata isolata con menu reale verificata su tre formati.
-- [ ] Cassa Banco: salvataggio e rilettura completa con PIN attuale e controllo nel vero Super Admin; bloccato dalla mancanza delle credenziali attuali nel browser di prova.
-- [ ] Conti persistenti e modifiche concorrenti, prodotti/listini delivery, colori personalizzati, commissione Just Eat configurabile.
+- [x] Incassi in contanti o carta: ogni pagamento registra lo scontrino di banco non fiscale, le righe pagate restano visibili barrate con «PAGATO», totale con incassato/da pagare e chiusura del conto saldato; importo calcolato nel database dai prezzi salvati, con test e manuale aggiornati.
+- [ ] Cassa Banco: prova completa dell’incasso con PIN reale sul locale (salvataggio, pagamento, scontrino stampato, chiusura) e controllo nel vero Super Admin; bloccata dalla mancanza delle credenziali attuali nel browser di prova.
+- [x] Conti persistenti con revisione per modifiche concorrenti, colori personalizzati delle tessere, dettagli prodotto con aggiunte/sottrazioni e quantità; provati con menu reale.
+- [ ] Prodotti e listini delivery separati (Deliveroo, Just Eat) con commissione configurabile.
 - [ ] Pagamenti parziali, divisione conti, sconti e righe pagate barrate; richiede la fase conti persistenti.
 - [ ] Fiscalità: reparti verificati, scontrini per quota, annulli, chiusura e inattività; richiede documentazione e prove sulla Epson del locale.
 - [ ] Fatture separate: XML validato e collegamento ai documenti; richiede conferma procedura contabile e canale di invio.

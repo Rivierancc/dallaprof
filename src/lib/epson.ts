@@ -188,6 +188,58 @@ export async function printTotemTicket(cfg: PrinterCfg, o: TotemOrderTicket, men
   return sendEposXml(cfg, totemTicketXml(o, menu, { title: header?.title, logo }));
 }
 
+// Scontrino di banco della Cassa Banco: uno per ogni pagamento, documento non fiscale.
+export type CashReceiptLine = { name: string; qty: number; price: number; notes?: string[] };
+export type CashReceipt = {
+  reference: string;
+  method: string;
+  amount: number;
+  remaining: number;
+  total: number;
+  created_at: string;
+  lines: CashReceiptLine[];
+};
+
+export function cashReceiptXml(r: CashReceipt, header?: TotemTicketHeader) {
+  const t = (s: string, attrs = "") => `<text${attrs}>${esc(s)}&#10;</text>`;
+  const time = new Date(r.created_at).toLocaleString("it-IT", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  const logoXml = header?.logo?.base64
+    ? `<image width="${header.logo.width}" height="${header.logo.height}" color="color_1" mode="mono" align="center">${header.logo.base64}</image>\n`
+    : "";
+  const title = header?.title?.trim() ?? "";
+  const titleXml = title ? `${t(title.toUpperCase(), ' width="2" height="2" em="true"')}\n` : "";
+  const headSep = logoXml || titleXml ? `<feed line="1"/>\n` : "";
+  const body = r.lines
+    .map((l) =>
+      t(`${l.qty} x ${l.name}`, ' width="1" height="1" em="true"') +
+      t(`    ${formatEur(Number(l.price) * l.qty)}`, ' width="1" height="1" em="false"') +
+      (l.notes ?? []).map((n) => t(`    ${n}`, ' width="1" height="1" em="false"')).join(""),
+    )
+    .join("");
+  return `<epos-print xmlns="http://www.epson-pos.com/schemas/2011/03/epos-print">
+<text lang="it" smooth="true" align="center"/>
+${logoXml}${titleXml}${headSep}${t("SCONTRINO DI BANCO", ' width="2" height="1" em="true"')}
+${t(r.reference || "CONTO", ' width="1" height="1" em="true"')}
+${t(time, ' width="1" height="1" em="false"')}
+<feed line="1"/>
+<text align="left"/>
+${body}
+<text align="center"/>
+${t("--------------------------------", ' width="1" height="1" em="false"')}
+${t(`PAGATO CON: ${r.method === "carta" ? "CARTA" : "CONTANTI"}`, ' width="1" height="1" em="true"')}
+${t(`TOTALE PAGATO: ${formatEur(Number(r.amount))}`, ' width="2" height="2" em="true"')}
+${Number(r.remaining) > 0 ? t(`RESIDUO DA PAGARE: ${formatEur(Number(r.remaining))}`, ' width="1" height="1" em="true"') : t("CONTO SALDATO", ' width="1" height="1" em="true"')}
+${t("DOCUMENTO NON FISCALE", ' width="1" height="1" em="false"')}
+<feed line="3"/>
+<cut type="feed"/>
+</epos-print>`;
+}
+
+export async function printCashReceipt(cfg: PrinterCfg, r: CashReceipt, header?: TotemPrintHeader) {
+  const logo = header?.logoUrl ? await loadLogoRaster(header.logoUrl) : null;
+  return sendEposXml(cfg, cashReceiptXml(r, { title: header?.title, logo }));
+}
+
 // Ricerca stampanti in rete locale: prova ogni indirizzo delle reti indicate.
 async function probe(url: string, ms: number) {
   const c = new AbortController();

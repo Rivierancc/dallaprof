@@ -2,7 +2,7 @@ export const CASH_MODES = { off: 'Spenta', alongside: 'Cassa Banco + modalità d
 export type CashMode = keyof typeof CASH_MODES;
 export const cleanCashMode = (value: unknown): CashMode => value === 'alongside' || value === 'standalone' ? value : 'off';
 import { canAddExtra, groupsValid, removableOf, type ChoiceGroup } from './options';
-export type CashLine = { id: string; productId: string; name: string; price: number; qty: number; note: string; extras?: string[]; removed?: string[]; picks?: Record<string,string[]> };
+export type CashLine = { id: string; productId: string; name: string; price: number; qty: number; note: string; extras?: string[]; removed?: string[]; picks?: Record<string,string[]>; paid?: boolean };
 export type CashTab = { id: string; label: string; dine_option: string; items: CashLine[]; total: number; revision: number; updated_at: string; people: number | null; customer_number: number };
 export type CashProduct = { id: string; name: string; price: number; sold_out: boolean; ingredients?: string[]; description?: string; food_tags?: string[]; extras?: {name:string;price:number}[]; max_extras?: number; choice_groups?: ChoiceGroup[] };
 export const cashReference = (label: string, number: number) => label.trim().slice(0,80) || `Cliente ${number}`;
@@ -26,6 +26,10 @@ export function customizeCashLine(item: CashLine, product: CashProduct, unavaila
   return { ...item, name:product.name, price:cents/100, extras, removed, picks:savedPicks };
 }
 export const cashTotal = (items: CashLine[]) => items.reduce((sum, item) => sum + Math.round(item.price * 100) * item.qty, 0) / 100;
+export const cashPaidTotal = (items: CashLine[]) => cashTotal(items.filter(item => item.paid));
+export const cashUnpaidTotal = (items: CashLine[]) => cashTotal(items.filter(item => !item.paid));
+export const unpaidLineIds = (items: CashLine[]) => items.filter(item => !item.paid).map(item => item.id);
+export const cashMethodLabel = (method: string) => method === 'carta' ? 'Carta' : 'Contanti';
 export function splitCashLine(items: CashLine[], id: string, makeId: () => string = () => crypto.randomUUID()): CashLine[] {
   return items.flatMap(item => item.id === id && item.qty > 1 ? Array.from({ length: item.qty }, () => ({ ...item, id: makeId(), qty: 1 })) : [item]);
 }

@@ -14,6 +14,49 @@ export type Database = {
   }
   public: {
     Tables: {
+      cash_payments: {
+        Row: {
+          amount: number
+          created_at: string
+          id: string
+          method: string
+          tab_id: string
+          venue_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          id?: string
+          method: string
+          tab_id: string
+          venue_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          id?: string
+          method?: string
+          tab_id?: string
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cash_payments_tab_id_fkey"
+            columns: ["tab_id"]
+            isOneToOne: false
+            referencedRelation: "cash_tabs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cash_payments_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       cash_tabs: {
         Row: {
           closed_at: string | null
@@ -974,6 +1017,16 @@ export type Database = {
       license_state: { Args: Record<PropertyKey, never>; Returns: Json }
       license_state_v: { Args: { v: string }; Returns: Json }
       public_venue_id: { Args: { p_slug: string }; Returns: string }
+      record_cash_payment: {
+        Args: {
+          p_line_ids: string[]
+          p_method: string
+          p_revision: number
+          p_tab: string
+          p_venue: string
+        }
+        Returns: Json
+      }
       staff_next_order_number: {
         Args: Record<PropertyKey, never>
         Returns: number

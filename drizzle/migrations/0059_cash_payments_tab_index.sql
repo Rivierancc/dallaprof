@@ -1,0 +1,1 @@
+CREATE INDEX IF NOT EXISTS cash_payments_tab_idx ON public.cash_payments(tab_id);

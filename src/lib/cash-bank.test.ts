@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cashReference, cashTotal, cleanCashMode, pageProducts, priceCashLines, splitCashLine, validCashColor, type CashLine } from './cash-bank';
+import { cashMethodLabel, cashPaidTotal, cashReference, cashTotal, cashUnpaidTotal, cleanCashMode, pageProducts, priceCashLines, splitCashLine, unpaidLineIds, validCashColor, type CashLine } from './cash-bank';
 const line: CashLine = { id: 'one', productId: 'p', name: 'Panino', price: 7.1, qty: 3, note: '' };
 describe('Cassa Banco', () => {
  it('il nome occupa il terzo posto e il conto successivo resta Cliente 4',()=>{expect([cashReference('',1),cashReference('',2),cashReference('Mario',3),cashReference('',4)]).toEqual(['Cliente 1','Cliente 2','Mario','Cliente 4']);});
@@ -14,4 +14,8 @@ describe('Cassa Banco', () => {
  it('usa il prezzo salvato del prodotto, non quello inviato dal dispositivo', () => { const priced = priceCashLines([{ ...line, price: 0.01 }], [{ id:'p', name:'Panino', price:7.1, sold_out:false }]); expect(cashTotal(priced)).toBe(21.3); });
  it('rifiuta un prodotto esaurito', () => expect(() => priceCashLines([line], [{ id:'p', name:'Panino', price:7.1, sold_out:true }])).toThrow());
  it('consente un colore libero valido ma non contenuti arbitrari', () => { expect(validCashColor('#112233')).toBe(true); expect(validCashColor('url(x)')).toBe(false); });
+ it('separa l’incassato dal residuo senza perdere righe', () => { const rows = [{ ...line, paid: true }, { ...line, id: 'two', price: 2, qty: 1 }, { ...line, id: 'three', price: 1.5, qty: 2 }]; expect(cashPaidTotal(rows)).toBe(21.3); expect(cashUnpaidTotal(rows)).toBe(5); expect(unpaidLineIds(rows)).toEqual(['two', 'three']); });
+ it('considera non pagate le righe senza indicazione', () => expect(cashUnpaidTotal([line])).toBe(21.3));
+ it('chiama il pagamento col nome giusto', () => expect([cashMethodLabel('carta'), cashMethodLabel('contanti')]).toEqual(['Carta', 'Contanti']));
+ it('mantiene il segno di pagamento quando il conto viene salvato di nuovo', () => { const rows = priceCashLines([{ ...line, paid: true }], [{ id: 'p', name: 'Panino', price: 7.1, sold_out: false }]); expect(rows[0]?.paid).toBe(true); });
 });
