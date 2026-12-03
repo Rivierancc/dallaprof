@@ -2,8 +2,8 @@ export const CASH_MODES = { off: 'Spenta', alongside: 'Cassa Banco + modalità d
 export type CashMode = keyof typeof CASH_MODES;
 export const cleanCashMode = (value: unknown): CashMode => value === 'alongside' || value === 'standalone' ? value : 'off';
 import { basePrice, canAddExtra, groupsValid, isCombo, menuName, removableOf, type ChoiceGroup } from './options';
-export type CashLine = { id: string; productId: string; dishId?: string; asMenu?: boolean; customCategoryId?: string; name: string; price: number; qty: number; note: string; extras?: string[]; removed?: string[]; picks?: Record<string,string[]>; paid?: boolean; free?: boolean };
-export type CashTab = { id: string; label: string; dine_option: string; items: CashLine[]; total: number; revision: number; updated_at: string; people: number | null; customer_number: number; discount_type?: 'none' | 'percent' | 'amount'; discount_value?: number; fee?: number; paid_partial?: number; source?: 'totem' };
+export type CashLine = { id: string; productId: string; dishId?: string; asMenu?: boolean; customCategoryId?: string; name: string; price: number; qty: number; note: string; extras?: string[]; removed?: string[]; picks?: Record<string,string[]>; paid?: boolean; free?: boolean; totemFixed?: boolean; totemOriginId?: string };
+export type CashTab = { id: string; label: string; dine_option: string; items: CashLine[]; total: number; revision: number; updated_at: string; people: number | null; customer_number: number; discount_type?: 'none' | 'percent' | 'amount'; discount_value?: number; fee?: number; paid_partial?: number; source?: 'totem'; order_id?: string | null };
 export type CashProduct = { id: string; name: string; price: number; sold_out: boolean; ingredients?: string[]; description?: string; food_tags?: string[]; extras?: {name:string;price:number}[]; max_extras?: number; choice_groups?: ChoiceGroup[]; combo_items?: string[]; combo_price?: number | null; combo_name?: string; combo_alts?: string[]; combo_groups?: ChoiceGroup[]; combo_extras?: {name:string;price:number;to?: 'dish'|'side'|'drink'|undefined}[] };
 export type CashIngredient = { id?: string; name: string; price: number; available: boolean; kind?: 'dolce' | 'salato' };
 export type CashCustomCategory = { id: string; name: string; custom_kind: 'none' | 'dolce' | 'salato' | 'entrambi'; custom_price: number; custom_title: string; custom_excluded: string[] };
@@ -67,25 +67,70 @@ export const cashPaidTotal = (items: CashLine[]) => cashTotal(items.filter(item 
 export const cashUnpaidTotal = (items: CashLine[]) => cashTotal(items.filter(item => !item.paid));
 export const unpaidLineIds = (items: CashLine[]) => items.filter(item => !item.paid).map(item => item.id);
 export const cashMethodLabel = (method: string) => method === 'deliveroo' ? 'Deliveroo' : method === 'justeat' ? 'Just Eat' : method === 'carta' ? 'Carta' : 'Contanti';
-export const cashIsTotemTab = (tab: { source?: string }) => tab.source === 'totem';
+export const cashIsTotemTab = (tab: { source?: string; order_id?: string | null }) => tab.source === 'totem' || Boolean(tab.order_id);
 export type TotemOrderRow = { id: string; order_number: number; dine_option: string; total: number | string; created_at: string; items: unknown };
-export function cashTotemTab(order: TotemOrderRow): CashTab {
+export function cashTotemTab(order: TotemOrderRow, customCategories: { id: string; name?: string; custom_title?: string }[] = []): CashTab {
   const rows = Array.isArray(order.items) ? order.items as Record<string, unknown>[] : [];
-  const items: CashLine[] = rows.map(row => ({
-    id: String(row['id'] ?? crypto.randomUUID()),
-    productId: String(row['productId'] ?? ''),
-    name: String(row['name'] ?? 'Prodotto'),
-    price: Number(row['price'] ?? 0),
-    qty: Number.isInteger(row['qty']) && Number(row['qty']) > 0 ? Number(row['qty']) : 1,
-    note: String(row['note'] ?? ''),
-    ...(Array.isArray(row['extras']) ? { extras: (row['extras'] as unknown[]).map(String) } : {}),
-    ...(Array.isArray(row['removed']) ? { removed: (row['removed'] as unknown[]).map(String) } : {}),
-    ...(row['picks'] && typeof row['picks'] === 'object' ? { picks: row['picks'] as Record<string, string[]> } : {}),
-  }));
-  return { id: order.id, label: `Totem ${String(order.order_number).padStart(2, '0')}`, dine_option: order.dine_option, items, total: Number(order.total), revision: 0, updated_at: order.created_at, people: null, customer_number: order.order_number, source: 'totem' };
+  const items: CashLine[] = rows.map(row => {
+    const edit = row['edit'] && typeof row['edit'] === 'object' ? row['edit'] as Record<string, unknown> : null;
+    const productId = String(row['productId'] ?? '');
+    const name = String(row['name'] ?? 'Prodotto');
+    const matchedCustom = !productId
+      ? customCategories.find(c => (c.custom_title?.trim() && c.custom_title.trim().toLowerCase() === name.trim().toLowerCase()))
+      : undefined;
+    const rawExtras = edit && Array.isArray(edit['extras']) ? edit['extras'] : (Array.isArray(row['extras']) ? row['extras'] : undefined);
+    const rawRemoved = edit && Array.isArray(edit['removed']) ? edit['removed'] : (Array.isArray(row['removed']) ? row['removed'] : undefined);
+    const rawPicks = edit && edit['picks'] && typeof edit['picks'] === 'object' ? edit['picks'] : (row['picks'] && typeof row['picks'] === 'object' ? row['picks'] : undefined);
+    const dishId = String((edit && edit['dishId']) || row['dishId'] || '');
+    const asMenu = Boolean(edit && edit['asMenu']);
+    const isSpecialTotem = Boolean(row['gift'] || row['offer']) || (!productId && !matchedCustom);
+    return {
+      id: String(row['id'] ?? crypto.randomUUID()),
+      productId,
+      ...(dishId && dishId !== productId ? { dishId } : {}),
+      ...(asMenu ? { asMenu: true } : {}),
+      ...(matchedCustom ? { customCategoryId: matchedCustom.id } : {}),
+      ...(isSpecialTotem ? { totemFixed: true } : {}),
+      name,
+      price: Number(row['price'] ?? 0),
+      qty: Number.isInteger(row['qty']) && Number(row['qty']) > 0 ? Number(row['qty']) : 1,
+      note: String(row['note'] ?? ''),
+      ...(rawExtras ? { extras: (rawExtras as unknown[]).map(String) } : {}),
+      ...(rawRemoved ? { removed: (rawRemoved as unknown[]).map(String) } : {}),
+      ...(rawPicks ? { picks: rawPicks as Record<string, string[]> } : {}),
+    };
+  });
+  return { id: order.id, order_id: order.id, label: `Totem ${String(order.order_number).padStart(2, '0')}`, dine_option: order.dine_option, items, total: Number(order.total), revision: 0, updated_at: order.created_at, people: null, customer_number: order.order_number, source: 'totem' };
+}
+export function cashLinesToOrderItems(lines: CashLine[]) {
+  return lines.map(line => {
+    const pickValues = Object.values(line.picks ?? {}).flat();
+    const noteList = line.note.trim() ? [`Nota: ${line.note.trim()}`] : [];
+    const extras = [...new Set([...(line.extras ?? []), ...pickValues, ...noteList])];
+    const removed = [...new Set(line.removed ?? [])];
+    return {
+      id: line.id,
+      ...(line.productId ? { productId: line.productId } : {}),
+      ...(line.dishId ? { dishId: line.dishId } : {}),
+      name: line.name,
+      price: line.free ? 0 : line.price,
+      qty: line.qty,
+      extras,
+      removed,
+      ...(line.productId ? {
+        edit: {
+          asMenu: Boolean(line.asMenu),
+          dishId: line.dishId ?? line.productId,
+          picks: line.picks ?? {},
+          extras: line.extras ?? [],
+          removed,
+        },
+      } : {}),
+    };
+  });
 }
 export function splitCashLine(items: CashLine[], id: string, makeId: () => string = () => crypto.randomUUID()): CashLine[] {
-  return items.flatMap(item => item.id === id && item.qty > 1 ? Array.from({ length: item.qty }, () => ({ ...item, id: makeId(), qty: 1 })) : [item]);
+  return items.flatMap(item => item.id === id && item.qty > 1 ? Array.from({ length: item.qty }, () => ({ ...item, id: makeId(), qty: 1, ...(item.totemFixed ? { totemOriginId: item.totemOriginId ?? item.id } : {}) })) : [item]);
 }
 export function pageProducts<T>(items: T[], capacity: number): T[][] {
   const size = Math.max(1, Math.floor(capacity));
@@ -105,13 +150,19 @@ export function cashLeaveAction(draft: { dirty: boolean; revision: number; lines
   if (draft.linesCount > 0) return 'save';
   return draft.revision > 0 ? 'block_empty' : 'skip';
 }
-export function priceCashLines(items: CashLine[], products: CashProduct[], unavailable: string[] = [], library: CashIngredient[] = [], customCategories: CashCustomCategory[] = []): CashLine[] {
+export function priceCashLines(items: CashLine[], products: CashProduct[], unavailable: string[] = [], library: CashIngredient[] = [], customCategories: CashCustomCategory[] = [], preservedFixed: CashLine[] = []): CashLine[] {
   if (!items.length || items.length > 200) throw new Error('Aggiungi almeno un prodotto (massimo 200 righe).');
   const ids = new Set<string>();
   return items.map(item => {
     if (!item.id || ids.has(item.id) || !Number.isInteger(item.qty) || item.qty < 1 || item.qty > 99) throw new Error('Quantità o riga non valida.');
     ids.add(item.id);
     const clean = { ...item, id: item.id.slice(0, 80), note: String(item.note ?? '').trim().slice(0, 300) };
+    if (clean.totemFixed) {
+      const origin = preservedFixed.find(p => p.id === (clean.totemOriginId ?? clean.id) || (p.totemOriginId && p.totemOriginId === clean.totemOriginId));
+      if (origin) {
+        return { ...origin, id: clean.id, qty: clean.qty, note: clean.note, ...(clean.paid ? { paid: true } : {}), ...(clean.free ? { free: true } : {}), totemFixed: true, ...(clean.totemOriginId ? { totemOriginId: clean.totemOriginId } : {}) };
+      }
+    }
     if (item.customCategoryId) {
       const cat = customCategories.find(c => c.id === item.customCategoryId);
       if (!cat) throw new Error('Categoria personalizzata non disponibile.');

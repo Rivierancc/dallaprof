@@ -135,6 +135,7 @@ export type Database = {
           id: string
           items: NonNullable<Json>
           label: string
+          order_id: string | null
           paid_partial: number
           people: number | null
           revision: number
@@ -154,6 +155,7 @@ export type Database = {
           id?: string
           items?: NonNullable<Json>
           label?: string
+          order_id?: string | null
           paid_partial?: number
           people?: number | null
           revision?: number
@@ -172,6 +174,7 @@ export type Database = {
           id?: string
           items?: NonNullable<Json>
           label?: string
+          order_id?: string | null
           paid_partial?: number
           people?: number | null
           revision?: number
@@ -180,6 +183,13 @@ export type Database = {
           venue_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "cash_tabs_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "cash_tabs_venue_id_fkey"
             columns: ["venue_id"]

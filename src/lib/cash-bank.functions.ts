@@ -1,5 +1,5 @@
 import { createServerFn, createServerOnlyFn } from '@tanstack/react-start';
-import { cashReference, cashTotal, cleanCashMode, cashIsTotemTab, cashTotemTab, priceCashLines, validCashColor, type CashCustomCategory, type CashIngredient, type CashLine, type CashTab, type TotemOrderRow } from '@/lib/cash-bank';
+import { cashLinesToOrderItems, cashReference, cashTotal, cleanCashMode, cashTotemTab, priceCashLines, validCashColor, type CashCustomCategory, type CashIngredient, type CashLine, type CashTab, type TotemOrderRow } from '@/lib/cash-bank';
 import { computeCashTotals, deliveryCatalog, type CashDiscountType, type DeliveryProduct } from '@/lib/deliveroo';
 import type { PaymentDiscountType, PaymentLineSelection, PaymentSplitMode } from '@/lib/cash-payment';
 import { cleanComboPrice, cleanExtras, cleanGroups, cleanMaxExtras } from '@/lib/options';
@@ -25,16 +25,117 @@ export const cashStatus = createServerFn({ method: 'GET' }).handler(async () => 
 export const cashData = createServerFn({ method: 'GET' }).handler(async () => {
   const db = await cashDb();
   const totemSince = new Date(Date.now() - OPEN_TOTEM_WINDOW_MS).toISOString();
-  const [tabs, products, latest, delivery, totemOrders] = await Promise.all([
-    db.from('cash_tabs').select('id,label,dine_option,items,total,revision,updated_at,people,customer_number,discount_type,discount_value,fee,paid_partial').is('closed_at', null).order('updated_at', { ascending: false }).limit(200),
+  const [tabs, products, latest, delivery, totemOrders, customCats] = await Promise.all([
+    db.from('cash_tabs').select('id,order_id,label,dine_option,items,total,revision,updated_at,people,customer_number,discount_type,discount_value,fee,paid_partial').is('closed_at', null).order('updated_at', { ascending: false }).limit(200),
     db.from('menu_products').select('id,cash_color').order('position').limit(1000),
     db.from('cash_tabs').select('customer_number').order('customer_number', {ascending:false}).limit(1),
     db.from('cash_delivery_products').select('id,platform,category,name,description,price,position,active,choice_groups').order('position').limit(1000),
     db.from('orders').select('id,order_number,dine_option,total,created_at,items').eq('status', 'awaiting_payment').gte('created_at', totemSince).order('created_at', { ascending: false }).limit(100),
+    db.from('menu_categories').select('id,name,custom_title').neq('custom_kind', 'none').limit(200),
   ]);
-  if (tabs.error || products.error || latest.error || delivery.error || totemOrders.error) throw new Error('Impossibile leggere i conti aperti.');
-  const totemTabs = (totemOrders.data ?? []).map(r => cashTotemTab({ ...r, items: Array.isArray(r.items) ? r.items : [] } satisfies TotemOrderRow));
-  return { delivery: (delivery.data ?? []).map(r => ({ ...r, platform: r.platform === 'justeat' ? 'justeat' : 'deliveroo', price: r.price === null ? null : Number(r.price) })) satisfies DeliveryProduct[], nextNumber: Number(latest.data?.[0]?.customer_number ?? 0)+1, tabs: [...(tabs.data ?? []).map(t => ({ ...t, customer_number:Number(t.customer_number), total: Number(t.total), discount_type: (t.discount_type === 'percent' || t.discount_type === 'amount' ? t.discount_type : 'none') as CashDiscountType, discount_value: Number(t.discount_value ?? 0), fee: Number(t.fee ?? 0), paid_partial: Number(t.paid_partial ?? 0), items: t.items as unknown as CashLine[] })) as CashTab[], ...totemTabs].sort((a, b) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime()), colors: Object.fromEntries((products.data ?? []).map(p => [p.id, p.cash_color])) as Record<string, string> };
+  if (tabs.error || products.error || latest.error || delivery.error || totemOrders.error || customCats.error) throw new Error('Impossibile leggere i conti aperti.');
+  const openCashTabs: CashTab[] = (tabs.data ?? []).map(t => ({
+    ...t,
+    order_id: t.order_id ?? null,
+    ...(t.order_id ? { source: 'totem' as const } : {}),
+    customer_number: Number(t.customer_number),
+    total: Number(t.total),
+    discount_type: (t.discount_type === 'percent' || t.discount_type === 'amount' ? t.discount_type : 'none') as CashDiscountType,
+    discount_value: Number(t.discount_value ?? 0),
+    fee: Number(t.fee ?? 0),
+    paid_partial: Number(t.paid_partial ?? 0),
+    items: t.items as unknown as CashLine[],
+  }));
+  const linkedOrderIds = new Set(openCashTabs.map(t => t.order_id).filter((x): x is string => Boolean(x)));
+  const totemTabs = (totemOrders.data ?? [])
+    .filter(r => !linkedOrderIds.has(r.id))
+    .map(r => cashTotemTab({ ...r, items: Array.isArray(r.items) ? r.items : [] } satisfies TotemOrderRow, customCats.data ?? []));
+  return { delivery: (delivery.data ?? []).map(r => ({ ...r, platform: r.platform === 'justeat' ? 'justeat' : 'deliveroo', price: r.price === null ? null : Number(r.price) })) satisfies DeliveryProduct[], nextNumber: Number(latest.data?.[0]?.customer_number ?? 0)+1, tabs: [...openCashTabs, ...totemTabs].sort((a, b) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime()), colors: Object.fromEntries((products.data ?? []).map(p => [p.id, p.cash_color])) as Record<string, string> };
+});
+
+export const openTotemOrder = createServerFn({ method: 'POST' })
+  .inputValidator((d: { orderId: string }) => {
+    if (!/^[a-f0-9-]{36}$/i.test(d?.orderId ?? '')) throw new Error('Ordine del Totem non valido.');
+    return { orderId: d.orderId };
+  })
+  .handler(async ({ data }): Promise<CashTab> => {
+    const db = await cashDb();
+    const existingRes = await db
+      .from('cash_tabs')
+      .select('id,order_id,label,dine_option,items,total,revision,updated_at,people,customer_number,discount_type,discount_value,fee,paid_partial')
+      .eq('order_id', data.orderId)
+      .is('closed_at', null)
+      .maybeSingle();
+    if (existingRes.error) throw new Error('Impossibile aprire l’ordine del Totem.');
+    if (existingRes.data) {
+      const t = existingRes.data;
+      return {
+        ...t,
+        order_id: t.order_id ?? null,
+        source: 'totem',
+        customer_number: Number(t.customer_number),
+        total: Number(t.total),
+        discount_type: (t.discount_type === 'percent' || t.discount_type === 'amount' ? t.discount_type : 'none') as CashDiscountType,
+        discount_value: Number(t.discount_value ?? 0),
+        fee: Number(t.fee ?? 0),
+        paid_partial: Number(t.paid_partial ?? 0),
+        items: t.items as unknown as CashLine[],
+      };
+    }
+
+    const [orderRes, customCatsRes] = await Promise.all([
+      db.from('orders').select('id,order_number,dine_option,total,created_at,items,status').eq('id', data.orderId).maybeSingle(),
+      db.from('menu_categories').select('id,name,custom_title').neq('custom_kind', 'none').limit(200),
+    ]);
+    if (orderRes.error || !orderRes.data) throw new Error('Ordine del Totem non trovato.');
+    if (orderRes.data.status !== 'awaiting_payment') throw new Error('Questo ordine del Totem è già stato pagato o annullato.');
+
+    const mapped = cashTotemTab({ ...orderRes.data, items: Array.isArray(orderRes.data.items) ? orderRes.data.items : [] } satisfies TotemOrderRow, customCatsRes.data ?? []);
+    const { currentVenueId } = await import('@/lib/venue.server');
+    const now = new Date().toISOString();
+    const inserted = await db
+      .from('cash_tabs')
+      .insert({
+        id: crypto.randomUUID(),
+        venue_id: await currentVenueId(),
+        order_id: orderRes.data.id,
+        label: mapped.label,
+        dine_option: mapped.dine_option === 'asporto' ? 'asporto' : 'qui',
+        items: mapped.items,
+        total: mapped.total,
+        revision: 1,
+        updated_at: now,
+        customer_number: orderRes.data.order_number,
+      })
+      .select('id,order_id,label,dine_option,items,total,revision,updated_at,people,customer_number,discount_type,discount_value,fee,paid_partial')
+      .single();
+
+    if (inserted.error || !inserted.data) {
+      const retry = await db
+        .from('cash_tabs')
+        .select('id,order_id,label,dine_option,items,total,revision,updated_at,people,customer_number,discount_type,discount_value,fee,paid_partial')
+        .eq('order_id', data.orderId)
+        .is('closed_at', null)
+        .maybeSingle();
+      if (retry.data) {
+        const t = retry.data;
+        return { ...t, order_id: t.order_id ?? null, source: 'totem', customer_number: Number(t.customer_number), total: Number(t.total), discount_type: 'none', discount_value: 0, fee: 0, paid_partial: Number(t.paid_partial ?? 0), items: t.items as unknown as CashLine[] };
+      }
+      throw new Error('Impossibile aprire l’ordine del Totem.');
+    }
+    const t = inserted.data;
+    return {
+      ...t,
+      order_id: t.order_id ?? null,
+      source: 'totem',
+      customer_number: Number(t.customer_number),
+      total: Number(t.total),
+      discount_type: 'none',
+      discount_value: 0,
+      fee: 0,
+      paid_partial: 0,
+      items: t.items as unknown as CashLine[],
+    };
 });
 export const saveCashTab = createServerFn({ method: 'POST' })
  .inputValidator((d: { id: string; revision: number; label: string; dineOption: string; items: CashLine[]; people?: number | null; discountType?: CashDiscountType; discountValue?: number; fee?: number }) => {
@@ -70,15 +171,23 @@ export const saveCashTab = createServerFn({ method: 'POST' })
    if (productsRes.error) throw new Error('Prodotti non disponibili.');
    if (ingredientsRes.error) throw new Error('Ingredienti non disponibili.');
    if (categoriesRes.error) throw new Error('Categorie non disponibili.');
+   let existingTab: { customer_number: number; order_id: string | null; items: CashLine[] } | null = null;
+   if (data.revision > 0) {
+     const existing = await db.from('cash_tabs').select('customer_number,order_id,items').eq('id', data.id).maybeSingle();
+     if (existing.error || !existing.data) throw new Error('Conto non disponibile.');
+     existingTab = { customer_number: Number(existing.data.customer_number), order_id: existing.data.order_id ?? null, items: Array.isArray(existing.data.items) ? (existing.data.items as unknown as CashLine[]) : [] };
+     if (existingTab.order_id && (deliverooCount > 0 || justeatCount > 0)) {
+       throw new Error('Non è possibile aggiungere prodotti Deliveroo o Just Eat in un ordine del Totem.');
+     }
+   }
    const library: CashIngredient[] = (ingredientsRes.data ?? []).map(i => ({ id: i.id, name: i.name, price: Number(i.price), available: Boolean(i.available), kind: i.kind === 'dolce' ? 'dolce' : 'salato' }));
    const unavailable = library.filter(i => !i.available).map(i => i.name.toLowerCase());
    const customCats: CashCustomCategory[] = (categoriesRes.data ?? []).map(c => ({ id: c.id, name: c.name, custom_kind: (c.custom_kind === 'dolce' || c.custom_kind === 'salato' || c.custom_kind === 'entrambi' ? c.custom_kind : 'none'), custom_price: Number(c.custom_price ?? 0), custom_title: String(c.custom_title ?? ''), custom_excluded: Array.isArray(c.custom_excluded) ? c.custom_excluded.map(String) : [] }));
-   const items = priceCashLines(data.items, [...deliverooProducts, ...justeatProducts, ...(productsRes.data ?? []).map(p => ({ ...p, ingredients: Array.isArray(p.ingredients) ? p.ingredients.map(String) : [], food_tags: Array.isArray(p.food_tags) ? p.food_tags.map(String) : [], extras: cleanExtras(p.extras), max_extras: cleanMaxExtras(p.max_extras), choice_groups: cleanGroups(p.choice_groups), combo_items: Array.isArray(p.combo_items) ? p.combo_items.map(String) : [], combo_price: cleanComboPrice(p.combo_price), combo_name: String(p.combo_name ?? ''), combo_alts: Array.isArray(p.combo_alts) ? p.combo_alts.map(String) : [], combo_groups: cleanGroups(p.combo_groups), combo_extras: cleanExtras(p.combo_extras) }))], unavailable, library, customCats);
+   const preservedFixed = (existingTab?.items ?? []).filter(i => i.totemFixed);
+   const items = priceCashLines(data.items, [...deliverooProducts, ...justeatProducts, ...(productsRes.data ?? []).map(p => ({ ...p, ingredients: Array.isArray(p.ingredients) ? p.ingredients.map(String) : [], food_tags: Array.isArray(p.food_tags) ? p.food_tags.map(String) : [], extras: cleanExtras(p.extras), max_extras: cleanMaxExtras(p.max_extras), choice_groups: cleanGroups(p.choice_groups), combo_items: Array.isArray(p.combo_items) ? p.combo_items.map(String) : [], combo_price: cleanComboPrice(p.combo_price), combo_name: String(p.combo_name ?? ''), combo_alts: Array.isArray(p.combo_alts) ? p.combo_alts.map(String) : [], combo_groups: cleanGroups(p.combo_groups), combo_extras: cleanExtras(p.combo_extras) }))], unavailable, library, customCats, preservedFixed);
    let label = String(data.label).trim().slice(0,80);
-   if (data.revision > 0 && !label) {
-     const existing = await db.from('cash_tabs').select('customer_number').eq('id',data.id).maybeSingle();
-     if (existing.error || !existing.data) throw new Error('Conto non disponibile.');
-     label = cashReference('',Number(existing.data.customer_number));
+   if (data.revision > 0 && !label && existingTab) {
+     label = existingTab.order_id ? `Totem ${String(existingTab.customer_number).padStart(2, '0')}` : cashReference('', existingTab.customer_number);
    }
    const isJustEat = justeatCount > 0;
    const effectiveDiscountType: CashDiscountType = isJustEat ? data.discountType : 'none';
@@ -91,6 +200,13 @@ export const saveCashTab = createServerFn({ method: 'POST' })
      ? await db.from('cash_tabs').insert({ ...row, id: data.id, venue_id: await currentVenueId() }).select('id,label,customer_number').single()
      : await db.from('cash_tabs').update(row).eq('id', data.id).eq('revision', data.revision).is('closed_at', null).select('id,label,customer_number').maybeSingle();
    if (result.error || !result.data) throw new Error('Conto modificato altrove o già salvato. Riaprilo dagli ordini aperti prima di riprovare.');
+   if (existingTab?.order_id) {
+     await db
+       .from('orders')
+       .update({ items: cashLinesToOrderItems(items), dine_option: row.dine_option, total: computedTotal })
+       .eq('id', existingTab.order_id)
+       .eq('status', 'awaiting_payment');
+   }
    return { id: result.data.id, revision: row.revision, label:result.data.label, customerNumber:Number(result.data.customer_number) };
  });
 export const saveCashColor = createServerFn({ method: 'POST' })
@@ -108,8 +224,11 @@ export const archiveCashTab = createServerFn({ method: 'POST' })
  .inputValidator((d: { id: string; revision: number }) => d)
  .handler(async ({ data }) => {
    const db = await cashDb();
-   const { data: tab, error } = await db.from('cash_tabs').update({ closed_at: new Date().toISOString() }).eq('id', data.id).eq('revision', data.revision).is('closed_at', null).select('id').maybeSingle();
+   const { data: tab, error } = await db.from('cash_tabs').update({ closed_at: new Date().toISOString() }).eq('id', data.id).eq('revision', data.revision).is('closed_at', null).select('id,order_id').maybeSingle();
    if (error || !tab) throw new Error('Conto modificato altrove. Riaprilo prima di archiviarlo.');
+   if (tab.order_id) {
+     await db.from('orders').update({ status: 'cancelled' }).eq('id', tab.order_id).eq('status', 'awaiting_payment');
+   }
    return { ok: true };
  });
 
@@ -128,6 +247,7 @@ export type CashPaymentResult = {
   paidPartial: number;
   lines: CashLine[];
   items: CashLine[];
+  sentToKitchen: boolean;
 };
 
 // Incassa righe selezionate, quote alla romana, omaggi e sconti in un solo passaggio atomico nel database.
@@ -210,6 +330,7 @@ export const payCashTab = createServerFn({ method: 'POST' })
      paidPartial: Number(r['paidPartial'] ?? 0),
      lines: Array.isArray(r['lines']) ? r['lines'] as CashLine[] : [],
      items: Array.isArray(r['items']) ? r['items'] as CashLine[] : [],
+     sentToKitchen: Boolean(r['sentToKitchen']),
    } satisfies CashPaymentResult;
  });
 
@@ -246,10 +367,11 @@ export const cashSoldHistory = createServerFn({ method: 'GET' })
     if (paymentsRes.error || ordersRes.error) throw new Error('Impossibile leggere la cronologia venduti.');
     const tabIds = [...new Set((paymentsRes.data ?? []).map(p => p.tab_id))];
     const tabsRes = tabIds.length
-      ? await db.from('cash_tabs').select('id,label,customer_number,dine_option,items,discount_type,discount_value,fee,total').in('id', tabIds)
+      ? await db.from('cash_tabs').select('id,order_id,label,customer_number,dine_option,items,discount_type,discount_value,fee,total').in('id', tabIds)
       : { data: [], error: null };
     if (tabsRes.error) throw new Error('Impossibile leggere i dettagli dei conti.');
     const tabMap = new Map((tabsRes.data ?? []).map(t => [t.id, t]));
+    const paidViaCashOrderIds = new Set((tabsRes.data ?? []).map(t => t.order_id).filter((x): x is string => Boolean(x)));
 
     const bankEntries: CashSoldEntry[] = (paymentsRes.data ?? []).map(p => {
       const tab = tabMap.get(p.tab_id);
@@ -262,7 +384,7 @@ export const cashSoldHistory = createServerFn({ method: 'GET' })
       const baseRef = tab ? cashReference(tab.label, Number(tab.customer_number ?? 0)) : 'Conto banco';
       return {
         id: p.id,
-        source: 'banco',
+        source: tab?.order_id ? 'totem' : 'banco',
         reference: p.note ? `${baseRef} · ${p.note}` : baseRef,
         dineOption: tab?.dine_option ?? 'qui',
         method: p.method,
@@ -274,7 +396,7 @@ export const cashSoldHistory = createServerFn({ method: 'GET' })
       };
     });
 
-    const totemEntries: CashSoldEntry[] = (ordersRes.data ?? []).map(o => ({
+    const totemEntries: CashSoldEntry[] = (ordersRes.data ?? []).filter(o => !paidViaCashOrderIds.has(o.id)).map(o => ({
       id: o.id,
       source: 'totem',
       reference: `Ordine ${String(o.order_number).padStart(2, '0')}`,
@@ -306,9 +428,11 @@ export const cashReorderReport = createServerFn({ method: 'GET' })
     }
     const tabIds = [...new Set((paymentsRes.data ?? []).map(p => p.tab_id))];
     const tabsRes = tabIds.length
-      ? await db.from('cash_tabs').select('id,items').in('id', tabIds)
+      ? await db.from('cash_tabs').select('id,order_id,items').in('id', tabIds)
       : { data: [], error: null };
     if (tabsRes.error) throw new Error('Impossibile leggere i conti venduti.');
+    const paidViaCashOrderIds = new Set((tabsRes.data ?? []).map(t => t.order_id).filter((x): x is string => Boolean(x)));
+    const standaloneOrders = (ordersRes.data ?? []).filter(o => !paidViaCashOrderIds.has(o.id));
 
     const categories: ReorderCatalogCategory[] = (catsRes.data ?? []).map(c => ({ id: c.id, name: c.name }));
     const catNameById = new Map(categories.map(c => [c.id, c.name]));
@@ -332,7 +456,7 @@ export const cashReorderReport = createServerFn({ method: 'GET' })
 
     const soldLines = [
       ...(tabsRes.data ?? []).flatMap(t => extractPaidCashLines(t.items)),
-      ...(ordersRes.data ?? []).flatMap(o => extractOrderSoldLines(o.items)),
+      ...standaloneOrders.flatMap(o => extractOrderSoldLines(o.items)),
     ];
-    return computeReorderReport(soldLines, products, categories, tabIds.length + (ordersRes.data ?? []).length);
+    return computeReorderReport(soldLines, products, categories, tabIds.length + standaloneOrders.length);
   });

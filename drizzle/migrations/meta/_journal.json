@@ -463,6 +463,13 @@
       "when": 1796310265027,
       "tag": "0065_cash_payment_splits_and_discounts",
       "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "7",
+      "when": 1796311728259,
+      "tag": "0066_cash_tabs_totem_order_link",
+      "breakpoints": true
     }
   ]
 }
