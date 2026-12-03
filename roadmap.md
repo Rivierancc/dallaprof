@@ -81,6 +81,5 @@
 
 - [x] Deliveroo: 123 prodotti in 19 sottocategorie, interfaccia turchese e Pagamento Deliveroo separato, listino modificabile da Gestione menu. 52 controlli automatici superati, categorie/dettaglio/pulsante verificati in schermata isolata con listino reale a 817×745 e 390×844, senza errori.
 - [x] Deliveroo: Bubble tea Pesca e Tropical blue confermati a 6,00 € e rimessi in vendita (migrazione 0062); listino verificato nel database.
-- [x] Deliveroo: menù hamburger ai prezzi scontati confermati, 18,36 € per una persona e 36,72 € per due; restano non vendibili finché manca la composizione.
-- [ ] Deliveroo: composizione dei due menù hamburger da confermare prima di attivarli.
+- [x] Deliveroo: menù hamburger in vendita a 18,36 € (1 persona) e 36,72 € (2 persone), senza elenco di scelte nel listino: il cliente compone su Deliveroo (migrazione 0063).
 - [ ] Deliveroo: incasso completo dalla Cassa Banco sbloccata e prova stampa reale; servono PIN del personale e stampante locale.

@@ -1,0 +1,1 @@
+update public.cash_delivery_products set active = true, description = 'Composizione scelta su Deliveroo' where category = 'Menù' and name in ('Menu hamburger 1 persona','Menu hamburger per 2 persone')

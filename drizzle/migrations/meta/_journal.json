@@ -442,6 +442,13 @@
       "when": 1796304190594,
       "tag": "0062_0062_deliveroo_bubble_tea_prices",
       "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1796304418275,
+      "tag": "0063_deliveroo_menu_hamburger_vendibili",
+      "breakpoints": true
     }
   ]
 }

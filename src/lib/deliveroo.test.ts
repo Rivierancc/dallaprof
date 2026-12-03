@@ -26,15 +26,19 @@ describe('Listino Deliveroo separato', () => {
     expect(lines[0]?.price).toBe(6);
     expect(lines[0]?.qty).toBe(2);
   });
-  it('usa i prezzi scontati dei menù hamburger senza renderli vendibili prima della composizione', () => {
+  it('vende i menù hamburger ai prezzi scontati senza chiedere alcuna composizione', () => {
     const products = deliveryCatalog([
-      { ...row('Menu hamburger 1 persona', 18.36, 'Menù'), active: false },
-      { ...row('Menu hamburger per 2 persone', 36.72, 'Menù'), active: false },
+      { ...row('Menu hamburger 1 persona', 18.36, 'Menù'), description: 'Composizione scelta su Deliveroo', active: true },
+      { ...row('Menu hamburger per 2 persone', 36.72, 'Menù'), description: 'Composizione scelta su Deliveroo', active: true },
     ]).products;
     expect(products.map(p => ({ price: p.price, soldOut: p.sold_out }))).toEqual([
-      { price: 18.36, soldOut: true },
-      { price: 36.72, soldOut: true },
+      { price: 18.36, soldOut: false },
+      { price: 36.72, soldOut: false },
     ]);
+    expect(products.map(p => p.combo_items.length + p.choice_groups.length)).toEqual([0, 0]);
+    const lines = priceCashLines([{ id: 'r', productId: 'Menu hamburger 1 persona', name: 'Menu hamburger 1 persona', price: 0.01, qty: 2, note: '' }], products);
+    expect(lines[0]?.price).toBe(18.36);
+    expect(lines[0]?.qty).toBe(2);
   });
   it('non tratta Pagamento Deliveroo come contanti o carta', () => {
     expect(cashMethodLabel('deliveroo')).toBe('Deliveroo');
