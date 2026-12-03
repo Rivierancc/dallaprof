@@ -49,7 +49,8 @@ export const saveCashTab = createServerFn({ method: 'POST' })
    if (deliveryRes.error) throw new Error('Listino Deliveroo non disponibile.');
    const deliveryProducts = deliveryCatalog((deliveryRes.data ?? []).map(r => ({ ...r, price: r.price === null ? null : Number(r.price) }))).products;
    const deliveryCount = data.items.filter(i => deliveryProducts.some(p => p.id === i.productId)).length;
-   if (deliveryCount && deliveryCount !== data.items.length) throw new Error('Tieni separati i conti Deliveroo dai conti del banco.');
+   if (deliveryCount && deliveryCount !== data.items.length) throw new Error('Non è possibile mischiare prodotti Deliveroo con prodotti del locale nello stesso conto.');
+   if (deliveryCount > 0 && data.dineOption !== 'asporto') throw new Error('Gli ordini Deliveroo sono esclusivamente da asporto.');
    if (productsRes.error) throw new Error('Prodotti non disponibili.');
    if (ingredientsRes.error) throw new Error('Ingredienti non disponibili.');
    if (categoriesRes.error) throw new Error('Categorie non disponibili.');
@@ -63,7 +64,7 @@ export const saveCashTab = createServerFn({ method: 'POST' })
      if (existing.error || !existing.data) throw new Error('Conto non disponibile.');
      label = cashReference('',Number(existing.data.customer_number));
    }
-   const row = { label, ...(data.people !== undefined ? {people:data.people} : {}), dine_option: data.dineOption, items, total: cashTotal(items), updated_at: new Date().toISOString(), revision: data.revision + 1 };
+   const row = { label, ...(data.people !== undefined ? {people:data.people} : {}), dine_option: deliveryCount > 0 ? 'asporto' : data.dineOption, items, total: cashTotal(items), updated_at: new Date().toISOString(), revision: data.revision + 1 };
    const { currentVenueId } = await import('@/lib/venue.server');
    const result = data.revision === 0
      ? await db.from('cash_tabs').insert({ ...row, id: data.id, venue_id: await currentVenueId() }).select('id,label,customer_number').single()

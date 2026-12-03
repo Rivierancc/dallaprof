@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { deliveryCatalog, deliveryPaymentAllowed, type DeliveryProduct } from './deliveroo';
+import { canAddProductToTab, deliveryCatalog, deliveryDineOption, deliveryPaymentAllowed, isDeliverooTab, type DeliveryProduct } from './deliveroo';
 import { cashMethodLabel, priceCashLines } from './cash-bank';
 
 const row = (name: string, price: number | null, category = 'Piadine'): DeliveryProduct => ({ id: name, name, category, price, description: 'stracchino, prosciutto cotto', position: 0, active: true, choice_groups: [] });
@@ -45,5 +45,19 @@ describe('Listino Deliveroo separato', () => {
     expect(deliveryPaymentAllowed(['d1','d2'], ['d1','d2'])).toBe(true);
     expect(deliveryPaymentAllowed(['d1','banco'], ['d1','d2'])).toBe(false);
     expect(deliveryPaymentAllowed([], ['d1'])).toBe(false);
+  });
+  it('impedisce di mischiare prodotti Deliveroo con prodotti del locale nello stesso conto', () => {
+    expect(canAddProductToTab('d1', [], ['d1', 'd2']).ok).toBe(true);
+    expect(canAddProductToTab('d2', ['d1'], ['d1', 'd2']).ok).toBe(true);
+    expect(canAddProductToTab('d1', ['banco1'], ['d1', 'd2']).ok).toBe(false);
+    expect(canAddProductToTab('banco1', ['d1'], ['d1', 'd2']).ok).toBe(false);
+    expect(isDeliverooTab([{ productId: 'd1' }], ['d1', 'd2'])).toBe(true);
+    expect(isDeliverooTab([{ productId: 'banco1' }], ['d1', 'd2'])).toBe(false);
+  });
+  it('forza sempre asporto per gli ordini Deliveroo', () => {
+    expect(deliveryDineOption(true, 'qui')).toBe('asporto');
+    expect(deliveryDineOption(true, 'asporto')).toBe('asporto');
+    expect(deliveryDineOption(false, 'qui')).toBe('qui');
+    expect(deliveryDineOption(false, 'asporto')).toBe('asporto');
   });
 });

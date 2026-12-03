@@ -306,8 +306,10 @@ html:has(.cash-bank) { font-size: 16px; }
  --border: #a6dcd9; --input: #a6dcd9;
 }
 .cash-bank .cash-delivery-entry { color: var(--delivery-ink); background: var(--delivery-surface); border-color: var(--delivery-brand); }
+.cash-bank .cash-delivery-entry-title { font-size: 20px; font-weight: 800; letter-spacing: 0.01em; }
 .cash-bank .cash-delivery-payment { grid-column: 1 / -1; white-space: normal; height: auto; min-height: 54px; background: var(--delivery-brand); color: var(--primary-foreground); }
-.cash-delivery-tag { display: inline-block; font-size: 12px; font-weight: 800; color: var(--delivery-ink); margin-bottom: 8px; }
+.cash-delivery-tag { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 800; color: var(--delivery-ink); margin-bottom: 8px; }
+.cash-dine-locked { opacity: 1 !important; cursor: default; }
 .cash-bank button { border-radius: 8px; letter-spacing: 0; }
 .cash-bank * { border-color: var(--border); }
 .cash-bank .cash-product { border-color: var(--tile-color,var(--border)); }
@@ -337,7 +339,9 @@ html:has(.cash-bank) { font-size: 16px; }
 .cash-search input { min-width: 0; width: 100%; outline: none; color: var(--foreground); font-size: 14px; }
 .cash-product-viewport { flex: 1; min-height: 0; touch-action: pan-y; overflow: hidden; }
 .cash-product-grid { display: grid; grid-template-columns: repeat(var(--cash-columns,3),minmax(0,1fr)); gap: 12px; }
-.cash-product { height: 196px; min-width: 0; padding: 12px; background: var(--card); border: 3px solid var(--tile-color,var(--border)); display: flex; flex-direction: column; justify-content: flex-start; gap: 8px; box-shadow: var(--cash-shadow); white-space: normal; }
+.cash-product { position: relative; height: 196px; min-width: 0; padding: 12px; background: var(--card); border: 3px solid var(--tile-color,var(--border)); display: flex; flex-direction: column; justify-content: flex-start; gap: 8px; box-shadow: var(--cash-shadow); white-space: normal; }
+.cash-product-deliveroo-mark { position: absolute; top: 8px; right: 8px; width: 28px; height: 28px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; background: var(--delivery-surface); color: var(--delivery-brand); pointer-events: none; }
+.cash-product:has(.cash-product-deliveroo-mark) .cash-product-name { padding-right: 28px; }
 .cash-product:hover { background: var(--accent); color: var(--foreground); }
 .cash-product-name { font-size: 16px; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .cash-product-price { font-size: 18px; font-weight: 800; color: var(--primary); margin-top:auto; }
@@ -388,7 +392,8 @@ html:has(.cash-bank) { font-size: 16px; }
 .cash-open-header { position:sticky; top:0; z-index:10; display:flex; flex-wrap:wrap; align-items:center; gap:24px; padding:18px 24px; flex-shrink:0; }
 .cash-open-body { flex:1; padding:24px; }
 .cash-open-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr)); gap:20px; align-items:start; }
-.cash-bank .cash-open-card { border-radius:8px; padding:20px; min-width:0; display:flex; flex-direction:column; gap:16px; box-shadow:var(--cash-shadow); border:1.5px solid color-mix(in srgb,var(--primary) 50%,var(--border)); }
+.cash-bank .cash-open-card { border-radius:8px; padding:20px; min-width:0; display:flex; flex-direction:column; gap:16px; box-shadow:var(--cash-shadow); border:1.5px solid var(--border); }
+.cash-bank .cash-open-card.cash-open-card-deliveroo { border:2px solid var(--delivery-brand); background:var(--delivery-surface); }
 .cash-open-reference { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; padding-bottom:16px; }
 .cash-open-card h2,.cash-open-card p,.cash-open-item-title strong { overflow-wrap:anywhere; }
 .cash-open-amount { font-size:22px; color:var(--primary); white-space:nowrap; }

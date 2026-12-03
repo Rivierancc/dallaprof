@@ -28,3 +28,19 @@ export function deliveryCatalog(rows: DeliveryProduct[], originals: Product[] = 
 export function deliveryPaymentAllowed(ids: string[], deliveryIds: string[]): boolean {
   return ids.length > 0 && ids.every(id => deliveryIds.includes(id));
 }
+export function isDeliverooTab(items: readonly { productId: string }[], deliveryIds: readonly string[]): boolean {
+  return items.some(i => deliveryIds.includes(i.productId));
+}
+export function canAddProductToTab(productId: string, existingProductIds: readonly string[], deliveryIds: readonly string[]): { ok: true } | { ok: false; reason: string } {
+  if (!existingProductIds.length) return { ok: true };
+  const addingDelivery = deliveryIds.includes(productId);
+  const tabHasDelivery = existingProductIds.some(id => deliveryIds.includes(id));
+  const tabHasRegular = existingProductIds.some(id => !deliveryIds.includes(id));
+  if (addingDelivery && tabHasRegular) return { ok: false, reason: 'Non puoi aggiungere prodotti Deliveroo in un conto del locale.' };
+  if (!addingDelivery && tabHasDelivery) return { ok: false, reason: 'Non puoi aggiungere prodotti del locale in un conto Deliveroo.' };
+  return { ok: true };
+}
+export function deliveryDineOption(isDelivery: boolean, requested: string): 'qui' | 'asporto' {
+  if (isDelivery) return 'asporto';
+  return requested === 'asporto' ? 'asporto' : 'qui';
+}

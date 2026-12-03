@@ -6,7 +6,8 @@ import { ChevronLeft, ChevronRight, Settings, Plus, Minus, Trash2, Split, Save, 
 import { Button } from '@/components/ui/button';
 import { archiveCashTab, cashData, payCashTab, saveCashColor, saveCashTab } from '@/lib/cash-bank.functions';
 import { cashLeaveAction, cashLineNotes, cashMethodLabel, cashPaidTotal, cashReference, cashTotal, cashUnpaidTotal, CASH_PALETTE, defaultCategoryColor, OFFERS_CATEGORY, pageProducts, splitCashLine, unpaidLineIds, type CashLine, type CashTab } from '@/lib/cash-bank';
-import { deliveryCatalog, deliveryPaymentAllowed } from '@/lib/deliveroo';
+import { canAddProductToTab, deliveryCatalog, deliveryDineOption, deliveryPaymentAllowed, isDeliverooTab } from '@/lib/deliveroo';
+import { DeliverooIcon } from '@/components/deliveroo-icon';
 import { CashProductDetail } from '@/components/cash-product-detail';
 import { CashComposeDetail } from '@/components/cash-compose-detail';
 import { CashOpenTabs } from '@/components/cash-open-tabs';
@@ -25,6 +26,7 @@ export function CashBank({ name }: { name: string }) {
  const { data } = useSuspenseQuery(cashQueryOptions);
  const [delivery, setDelivery] = useState(false);
  const deliveryMenu = deliveryCatalog(data.delivery, baseMenu.products);
+ const deliveryIds = deliveryMenu.products.map(p => p.id);
  const menu = { ...baseMenu, ...(delivery ? deliveryMenu : {}) };
  const allProducts = [...baseMenu.products, ...deliveryMenu.products];
  const qc = useQueryClient(); const router = useRouter();
@@ -71,17 +73,21 @@ export function CashBank({ name }: { name: string }) {
  const tiles: CatalogTile[] = [...(hasCompose && activeCat ? [{ kind: 'compose' as const, category: activeCat }] : []), ...products.map(product => ({ kind: 'product' as const, product }))];
  const pages = pageProducts(tiles, capacity); const activePage = Math.min(page, Math.max(0, pages.length - 1));
  const total = cashTotal(lines); const paid = cashPaidTotal(lines); const unpaid = cashUnpaidTotal(lines);
+ const tabIsDelivery = isDeliverooTab(lines, deliveryIds);
+ const effectiveDelivery = delivery || tabIsDelivery;
  const update = (next: CashLine[]) => { setLines(next); setDirty(true); setMessage(''); };
  const tileColorFor = (p: Product) => delivery ? 'var(--delivery-brand)' : data.colors[p.id] || defaultCategoryColor(isOffers ? OFFERS_CATEGORY : p.category_id, menu.categories);
  const addProduct = (p: Product) => {
    if (swiped.current) { swiped.current = false; return; }
    if (colorsMode) { setColorProduct(p); setColorDraft(tileColorFor(p)); return; }
    if (p.sold_out) return;
+   const check = canAddProductToTab(p.id, lines.map(l => l.productId), deliveryIds);
+   if (!check.ok) { setMessage(check.reason); return; }
    setDetail({ product: p, line: null, asMenu: isOffers });
  };
- const loadTab = (tab: CashTab | 'new', nextMessage = '') => {
-   if (tab === 'new') { setId(''); setRevision(0); setLabel(''); setPeople(null); setCustomerNumber(null); setLines([]); setDineOption('qui'); }
-   else { setId(tab.id); setRevision(tab.revision); setLabel(tab.label); setPeople(tab.people); setCustomerNumber(tab.customer_number); setLines(tab.items); setDineOption(tab.dine_option); const isDelivery = deliveryPaymentAllowed(tab.items.map(i => i.productId), deliveryMenu.products.map(p => p.id)); setDelivery(isDelivery); setCategory(isDelivery ? deliveryMenu.categories[0]?.id ?? '' : baseMenu.categories[0]?.id ?? ''); }
+ const loadTab = (tab: CashTab | 'new', nextMessage = '', nextDelivery = delivery) => {
+   if (tab === 'new') { setId(''); setRevision(0); setLabel(''); setPeople(null); setCustomerNumber(null); setLines([]); setDineOption(deliveryDineOption(nextDelivery, 'qui')); }
+   else { const isDelivery = isDeliverooTab(tab.items, deliveryIds); setId(tab.id); setRevision(tab.revision); setLabel(tab.label); setPeople(tab.people); setCustomerNumber(tab.customer_number); setLines(tab.items); setDineOption(deliveryDineOption(isDelivery, tab.dine_option)); setDelivery(isDelivery); setCategory(isDelivery ? deliveryMenu.categories[0]?.id ?? '' : baseMenu.categories[0]?.id ?? ''); }
    setDirty(false); setOpenTabs(false); setMessage(nextMessage);
  };
  const save = async (savedText = 'Conto salvato'): Promise<boolean> => {
@@ -182,9 +188,10 @@ export function CashBank({ name }: { name: string }) {
     <nav aria-label="Categorie" className="cash-categories border-r bg-card">
      <p className="cash-section-label">{delivery ? 'DELIVEROO' : 'CATEGORIE'}</p>
      {(delivery || deliveryMenu.products.length > 0) && <Button variant="outline" disabled={busy} className="cash-category cash-delivery-entry" onClick={async () => {
+      const nextDelivery = !delivery;
        const res = await ensureSavedBeforeLeave(); if (res === 'failed') return;
-       loadTab('new'); setColorsMode(false); setDelivery(!delivery); setCategory(delivery ? baseMenu.categories[0]?.id ?? '' : deliveryMenu.categories[0]?.id ?? ''); setSearch(''); setPage(0);
-     }}>{delivery ? <ChevronLeft size={22}/> : <ShoppingBag size={22}/>}<span>{delivery ? 'Torna al banco' : 'Deliveroo'}</span></Button>}
+      loadTab('new', '', nextDelivery); setColorsMode(false); setDelivery(nextDelivery); setCategory(nextDelivery ? deliveryMenu.categories[0]?.id ?? '' : baseMenu.categories[0]?.id ?? ''); setSearch(''); setPage(0);
+    }}>{delivery ? <ChevronLeft size={22}/> : <DeliverooIcon size={24} className="shrink-0"/>}<span className={delivery ? undefined : 'cash-delivery-entry-title'}>{delivery ? 'Torna al banco' : 'Deliveroo'}</span></Button>}
     {offerProducts.length > 0 && <Button variant="ghost" aria-pressed={isOffers} className="cash-category" style={{ '--cat-color': defaultCategoryColor(OFFERS_CATEGORY, menu.categories) } as CSSProperties} onClick={() => { setCategory(OFFERS_CATEGORY); setPage(0); setSearch(''); }}>
       <span aria-hidden="true" className="text-xl leading-none">🍱</span>
       <span>{menu.offersTitle || 'Menu in offerta'}</span><span className="cash-category-count">{offerProducts.length}</span>
@@ -202,7 +209,7 @@ export function CashBank({ name }: { name: string }) {
       <div className="cash-product-grid" style={{ '--cash-columns': columns } as CSSProperties} key={`${category}-${activePage}`}>
       {(pages[activePage] ?? []).map(tile => {
        if (tile.kind === 'compose') {
-         return <Button variant="outline" key={`compose-${tile.category.id}`} disabled={colorsMode} onClick={() => { if (swiped.current) { swiped.current = false; return; } setCompose({ category: tile.category, line: null }); }} className="cash-product cash-product-compose" style={{ '--tile-color': defaultCategoryColor(tile.category.id, menu.categories) } as CSSProperties}>
+        return <Button variant="outline" key={`compose-${tile.category.id}`} disabled={colorsMode} onClick={() => { if (swiped.current) { swiped.current = false; return; } if (tabIsDelivery) { setMessage('Non puoi aggiungere prodotti del locale in un conto Deliveroo.'); return; } setCompose({ category: tile.category, line: null }); }} className="cash-product cash-product-compose" style={{ '--tile-color': defaultCategoryColor(tile.category.id, menu.categories) } as CSSProperties}>
            <span aria-hidden="true" className="text-2xl leading-none">✨</span>
            <span className="cash-product-name">{customTitleFor(tile.category, 'IT')}</span>
            <span className="cash-product-ingredients">Scegli gli ingredienti dall’archivio</span>
@@ -213,7 +220,9 @@ export function CashBank({ name }: { name: string }) {
        const displayName = isOffers ? menuName(p.name, p.combo_name) : p.name;
        const includedNames = isOffers ? p.combo_items.map(cid => menu.products.find(x => x.id === cid)?.name).filter(Boolean).join(', ') : '';
        const displayPrice = isOffers ? (p.combo_price ?? p.price) : p.price;
+      const isDeliveryProduct = p.category_id.startsWith('deliveroo:');
        return <Button variant="outline" key={p.id} disabled={p.sold_out && !colorsMode} onClick={() => addProduct(p)} className="cash-product" style={{ '--tile-color': tileColorFor(p) } as CSSProperties}>
+        {isDeliveryProduct && <span className="cash-product-deliveroo-mark" aria-hidden="true" title="Deliveroo"><DeliverooIcon size={18}/></span>}
          {p.image && <img src={p.image} alt="" className="cash-product-image" loading="lazy"/>}
          <span className="cash-product-name">{isOffers ? `🍱 ${displayName}` : displayName}</span>
          <span className="cash-product-ingredients">{isOffers ? ([p.name, includedNames].filter(Boolean).join(' · ') || p.description) : (p.ingredients.join(', ') || p.description)}</span>
@@ -233,7 +242,9 @@ export function CashBank({ name }: { name: string }) {
     <aside className="cash-receipt border-l bg-card" aria-label="Conto">
       <div className="cash-receipt-heading"><ReceiptText size={20}/><strong>{revision ? 'Conto aperto' : 'Nuovo conto'}</strong><span className="ml-auto text-sm text-muted-foreground">{lines.reduce((n,l) => n+l.qty,0)} pezzi</span></div>
       <div className="cash-reference-fields"><label><span>Riferimento</span><input aria-label="Nome del conto" className="cash-label-input" placeholder={cashReference('',customerNumber ?? data.nextNumber)} value={label} maxLength={80} onChange={e => { setLabel(e.target.value); setDirty(true); }}/></label><label><span>Persone</span><input aria-label="Numero di persone" className="cash-label-input" type="number" min={1} placeholder="—" value={people ?? ''} onChange={e=>{const n=e.target.value===''?null:Number(e.target.value);if(n===null||(Number.isInteger(n)&&n>0)){setPeople(n);setDirty(true);}}}/></label></div>
-      <div className="cash-dine-selector">{[['qui','Al banco'],['asporto','Asporto']].map(([value,text]) => <Button key={value} variant={dineOption === value ? 'default' : 'outline'} onClick={() => { if(value) setDineOption(value); setDirty(true); }}><ShoppingBag size={16}/>{text}</Button>)}</div>
+     <div className="cash-dine-selector">{effectiveDelivery
+       ? <Button variant="default" disabled className="cash-dine-locked"><DeliverooIcon size={16}/>Asporto · Esclusivo Deliveroo</Button>
+       : [['qui','Al banco'],['asporto','Asporto']].map(([value,text]) => <Button key={value} variant={dineOption === value ? 'default' : 'outline'} onClick={() => { if(value) setDineOption(value); setDirty(true); }}><ShoppingBag size={16}/>{text}</Button>)}</div>
       <div className="cash-lines">
        {!lines.length && <div className="cash-empty"><ReceiptText size={42}/><p>Conto vuoto</p></div>}
        {lines.map(l => <div key={l.id} className={`cash-line border-b${l.paid ? ' cash-line-paid' : ''}`}>{l.paid ? <div className="cash-paid-row"><strong className="min-w-0 flex-1">{l.name}</strong><span className="cash-paid-tag">PAGATO</span><strong className="whitespace-nowrap">{euro(l.price * l.qty)}</strong></div> : <>
@@ -263,7 +274,7 @@ export function CashBank({ name }: { name: string }) {
        {message && <p role="status" className="text-sm">{message}</p>}
        <Button disabled={!lines.length || busy || (!dirty && revision > 0)} onClick={() => void save()} className="cash-save"><Save size={20}/>{busy ? 'Salvataggio…' : 'Salva conto'}</Button>
        {revision > 0 && unpaid > 0 && <div className="cash-pay-row">
-        {deliveryPaymentAllowed(lines.map(l => l.productId), deliveryMenu.products.map(p => p.id)) ? <Button className="cash-delivery-payment" disabled={busy || dirty} onClick={() => void pay('deliveroo')}><ShoppingBag size={18}/>Pagamento Deliveroo<span className="cash-pay-amount">{euro(unpaid)}</span></Button> : <>
+       {deliveryPaymentAllowed(lines.map(l => l.productId), deliveryIds) ? <Button className="cash-delivery-payment" disabled={busy || dirty} onClick={() => void pay('deliveroo')}><DeliverooIcon size={18}/>Pagamento Deliveroo<span className="cash-pay-amount">{euro(unpaid)}</span></Button> : <>
         <Button variant="outline" disabled={busy || dirty} onClick={() => void pay('contanti')}><Banknote size={18}/>Contanti<span className="cash-pay-amount">{euro(unpaid)}</span></Button>
         <Button variant="outline" disabled={busy || dirty} onClick={() => void pay('carta')}><CreditCard size={18}/>Carta<span className="cash-pay-amount">{euro(unpaid)}</span></Button>
        </>}
@@ -278,8 +289,8 @@ export function CashBank({ name }: { name: string }) {
     <label className="my-5 flex items-center gap-3">Colore libero<input type="color" aria-label="Colore libero" value={colorDraft || '#218b62'} onChange={e => setColorDraft(e.target.value)}/></label>
    <div className="flex gap-3"><Button variant="outline" disabled={busy} onClick={() => setColorDraft('')}>Colore categoria</Button><Button disabled={busy} onClick={async () => { setBusy(true); try { await saveColor({ data: { productId:colorProduct.id, color:colorDraft } }); await qc.invalidateQueries({ queryKey:cashQueryOptions.queryKey }); setColorProduct(null); } catch { setMessage('Colore non salvato'); } finally { setBusy(false); } }}>Salva colore</Button></div>
   </section></div>}
- {detail && <CashProductDetail key={detail.line?.id ?? `${detail.product.id}-${detail.asMenu ? 'm' : 's'}`} product={detail.product} allProducts={allProducts} line={detail.line} ingredients={menu.ingredients} initialAsMenu={Boolean(detail.asMenu)} onClose={()=>setDetail(null)} onConfirm={line=>{update(detail.line ? lines.map(l=>l.id===line.id?line:l) : [...lines,line]);setDetail(null);}}/>}
- {compose && <CashComposeDetail key={compose.line?.id ?? compose.category.id} category={compose.category} line={compose.line} ingredients={menu.ingredients} onClose={()=>setCompose(null)} onConfirm={line=>{update(compose.line ? lines.map(l=>l.id===line.id?line:l) : [...lines,line]);setCompose(null);}}/>}
+ {detail && <CashProductDetail key={detail.line?.id ?? `${detail.product.id}-${detail.asMenu ? 'm' : 's'}`} product={detail.product} allProducts={allProducts} line={detail.line} ingredients={menu.ingredients} initialAsMenu={Boolean(detail.asMenu)} onClose={()=>setDetail(null)} onConfirm={line=>{if (!detail.line) { const check = canAddProductToTab(line.productId, lines.map(l => l.productId), deliveryIds); if (!check.ok) { setMessage(check.reason); setDetail(null); return; } } if (deliveryIds.includes(line.productId)) setDineOption('asporto'); update(detail.line ? lines.map(l=>l.id===line.id?line:l) : [...lines,line]);setDetail(null);}}/>}
+ {compose && <CashComposeDetail key={compose.line?.id ?? compose.category.id} category={compose.category} line={compose.line} ingredients={menu.ingredients} onClose={()=>setCompose(null)} onConfirm={line=>{if (!compose.line && tabIsDelivery) { setMessage('Non puoi aggiungere prodotti del locale in un conto Deliveroo.'); setCompose(null); return; } update(compose.line ? lines.map(l=>l.id===line.id?line:l) : [...lines,line]);setCompose(null);}}/>}
   {receipt && <div className="cash-modal-backdrop"><section role="dialog" aria-modal="true" aria-label="Scontrino di banco" className="cash-modal bg-card">
     <div className="flex items-center justify-between"><h2 className="text-xl font-bold">Scontrino di banco</h2><Button variant="ghost" size="icon" aria-label="Chiudi scontrino" onClick={() => setReceipt(null)}><X/></Button></div>
     <p className="mt-2 text-muted-foreground">{receipt.reference} · {new Date(receipt.created_at).toLocaleString('it-IT', { day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit' })}</p>

@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { cashLineNotes, type CashTab } from '@/lib/cash-bank';
 import { euro, type Product } from '@/lib/menu';
 import { isCashMenu } from '@/lib/cash-menu-detail';
+import { DeliverooIcon } from '@/components/deliveroo-icon';
 
 export function CashOpenTabs({ tabs, products, onClose, onSelect }: {
   tabs: CashTab[]; products: Product[]; onClose: () => void; onSelect: (tab: CashTab) => void;
@@ -22,10 +23,12 @@ export function CashOpenTabs({ tabs, products, onClose, onSelect }: {
     <main className="cash-open-body">
       {!tabs.length && <p className="py-16 text-center text-muted-foreground">Nessun conto aperto</p>}
       <div className="cash-open-grid">
-        {tabs.map(tab => <article key={tab.id} className="cash-open-card bg-card">
+        {tabs.map(tab => {
+          const isDelivery = tab.items.some(l => products.find(p => p.id === l.productId)?.category_id.startsWith('deliveroo:'));
+          return <article key={tab.id} className={isDelivery ? 'cash-open-card cash-open-card-deliveroo' : 'cash-open-card bg-card'}>
           <div className="cash-open-reference border-b">
-            <div className="min-w-0">{tab.items.some(l => products.find(p => p.id === l.productId)?.category_id.startsWith('deliveroo:')) && <span className="cash-delivery-tag">Deliveroo</span>}<h2 className="text-xl font-bold">{tab.label}</h2>
-              <p className="mt-1 text-sm text-muted-foreground">{tab.people ? `${tab.people} persone · ` : ''}{tab.dine_option === 'asporto' ? 'Asporto' : 'Al banco'} · {new Date(tab.updated_at).toLocaleTimeString('it', { hour: '2-digit', minute: '2-digit' })}</p>
+            <div className="min-w-0">{isDelivery && <span className="cash-delivery-tag"><DeliverooIcon size={15}/>Deliveroo</span>}<h2 className="text-xl font-bold">{tab.label}</h2>
+              <p className="mt-1 text-sm text-muted-foreground">{tab.people ? `${tab.people} persone · ` : ''}{isDelivery || tab.dine_option === 'asporto' ? 'Asporto' : 'Al banco'} · {new Date(tab.updated_at).toLocaleTimeString('it', { hour: '2-digit', minute: '2-digit' })}</p>
             </div><strong className="cash-open-amount">{euro(tab.total)}</strong>
           </div>
           <ul className="cash-open-items">
@@ -50,7 +53,8 @@ export function CashOpenTabs({ tabs, products, onClose, onSelect }: {
             })}
           </ul>
           <Button variant="outline" className="cash-open-select" onClick={() => onSelect(tab)}>Apri conto <ArrowRight size={18}/></Button>
-        </article>)}
+        </article>;
+        })}
       </div>
     </main>
   </div>;
