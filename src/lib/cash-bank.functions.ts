@@ -1,5 +1,5 @@
 import { createServerFn, createServerOnlyFn } from '@tanstack/react-start';
-import { cashReference, cashTotal, cleanCashMode, priceCashLines, validCashColor, type CashCustomCategory, type CashIngredient, type CashLine, type CashTab } from '@/lib/cash-bank';
+import { cashReference, cashTotal, cleanCashMode, cashIsTotemTab, cashTotemTab, priceCashLines, validCashColor, type CashCustomCategory, type CashIngredient, type CashLine, type CashTab, type TotemOrderRow } from '@/lib/cash-bank';
 import { computeCashTotals, deliveryCatalog, type CashDiscountType, type DeliveryProduct } from '@/lib/deliveroo';
 import { cleanComboPrice, cleanExtras, cleanGroups, cleanMaxExtras } from '@/lib/options';
 
@@ -22,14 +22,16 @@ export const cashStatus = createServerFn({ method: 'GET' }).handler(async () => 
 });
 export const cashData = createServerFn({ method: 'GET' }).handler(async () => {
   const db = await cashDb();
-  const [tabs, products, latest, delivery] = await Promise.all([
+  const [tabs, products, latest, delivery, totemOrders] = await Promise.all([
     db.from('cash_tabs').select('id,label,dine_option,items,total,revision,updated_at,people,customer_number,discount_type,discount_value,fee').is('closed_at', null).order('updated_at', { ascending: false }).limit(200),
     db.from('menu_products').select('id,cash_color').order('position').limit(1000),
     db.from('cash_tabs').select('customer_number').order('customer_number', {ascending:false}).limit(1),
     db.from('cash_delivery_products').select('id,platform,category,name,description,price,position,active,choice_groups').order('position').limit(1000),
+    db.from('orders').select('id,order_number,dine_option,total,created_at,items').eq('status', 'awaiting_payment').order('created_at', { ascending: false }).limit(100),
   ]);
-  if (tabs.error || products.error || latest.error || delivery.error) throw new Error('Impossibile leggere i conti aperti.');
-  return { delivery: (delivery.data ?? []).map(r => ({ ...r, platform: r.platform === 'justeat' ? 'justeat' : 'deliveroo', price: r.price === null ? null : Number(r.price) })) satisfies DeliveryProduct[], nextNumber: Number(latest.data?.[0]?.customer_number ?? 0)+1, tabs: (tabs.data ?? []).map(t => ({ ...t, customer_number:Number(t.customer_number), total: Number(t.total), discount_type: (t.discount_type === 'percent' || t.discount_type === 'amount' ? t.discount_type : 'none') as CashDiscountType, discount_value: Number(t.discount_value ?? 0), fee: Number(t.fee ?? 0), items: t.items as unknown as CashLine[] })) as CashTab[], colors: Object.fromEntries((products.data ?? []).map(p => [p.id, p.cash_color])) as Record<string, string> };
+  if (tabs.error || products.error || latest.error || delivery.error || totemOrders.error) throw new Error('Impossibile leggere i conti aperti.');
+  const totemTabs = (totemOrders.data ?? []).map(r => cashTotemTab({ ...r, items: Array.isArray(r.items) ? r.items : [] } satisfies TotemOrderRow));
+  return { delivery: (delivery.data ?? []).map(r => ({ ...r, platform: r.platform === 'justeat' ? 'justeat' : 'deliveroo', price: r.price === null ? null : Number(r.price) })) satisfies DeliveryProduct[], nextNumber: Number(latest.data?.[0]?.customer_number ?? 0)+1, tabs: [...(tabs.data ?? []).map(t => ({ ...t, customer_number:Number(t.customer_number), total: Number(t.total), discount_type: (t.discount_type === 'percent' || t.discount_type === 'amount' ? t.discount_type : 'none') as CashDiscountType, discount_value: Number(t.discount_value ?? 0), fee: Number(t.fee ?? 0), items: t.items as unknown as CashLine[] })) as CashTab[], ...totemTabs].sort((a, b) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime()), colors: Object.fromEntries((products.data ?? []).map(p => [p.id, p.cash_color])) as Record<string, string> };
 });
 export const saveCashTab = createServerFn({ method: 'POST' })
  .inputValidator((d: { id: string; revision: number; label: string; dineOption: string; items: CashLine[]; people?: number | null; discountType?: CashDiscountType; discountValue?: number; fee?: number }) => {

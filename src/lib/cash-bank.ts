@@ -3,7 +3,7 @@ export type CashMode = keyof typeof CASH_MODES;
 export const cleanCashMode = (value: unknown): CashMode => value === 'alongside' || value === 'standalone' ? value : 'off';
 import { basePrice, canAddExtra, groupsValid, isCombo, menuName, removableOf, type ChoiceGroup } from './options';
 export type CashLine = { id: string; productId: string; dishId?: string; asMenu?: boolean; customCategoryId?: string; name: string; price: number; qty: number; note: string; extras?: string[]; removed?: string[]; picks?: Record<string,string[]>; paid?: boolean };
-export type CashTab = { id: string; label: string; dine_option: string; items: CashLine[]; total: number; revision: number; updated_at: string; people: number | null; customer_number: number; discount_type?: 'none' | 'percent' | 'amount'; discount_value?: number; fee?: number };
+export type CashTab = { id: string; label: string; dine_option: string; items: CashLine[]; total: number; revision: number; updated_at: string; people: number | null; customer_number: number; discount_type?: 'none' | 'percent' | 'amount'; discount_value?: number; fee?: number; source?: 'totem' };
 export type CashProduct = { id: string; name: string; price: number; sold_out: boolean; ingredients?: string[]; description?: string; food_tags?: string[]; extras?: {name:string;price:number}[]; max_extras?: number; choice_groups?: ChoiceGroup[]; combo_items?: string[]; combo_price?: number | null; combo_name?: string; combo_alts?: string[]; combo_groups?: ChoiceGroup[]; combo_extras?: {name:string;price:number;to?: 'dish'|'side'|'drink'|undefined}[] };
 export type CashIngredient = { id?: string; name: string; price: number; available: boolean; kind?: 'dolce' | 'salato' };
 export type CashCustomCategory = { id: string; name: string; custom_kind: 'none' | 'dolce' | 'salato' | 'entrambi'; custom_price: number; custom_title: string; custom_excluded: string[] };
@@ -67,6 +67,23 @@ export const cashPaidTotal = (items: CashLine[]) => cashTotal(items.filter(item 
 export const cashUnpaidTotal = (items: CashLine[]) => cashTotal(items.filter(item => !item.paid));
 export const unpaidLineIds = (items: CashLine[]) => items.filter(item => !item.paid).map(item => item.id);
 export const cashMethodLabel = (method: string) => method === 'deliveroo' ? 'Deliveroo' : method === 'justeat' ? 'Just Eat' : method === 'carta' ? 'Carta' : 'Contanti';
+export const cashIsTotemTab = (tab: { source?: string }) => tab.source === 'totem';
+export type TotemOrderRow = { id: string; order_number: number; dine_option: string; total: number | string; created_at: string; items: unknown };
+export function cashTotemTab(order: TotemOrderRow): CashTab {
+  const rows = Array.isArray(order.items) ? order.items as Record<string, unknown>[] : [];
+  const items: CashLine[] = rows.map(row => ({
+    id: String(row['id'] ?? crypto.randomUUID()),
+    productId: String(row['productId'] ?? ''),
+    name: String(row['name'] ?? 'Prodotto'),
+    price: Number(row['price'] ?? 0),
+    qty: Number.isInteger(row['qty']) && Number(row['qty']) > 0 ? Number(row['qty']) : 1,
+    note: String(row['note'] ?? ''),
+    ...(Array.isArray(row['extras']) ? { extras: (row['extras'] as unknown[]).map(String) } : {}),
+    ...(Array.isArray(row['removed']) ? { removed: (row['removed'] as unknown[]).map(String) } : {}),
+    ...(row['picks'] && typeof row['picks'] === 'object' ? { picks: row['picks'] as Record<string, string[]> } : {}),
+  }));
+  return { id: order.id, label: `Totem ${String(order.order_number).padStart(2, '0')}`, dine_option: order.dine_option, items, total: Number(order.total), revision: 0, updated_at: order.created_at, people: null, customer_number: order.order_number, source: 'totem' };
+}
 export function splitCashLine(items: CashLine[], id: string, makeId: () => string = () => crypto.randomUUID()): CashLine[] {
   return items.flatMap(item => item.id === id && item.qty > 1 ? Array.from({ length: item.qty }, () => ({ ...item, id: makeId(), qty: 1 })) : [item]);
 }
@@ -75,7 +92,7 @@ export function pageProducts<T>(items: T[], capacity: number): T[][] {
   return Array.from({ length: Math.ceil(items.length / size) }, (_, i) => items.slice(i * size, (i + 1) * size));
 }
 export const CASH_PALETTE = ['#dc3636','#bd244a','#ef6a25','#c57937','#e4bd17','#b29619','#218b62','#62a43c','#71b8a4','#42a8d3','#3063c9','#147e89','#8051b1','#c846a2','#89604c','#48535d','#f2a2a7','#ffbe85','#f2dd76','#b6d895','#97d2c3','#a4d9ed','#acb9ed','#c6a9df','#eeb3d6','#c5cbd0','#b33429','#436338','#234e86','#693859','#8e7954','#252b30'];
-export const CASH_CATEGORY_COLORS = ['#ef6a25','#218b62','#3063c9','#bd244a','#8051b1','#147e89','#c57937','#62a43c','#c846a2','#dc3636','#42a8d3','#b29619','#89604c','#48535d'];
+export const CASH_CATEGORY_COLORS = ['#89604c','#218b62','#3063c9','#bd244a','#8051b1','#147e89','#c57937','#62a43c','#c846a2','#dc3636','#42a8d3','#b29619','#252b30','#48535d'];
 export const OFFERS_CATEGORY = '__offers__';
 export function defaultCategoryColor(categoryId: string, categories: { id: string }[]): string {
   if (categoryId === OFFERS_CATEGORY) return '#e4bd17';

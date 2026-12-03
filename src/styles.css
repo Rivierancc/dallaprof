@@ -320,6 +320,7 @@ html:has(.cash-bank) { font-size: 16px; }
 .cash-bank .cash-delivery-payment { grid-column: 1 / -1; white-space: normal; height: auto; min-height: 54px; background: var(--delivery-brand); color: var(--primary-foreground); }
 .cash-bank .cash-justeat-payment { grid-column: 1 / -1; white-space: normal; height: auto; min-height: 54px; background: var(--justeat-brand); color: var(--primary-foreground); }
 .cash-delivery-tag { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 800; color: var(--delivery-ink); margin-bottom: 8px; }
+.cash-totem-tag { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 800; color: #48535d; margin-bottom: 8px; }
 .cash-justeat-tag { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 800; color: var(--justeat-ink); margin-bottom: 8px; }
 .cash-justeat-pricing { display: grid; gap: 8px; padding: 10px 12px; border: 1.5px solid var(--justeat-brand); border-radius: 8px; background: var(--justeat-surface); font-size: 13px; }
 .cash-justeat-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
@@ -415,6 +416,7 @@ html:has(.cash-bank) { font-size: 16px; }
 .cash-bank .cash-open-card.cash-open-card-deliveroo { border:2px solid var(--delivery-brand); background:var(--delivery-surface); }
 .cash-bank .cash-open-card.cash-open-card-justeat { border:2.5px solid var(--justeat-brand); background-color:var(--justeat-surface); background-image:linear-gradient(to right,color-mix(in srgb,var(--justeat-brand) 16%,transparent) 1px,transparent 1px),linear-gradient(to bottom,color-mix(in srgb,var(--justeat-brand) 16%,transparent) 1px,transparent 1px); background-size:20px 20px; }
 .cash-bank .cash-open-card.cash-open-card-shop { border:2.5px solid var(--shop-brand); background-color:var(--shop-surface); background-image:linear-gradient(to right,color-mix(in srgb,var(--shop-brand) 15%,transparent) 1px,transparent 1px),linear-gradient(to bottom,color-mix(in srgb,var(--shop-brand) 15%,transparent) 1px,transparent 1px); background-size:20px 20px; }
+.cash-bank .cash-open-card.cash-open-card-totem { border:2.5px dashed #48535d; background-color:#f4f6f8; background-image:repeating-linear-gradient(45deg,color-mix(in srgb,#48535d 9%,transparent) 0 2px,transparent 2px 14px); }
 .cash-open-reference { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; padding-bottom:16px; }
 .cash-open-card h2,.cash-open-card p,.cash-open-item-title strong { overflow-wrap:anywhere; }
 .cash-open-amount { font-size:22px; color:var(--primary); white-space:nowrap; }

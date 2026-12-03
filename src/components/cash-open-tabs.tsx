@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
-import { ArrowLeft, ArrowRight, Utensils } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Monitor, Utensils } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { cashLineNotes, type CashTab } from '@/lib/cash-bank';
+import { cashLineNotes, cashIsTotemTab, type CashTab } from '@/lib/cash-bank';
 import { euro, type Product } from '@/lib/menu';
 import { isCashMenu } from '@/lib/cash-menu-detail';
 import { DeliverooIcon } from '@/components/deliveroo-icon';
@@ -27,11 +27,12 @@ export function CashOpenTabs({ tabs, products, onClose, onSelect }: {
       <div className="cash-open-grid">
         {tabs.map(tab => {
           const channels = tab.items.map(l => productChannel(products.find(p => p.id === l.productId)?.category_id ?? ''));
-          const tabCh = channels.includes('justeat') ? 'justeat' : channels.includes('deliveroo') ? 'deliveroo' : 'shop';
-          const cardClass = tabCh === 'justeat' ? 'cash-open-card cash-open-card-justeat' : tabCh === 'deliveroo' ? 'cash-open-card cash-open-card-deliveroo' : 'cash-open-card cash-open-card-shop';
+          const tabCh = cashIsTotemTab(tab) ? 'totem' : channels.includes('justeat') ? 'justeat' : channels.includes('deliveroo') ? 'deliveroo' : 'shop';
+          const cardClass = tabCh === 'justeat' ? 'cash-open-card cash-open-card-justeat' : tabCh === 'deliveroo' ? 'cash-open-card cash-open-card-deliveroo' : tabCh === 'totem' ? 'cash-open-card cash-open-card-totem' : 'cash-open-card cash-open-card-shop';
           return <article key={tab.id} className={cardClass}>
           <div className="cash-open-reference border-b">
             <div className="min-w-0">
+              {tabCh === 'totem' && <span className="cash-totem-tag"><Monitor size={15}/>Dal Totem · Ordine {String(tab.customer_number).padStart(2, '0')}</span>}
               {tabCh === 'deliveroo' && <span className="cash-delivery-tag"><DeliverooIcon size={15}/>Deliveroo</span>}
               {tabCh === 'justeat' && <span className="cash-justeat-tag"><JustEatIcon size={15}/>Just Eat</span>}
               <h2 className="text-xl font-bold">{tab.label}</h2>

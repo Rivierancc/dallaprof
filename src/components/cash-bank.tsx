@@ -5,7 +5,7 @@ import { useBlocker, useRouter } from '@tanstack/react-router';
 import { ChevronLeft, ChevronRight, Settings, Plus, Minus, Trash2, Split, Save, X, Search, Palette, Maximize, Lock, ReceiptText, FolderOpen, ShoppingBag, Store, Utensils, Banknote, CreditCard, Printer } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { archiveCashTab, cashData, payCashTab, saveCashColor, saveCashTab } from '@/lib/cash-bank.functions';
-import { cashLeaveAction, cashLineNotes, cashMethodLabel, cashPaidTotal, cashReference, cashTotal, cashUnpaidTotal, CASH_PALETTE, defaultCategoryColor, OFFERS_CATEGORY, pageProducts, splitCashLine, unpaidLineIds, type CashLine, type CashTab } from '@/lib/cash-bank';
+import { cashIsTotemTab, cashLeaveAction, cashLineNotes, cashMethodLabel, cashPaidTotal, cashReference, cashTotal, cashUnpaidTotal, CASH_PALETTE, defaultCategoryColor, OFFERS_CATEGORY, pageProducts, splitCashLine, unpaidLineIds, type CashLine, type CashTab } from '@/lib/cash-bank';
 import { canAddProductToChannel, computeCashTotals, deliveryCatalog, deliveryDineOption, deliveryPaymentAllowed, JUSTEAT_DEFAULT_FEE, productChannel, tabChannel, type CashChannel, type CashDiscountType } from '@/lib/deliveroo';
 import { DeliverooIcon } from '@/components/deliveroo-icon';
 import { JustEatIcon } from '@/components/justeat-icon';
@@ -192,7 +192,7 @@ export function CashBank({ name }: { name: string }) {
    finally { setPrinting(false); }
  };
  if (openTabs) {
-   return <CashOpenTabs tabs={data.tabs} products={allProducts} onClose={() => setOpenTabs(false)} onSelect={tab => { setOpenTabs(false); void requestTab(tab); }}/>;
+   return <CashOpenTabs tabs={data.tabs} products={allProducts} onClose={() => setOpenTabs(false)} onSelect={tab => { if (cashIsTotemTab(tab)) { setOpenTabs(false); setMessage('Ordine del Totem: si paga dalla Cassa classica, dove viene confermato e inviato in Cucina.'); return; } setOpenTabs(false); void requestTab(tab); }}/>;
  }
  const switchChannel = async (next: CashChannel) => {
    const res = await ensureSavedBeforeLeave();
@@ -216,18 +216,11 @@ export function CashBank({ name }: { name: string }) {
   <div className="cash-workarea">
     <nav aria-label="Categorie" className="cash-categories border-r bg-card">
      <p className="cash-section-label">{channel === 'deliveroo' ? 'DELIVEROO' : channel === 'justeat' ? 'JUST EAT' : 'CATEGORIE'}</p>
-     {isDeliveryView ? (
-       <Button variant="outline" disabled={busy} className={`cash-category ${channel === 'justeat' ? 'cash-justeat-entry' : 'cash-delivery-entry'}`} onClick={() => void switchChannel('shop')}>
+     {isDeliveryView && (
+        <Button variant="outline" disabled={busy} className={`cash-category ${channel === 'justeat' ? 'cash-justeat-entry' : 'cash-delivery-entry'}`} onClick={() => void switchChannel('shop')}>
          <ChevronLeft size={22}/><span>Torna al banco</span>
        </Button>
-     ) : <>
-       {deliverooMenu.products.length > 0 && <Button variant="outline" disabled={busy} className="cash-category cash-delivery-entry" onClick={() => void switchChannel('deliveroo')}>
-         <DeliverooIcon size={24} className="shrink-0"/><span className="cash-delivery-entry-title">Deliveroo</span>
-       </Button>}
-       {justeatMenu.products.length > 0 && <Button variant="outline" disabled={busy} className="cash-category cash-justeat-entry" onClick={() => void switchChannel('justeat')}>
-         <JustEatIcon size={24} className="shrink-0"/><span className="cash-delivery-entry-title">Just Eat</span>
-       </Button>}
-     </>}
+     )}
     {offerProducts.length > 0 && <Button variant="ghost" aria-pressed={isOffers} className="cash-category" style={{ '--cat-color': defaultCategoryColor(OFFERS_CATEGORY, menu.categories) } as CSSProperties} onClick={() => { setCategory(OFFERS_CATEGORY); setPage(0); setSearch(''); }}>
       <span aria-hidden="true" className="text-xl leading-none">🍱</span>
       <span>{menu.offersTitle || 'Menu in offerta'}</span><span className="cash-category-count">{offerProducts.length}</span>
@@ -236,6 +229,14 @@ export function CashBank({ name }: { name: string }) {
        {c.image ? <img src={c.image} alt="" className="cash-category-image"/> : <Utensils size={22}/>}
        <span>{c.name}</span><span className="cash-category-count">{menu.products.filter(p => p.category_id === c.id).length}</span>
      </Button>)}
+    {!isDeliveryView && <>
+      {deliverooMenu.products.length > 0 && <Button variant="outline" disabled={busy} className="cash-category cash-delivery-entry" onClick={() => void switchChannel('deliveroo')}>
+        <DeliverooIcon size={24} className="shrink-0"/><span className="cash-delivery-entry-title">Deliveroo</span>
+      </Button>}
+      {justeatMenu.products.length > 0 && <Button variant="outline" disabled={busy} className="cash-category cash-justeat-entry" onClick={() => void switchChannel('justeat')}>
+        <JustEatIcon size={24} className="shrink-0"/><span className="cash-delivery-entry-title">Just Eat</span>
+      </Button>}
+    </>}
     </nav>
     <main className="cash-catalog">
     <div className="cash-catalog-heading"><div><p className="cash-section-label">{colorsMode ? 'PERSONALIZZA CORNICI' : channel === 'deliveroo' ? 'LISTINO DELIVEROO' : channel === 'justeat' ? 'LISTINO JUST EAT' : 'MENU DEL LOCALE'}</p><h2 className="text-xl font-bold">{isOffers ? (menu.offersTitle || 'Menu in offerta') : activeCat?.name || 'Prodotti'}</h2></div>

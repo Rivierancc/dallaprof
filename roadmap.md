@@ -83,3 +83,5 @@
 - [x] Deliveroo: Bubble tea Pesca e Tropical blue confermati a 6,00 € e rimessi in vendita (migrazione 0062); listino verificato nel database.
 - [x] Deliveroo: menù hamburger in vendita a 18,36 € (1 persona) e 36,72 € (2 persone), senza elenco di scelte nel listino: il cliente compone su Deliveroo (migrazione 0063).
 - [ ] Deliveroo: incasso completo dalla Cassa Banco sbloccata e prova stampa reale; servono PIN del personale e stampante locale.
+- [x] Cassa Banco: gli ordini del Totem compaiono negli Ordini aperti con scritta «Dal Totem · Ordine NN», cornice tratteggiata grigia e pagamento rimasto alla Cassa classica; Deliveroo e Just Eat spostati in fondo alla striscia categorie; categoria Burger ora marrone per non confondersi con l'arancione Just Eat. 5 test nuovi superati, build OK; schermata con PIN reale da verificare.
+- [ ] Cassa Banco: aprire e modificare gli ordini del Totem da Cassa Banco (richiesto dall'utente come obiettivo successivo); serve decidere come confermare il pagamento e l'invio in Cucina senza duplicare la Cassa classica.
