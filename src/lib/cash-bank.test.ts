@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cashMethodLabel, cashPaidTotal, cashReference, cashTotal, cashUnpaidTotal, cleanCashMode, defaultCategoryColor, OFFERS_CATEGORY, pageProducts, priceCashLines, splitCashLine, unpaidLineIds, validCashColor, type CashLine } from './cash-bank';
+import { cashLeaveAction, cashMethodLabel, cashPaidTotal, cashReference, cashTotal, cashUnpaidTotal, cleanCashMode, defaultCategoryColor, OFFERS_CATEGORY, pageProducts, priceCashLines, splitCashLine, unpaidLineIds, validCashColor, type CashLine } from './cash-bank';
 const line: CashLine = { id: 'one', productId: 'p', name: 'Panino', price: 7.1, qty: 3, note: '' };
 describe('Cassa Banco', () => {
  it('il nome occupa il terzo posto e il conto successivo resta Cliente 4',()=>{expect([cashReference('',1),cashReference('',2),cashReference('Mario',3),cashReference('',4)]).toEqual(['Cliente 1','Cliente 2','Mario','Cliente 4']);});
@@ -43,5 +43,12 @@ describe('Cassa Banco', () => {
   const colors = [defaultCategoryColor('a', cats), defaultCategoryColor('b', cats), defaultCategoryColor('c', cats), defaultCategoryColor(OFFERS_CATEGORY, cats)];
   expect(new Set(colors).size).toBe(4);
   expect(colors.every(validCashColor)).toBe(true);
+ });
+ it('salva automaticamente un ordine avviato o modificato quando si esce o si cambia conto', () => {
+  expect(cashLeaveAction({ dirty: true, revision: 0, linesCount: 1 })).toBe('save');
+  expect(cashLeaveAction({ dirty: true, revision: 2, linesCount: 3 })).toBe('save');
+  expect(cashLeaveAction({ dirty: false, revision: 1, linesCount: 2 })).toBe('skip');
+  expect(cashLeaveAction({ dirty: true, revision: 0, linesCount: 0 })).toBe('skip');
+  expect(cashLeaveAction({ dirty: true, revision: 1, linesCount: 0 })).toBe('block_empty');
  });
 });

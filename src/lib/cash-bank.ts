@@ -83,6 +83,11 @@ export function defaultCategoryColor(categoryId: string, categories: { id: strin
   return CASH_CATEGORY_COLORS[(idx >= 0 ? idx : 0) % CASH_CATEGORY_COLORS.length] ?? '#218b62';
 }
 export const validCashColor = (value: string) => value === '' || /^#[0-9a-f]{6}$/i.test(value);
+export function cashLeaveAction(draft: { dirty: boolean; revision: number; linesCount: number }): 'save' | 'block_empty' | 'skip' {
+  if (!draft.dirty) return 'skip';
+  if (draft.linesCount > 0) return 'save';
+  return draft.revision > 0 ? 'block_empty' : 'skip';
+}
 export function priceCashLines(items: CashLine[], products: CashProduct[], unavailable: string[] = [], library: CashIngredient[] = [], customCategories: CashCustomCategory[] = []): CashLine[] {
   if (!items.length || items.length > 200) throw new Error('Aggiungi almeno un prodotto (massimo 200 righe).');
   const ids = new Set<string>();
