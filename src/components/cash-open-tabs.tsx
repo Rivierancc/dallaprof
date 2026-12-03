@@ -1,5 +1,5 @@
-import { useEffect } from 'react';
-import { ArrowLeft, ArrowRight, ChefHat, Monitor, Utensils } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { ArrowLeft, ArrowRight, Banknote, ChefHat, CreditCard, Monitor, Users, Utensils } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cashIsInKitchen, cashIsTotemTab, cashLineNotes, type CashTab } from '@/lib/cash-bank';
 import { euro, type Product } from '@/lib/menu';
@@ -7,23 +7,98 @@ import { isCashMenu } from '@/lib/cash-menu-detail';
 import { DeliverooIcon } from '@/components/deliveroo-icon';
 import { JustEatIcon } from '@/components/justeat-icon';
 import { productChannel } from '@/lib/deliveroo';
+import type { OpenTab } from '@/lib/sala.functions';
 
-export function CashOpenTabs({ tabs, products, onClose, onSelect }: {
-  tabs: CashTab[]; products: Product[]; onClose: () => void; onSelect: (tab: CashTab) => void;
+export function CashOpenTabs({
+  tabs,
+  products,
+  onClose,
+  onSelect,
+  salaTabs = [],
+  onCloseSalaTab,
+  salaNotice = '',
+  busy = false,
+}: {
+  tabs: CashTab[];
+  products: Product[];
+  onClose: () => void;
+  onSelect: (tab: CashTab) => void;
+  salaTabs?: OpenTab[];
+  onCloseSalaTab?: (tab: OpenTab, method: 'cash' | 'card') => Promise<void>;
+  salaNotice?: string;
+  busy?: boolean;
 }) {
+  const [confirmSala, setConfirmSala] = useState<{ id: string; method: 'cash' | 'card' } | null>(null);
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose(); };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [onClose]);
 
+  const totalCount = tabs.length + salaTabs.length;
+
   return <div className="cash-bank cash-open-tabs bg-background text-foreground">
     <header className="cash-open-header border-b bg-card">
       <Button variant="outline" className="cash-command" onClick={onClose}><ArrowLeft size={20}/>Torna alla cassa</Button>
-      <h1 className="text-2xl font-bold">Ordini aperti <span className="text-muted-foreground">({tabs.length})</span></h1>
+      <h1 className="text-2xl font-bold">Ordini aperti <span className="text-muted-foreground">({totalCount})</span></h1>
     </header>
     <main className="cash-open-body">
-      {!tabs.length && <p className="py-16 text-center text-muted-foreground">Nessun conto aperto</p>}
+      {salaNotice && <p role="status" className="mb-4 rounded-xl border bg-card px-4 py-3 text-sm font-semibold">{salaNotice}</p>}
+      {salaTabs.length > 0 && (
+        <section className="mb-6 space-y-3" aria-label="Tavoli aperti dalla Sala">
+          <h2 className="text-lg font-bold">Tavoli aperti dalla Sala ({salaTabs.length})</h2>
+          <div className="cash-open-grid">
+            {salaTabs.map(t => {
+              const tableLabel = /^\d+$/.test(t.label) ? `Tavolo ${t.label}` : t.label;
+              const asking = confirmSala?.id === t.id ? confirmSala.method : null;
+              return (
+                <article key={t.id} className="cash-open-card cash-open-card-shop">
+                  <div className="cash-open-reference border-b">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2 mb-1">
+                        <span className="cash-kitchen-tag cash-kitchen-sent"><Utensils size={14}/>Sala · Da incassare</span>
+                        {t.covers > 0 && <span className="inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground"><Users size={13}/>{t.covers} coperti</span>}
+                      </div>
+                      <h3 className="text-xl font-bold">{tableLabel}</h3>
+                      <p className="mt-1 text-xs text-muted-foreground">{t.waiter ? `${t.waiter} · ` : ''}Aperto alle {new Date(t.opened_at).toLocaleTimeString('it', { hour: '2-digit', minute: '2-digit' })}</p>
+                    </div>
+                    <strong className="cash-open-amount">{euro(t.total)}</strong>
+                  </div>
+                  <ul className="cash-open-items">
+                    {t.orders.flatMap(o => o.items).map((item, idx) => (
+                      <li key={idx} className="cash-open-item">
+                        <div className="cash-open-item-title"><strong>{item.qty} × {item.name}</strong><span>{euro(item.price * item.qty)}</span></div>
+                      </li>
+                    ))}
+                    {t.covers > 0 && t.cover_price > 0 && (
+                      <li className="cash-open-item">
+                        <div className="cash-open-item-title"><strong>Coperto × {t.covers}</strong><span>{euro(t.covers * t.cover_price)}</span></div>
+                      </li>
+                    )}
+                  </ul>
+                  {onCloseSalaTab && (
+                    asking ? (
+                      <div className="flex flex-wrap gap-2 pt-2">
+                        <Button disabled={busy} className="flex-1" onClick={async () => { setConfirmSala(null); await onCloseSalaTab(t, asking); }}>
+                          Conferma {asking === 'cash' ? 'Contanti' : 'Carta'}
+                        </Button>
+                        <Button variant="outline" disabled={busy} onClick={() => setConfirmSala(null)}>Annulla</Button>
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-2 gap-2 pt-2">
+                        <Button variant="outline" disabled={busy} onClick={() => setConfirmSala({ id: t.id, method: 'cash' })}><Banknote size={17}/>Contanti</Button>
+                        <Button disabled={busy} onClick={() => setConfirmSala({ id: t.id, method: 'card' })}><CreditCard size={17}/>Carta</Button>
+                      </div>
+                    )
+                  )}
+                </article>
+              );
+            })}
+          </div>
+        </section>
+      )}
+      {!totalCount && <p className="py-16 text-center text-muted-foreground">Nessun conto aperto</p>}
+      {tabs.length > 0 && salaTabs.length > 0 && <h2 className="mb-3 text-lg font-bold">Ordini al banco e Totem ({tabs.length})</h2>}
       <div className="cash-open-grid">
         {tabs.map(tab => {
           const channels = tab.items.map(l => productChannel(products.find(p => p.id === l.productId)?.category_id ?? ''));

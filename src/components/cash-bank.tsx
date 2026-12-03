@@ -22,6 +22,9 @@ import { cashQueryOptions } from '@/lib/cash-bank-query';
 import { lockKitchen } from '@/lib/kitchen.functions';
 import { gateFlags } from '@/lib/gate';
 import { loadPrinter, printCashReceipt, printTicket, resolvePrinters, type CashReceipt } from '@/lib/epson';
+import { fiscalConfigKey, readFiscalConfig, sendFiscalReceipt } from '@/lib/epson-fiscal';
+import { getRestaurant } from '@/lib/restaurant.functions';
+import { closeTab as closeSalaTabFn, salaState, type OpenTab } from '@/lib/sala.functions';
 import { companyQuery } from '@/components/company-identity';
 import { bannerQueryOptions } from '@/components/display-banner';
 
@@ -41,8 +44,14 @@ export function CashBank({ name }: { name: string }) {
  const saveTab = useServerFn(saveCashTab); const saveColor = useServerFn(saveCashColor); const lock = useServerFn(lockKitchen); const refresh = useServerFn(cashData);
  const archive = useServerFn(archiveCashTab); const [archiveConfirm, setArchiveConfirm] = useState(false);
  const payTab = useServerFn(payCashTab); const openTotem = useServerFn(openTotemOrder); const sendKitchen = useServerFn(sendCashTabToKitchen);
+ const restaurantInfo = useServerFn(getRestaurant); const readSala = useServerFn(salaState); const closeSala = useServerFn(closeSalaTabFn);
  const { data: banner } = useQuery(bannerQueryOptions); const { data: company } = useQuery(companyQuery);
+ const { data: restaurant } = useQuery({ queryKey: ['restaurant'], queryFn: () => restaurantInfo() });
+ const salaEnabled = Boolean(restaurant && restaurant.mode !== 'fast_food');
+ const { data: salaTabs = [] } = useQuery({ queryKey: ['sala'], queryFn: () => readSala(), refetchInterval: 5000, enabled: salaEnabled });
+ const [salaNotice, setSalaNotice] = useState('');
  const [receipt, setReceipt] = useState<CashReceipt | null>(null); const [sentToKitchen, setSentToKitchen] = useState(false); const [alreadyInKitchen, setAlreadyInKitchen] = useState(false); const [receiptOrderNumber, setReceiptOrderNumber] = useState<number | null>(null); const [printing, setPrinting] = useState(false);
+ const [fiscalEmitted, setFiscalEmitted] = useState(false);
  const [category, setCategory] = useState(menu.categories[0]?.id ?? '');
  const [search, setSearch] = useState(''); const [page, setPage] = useState(0);
  const [capacity, setCapacity] = useState(12); const [columns, setColumns] = useState(3);
@@ -289,14 +298,37 @@ export function CashBank({ name }: { name: string }) {
      setReceiptOrderNumber(result.kitchenOrderNumber ?? kitchenOrderNumber);
      draftRef.current = { ...draftRef.current, revision: result.revision, dirty: false };
      if (result.kitchenOrderNumber != null) setKitchenOrderNumber(result.kitchenOrderNumber);
-     let nextStatus = '';
+     const statusParts: string[] = [];
      if (result.sentToKitchen) {
        setKitchenSentAt(result.createdAt);
-       nextStatus = result.kitchenOrderNumber != null ? `Ordine #${String(result.kitchenOrderNumber).padStart(2, '0')} pagato e inviato in Cucina` : 'Ordine pagato e inviato in Cucina';
+       statusParts.push(result.kitchenOrderNumber != null ? `Ordine #${String(result.kitchenOrderNumber).padStart(2, '0')} pagato e inviato in Cucina` : 'Ordine pagato e inviato in Cucina');
        if (result.kitchenTicket) void printKitchenOrder(result.kitchenTicket);
      } else if (result.alreadyInKitchen) {
-       nextStatus = 'Conto saldato (comanda già in Cucina)';
+       statusParts.push('Conto saldato (comanda già in Cucina)');
      }
+     let emittedFiscal = false;
+     if (typeof window !== 'undefined' && result.amount > 0) {
+       const fiscalCfg = readFiscalConfig(localStorage.getItem(fiscalConfigKey(window.location.pathname)));
+       if (fiscalCfg.auto && fiscalCfg.ip) {
+         try {
+           await sendFiscalReceipt(
+             fiscalCfg,
+             {
+               items: result.lines.map(r => ({ name: r.name, price: r.free ? 0 : r.price, qty: r.qty })),
+               total: result.amount,
+             },
+             result.method === 'contanti' ? 'cash' : 'card',
+             window.location.protocol === 'https:',
+           );
+           emittedFiscal = true;
+           statusParts.push('Scontrino fiscale emesso');
+         } catch (err) {
+           statusParts.push(`⚠ Scontrino fiscale non emesso: ${err instanceof Error ? err.message : 'errore stampante'} (pagamento comunque registrato)`);
+         }
+       }
+     }
+     setFiscalEmitted(emittedFiscal);
+     const nextStatus = statusParts.join(' · ');
      const baseRef = cashReference(draftRef.current.label, customerNumber ?? data.nextNumber);
      setReceipt({
        reference: result.note ? `${baseRef} · ${result.note}` : baseRef,
@@ -337,18 +369,49 @@ export function CashBank({ name }: { name: string }) {
      await printCashReceipt(shared.ip ? shared : loadPrinter(), receipt, { title: name, logoUrl: company?.logo });
      if (receipt.remaining <= 0) setReceipt(null);
      setMessage('Scontrino stampato');
-   } catch { setMessage('Stampante non raggiungibile: controlla l’indirizzo nelle Stampanti della Cassa.'); }
+   } catch { setMessage('Stampante non raggiungibile: controlla l’indirizzo in Back Office → Stampanti & Fiscale.'); }
    finally { setPrinting(false); }
+ };
+ const closeSalaTabHandler = async (tab: OpenTab, method: 'cash' | 'card') => {
+   if (busy) return;
+   setBusy(true);
+   setSalaNotice('');
+   try {
+     await closeSala({ data: { tabId: tab.id, method } });
+     await qc.invalidateQueries({ queryKey: ['sala'] });
+     const tableLabel = /^\d+$/.test(tab.label) ? `Tavolo ${tab.label}` : tab.label;
+     const notes = [`${tableLabel} incassato (${method === 'cash' ? 'Contanti' : 'Carta'})`];
+     if (typeof window !== 'undefined' && tab.total > 0) {
+       const fiscalCfg = readFiscalConfig(localStorage.getItem(fiscalConfigKey(window.location.pathname)));
+       if (fiscalCfg.auto && fiscalCfg.ip) {
+         try {
+           const fiscalItems = [
+             ...tab.orders.flatMap(o => o.items).map(i => ({ name: i.name, price: i.price, qty: i.qty })),
+             ...(tab.covers > 0 && tab.cover_price > 0 ? [{ name: 'Coperto', price: tab.cover_price, qty: tab.covers }] : []),
+           ];
+           await sendFiscalReceipt(fiscalCfg, { items: fiscalItems, total: tab.total }, method, window.location.protocol === 'https:');
+           notes.push('Scontrino fiscale emesso');
+         } catch (err) {
+           notes.push(`⚠ Scontrino fiscale non emesso: ${err instanceof Error ? err.message : 'errore stampante'} (tavolo comunque chiuso)`);
+         }
+       }
+     }
+     setSalaNotice(notes.join(' · '));
+   } catch (err) {
+     setSalaNotice(err instanceof Error ? err.message : 'Chiusura tavolo non riuscita.');
+   } finally {
+     setBusy(false);
+   }
  };
  const reprintReceipt = async (item: CashReceipt) => {
    try {
      const shared = resolvePrinters(banner as Record<string, unknown> | undefined, loadPrinter()).totem;
      await printCashReceipt(shared.ip ? shared : loadPrinter(), item, { title: name, logoUrl: company?.logo });
      setMessage('Scontrino ristampato');
-   } catch { setMessage('Stampante non raggiungibile: controlla l’indirizzo nelle Stampanti della Cassa.'); }
+   } catch { setMessage('Stampante non raggiungibile: controlla l’indirizzo in Back Office → Stampanti & Fiscale.'); }
  };
  if (openTabs) {
-   return <CashOpenTabs tabs={data.tabs} products={allProducts} onClose={() => setOpenTabs(false)} onSelect={tab => void selectOpenTab(tab)}/>;
+   return <CashOpenTabs tabs={data.tabs} products={allProducts} salaTabs={salaTabs} onCloseSalaTab={closeSalaTabHandler} salaNotice={salaNotice} busy={busy} onClose={() => { setSalaNotice(''); setOpenTabs(false); }} onSelect={tab => void selectOpenTab(tab)}/>;
  }
  const receiptModal = receipt && <div className="cash-modal-backdrop"><section role="dialog" aria-modal="true" aria-label="Scontrino di banco" className="cash-modal bg-card">
    <div className="flex items-center justify-between"><h2 className="text-xl font-bold">Scontrino di banco</h2><Button variant="ghost" size="icon" aria-label="Chiudi scontrino" onClick={() => setReceipt(null)}><X/></Button></div>
@@ -360,7 +423,7 @@ export function CashBank({ name }: { name: string }) {
    </div>}
    <div className="cash-receipt-total"><span>Pagato con {cashMethodLabel(receipt.method)}</span><strong>{euro(receipt.amount)}</strong></div>
    {receipt.remaining > 0 ? <p className="text-sm font-semibold text-primary">Residuo da pagare: {euro(receipt.remaining)}</p> : <p className="text-sm font-semibold text-primary">{sentToKitchen ? `Conto saldato · Comanda${receiptOrderNumber != null ? ` #${String(receiptOrderNumber).padStart(2, '0')}` : ''} inviata in Cucina` : alreadyInKitchen ? 'Conto saldato · Comanda già in Cucina' : 'Conto completamente saldato'}</p>}
-   <p className="mt-2 text-xs text-muted-foreground">Documento non fiscale.</p>
+   <p className="mt-2 text-xs text-muted-foreground">{fiscalEmitted ? 'Scontrino fiscale emesso sul registratore RT.' : 'Documento non fiscale.'}</p>
    {printing && <p className="text-sm">Stampa in corso…</p>}
    {message && <p role="status" className="mt-2 text-sm">{message}</p>}
    <div className="mt-4 flex flex-wrap gap-3">
@@ -396,7 +459,7 @@ export function CashBank({ name }: { name: string }) {
   <header className="cash-header border-b bg-card">
     <div className="flex min-w-0 items-center gap-3"><span className="cash-brand-icon">{channel === 'deliveroo' ? <DeliverooIcon size={24}/> : channel === 'justeat' ? <JustEatIcon size={24}/> : <Store size={24}/>}</span><div className="min-w-0"><h1 className="cash-brand-name">{name || 'Cassa Banco'}</h1><p className="text-sm text-muted-foreground">{channel === 'deliveroo' ? 'Deliveroo' : channel === 'justeat' ? 'Just Eat' : 'Cassa Banco'} <span className="ml-2 text-xs">· Incassi e scontrini</span></p></div></div>
     <div className="flex items-center gap-2">
-      <Button variant="outline" disabled={busy} onClick={() => void openTabsList()} className="cash-command"><FolderOpen size={18}/>Ordini aperti <span className="cash-count">{data.tabs.length}</span></Button>
+      <Button variant="outline" disabled={busy} onClick={() => void openTabsList()} className="cash-command"><FolderOpen size={18}/>Ordini aperti <span className="cash-count">{data.tabs.length + salaTabs.length}</span></Button>
       <Button variant="outline" disabled={busy} onClick={() => void requestTab('new')} className="cash-command"><Plus size={18}/><span className="hidden sm:inline">Nuovo conto</span></Button>
       <Button variant="outline" size="icon" aria-label="Back Office e impostazioni" title="Back Office e impostazioni" className="cash-icon" onClick={() => setSettings(!settings)}><Settings size={20}/></Button>
     </div>

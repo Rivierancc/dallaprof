@@ -9,12 +9,14 @@ import {
   ExternalLink,
   History,
   Package,
+  Printer,
   UtensilsCrossed,
   Wallet,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { BackOfficeBook } from '@/components/back-office-book';
 import { BackOfficeDelivery } from '@/components/back-office-delivery';
+import { BackOfficePrinters } from '@/components/back-office-printers';
 import { CashSoldHistory } from '@/components/cash-sold-history';
 import { CashReorderReport } from '@/components/cash-reorder-report';
 import { loadPrinter, printCashReceipt, resolvePrinters, type CashReceipt } from '@/lib/epson';
@@ -22,7 +24,7 @@ import { companyQuery } from '@/components/company-identity';
 import { bannerQueryOptions } from '@/components/display-banner';
 import { menuQueryOptions } from '@/lib/menu';
 
-type TabKey = 'incassi' | 'venduti' | 'riordino' | 'scorte' | 'menu' | 'delivery';
+type TabKey = 'incassi' | 'venduti' | 'riordino' | 'scorte' | 'menu' | 'delivery' | 'stampanti';
 
 const TABS: { key: TabKey; label: string; icon: typeof Wallet }[] = [
   { key: 'incassi', label: 'Incassi & Prima Nota', icon: Wallet },
@@ -31,6 +33,7 @@ const TABS: { key: TabKey; label: string; icon: typeof Wallet }[] = [
   { key: 'scorte', label: 'Scorte & Giacenze', icon: Package },
   { key: 'menu', label: 'Gestione Menu', icon: UtensilsCrossed },
   { key: 'delivery', label: 'Canali Delivery', icon: Bike },
+  { key: 'stampanti', label: 'Stampanti & Fiscale', icon: Printer },
 ];
 
 export function CashBackOffice({ name }: { name: string }) {
@@ -46,7 +49,7 @@ export function CashBackOffice({ name }: { name: string }) {
       await printCashReceipt(shared.ip ? shared : loadPrinter(), receipt, { title: name || 'Cassa Banco', logoUrl: company?.logo });
       setNotice('Ricevuta inviata alla stampante.');
     } catch {
-      setNotice('Stampante non raggiungibile: controlla l’indirizzo nelle Stampanti della Cassa.');
+      setNotice('Stampante non raggiungibile: controlla l’indirizzo in Stampanti & Fiscale.');
     }
   };
 
@@ -158,6 +161,8 @@ export function CashBackOffice({ name }: { name: string }) {
           )}
 
           {tab === 'delivery' && <BackOfficeDelivery />}
+
+          {tab === 'stampanti' && <BackOfficePrinters menu={menu} />}
         </main>
       </div>
     </div>

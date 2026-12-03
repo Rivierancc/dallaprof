@@ -40,9 +40,11 @@ export function presentationCopy(language: Language = "IT"): PresentationCopy {
 
 export function presentationPages(mode: VenueMode, language: Language = "IT", cashMode: CashMode = "off"): PresentationPage[] {
   const localized = presentationCopy(language).pages;
+  const cashOn = cleanCashMode(cashMode) !== "off";
   return PAGE_META
     .filter((page) => !page.mode || mode === "both" || page.mode === mode)
-    .filter((page) => (page.path !== "/cassa-banco" && page.path !== "/back-office") || cleanCashMode(cashMode) !== "off")
+    .filter((page) => (page.path !== "/cassa-banco" && page.path !== "/back-office") || cashOn)
+    .filter((page) => page.path !== "/cassa" || !cashOn)
     .map((page) => ({ ...page, ...localized[page.path] }));
 }
 
