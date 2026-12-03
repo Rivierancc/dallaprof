@@ -5,7 +5,7 @@ import { Link, useBlocker, useRouter } from '@tanstack/react-router';
 import { ChevronLeft, ChevronRight, Settings, Plus, Minus, Trash2, Split, X, Search, Palette, Maximize, Lock, ReceiptText, FolderOpen, ShoppingBag, Store, Utensils, Wallet, Printer, History, ClipboardList, Monitor, ChefHat } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { archiveCashTab, cashData, openTotemOrder, payCashTab, saveCashColor, saveCashTab, sendCashTabToKitchen } from '@/lib/cash-bank.functions';
-import { cashIsTotemTab, cashKitchenButtonLabel, cashLeaveAction, cashLineNotes, cashMethodLabel, cashReference, cashTotal, CASH_PALETTE, defaultCategoryColor, OFFERS_CATEGORY, pageProducts, splitCashLine, type CashLine, type CashTab } from '@/lib/cash-bank';
+import { cashDirectDeliveryPayload, cashIsTotemTab, cashKitchenButtonLabel, cashLeaveAction, cashLineNotes, cashMethodLabel, cashPayButtonLabel, cashReference, cashTotal, CASH_PALETTE, defaultCategoryColor, OFFERS_CATEGORY, pageProducts, splitCashLine, type CashLine, type CashTab } from '@/lib/cash-bank';
 import { tabPaidAmount, tabRemainingAmount } from '@/lib/cash-payment';
 import { canAddProductToChannel, computeCashTotals, deliveryCatalog, deliveryDineOption, JUSTEAT_DEFAULT_FEE, productChannel, tabChannel, type CashChannel, type CashDiscountType } from '@/lib/deliveroo';
 import { DeliverooIcon } from '@/components/deliveroo-icon';
@@ -42,7 +42,7 @@ export function CashBank({ name }: { name: string }) {
  const archive = useServerFn(archiveCashTab); const [archiveConfirm, setArchiveConfirm] = useState(false);
  const payTab = useServerFn(payCashTab); const openTotem = useServerFn(openTotemOrder); const sendKitchen = useServerFn(sendCashTabToKitchen);
  const { data: banner } = useQuery(bannerQueryOptions); const { data: company } = useQuery(companyQuery);
- const [receipt, setReceipt] = useState<CashReceipt | null>(null); const [sentToKitchen, setSentToKitchen] = useState(false); const [alreadyInKitchen, setAlreadyInKitchen] = useState(false); const [printing, setPrinting] = useState(false);
+ const [receipt, setReceipt] = useState<CashReceipt | null>(null); const [sentToKitchen, setSentToKitchen] = useState(false); const [alreadyInKitchen, setAlreadyInKitchen] = useState(false); const [receiptOrderNumber, setReceiptOrderNumber] = useState<number | null>(null); const [printing, setPrinting] = useState(false);
  const [category, setCategory] = useState(menu.categories[0]?.id ?? '');
  const [search, setSearch] = useState(''); const [page, setPage] = useState(0);
  const [capacity, setCapacity] = useState(12); const [columns, setColumns] = useState(3);
@@ -213,6 +213,22 @@ export function CashBank({ name }: { name: string }) {
    setMessage('');
    setPayScreen(true);
  };
+ const returnToShopMainMenu = (nextMessage = '') => {
+   setColorsMode(false);
+   setChannel('shop');
+   setCategory(firstCategoryFor('shop'));
+   setSearch('');
+   setPage(0);
+   loadTab('new', nextMessage, 'shop');
+ };
+ const payDeliveryDirect = async () => {
+   if (busy || !lines.length || (effectiveChannel !== 'deliveroo' && effectiveChannel !== 'justeat')) return;
+   if (dirty || revision === 0) {
+     const ok = await save('');
+     if (!ok) return;
+   }
+   await submitPayment(cashDirectDeliveryPayload(effectiveChannel, { discountType, discountValue, fee }));
+ };
  const printKitchenOrder = async (ticket: { id: string; order_number: number; dine_option: string; total: number; created_at: string; items: unknown[] }) => {
    const kitchenPrinter = resolvePrinters(banner as Record<string, unknown> | undefined, loadPrinter()).kitchen;
    if (!kitchenPrinter.auto || !kitchenPrinter.ip) return;
@@ -270,13 +286,16 @@ export function CashBank({ name }: { name: string }) {
      setPaidPartial(result.paidPartial);
      setSentToKitchen(Boolean(result.sentToKitchen));
      setAlreadyInKitchen(Boolean(result.alreadyInKitchen));
+     setReceiptOrderNumber(result.kitchenOrderNumber ?? kitchenOrderNumber);
+     draftRef.current = { ...draftRef.current, revision: result.revision, dirty: false };
      if (result.kitchenOrderNumber != null) setKitchenOrderNumber(result.kitchenOrderNumber);
+     let nextStatus = '';
      if (result.sentToKitchen) {
        setKitchenSentAt(result.createdAt);
-       setMessage(result.kitchenOrderNumber != null ? `Ordine #${String(result.kitchenOrderNumber).padStart(2, '0')} pagato e inviato in Cucina` : 'Ordine pagato e inviato in Cucina');
+       nextStatus = result.kitchenOrderNumber != null ? `Ordine #${String(result.kitchenOrderNumber).padStart(2, '0')} pagato e inviato in Cucina` : 'Ordine pagato e inviato in Cucina';
        if (result.kitchenTicket) void printKitchenOrder(result.kitchenTicket);
      } else if (result.alreadyInKitchen) {
-       setMessage('Conto saldato (comanda già in Cucina)');
+       nextStatus = 'Conto saldato (comanda già in Cucina)';
      }
      const baseRef = cashReference(draftRef.current.label, customerNumber ?? data.nextNumber);
      setReceipt({
@@ -296,7 +315,16 @@ export function CashBank({ name }: { name: string }) {
          notes: cashLineNotes(row),
        })),
      });
-     if (result.remaining <= 0) setPayScreen(false);
+     if (result.remaining <= 0) {
+       try {
+         await archive({ data: { id: draftRef.current.id, revision: result.revision } });
+       } catch {
+         /* Il pagamento è già registrato; se la chiusura automatica fallisce resta chiudibile dagli Ordini aperti. */
+       }
+       returnToShopMainMenu(nextStatus);
+     } else if (nextStatus) {
+       setMessage(nextStatus);
+     }
      qc.setQueryData(cashQueryOptions.queryKey, await refresh());
    } catch (error) { setMessage(error instanceof Error ? error.message : 'Pagamento non registrato'); }
    finally { setBusy(false); }
@@ -307,6 +335,7 @@ export function CashBank({ name }: { name: string }) {
    try {
      const shared = resolvePrinters(banner as Record<string, unknown> | undefined, loadPrinter()).totem;
      await printCashReceipt(shared.ip ? shared : loadPrinter(), receipt, { title: name, logoUrl: company?.logo });
+     if (receipt.remaining <= 0) setReceipt(null);
      setMessage('Scontrino stampato');
    } catch { setMessage('Stampante non raggiungibile: controlla l’indirizzo nelle Stampanti della Cassa.'); }
    finally { setPrinting(false); }
@@ -333,13 +362,13 @@ export function CashBank({ name }: { name: string }) {
      {Number(receipt.fee ?? 0) > 0 && <div><span>Commissione Just Eat</span><span>+{euro(Number(receipt.fee))}</span></div>}
    </div>}
    <div className="cash-receipt-total"><span>Pagato con {cashMethodLabel(receipt.method)}</span><strong>{euro(receipt.amount)}</strong></div>
-   {receipt.remaining > 0 ? <p className="text-sm font-semibold text-primary">Residuo da pagare: {euro(receipt.remaining)}</p> : <p className="text-sm font-semibold text-primary">{sentToKitchen ? `Conto saldato · Comanda${kitchenOrderNumber != null ? ` #${String(kitchenOrderNumber).padStart(2, '0')}` : ''} inviata in Cucina` : alreadyInKitchen ? 'Conto saldato · Comanda già in Cucina' : 'Conto completamente saldato'}</p>}
+   {receipt.remaining > 0 ? <p className="text-sm font-semibold text-primary">Residuo da pagare: {euro(receipt.remaining)}</p> : <p className="text-sm font-semibold text-primary">{sentToKitchen ? `Conto saldato · Comanda${receiptOrderNumber != null ? ` #${String(receiptOrderNumber).padStart(2, '0')}` : ''} inviata in Cucina` : alreadyInKitchen ? 'Conto saldato · Comanda già in Cucina' : 'Conto completamente saldato'}</p>}
    <p className="mt-2 text-xs text-muted-foreground">Documento non fiscale.</p>
    {printing && <p className="text-sm">Stampa in corso…</p>}
+   {message && <p role="status" className="mt-2 text-sm">{message}</p>}
    <div className="mt-4 flex flex-wrap gap-3">
-     <Button variant="outline" disabled={printing} onClick={() => setReceipt(null)}>{receipt.remaining > 0 ? 'Prossimo commensale' : 'Chiudi'}</Button>
+     <Button variant="outline" disabled={printing} onClick={() => setReceipt(null)}>{receipt.remaining > 0 ? 'Prossimo commensale' : 'Torna al locale'}</Button>
      <Button disabled={printing} onClick={() => void print()}><Printer size={18}/>Stampa scontrino</Button>
-     {receipt.remaining <= 0 && revision > 0 && <Button variant="secondary" disabled={printing || busy} onClick={async () => { setBusy(true); try { await archive({ data: { id, revision } }); await qc.invalidateQueries({ queryKey: cashQueryOptions.queryKey }); setReceipt(null); loadTab('new'); } catch { setMessage('Chiusura conto non riuscita'); } finally { setBusy(false); } }}>Chiudi conto e nuovo</Button>}
    </div>
  </section></div>;
  if (payScreen) {
@@ -507,6 +536,7 @@ export function CashBank({ name }: { name: string }) {
        {message && <p role="status" className="text-sm">{message}</p>}
        {lines.length > 0 && unpaid > 0 && (
         <>
+         {!effectiveDelivery && (
          <Button
            variant="outline"
            disabled={busy || (Boolean(kitchenSentAt) && !dirty)}
@@ -516,13 +546,14 @@ export function CashBank({ name }: { name: string }) {
            <ChefHat size={20}/>
            <span>{cashKitchenButtonLabel({ kitchenSentAt, dirty })}</span>
          </Button>
+         )}
          <Button
            disabled={busy}
-           onClick={() => void openPayScreen()}
+           onClick={() => void (effectiveDelivery ? payDeliveryDirect() : openPayScreen())}
            className={`cash-pay-main${effectiveChannel === 'deliveroo' ? ' cash-delivery-payment' : effectiveChannel === 'justeat' ? ' cash-justeat-payment' : ''}`}
          >
            {effectiveChannel === 'deliveroo' ? <DeliverooIcon size={20}/> : effectiveChannel === 'justeat' ? <JustEatIcon size={20}/> : <Wallet size={20}/>}
-           <span>Paga conto</span>
+           <span>{cashPayButtonLabel(effectiveChannel)}</span>
            <span className="cash-pay-amount">{euro(payButtonAmount)}</span>
          </Button>
         </>

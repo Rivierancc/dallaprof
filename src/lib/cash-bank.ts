@@ -73,6 +73,27 @@ export function cashKitchenButtonLabel(state: { kitchenSentAt: string | null; di
   if (!state.kitchenSentAt) return 'Invia in cucina (Paga dopo)';
   return state.dirty ? 'Aggiorna comanda cucina' : 'Già in cucina · Da saldare';
 }
+export function cashPayButtonLabel(channel: 'shop' | 'deliveroo' | 'justeat'): string {
+  if (channel === 'deliveroo') return 'Emetti scontrino Deliveroo';
+  if (channel === 'justeat') return 'Emetti scontrino Just Eat';
+  return 'Paga conto';
+}
+export function cashDirectDeliveryPayload(
+  channel: 'deliveroo' | 'justeat',
+  pricing: { discountType: 'none' | 'percent' | 'amount'; discountValue: number; fee: number },
+) {
+  return {
+    method: channel,
+    splitMode: 'full' as const,
+    selections: [],
+    romanaPeople: 1,
+    romanaShares: 1,
+    discountType: channel === 'justeat' ? pricing.discountType : ('none' as const),
+    discountValue: channel === 'justeat' ? pricing.discountValue : 0,
+    fee: channel === 'justeat' ? pricing.fee : 0,
+    note: '',
+  };
+}
 export type TotemOrderRow = { id: string; order_number: number; dine_option: string; total: number | string; created_at: string; items: unknown };
 export function cashTotemTab(order: TotemOrderRow, customCategories: { id: string; name?: string; custom_title?: string }[] = []): CashTab {
   const rows = Array.isArray(order.items) ? order.items as Record<string, unknown>[] : [];

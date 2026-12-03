@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cashLeaveAction, cashMethodLabel, cashPaidTotal, cashReference, cashTotal, cashUnpaidTotal, cleanCashMode, defaultCategoryColor, OFFERS_CATEGORY, pageProducts, priceCashLines, splitCashLine, unpaidLineIds, validCashColor, type CashLine } from './cash-bank';
+import { cashDirectDeliveryPayload, cashLeaveAction, cashMethodLabel, cashPaidTotal, cashPayButtonLabel, cashReference, cashTotal, cashUnpaidTotal, cleanCashMode, defaultCategoryColor, OFFERS_CATEGORY, pageProducts, priceCashLines, splitCashLine, unpaidLineIds, validCashColor, type CashLine } from './cash-bank';
 const line: CashLine = { id: 'one', productId: 'p', name: 'Panino', price: 7.1, qty: 3, note: '' };
 describe('Cassa Banco', () => {
  it('il nome occupa il terzo posto e il conto successivo resta Cliente 4',()=>{expect([cashReference('',1),cashReference('',2),cashReference('Mario',3),cashReference('',4)]).toEqual(['Cliente 1','Cliente 2','Mario','Cliente 4']);});
@@ -50,5 +50,32 @@ describe('Cassa Banco', () => {
   expect(cashLeaveAction({ dirty: false, revision: 1, linesCount: 2 })).toBe('skip');
   expect(cashLeaveAction({ dirty: true, revision: 0, linesCount: 0 })).toBe('skip');
   expect(cashLeaveAction({ dirty: true, revision: 1, linesCount: 0 })).toBe('block_empty');
+ });
+ it('usa il pulsante diretto di emissione scontrino per Deliveroo e Just Eat senza scelte superflue', () => {
+  expect(cashPayButtonLabel('deliveroo')).toBe('Emetti scontrino Deliveroo');
+  expect(cashPayButtonLabel('justeat')).toBe('Emetti scontrino Just Eat');
+  expect(cashPayButtonLabel('shop')).toBe('Paga conto');
+  expect(cashDirectDeliveryPayload('deliveroo', { discountType: 'percent', discountValue: 10, fee: 0.3 })).toEqual({
+    method: 'deliveroo',
+    splitMode: 'full',
+    selections: [],
+    romanaPeople: 1,
+    romanaShares: 1,
+    discountType: 'none',
+    discountValue: 0,
+    fee: 0,
+    note: '',
+  });
+  expect(cashDirectDeliveryPayload('justeat', { discountType: 'amount', discountValue: 2, fee: 0.3 })).toEqual({
+    method: 'justeat',
+    splitMode: 'full',
+    selections: [],
+    romanaPeople: 1,
+    romanaShares: 1,
+    discountType: 'amount',
+    discountValue: 2,
+    fee: 0.3,
+    note: '',
+  });
  });
 });
