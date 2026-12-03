@@ -26,6 +26,16 @@ describe('Listino Deliveroo separato', () => {
     expect(lines[0]?.price).toBe(6);
     expect(lines[0]?.qty).toBe(2);
   });
+  it('usa i prezzi scontati dei menù hamburger senza renderli vendibili prima della composizione', () => {
+    const products = deliveryCatalog([
+      { ...row('Menu hamburger 1 persona', 18.36, 'Menù'), active: false },
+      { ...row('Menu hamburger per 2 persone', 36.72, 'Menù'), active: false },
+    ]).products;
+    expect(products.map(p => ({ price: p.price, soldOut: p.sold_out }))).toEqual([
+      { price: 18.36, soldOut: true },
+      { price: 36.72, soldOut: true },
+    ]);
+  });
   it('non tratta Pagamento Deliveroo come contanti o carta', () => {
     expect(cashMethodLabel('deliveroo')).toBe('Deliveroo');
     expect(deliveryPaymentAllowed(['d1','d2'], ['d1','d2'])).toBe(true);
