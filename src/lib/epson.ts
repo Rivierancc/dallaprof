@@ -7,7 +7,9 @@ import { loadLogoRaster, solidRuleRaster, type EposRasterImage } from "@/lib/eps
 
 const KEY = "epson-printer";
 export type PrinterCfg = { ip: string; https: boolean; auto: boolean };
-export type VenuePrinters = { totem: PrinterCfg; kitchen: PrinterCfg };
+export type ExtraPrinterRole = "kitchen" | "bar" | "pizzeria" | "totem" | "other";
+export type ExtraPrinter = PrinterCfg & { id: string; name: string; role: ExtraPrinterRole };
+export type VenuePrinters = { totem: PrinterCfg; kitchen: PrinterCfg; extras?: ExtraPrinter[] };
 export type TotemTicketHeader = { title?: string | undefined; logo?: EposRasterImage | null | undefined };
 export type TotemPrintHeader = { title?: string | undefined; logoUrl?: string | undefined };
 
@@ -39,12 +41,34 @@ export function cleanPrinterCfg(raw: unknown, fallbackAuto: boolean): PrinterCfg
   };
 }
 
+const EXTRA_ROLES = new Set<ExtraPrinterRole>(["kitchen", "bar", "pizzeria", "totem", "other"]);
+
+export function cleanExtraPrinters(raw: unknown): ExtraPrinter[] {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<string>();
+  const out: ExtraPrinter[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== "object" || out.length >= 12) continue;
+    const o = item as Record<string, unknown>;
+    const id = String(o["id"] ?? "").trim().slice(0, 48) || `extra-${out.length + 1}`;
+    if (seen.has(id)) continue;
+    seen.add(id);
+    const name = String(o["name"] ?? "").trim().slice(0, 40) || `Stampante ${out.length + 1}`;
+    const roleRaw = String(o["role"] ?? "kitchen") as ExtraPrinterRole;
+    const role: ExtraPrinterRole = EXTRA_ROLES.has(roleRaw) ? roleRaw : "kitchen";
+    out.push({ id, name, role, ...cleanPrinterCfg(o, true) });
+  }
+  return out;
+}
+
 export function cleanVenuePrinters(raw: unknown): VenuePrinters {
   const o = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
-  return {
+  const extras = cleanExtraPrinters(o["extras"]);
+  const base: VenuePrinters = {
     totem: cleanPrinterCfg(o["totem"], false),
     kitchen: cleanPrinterCfg(o["kitchen"], true),
   };
+  return extras.length ? { ...base, extras } : base;
 }
 
 export function resolvePrinters(
@@ -53,7 +77,9 @@ export function resolvePrinters(
 ): VenuePrinters {
   const shared = cleanVenuePrinters(bannerSettings?.["printers"]);
   if (!shared.kitchen.ip && localKitchen?.ip) {
-    return { totem: shared.totem, kitchen: cleanPrinterCfg(localKitchen, true) };
+    return shared.extras?.length
+      ? { totem: shared.totem, kitchen: cleanPrinterCfg(localKitchen, true), extras: shared.extras }
+      : { totem: shared.totem, kitchen: cleanPrinterCfg(localKitchen, true) };
   }
   return shared;
 }

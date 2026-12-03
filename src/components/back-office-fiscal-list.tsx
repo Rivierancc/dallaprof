@@ -1,0 +1,263 @@
+import { useRef, useState } from "react";
+import { Cable, CircleCheck, LoaderCircle, Plus, Printer, Save, ShieldAlert, Trash2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  DEFAULT_FISCAL_CONFIG,
+  fiscalConfigKey,
+  fiscalExtrasKey,
+  sendFiscalCommand,
+  type ExtraFiscalPrinter,
+  type FiscalConfig,
+  type FiscalReply,
+} from "@/lib/epson-fiscal";
+
+type CardProps = {
+  title: string;
+  subtitle: string;
+  editableName?: boolean;
+  nameValue?: string;
+  onNameChange?: (name: string) => void;
+  onRemove?: () => void;
+  cfg: FiscalConfig;
+  onChange: (next: FiscalConfig) => void;
+  onSave: (next: FiscalConfig) => void;
+  verifyStaff: () => Promise<void>;
+};
+
+function FiscalCard({
+  title, subtitle, editableName, nameValue, onNameChange, onRemove, cfg, onChange, onSave, verifyStaff,
+}: CardProps) {
+  const [busy, setBusy] = useState(false);
+  const [confirm, setConfirm] = useState(false);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  const [status, setStatus] = useState<{ basic: FiscalReply; rt: FiscalReply } | null>(null);
+  const inFlight = useRef(false);
+
+  const edit = (next: FiscalConfig) => { onChange(next); setMessage(""); setError(""); };
+
+  const saveNow = (next: FiscalConfig, msg: string) => {
+    const clean = { ...next, ip: next.ip.trim() };
+    onSave(clean);
+    setMessage(msg);
+    setError("");
+  };
+
+  const run = async (printTest: boolean) => {
+    if (inFlight.current) return;
+    inFlight.current = true; setBusy(true); setError(""); setMessage(""); setConfirm(false);
+    try {
+      await verifyStaff();
+      const clean = { ...cfg, ip: cfg.ip.trim() };
+      const secure = typeof window !== "undefined" && window.location.protocol === "https:";
+      if (printTest) {
+        await sendFiscalCommand(clean, "test", secure);
+        setMessage("Prova non fiscale stampata sul registratore.");
+      } else {
+        const basic = await sendFiscalCommand(clean, "basic-status", secure);
+        const rt = await sendFiscalCommand(clean, "rt-status", secure);
+        setStatus({ basic, rt });
+        setMessage("Registratore fiscale collegato e pronto.");
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Errore di collegamento con la stampante fiscale.");
+    } finally { inFlight.current = false; setBusy(false); }
+  };
+
+  return (
+    <div className="rounded-xl border bg-background p-4 space-y-3">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0 flex-1">
+          {editableName && onNameChange ? (
+            <input
+              aria-label="Nome registratore fiscale"
+              value={nameValue ?? ""}
+              onChange={(e) => onNameChange(e.target.value)}
+              placeholder="Es. RT Cassa 2 / Bar"
+              className="w-full max-w-xs rounded-lg border bg-card px-3 py-1.5 text-base font-bold"
+            />
+          ) : (
+            <h3 className="text-base font-bold">{title}</h3>
+          )}
+          <p className="mt-0.5 text-xs text-muted-foreground">{subtitle}</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="rounded-md border bg-card px-2.5 py-1 font-mono text-xs font-bold">
+            IP: {cfg.ip.trim() || "Non impostato"}
+          </span>
+          {onRemove && (
+            <Button size="sm" variant="ghost" aria-label={`Rimuovi ${title}`} onClick={onRemove}>
+              <Trash2 size={16} className="text-destructive" />
+            </Button>
+          )}
+        </div>
+      </div>
+
+      <label className={`flex cursor-pointer items-start gap-2.5 rounded-lg border p-3 ${cfg.auto ? "border-success bg-success/10" : "bg-card"}`}>
+        <input
+          type="checkbox"
+          checked={cfg.auto}
+          onChange={(e) => saveNow({ ...cfg, auto: e.target.checked }, e.target.checked ? "Emissione scontrino fiscale attivata." : "Scontrino fiscale disattivato (modalità prova).")}
+          className="mt-0.5 size-4 shrink-0"
+        />
+        <span className="text-sm">
+          <strong className="block">Emetti scontrino fiscale al pagamento</strong>
+          <span className="text-xs text-muted-foreground">
+            {cfg.auto ? "Attivo: emette lo scontrino fiscale al pagamento." : "Spento per le prove: nessun comando di vendita inviato."}
+          </span>
+        </span>
+      </label>
+
+      <div className="grid gap-3 sm:grid-cols-3">
+        <label className="grid gap-1 text-xs font-semibold">
+          Indirizzo IP fiscale
+          <input
+            aria-label={`IP ${title}`}
+            value={cfg.ip}
+            onChange={(e) => edit({ ...cfg, ip: e.target.value })}
+            placeholder="192.168.1.253"
+            inputMode="decimal"
+            autoComplete="off"
+            className="rounded-lg border bg-card px-3 py-2 font-mono text-sm font-normal"
+          />
+        </label>
+        <label className="grid gap-1 text-xs font-semibold">
+          Operatore Epson
+          <select
+            value={cfg.operator}
+            onChange={(e) => edit({ ...cfg, operator: Number(e.target.value) })}
+            className="rounded-lg border bg-card px-3 py-2 text-sm font-normal"
+          >
+            {Array.from({ length: 12 }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n}</option>)}
+          </select>
+        </label>
+        <label className="grid gap-1 text-xs font-semibold">
+          Reparto IVA
+          <select
+            value={cfg.department}
+            onChange={(e) => edit({ ...cfg, department: Number(e.target.value) })}
+            className="rounded-lg border bg-card px-3 py-2 text-sm font-normal"
+          >
+            {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => <option key={n} value={n}>Reparto {n}</option>)}
+          </select>
+        </label>
+      </div>
+
+      <label className="flex items-center gap-2 text-sm">
+        <input type="checkbox" checked={cfg.https} onChange={(e) => edit({ ...cfg, https: e.target.checked })} className="size-4" />
+        <span>Collegamento HTTPS (togli la spunta se SSL=0 come per Cassa Pro)</span>
+      </label>
+
+      <div className="flex flex-wrap gap-2">
+        <Button size="sm" variant="secondary" disabled={busy} onClick={() => saveNow(cfg, "Impostazioni fiscali salvate.")}>
+          <Save size={15} />Salva
+        </Button>
+        <Button size="sm" disabled={busy || !cfg.ip.trim()} onClick={() => void run(false)}>
+          <Cable size={15} />Verifica collegamento
+        </Button>
+        {!confirm ? (
+          <Button size="sm" variant="outline" disabled={busy || !cfg.ip.trim()} onClick={() => { setConfirm(true); setMessage(""); setError(""); }}>
+            <Printer size={15} />Prova non fiscale…
+          </Button>
+        ) : (
+          <>
+            <Button size="sm" disabled={busy} onClick={() => void run(true)}>Conferma prova</Button>
+            <Button size="sm" variant="ghost" onClick={() => setConfirm(false)}>Annulla</Button>
+          </>
+        )}
+      </div>
+
+      {busy && <p className="flex items-center gap-2 text-xs text-muted-foreground"><LoaderCircle size={14} className="animate-spin" />Attendi la risposta della stampante…</p>}
+      {error && <p role="alert" className="text-xs font-semibold text-destructive">{error}</p>}
+      {message && <p role="status" className="flex items-center gap-1.5 text-xs font-semibold text-success"><CircleCheck size={14} />{message}</p>}
+      {status && (
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-1 border-t pt-2 text-xs">
+          <dt className="text-muted-foreground">Giornata fiscale</dt>
+          <dd className="font-bold">{status.rt.info["rtDailyOpen"] === "1" ? "Aperta" : status.rt.info["rtDailyOpen"] === "0" ? "Chiusa" : "Non indicata"}</dd>
+          <dt className="text-muted-foreground">Invii in attesa / rifiutati</dt>
+          <dd>{status.rt.info["rtFileToSend"] || "0"} / {status.rt.info["rtFileRejected"] || "0"}</dd>
+        </dl>
+      )}
+    </div>
+  );
+}
+
+export function BackOfficeFiscalList({
+  primary, extras, onPrimaryChange, onExtrasChange, verifyStaff,
+}: {
+  primary: FiscalConfig;
+  extras: ExtraFiscalPrinter[];
+  onPrimaryChange: (next: FiscalConfig) => void;
+  onExtrasChange: (next: ExtraFiscalPrinter[]) => void;
+  verifyStaff: () => Promise<void>;
+}) {
+  const savePrimary = (next: FiscalConfig) => {
+    if (typeof window !== "undefined") {
+      localStorage.setItem(fiscalConfigKey(window.location.pathname), JSON.stringify(next));
+    }
+    onPrimaryChange(next);
+  };
+
+  const saveExtras = (next: ExtraFiscalPrinter[]) => {
+    if (typeof window !== "undefined") {
+      localStorage.setItem(fiscalExtrasKey(window.location.pathname), JSON.stringify(next));
+    }
+    onExtrasChange(next);
+  };
+
+  const addFiscal = () => {
+    const id = `rt-${Date.now().toString(36)}`;
+    const next: ExtraFiscalPrinter[] = [
+      ...extras,
+      { ...DEFAULT_FISCAL_CONFIG, https: false, id, name: `Registratore fiscale ${extras.length + 2}` },
+    ];
+    saveExtras(next);
+  };
+
+  return (
+    <section className="cash-bo-card bg-card space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-bold">Registratori Fiscali (Epson RT)</h2>
+          <p className="text-sm text-muted-foreground">
+            Collegamento ai registratori telematici del banco (es. Epson FP-81II RT). Impostazioni memorizzate su questo dispositivo per locale.
+          </p>
+        </div>
+        <Button size="sm" variant="outline" onClick={addFiscal}>
+          <Plus size={16} />Aggiungi stampante fiscale
+        </Button>
+      </div>
+
+      <div className="grid gap-3">
+        <FiscalCard
+          title="Registratore Fiscale Principale (Epson FP-81II RT)"
+          subtitle="Usato al pagamento quando l'emissione fiscale automatica è attiva."
+          cfg={primary}
+          onChange={onPrimaryChange}
+          onSave={savePrimary}
+          verifyStaff={verifyStaff}
+        />
+        {extras.map((item) => (
+          <FiscalCard
+            key={item.id}
+            title={item.name}
+            subtitle="Registratore fiscale aggiuntivo"
+            editableName
+            nameValue={item.name}
+            onNameChange={(name) => onExtrasChange(extras.map((x) => (x.id === item.id ? { ...x, name } : x)))}
+            onRemove={() => saveExtras(extras.filter((x) => x.id !== item.id))}
+            cfg={item}
+            onChange={(next) => onExtrasChange(extras.map((x) => (x.id === item.id ? { ...x, ...next } : x)))}
+            onSave={(next) => saveExtras(extras.map((x) => (x.id === item.id ? { ...x, ...next } : x)))}
+            verifyStaff={verifyStaff}
+          />
+        ))}
+      </div>
+
+      <p className="flex items-start gap-2 text-xs text-muted-foreground">
+        <ShieldAlert size={15} className="mt-0.5 shrink-0" />
+        <span>Chiusura giornaliera, apertura e riapertura fiscale restano sul registratore o in Cassa Pro. Tieni spento l’interruttore durante le prove.</span>
+      </p>
+    </section>
+  );
+}

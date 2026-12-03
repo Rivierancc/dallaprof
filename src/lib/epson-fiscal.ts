@@ -4,12 +4,17 @@ import { MAIN_VENUE, slugFromPath } from "@/lib/venue";
 // Browser/local network only. Deliberately no Z reports, resets or automatic retries.
 export type FiscalConfig = { ip: string; https: boolean; operator: number; department: number; auto: boolean };
 export const DEFAULT_FISCAL_CONFIG: FiscalConfig = { ip: "", https: true, operator: 1, department: 1, auto: false };
+export type ExtraFiscalPrinter = FiscalConfig & { id: string; name: string };
 export type FiscalAction = "basic-status" | "rt-status" | "test";
 export type FiscalReply = { status: string; info: Record<string, string> };
 export type FiscalOrderInput = { order_number?: number; items: Array<{ name: string; price: number; qty: number }>; total: number };
 
 export function fiscalConfigKey(path: string) {
   return `epson-fiscal:${slugFromPath(path) ?? MAIN_VENUE}`;
+}
+
+export function fiscalExtrasKey(path: string) {
+  return `epson-fiscal-extras:${slugFromPath(path) ?? MAIN_VENUE}`;
 }
 
 export function readFiscalConfig(value: string | null): FiscalConfig {
@@ -25,6 +30,25 @@ export function readFiscalConfig(value: string | null): FiscalConfig {
       auto: record['auto'] === true,
     };
   } catch { return { ...DEFAULT_FISCAL_CONFIG }; }
+}
+
+export function readExtraFiscalPrinters(value: string | null): ExtraFiscalPrinter[] {
+  try {
+    const data: unknown = JSON.parse(value ?? "[]");
+    if (!Array.isArray(data)) return [];
+    const seen = new Set<string>();
+    const out: ExtraFiscalPrinter[] = [];
+    for (const item of data) {
+      if (!item || typeof item !== "object" || out.length >= 10) continue;
+      const record = item as Record<string, unknown>;
+      const id = String(record["id"] ?? "").trim().slice(0, 48) || `rt-${out.length + 2}`;
+      if (seen.has(id)) continue;
+      seen.add(id);
+      const name = String(record["name"] ?? "").trim().slice(0, 40) || `Registratore fiscale ${out.length + 2}`;
+      out.push({ id, name, ...readFiscalConfig(JSON.stringify(record)) });
+    }
+    return out;
+  } catch { return []; }
 }
 
 export function fiscalEndpoint(config: FiscalConfig, _securePage?: boolean) {
