@@ -1,9 +1,11 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Printer, Settings, Settings2 } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { StaffChip, staffChipClass } from "@/components/staff-nav";
 
 type CassaSettingsMenuProps = {
+  navigation: ReactNode;
+  onExit: () => void;
   textScaleLabel: string;
   onCycleTextScale: () => void;
   showPrinters: boolean;
@@ -18,6 +20,7 @@ type CassaSettingsMenuProps = {
 };
 
 export function CassaSettingsMenu({
+  navigation, onExit,
   textScaleLabel, onCycleTextScale, showPrinters, hasAnyPrinter, onTogglePrinters,
   fiscalActive, fiscalConfigured, onOpenFiscal, split, onToggleSplit, onOpenWorkspace,
 }: CassaSettingsMenuProps) {
@@ -28,7 +31,10 @@ export function CassaSettingsMenu({
       <PopoverTrigger type="button" className={staffChipClass} aria-label="Impostazioni cassa">
         <Settings aria-hidden="true" className="size-4" />Impostazioni
       </PopoverTrigger>
-      <PopoverContent align="end" className="grid w-72 gap-2 p-3">
+      <PopoverContent align="end" className="grid max-h-[calc(100dvh-6rem)] w-72 max-w-[calc(100vw-2rem)] gap-2 overflow-y-auto p-3">
+        <div className="grid gap-2 border-b border-border pb-2 [&_button]:w-full [&_button]:justify-start [&_a]:w-full [&_a]:justify-start">
+          {navigation}
+        </div>
         <StaffChip className="w-full justify-start" onClick={closeAnd(onOpenWorkspace)} aria-label="Gestione cassa">
           <Settings2 className="size-5" />Gestione
         </StaffChip>
@@ -43,6 +49,9 @@ export function CassaSettingsMenu({
         </StaffChip>
         <StaffChip className="w-full justify-start" onClick={onToggleSplit} aria-expanded={split} aria-label={split ? "Nascondi la cucina" : "Mostra la cucina accanto alla cassa"} tone={split ? "success" : "secondary"}>
           ▦ Cucina {split ? "✓" : ""}
+        </StaffChip>
+        <StaffChip className="w-full justify-start" onClick={closeAnd(onExit)} aria-label="Esci">
+          🚪 Esci
         </StaffChip>
       </PopoverContent>
     </Popover>

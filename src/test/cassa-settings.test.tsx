@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { CassaSettingsMenu } from "@/components/cassa-settings-menu";
+import { StaffChip } from "@/components/staff-nav";
 
 describe("Menu impostazioni in Cassa", () => {
   it("raccoglie tutti i pulsanti di configurazione sotto l'ingranaggio Impostazioni", () => {
@@ -9,9 +10,13 @@ describe("Menu impostazioni in Cassa", () => {
     const onOpenFiscal = vi.fn();
     const onToggleSplit = vi.fn();
     const onOpenWorkspace = vi.fn();
+    const onExit = vi.fn();
+    const onFullscreen = vi.fn();
 
     render(
       <CassaSettingsMenu
+        navigation={<StaffChip aria-label="Schermo intero" onClick={onFullscreen}>Schermo</StaffChip>}
+        onExit={onExit}
         textScaleLabel="Normale"
         onCycleTextScale={onCycleTextScale}
         showPrinters={false}
@@ -27,7 +32,11 @@ describe("Menu impostazioni in Cassa", () => {
     );
 
     expect(screen.queryByRole("button", { name: "Stampanti Epson" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Schermo intero" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Esci" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Impostazioni cassa" }));
+    fireEvent.click(screen.getByRole("button", { name: "Schermo intero" }));
+    expect(onFullscreen).toHaveBeenCalledOnce();
 
     expect(screen.getByRole("button", { name: "Gestione cassa" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Ingrandisci il testo" })).toHaveTextContent("Normale");
@@ -44,5 +53,9 @@ describe("Menu impostazioni in Cassa", () => {
     fireEvent.click(screen.getByRole("button", { name: "Stampante fiscale" }));
     expect(onOpenFiscal).toHaveBeenCalledOnce();
     expect(screen.queryByRole("button", { name: "Stampante fiscale" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Impostazioni cassa" }));
+    fireEvent.click(screen.getByRole("button", { name: "Esci" }));
+    expect(onExit).toHaveBeenCalledOnce();
+    expect(screen.queryByRole("button", { name: "Esci" })).toBeNull();
   });
 });

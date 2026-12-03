@@ -14,7 +14,7 @@ import { orderLines } from "@/lib/order-lines";
 import { Button } from "@/components/ui/button";
 import type { PaymentMethod } from "@/lib/customer";
 import { StaffDisplayPreview, StaffFullscreenButton } from "@/components/staff-display";
-import { StaffChip, StaffCrossLink, staffChipClass } from "@/components/staff-nav";
+import { StaffCrossLink, staffChipClass } from "@/components/staff-nav";
 import { KitchenBoard } from "@/components/kitchen-board";
 import { OpenTabs } from "@/components/open-tabs";
 import { CashOpening, CashWorkspaceMenu, useCashWorkspace } from "@/components/cash-workspace";
@@ -125,10 +125,16 @@ function Cassa() {
     <main className="min-h-screen p-6">
       <header className="mb-6 flex flex-wrap items-center gap-2">
         <h1 className="mr-auto font-display text-7xl text-accent">Cassa</h1>
-        <StaffFullscreenButton />
-        <StaffCrossLink page="cassa" />
-        {!restaurantOnly && <Link to="/" className={staffChipClass}>← Totem</Link>}{restaurantOnly && <Link to="/sala" className={staffChipClass}>🍽️ Sala</Link>}
         <CassaSettingsMenu
+          navigation={<>
+            <StaffFullscreenButton />
+            <StaffCrossLink page="cassa" />
+            {restaurantOnly ? <Link to="/sala" className={staffChipClass}>🍽️ Sala</Link> : <Link to="/" className={staffChipClass}>← Totem</Link>}
+          </>}
+          onExit={async () => {
+            await lock({ data: gateFlags() });
+            router.invalidate();
+          }}
           textScaleLabel={TEXT_SCALES[textScale]?.label ?? "Normale"}
           onCycleTextScale={() => changeTextScale(nextTextScaleIndex(textScale))}
           showPrinters={showCfg}
@@ -141,15 +147,6 @@ function Cassa() {
           onToggleSplit={toggleSplit}
           onOpenWorkspace={() => setShowWorkspace(true)}
         />
-        <StaffChip
-          onClick={async () => {
-            await lock({ data: gateFlags() });
-            router.invalidate();
-          }}
-          aria-label="Esci"
-        >
-          🚪 Esci
-        </StaffChip>
       </header>
 
       <CashWorkspaceMenu
