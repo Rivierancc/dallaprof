@@ -8,9 +8,9 @@ const deliveryDb = createServerOnlyFn(async () => {
 });
 export const deliveryData = createServerFn({ method: 'GET' }).handler(async () => {
   const db = await deliveryDb();
-  const { data, error } = await db.from('cash_delivery_products').select('id,category,name,description,price,position,active,choice_groups').order('position').limit(1000);
-  if (error) throw new Error('Listino Deliveroo non disponibile.');
-  return (data ?? []).map(r => ({ ...r, price: r.price === null ? null : Number(r.price) })) satisfies DeliveryProduct[];
+  const { data, error } = await db.from('cash_delivery_products').select('id,platform,category,name,description,price,position,active,choice_groups').order('position').limit(1000);
+  if (error) throw new Error('Listini delivery non disponibili.');
+  return (data ?? []).map(r => ({ ...r, platform: r.platform === 'justeat' ? 'justeat' : 'deliveroo', price: r.price === null ? null : Number(r.price) })) satisfies DeliveryProduct[];
 });
 export const deliveryQueryOptions = queryOptions({ queryKey: ['deliveroo'], queryFn: () => deliveryData(), staleTime: 5000, refetchInterval: 10000 });
 export const saveDeliveryProduct = createServerFn({ method: 'POST' })

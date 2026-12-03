@@ -299,16 +299,34 @@ html:has(.cash-bank) { font-size: 16px; }
  min-height: 100dvh; background: var(--background); color: var(--foreground);
  letter-spacing: 0;
 }
-.cash-bank { --delivery-brand: #00a5a0; --delivery-ink: #006864; --delivery-surface: #e5f6f6; }
+.cash-bank {
+ --delivery-brand: #00a5a0; --delivery-ink: #006864; --delivery-surface: #e5f6f6;
+ --justeat-brand: #ff8000; --justeat-ink: #b84b00; --justeat-surface: #fff2e3;
+ --shop-brand: #2563eb; --shop-surface: #eef4ff;
+}
 .cash-bank.cash-deliveroo {
  --background: #edfafa; --card: #f8fefe; --secondary: #d9f1f0; --muted: #d9f1f0;
  --primary: #007f7b; --ring: #007f7b; --accent: #cff1ef; --accent-foreground: #005c59;
  --border: #a6dcd9; --input: #a6dcd9;
 }
+.cash-bank.cash-justeat {
+ --background: #fff7ee; --card: #fffdfb; --secondary: #ffe8cf; --muted: #ffe8cf;
+ --primary: #d96600; --ring: #ff8000; --accent: #ffe4c4; --accent-foreground: #9a3f00;
+ --border: #ffbd7a; --input: #ffbd7a;
+}
 .cash-bank .cash-delivery-entry { color: var(--delivery-ink); background: var(--delivery-surface); border-color: var(--delivery-brand); }
+.cash-bank .cash-justeat-entry { color: var(--justeat-ink); background: var(--justeat-surface); border-color: var(--justeat-brand); }
 .cash-bank .cash-delivery-entry-title { font-size: 20px; font-weight: 800; letter-spacing: 0.01em; }
 .cash-bank .cash-delivery-payment { grid-column: 1 / -1; white-space: normal; height: auto; min-height: 54px; background: var(--delivery-brand); color: var(--primary-foreground); }
+.cash-bank .cash-justeat-payment { grid-column: 1 / -1; white-space: normal; height: auto; min-height: 54px; background: var(--justeat-brand); color: var(--primary-foreground); }
 .cash-delivery-tag { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 800; color: var(--delivery-ink); margin-bottom: 8px; }
+.cash-justeat-tag { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 800; color: var(--justeat-ink); margin-bottom: 8px; }
+.cash-justeat-pricing { display: grid; gap: 8px; padding: 10px 12px; border: 1.5px solid var(--justeat-brand); border-radius: 8px; background: var(--justeat-surface); font-size: 13px; }
+.cash-justeat-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.cash-justeat-row select, .cash-justeat-row input { height: 34px; border: 1px solid var(--border); border-radius: 6px; padding: 0 8px; background: var(--card); color: var(--foreground); font-size: 13px; }
+.cash-justeat-row input { width: 76px; text-align: right; }
+.cash-justeat-breakdown { display: grid; gap: 3px; font-size: 13px; color: var(--muted-foreground); }
+.cash-justeat-breakdown > div { display: flex; justify-content: space-between; gap: 8px; }
 .cash-dine-locked { opacity: 1 !important; cursor: default; }
 .cash-bank button { border-radius: 8px; letter-spacing: 0; }
 .cash-bank * { border-color: var(--border); }
@@ -341,7 +359,8 @@ html:has(.cash-bank) { font-size: 16px; }
 .cash-product-grid { display: grid; grid-template-columns: repeat(var(--cash-columns,3),minmax(0,1fr)); gap: 12px; }
 .cash-product { position: relative; height: 196px; min-width: 0; padding: 12px; background: var(--card); border: 3px solid var(--tile-color,var(--border)); display: flex; flex-direction: column; justify-content: flex-start; gap: 8px; box-shadow: var(--cash-shadow); white-space: normal; }
 .cash-product-deliveroo-mark { position: absolute; top: 8px; right: 8px; width: 28px; height: 28px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; background: var(--delivery-surface); color: var(--delivery-brand); pointer-events: none; }
-.cash-product:has(.cash-product-deliveroo-mark) .cash-product-name { padding-right: 28px; }
+.cash-product-justeat-mark { position: absolute; top: 8px; right: 8px; width: 28px; height: 28px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; background: var(--justeat-surface); color: var(--justeat-brand); pointer-events: none; }
+.cash-product:has(.cash-product-deliveroo-mark) .cash-product-name, .cash-product:has(.cash-product-justeat-mark) .cash-product-name { padding-right: 28px; }
 .cash-product:hover { background: var(--accent); color: var(--foreground); }
 .cash-product-name { font-size: 16px; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .cash-product-price { font-size: 18px; font-weight: 800; color: var(--primary); margin-top:auto; }
@@ -394,6 +413,8 @@ html:has(.cash-bank) { font-size: 16px; }
 .cash-open-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr)); gap:20px; align-items:start; }
 .cash-bank .cash-open-card { border-radius:8px; padding:20px; min-width:0; display:flex; flex-direction:column; gap:16px; box-shadow:var(--cash-shadow); border:1.5px solid var(--border); }
 .cash-bank .cash-open-card.cash-open-card-deliveroo { border:2px solid var(--delivery-brand); background:var(--delivery-surface); }
+.cash-bank .cash-open-card.cash-open-card-justeat { border:2.5px solid var(--justeat-brand); background-color:var(--justeat-surface); background-image:linear-gradient(to right,color-mix(in srgb,var(--justeat-brand) 16%,transparent) 1px,transparent 1px),linear-gradient(to bottom,color-mix(in srgb,var(--justeat-brand) 16%,transparent) 1px,transparent 1px); background-size:20px 20px; }
+.cash-bank .cash-open-card.cash-open-card-shop { border:2.5px solid var(--shop-brand); background-color:var(--shop-surface); background-image:linear-gradient(to right,color-mix(in srgb,var(--shop-brand) 15%,transparent) 1px,transparent 1px),linear-gradient(to bottom,color-mix(in srgb,var(--shop-brand) 15%,transparent) 1px,transparent 1px); background-size:20px 20px; }
 .cash-open-reference { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; padding-bottom:16px; }
 .cash-open-card h2,.cash-open-card p,.cash-open-item-title strong { overflow-wrap:anywhere; }
 .cash-open-amount { font-size:22px; color:var(--primary); white-space:nowrap; }

@@ -50,7 +50,7 @@ export function CashProductDetail({product,allProducts,line,ingredients,initialA
  const draft: CashLine = { id: line?.id ?? '', productId: product.id, ...(menuOn ? { asMenu: true } : {}), ...(menuOn && dish.id !== product.id ? { dishId: dish.id } : {}), name: title, price: cents / 100, qty, note, extras, removed, picks };
  return <Dialog.Root open onOpenChange={open=>{if(!open) onClose();}}><Dialog.Portal>
   <Dialog.Overlay className="cash-detail-overlay"/>
-  <Dialog.Content className={`cash-bank cash-detail${product.category_id.startsWith('deliveroo:') ? ' cash-deliveroo' : ''}`}>
+  <Dialog.Content className={`cash-bank cash-detail${product.category_id.startsWith('deliveroo:') ? ' cash-deliveroo' : product.category_id.startsWith('justeat:') ? ' cash-justeat' : ''}`}>
    <header className="cash-detail-heading"><div className="min-w-0"><Dialog.Title className="text-2xl font-bold">{menuOn ? `🍱 ${title}` : title}</Dialog.Title><Dialog.Description className="mt-2 text-sm text-muted-foreground">{dish.ingredients.join(', ') || dish.description || 'Dettaglio prodotto'}</Dialog.Description></div><Dialog.Close asChild><Button variant="ghost" size="icon" aria-label="Chiudi dettaglio" className="cash-icon"><X/></Button></Dialog.Close></header>
    <div className="cash-detail-body">
     {hasMenuPrice && <div className="flex flex-wrap gap-2">

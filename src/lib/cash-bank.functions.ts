@@ -1,6 +1,6 @@
 import { createServerFn, createServerOnlyFn } from '@tanstack/react-start';
 import { cashReference, cashTotal, cleanCashMode, priceCashLines, validCashColor, type CashCustomCategory, type CashIngredient, type CashLine, type CashTab } from '@/lib/cash-bank';
-import { deliveryCatalog, type DeliveryProduct } from '@/lib/deliveroo';
+import { computeCashTotals, deliveryCatalog, type CashDiscountType, type DeliveryProduct } from '@/lib/deliveroo';
 import { cleanComboPrice, cleanExtras, cleanGroups, cleanMaxExtras } from '@/lib/options';
 
 const cashDb = createServerOnlyFn(async () => {
@@ -23,19 +23,24 @@ export const cashStatus = createServerFn({ method: 'GET' }).handler(async () => 
 export const cashData = createServerFn({ method: 'GET' }).handler(async () => {
   const db = await cashDb();
   const [tabs, products, latest, delivery] = await Promise.all([
-    db.from('cash_tabs').select('id,label,dine_option,items,total,revision,updated_at,people,customer_number').is('closed_at', null).order('updated_at', { ascending: false }).limit(200),
+    db.from('cash_tabs').select('id,label,dine_option,items,total,revision,updated_at,people,customer_number,discount_type,discount_value,fee').is('closed_at', null).order('updated_at', { ascending: false }).limit(200),
     db.from('menu_products').select('id,cash_color').order('position').limit(1000),
     db.from('cash_tabs').select('customer_number').order('customer_number', {ascending:false}).limit(1),
-    db.from('cash_delivery_products').select('id,category,name,description,price,position,active,choice_groups').order('position').limit(1000),
+    db.from('cash_delivery_products').select('id,platform,category,name,description,price,position,active,choice_groups').order('position').limit(1000),
   ]);
   if (tabs.error || products.error || latest.error || delivery.error) throw new Error('Impossibile leggere i conti aperti.');
-  return { delivery: (delivery.data ?? []).map(r => ({ ...r, price: r.price === null ? null : Number(r.price) })) satisfies DeliveryProduct[], nextNumber: Number(latest.data?.[0]?.customer_number ?? 0)+1, tabs: (tabs.data ?? []).map(t => ({ ...t, customer_number:Number(t.customer_number), total: Number(t.total), items: t.items as unknown as CashLine[] })) as CashTab[], colors: Object.fromEntries((products.data ?? []).map(p => [p.id, p.cash_color])) as Record<string, string> };
+  return { delivery: (delivery.data ?? []).map(r => ({ ...r, platform: r.platform === 'justeat' ? 'justeat' : 'deliveroo', price: r.price === null ? null : Number(r.price) })) satisfies DeliveryProduct[], nextNumber: Number(latest.data?.[0]?.customer_number ?? 0)+1, tabs: (tabs.data ?? []).map(t => ({ ...t, customer_number:Number(t.customer_number), total: Number(t.total), discount_type: (t.discount_type === 'percent' || t.discount_type === 'amount' ? t.discount_type : 'none') as CashDiscountType, discount_value: Number(t.discount_value ?? 0), fee: Number(t.fee ?? 0), items: t.items as unknown as CashLine[] })) as CashTab[], colors: Object.fromEntries((products.data ?? []).map(p => [p.id, p.cash_color])) as Record<string, string> };
 });
 export const saveCashTab = createServerFn({ method: 'POST' })
- .inputValidator((d: { id: string; revision: number; label: string; dineOption: string; items: CashLine[]; people?: number | null }) => {
+ .inputValidator((d: { id: string; revision: number; label: string; dineOption: string; items: CashLine[]; people?: number | null; discountType?: CashDiscountType; discountValue?: number; fee?: number }) => {
    if (!/^[a-f0-9-]{36}$/i.test(d.id) || !Number.isInteger(d.revision) || d.revision < 0 || !['qui','asporto'].includes(d.dineOption)) throw new Error('Conto non valido.');
    if (d.people != null && (!Number.isInteger(d.people) || d.people < 1)) throw new Error('Numero di persone non valido.');
-   return d;
+   const discountType: CashDiscountType = d.discountType === 'percent' || d.discountType === 'amount' ? d.discountType : 'none';
+   const discountValue = Number(d.discountValue ?? 0);
+   const fee = Number(d.fee ?? 0);
+   if (!Number.isFinite(discountValue) || discountValue < 0 || (discountType === 'percent' && discountValue > 100) || discountValue >= 100000) throw new Error('Sconto non valido.');
+   if (!Number.isFinite(fee) || fee < 0 || fee >= 10000) throw new Error('Commissione non valida.');
+   return { ...d, discountType, discountValue: Math.round(discountValue * 100) / 100, fee: Math.round(fee * 100) / 100 };
  }).handler(async ({ data }) => {
    const db = await cashDb();
    const [productsRes, ingredientsRes, categoriesRes, deliveryRes] = await Promise.all([
@@ -44,27 +49,38 @@ export const saveCashTab = createServerFn({ method: 'POST' })
      data.items.some(i => i.customCategoryId)
        ? db.from('menu_categories').select('id,name,custom_kind,custom_price,custom_title,custom_excluded').limit(200)
        : Promise.resolve({ data: [], error: null }),
-     db.from('cash_delivery_products').select('id,category,name,description,price,position,active,choice_groups').order('position').limit(1000),
+     db.from('cash_delivery_products').select('id,platform,category,name,description,price,position,active,choice_groups').order('position').limit(1000),
    ]);
-   if (deliveryRes.error) throw new Error('Listino Deliveroo non disponibile.');
-   const deliveryProducts = deliveryCatalog((deliveryRes.data ?? []).map(r => ({ ...r, price: r.price === null ? null : Number(r.price) }))).products;
-   const deliveryCount = data.items.filter(i => deliveryProducts.some(p => p.id === i.productId)).length;
-   if (deliveryCount && deliveryCount !== data.items.length) throw new Error('Non è possibile mischiare prodotti Deliveroo con prodotti del locale nello stesso conto.');
-   if (deliveryCount > 0 && data.dineOption !== 'asporto') throw new Error('Gli ordini Deliveroo sono esclusivamente da asporto.');
+   if (deliveryRes.error) throw new Error('Listini delivery non disponibili.');
+   const deliveryRows: DeliveryProduct[] = (deliveryRes.data ?? []).map(r => ({ ...r, platform: r.platform === 'justeat' ? 'justeat' : 'deliveroo', price: r.price === null ? null : Number(r.price) }));
+   const deliverooProducts = deliveryCatalog(deliveryRows, [], 'deliveroo').products;
+   const justeatProducts = deliveryCatalog(deliveryRows, [], 'justeat').products;
+   const deliverooCount = data.items.filter(i => deliverooProducts.some(p => p.id === i.productId)).length;
+   const justeatCount = data.items.filter(i => justeatProducts.some(p => p.id === i.productId)).length;
+   if ((deliverooCount > 0 && deliverooCount !== data.items.length) || (justeatCount > 0 && justeatCount !== data.items.length)) {
+     throw new Error('Non è possibile mischiare prodotti di canali diversi (locale, Deliveroo, Just Eat) nello stesso conto.');
+   }
+   if (deliverooCount > 0 && data.dineOption !== 'asporto') throw new Error('Gli ordini Deliveroo sono esclusivamente da asporto.');
+   if (justeatCount > 0 && data.dineOption !== 'asporto') throw new Error('Gli ordini Just Eat sono esclusivamente da asporto.');
    if (productsRes.error) throw new Error('Prodotti non disponibili.');
    if (ingredientsRes.error) throw new Error('Ingredienti non disponibili.');
    if (categoriesRes.error) throw new Error('Categorie non disponibili.');
    const library: CashIngredient[] = (ingredientsRes.data ?? []).map(i => ({ id: i.id, name: i.name, price: Number(i.price), available: Boolean(i.available), kind: i.kind === 'dolce' ? 'dolce' : 'salato' }));
    const unavailable = library.filter(i => !i.available).map(i => i.name.toLowerCase());
    const customCats: CashCustomCategory[] = (categoriesRes.data ?? []).map(c => ({ id: c.id, name: c.name, custom_kind: (c.custom_kind === 'dolce' || c.custom_kind === 'salato' || c.custom_kind === 'entrambi' ? c.custom_kind : 'none'), custom_price: Number(c.custom_price ?? 0), custom_title: String(c.custom_title ?? ''), custom_excluded: Array.isArray(c.custom_excluded) ? c.custom_excluded.map(String) : [] }));
-   const items = priceCashLines(data.items, [...deliveryProducts, ...(productsRes.data ?? []).map(p => ({ ...p, ingredients: Array.isArray(p.ingredients) ? p.ingredients.map(String) : [], food_tags: Array.isArray(p.food_tags) ? p.food_tags.map(String) : [], extras: cleanExtras(p.extras), max_extras: cleanMaxExtras(p.max_extras), choice_groups: cleanGroups(p.choice_groups), combo_items: Array.isArray(p.combo_items) ? p.combo_items.map(String) : [], combo_price: cleanComboPrice(p.combo_price), combo_name: String(p.combo_name ?? ''), combo_alts: Array.isArray(p.combo_alts) ? p.combo_alts.map(String) : [], combo_groups: cleanGroups(p.combo_groups), combo_extras: cleanExtras(p.combo_extras) }))], unavailable, library, customCats);
+   const items = priceCashLines(data.items, [...deliverooProducts, ...justeatProducts, ...(productsRes.data ?? []).map(p => ({ ...p, ingredients: Array.isArray(p.ingredients) ? p.ingredients.map(String) : [], food_tags: Array.isArray(p.food_tags) ? p.food_tags.map(String) : [], extras: cleanExtras(p.extras), max_extras: cleanMaxExtras(p.max_extras), choice_groups: cleanGroups(p.choice_groups), combo_items: Array.isArray(p.combo_items) ? p.combo_items.map(String) : [], combo_price: cleanComboPrice(p.combo_price), combo_name: String(p.combo_name ?? ''), combo_alts: Array.isArray(p.combo_alts) ? p.combo_alts.map(String) : [], combo_groups: cleanGroups(p.combo_groups), combo_extras: cleanExtras(p.combo_extras) }))], unavailable, library, customCats);
    let label = String(data.label).trim().slice(0,80);
    if (data.revision > 0 && !label) {
      const existing = await db.from('cash_tabs').select('customer_number').eq('id',data.id).maybeSingle();
      if (existing.error || !existing.data) throw new Error('Conto non disponibile.');
      label = cashReference('',Number(existing.data.customer_number));
    }
-   const row = { label, ...(data.people !== undefined ? {people:data.people} : {}), dine_option: deliveryCount > 0 ? 'asporto' : data.dineOption, items, total: cashTotal(items), updated_at: new Date().toISOString(), revision: data.revision + 1 };
+   const isJustEat = justeatCount > 0;
+   const effectiveDiscountType: CashDiscountType = isJustEat ? data.discountType : 'none';
+   const effectiveDiscountValue = isJustEat && effectiveDiscountType !== 'none' ? data.discountValue : 0;
+   const effectiveFee = isJustEat ? data.fee : 0;
+   const computedTotal = computeCashTotals(cashTotal(items), effectiveDiscountType, effectiveDiscountValue, effectiveFee).total;
+   const row = { label, ...(data.people !== undefined ? {people:data.people} : {}), dine_option: (deliverooCount > 0 || isJustEat) ? 'asporto' : data.dineOption, items, discount_type: effectiveDiscountType, discount_value: effectiveDiscountValue, fee: effectiveFee, total: computedTotal, updated_at: new Date().toISOString(), revision: data.revision + 1 };
    const { currentVenueId } = await import('@/lib/venue.server');
    const result = data.revision === 0
      ? await db.from('cash_tabs').insert({ ...row, id: data.id, venue_id: await currentVenueId() }).select('id,label,customer_number').single()
@@ -92,14 +108,14 @@ export const archiveCashTab = createServerFn({ method: 'POST' })
    return { ok: true };
  });
 
-export type CashPaymentResult = { amount: number; method: string; revision: number; paymentId: string; createdAt: string; remaining: number; lines: CashLine[] };
+export type CashPaymentResult = { amount: number; subtotal: number; discount: number; fee: number; method: string; revision: number; paymentId: string; createdAt: string; remaining: number; lines: CashLine[] };
 
 // Incassa le righe non ancora pagate di un conto: l'importo nasce dai prezzi salvati
 // nel conto e il pagamento viene registrato in un solo passaggio nel database.
 export const payCashTab = createServerFn({ method: 'POST' })
  .inputValidator((d: { id: string; revision: number; method: string; lineIds: string[] }) => {
    if (!/^[a-f0-9-]{36}$/i.test(d.id) || !Number.isInteger(d.revision) || d.revision < 0) throw new Error('Conto non valido.');
-   if (!['contanti', 'carta', 'deliveroo'].includes(d.method)) throw new Error('Metodo di pagamento non valido.');
+   if (!['contanti', 'carta', 'deliveroo', 'justeat'].includes(d.method)) throw new Error('Metodo di pagamento non valido.');
    if (!Array.isArray(d.lineIds) || d.lineIds.length < 1 || d.lineIds.length > 200) throw new Error('Seleziona le righe da incassare.');
    return { id: d.id, revision: d.revision, method: d.method, lineIds: d.lineIds.map(String).slice(0, 200) };
  })
@@ -114,7 +130,8 @@ export const payCashTab = createServerFn({ method: 'POST' })
    const amount = Number(r['amount'] ?? 0);
    if (!Number.isFinite(amount) || amount <= 0) throw new Error('Pagamento non registrato.');
    return {
-     amount, method: String(r['method'] ?? data.method), revision: Number(r['revision'] ?? data.revision + 1),
+     amount, subtotal: Number(r['subtotal'] ?? amount), discount: Number(r['discount'] ?? 0), fee: Number(r['fee'] ?? 0),
+     method: String(r['method'] ?? data.method), revision: Number(r['revision'] ?? data.revision + 1),
      paymentId: String(r['paymentId'] ?? ''), createdAt: String(r['createdAt'] ?? new Date().toISOString()),
      remaining: Number(r['remaining'] ?? 0), lines: Array.isArray(r['lines']) ? r['lines'] as CashLine[] : [],
    } satisfies CashPaymentResult;

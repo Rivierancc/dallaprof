@@ -22,6 +22,7 @@ export type Database = {
           description: string
           id: string
           name: string
+          platform: string
           position: number
           price: number | null
           venue_id: string
@@ -34,6 +35,7 @@ export type Database = {
           description?: string
           id?: string
           name: string
+          platform?: string
           position?: number
           price?: number | null
           venue_id: string
@@ -45,6 +47,7 @@ export type Database = {
           description?: string
           id?: string
           name?: string
+          platform?: string
           position?: number
           price?: number | null
           venue_id?: string
@@ -108,6 +111,9 @@ export type Database = {
           created_at: string
           customer_number: number | null
           dine_option: string
+          discount_type: string
+          discount_value: number
+          fee: number
           id: string
           items: NonNullable<Json>
           label: string
@@ -123,6 +129,9 @@ export type Database = {
           created_at?: string
           customer_number?: number | null
           dine_option?: string
+          discount_type?: string
+          discount_value?: number
+          fee?: number
           id?: string
           items?: NonNullable<Json>
           label?: string
@@ -137,6 +146,9 @@ export type Database = {
           created_at?: string
           customer_number?: number | null
           dine_option?: string
+          discount_type?: string
+          discount_value?: number
+          fee?: number
           id?: string
           items?: NonNullable<Json>
           label?: string

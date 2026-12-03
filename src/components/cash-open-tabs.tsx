@@ -5,6 +5,8 @@ import { cashLineNotes, type CashTab } from '@/lib/cash-bank';
 import { euro, type Product } from '@/lib/menu';
 import { isCashMenu } from '@/lib/cash-menu-detail';
 import { DeliverooIcon } from '@/components/deliveroo-icon';
+import { JustEatIcon } from '@/components/justeat-icon';
+import { productChannel } from '@/lib/deliveroo';
 
 export function CashOpenTabs({ tabs, products, onClose, onSelect }: {
   tabs: CashTab[]; products: Product[]; onClose: () => void; onSelect: (tab: CashTab) => void;
@@ -24,11 +26,22 @@ export function CashOpenTabs({ tabs, products, onClose, onSelect }: {
       {!tabs.length && <p className="py-16 text-center text-muted-foreground">Nessun conto aperto</p>}
       <div className="cash-open-grid">
         {tabs.map(tab => {
-          const isDelivery = tab.items.some(l => products.find(p => p.id === l.productId)?.category_id.startsWith('deliveroo:'));
-          return <article key={tab.id} className={isDelivery ? 'cash-open-card cash-open-card-deliveroo' : 'cash-open-card bg-card'}>
+          const channels = tab.items.map(l => productChannel(products.find(p => p.id === l.productId)?.category_id ?? ''));
+          const tabCh = channels.includes('justeat') ? 'justeat' : channels.includes('deliveroo') ? 'deliveroo' : 'shop';
+          const cardClass = tabCh === 'justeat' ? 'cash-open-card cash-open-card-justeat' : tabCh === 'deliveroo' ? 'cash-open-card cash-open-card-deliveroo' : 'cash-open-card cash-open-card-shop';
+          return <article key={tab.id} className={cardClass}>
           <div className="cash-open-reference border-b">
-            <div className="min-w-0">{isDelivery && <span className="cash-delivery-tag"><DeliverooIcon size={15}/>Deliveroo</span>}<h2 className="text-xl font-bold">{tab.label}</h2>
-              <p className="mt-1 text-sm text-muted-foreground">{tab.people ? `${tab.people} persone · ` : ''}{isDelivery || tab.dine_option === 'asporto' ? 'Asporto' : 'Al banco'} · {new Date(tab.updated_at).toLocaleTimeString('it', { hour: '2-digit', minute: '2-digit' })}</p>
+            <div className="min-w-0">
+              {tabCh === 'deliveroo' && <span className="cash-delivery-tag"><DeliverooIcon size={15}/>Deliveroo</span>}
+              {tabCh === 'justeat' && <span className="cash-justeat-tag"><JustEatIcon size={15}/>Just Eat</span>}
+              <h2 className="text-xl font-bold">{tab.label}</h2>
+              <p className="mt-1 text-sm text-muted-foreground">{tab.people ? `${tab.people} persone · ` : ''}{tabCh !== 'shop' || tab.dine_option === 'asporto' ? 'Asporto' : 'Al banco'} · {new Date(tab.updated_at).toLocaleTimeString('it', { hour: '2-digit', minute: '2-digit' })}</p>
+              {tabCh === 'justeat' && ((tab.discount_type && tab.discount_type !== 'none' && Number(tab.discount_value ?? 0) > 0) || Number(tab.fee ?? 0) > 0) && (
+                <p className="mt-1 text-xs font-semibold text-muted-foreground">
+                  {tab.discount_type === 'percent' && Number(tab.discount_value ?? 0) > 0 ? `Sconto ${tab.discount_value}% · ` : tab.discount_type === 'amount' && Number(tab.discount_value ?? 0) > 0 ? `Sconto ${euro(Number(tab.discount_value))} · ` : ''}
+                  {Number(tab.fee ?? 0) > 0 ? `Commissione ${euro(Number(tab.fee))}` : ''}
+                </p>
+              )}
             </div><strong className="cash-open-amount">{euro(tab.total)}</strong>
           </div>
           <ul className="cash-open-items">

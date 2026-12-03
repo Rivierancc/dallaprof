@@ -4,21 +4,32 @@ import { useServerFn } from '@tanstack/react-start';
 import { ArrowLeft, Save, ShoppingBag } from 'lucide-react';
 import { Button } from './ui/button';
 import { deliveryQueryOptions, saveDeliveryProduct } from '@/lib/deliveroo.functions';
-import type { DeliveryProduct } from '@/lib/deliveroo';
+import type { DeliveryPlatform, DeliveryProduct } from '@/lib/deliveroo';
 
 export function DeliverooEditor({ onClose }: { onClose: () => void }) {
   const { data } = useSuspenseQuery(deliveryQueryOptions);
   const qc = useQueryClient();
   const save = useServerFn(saveDeliveryProduct);
-  const [category, setCategory] = useState(data[0]?.category ?? '');
+  const [platform, setPlatform] = useState<DeliveryPlatform>('deliveroo');
+  const scoped = data.filter(r => (r.platform ?? 'deliveroo') === platform);
+  const categories = [...new Set(scoped.map(r => r.category))];
+  const [category, setCategory] = useState(categories[0] ?? '');
+  const activeCategory = categories.includes(category) ? category : (categories[0] ?? '');
   const [draft, setDraft] = useState<DeliveryProduct | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
-  return <section className="cash-bank cash-deliveroo p-5">
-    <header className="mb-6 flex flex-wrap items-center gap-4"><Button variant="outline" onClick={onClose}><ArrowLeft/>Torna a Gestione menu</Button><h1 className="text-2xl font-bold">Listino Deliveroo</h1></header>
-    <label className="flex flex-wrap items-center gap-3 font-bold">Categoria<select className="rounded border border-input bg-card p-3" value={category} onChange={e => { setCategory(e.target.value); setDraft(null); }}>{[...new Set(data.map(r => r.category))].map(c => <option key={c}>{c}</option>)}</select></label>
+  return <section className={`cash-bank ${platform === 'justeat' ? 'cash-justeat' : 'cash-deliveroo'} p-5`}>
+    <header className="mb-6 flex flex-wrap items-center gap-4">
+      <Button variant="outline" onClick={onClose}><ArrowLeft/>Torna a Gestione menu</Button>
+      <h1 className="text-2xl font-bold">Listino {platform === 'justeat' ? 'Just Eat' : 'Deliveroo'}</h1>
+      <div className="ml-auto flex gap-2">
+        <Button variant={platform === 'deliveroo' ? 'default' : 'outline'} onClick={() => { setPlatform('deliveroo'); setDraft(null); }}>Deliveroo</Button>
+        <Button variant={platform === 'justeat' ? 'default' : 'outline'} onClick={() => { setPlatform('justeat'); setDraft(null); }}>Just Eat</Button>
+      </div>
+    </header>
+    <label className="flex flex-wrap items-center gap-3 font-bold">Categoria<select className="rounded border border-input bg-card p-3" value={activeCategory} onChange={e => { setCategory(e.target.value); setDraft(null); }}>{categories.map(c => <option key={c}>{c}</option>)}</select></label>
     <div className="mt-6 grid gap-4 md:grid-cols-2">
-      {data.filter(r => r.category === category).map(r => <article key={r.id} className="rounded border bg-card p-4">
+      {scoped.filter(r => r.category === activeCategory).map(r => <article key={r.id} className="rounded border bg-card p-4">
         {draft?.id === r.id ? <form className="grid gap-3" onSubmit={async e => {
           e.preventDefault(); setBusy(true); setMessage('');
           try { await save({ data: { id: draft.id, name: draft.name, category: draft.category, description: draft.description, price: draft.price, active: draft.active } }); await Promise.all([qc.invalidateQueries({ queryKey: ['deliveroo'] }), qc.invalidateQueries({ queryKey: ['cash-bank'] })]); setDraft(null); setMessage('Prodotto salvato'); }

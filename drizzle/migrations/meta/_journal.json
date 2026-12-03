@@ -449,6 +449,13 @@
       "when": 1796304418275,
       "tag": "0063_deliveroo_menu_hamburger_vendibili",
       "breakpoints": true
+    },
+    {
+      "idx": 64,
+      "version": "7",
+      "when": 1796306018602,
+      "tag": "0064_cash_justeat_catalog_and_pricing",
+      "breakpoints": true
     }
   ]
 }
