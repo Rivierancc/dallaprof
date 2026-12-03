@@ -386,6 +386,13 @@
       "when": 1796282260702,
       "tag": "0054_default_real_orders_in_demo",
       "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1796283168459,
+      "tag": "0055_default_restaurant_waiter",
+      "breakpoints": true
     }
   ]
 }

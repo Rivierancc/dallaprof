@@ -1,4 +1,5 @@
 # Intervento totem
+- [x] Tablet: «Cameriere 1» automatico all’attivazione Ristorante o Fast Food + Ristorante senza tablet, rinominabile da Admin; attivato solo su Iemme, accesso e blocco Sala verificati senza errori; 18 test automatici e verifiche delle nuove modalità superati.
 - [x] Modalità demo: ordini reali dal totem attivi di default per tutti i locali esistenti e futuri (resta la possibilità di tornare a «Solo simulazione» da Super Admin). Manuale aggiornato.
 - [x] Cucina: anche «💶 Cassa» raccolto sotto l’ingranaggio «Impostazioni»; in alto resta solo «🥤 Bibite». Manuale aggiornato e prove automatiche superate.
 - [x] Totem: corretto il contrasto al passaggio del mouse sui pulsanti con scritta gialla (categorie, strisce, offerte, consigliati e fedeltà); impostata la «◧ Colonna a sinistra» come disposizione predefinita per tutti i nuovi locali e attivata su Iemme System; manuale aggiornato.
