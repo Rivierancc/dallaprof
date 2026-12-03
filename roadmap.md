@@ -85,3 +85,4 @@
 - [ ] Deliveroo: incasso completo dalla Cassa Banco sbloccata e prova stampa reale; servono PIN del personale e stampante locale.
 - [x] Cassa Banco: gli ordini del Totem compaiono negli Ordini aperti con scritta «Dal Totem · Ordine NN», cornice tratteggiata grigia e pagamento rimasto alla Cassa classica; Deliveroo e Just Eat spostati in fondo alla striscia categorie; categoria Burger ora marrone per non confondersi con l'arancione Just Eat. 5 test nuovi superati, build OK; schermata con PIN reale da verificare.
 - [ ] Cassa Banco: aprire e modificare gli ordini del Totem da Cassa Banco (richiesto dall'utente come obiettivo successivo); serve decidere come confermare il pagamento e l'invio in Cucina senza duplicare la Cassa classica.
+- [x] Cassa Banco: ordini aperti Totem filtrati alle ultime 12 ore, nuova Cronologia venduti con ricerca/date/ristampa e pagina separata Report riordino materie prime (/report-riordino) per pani/basi, carni e dolci.

@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
-import { useBlocker, useRouter } from '@tanstack/react-router';
-import { ChevronLeft, ChevronRight, Settings, Plus, Minus, Trash2, Split, Save, X, Search, Palette, Maximize, Lock, ReceiptText, FolderOpen, ShoppingBag, Store, Utensils, Banknote, CreditCard, Printer } from 'lucide-react';
+import { Link, useBlocker, useRouter } from '@tanstack/react-router';
+import { ChevronLeft, ChevronRight, Settings, Plus, Minus, Trash2, Split, Save, X, Search, Palette, Maximize, Lock, ReceiptText, FolderOpen, ShoppingBag, Store, Utensils, Banknote, CreditCard, Printer, History, ClipboardList } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { archiveCashTab, cashData, payCashTab, saveCashColor, saveCashTab } from '@/lib/cash-bank.functions';
 import { cashIsTotemTab, cashLeaveAction, cashLineNotes, cashMethodLabel, cashPaidTotal, cashReference, cashTotal, cashUnpaidTotal, CASH_PALETTE, defaultCategoryColor, OFFERS_CATEGORY, pageProducts, splitCashLine, unpaidLineIds, type CashLine, type CashTab } from '@/lib/cash-bank';
@@ -12,6 +12,7 @@ import { JustEatIcon } from '@/components/justeat-icon';
 import { CashProductDetail } from '@/components/cash-product-detail';
 import { CashComposeDetail } from '@/components/cash-compose-detail';
 import { CashOpenTabs } from '@/components/cash-open-tabs';
+import { CashSoldHistory } from '@/components/cash-sold-history';
 import { customIngredients, menuQueryOptions, euro, type Category, type Product } from '@/lib/menu';
 import { customTitleFor } from '@/lib/customer';
 import { isCombo, menuName } from '@/lib/options';
@@ -52,7 +53,7 @@ export function CashBank({ name }: { name: string }) {
  const [detail,setDetail] = useState<{product:Product;line:CashLine | null;asMenu?:boolean} | null>(null);
  const [compose,setCompose] = useState<{category:Category;line:CashLine | null} | null>(null);
  const [dirty, setDirty] = useState(false); const [busy, setBusy] = useState(false); const [message, setMessage] = useState('');
- const [settings, setSettings] = useState(false); const [openTabs, setOpenTabs] = useState(false);
+ const [settings, setSettings] = useState(false); const [openTabs, setOpenTabs] = useState(false); const [soldHistory, setSoldHistory] = useState(false);
  const [colorsMode, setColorsMode] = useState(false); const [colorProduct, setColorProduct] = useState<Product | null>(null); const [colorDraft, setColorDraft] = useState('#218b62');
  const viewport = useRef<HTMLDivElement>(null); const startX = useRef<number | null>(null); const swiped = useRef(false);
  const draftRef = useRef({ id, revision, label, people, dineOption, lines, dirty, discountType, discountValue, fee });
@@ -152,6 +153,11 @@ export function CashBank({ name }: { name: string }) {
    if (res === 'failed') return;
    setOpenTabs(true);
  };
+ const openSoldHistory = async () => {
+   const res = await ensureSavedBeforeLeave();
+   if (res === 'failed') return;
+   setSoldHistory(true);
+ };
  const autoSaveRef = useRef(() => {});
  autoSaveRef.current = () => {
    if (cashLeaveAction({ dirty: draftRef.current.dirty, revision: draftRef.current.revision, linesCount: draftRef.current.lines.length }) === 'save') {
@@ -191,8 +197,18 @@ export function CashBank({ name }: { name: string }) {
    } catch { setMessage('Stampante non raggiungibile: controlla l’indirizzo nelle Stampanti della Cassa.'); }
    finally { setPrinting(false); }
  };
+ const reprintReceipt = async (item: CashReceipt) => {
+   try {
+     const shared = resolvePrinters(banner as Record<string, unknown> | undefined, loadPrinter()).totem;
+     await printCashReceipt(shared.ip ? shared : loadPrinter(), item, { title: name, logoUrl: company?.logo });
+     setMessage('Scontrino ristampato');
+   } catch { setMessage('Stampante non raggiungibile: controlla l’indirizzo nelle Stampanti della Cassa.'); }
+ };
  if (openTabs) {
    return <CashOpenTabs tabs={data.tabs} products={allProducts} onClose={() => setOpenTabs(false)} onSelect={tab => { if (cashIsTotemTab(tab)) { setOpenTabs(false); setMessage('Ordine del Totem: si paga dalla Cassa classica, dove viene confermato e inviato in Cucina.'); return; } setOpenTabs(false); void requestTab(tab); }}/>;
+ }
+ if (soldHistory) {
+   return <CashSoldHistory onClose={() => setSoldHistory(false)} onReprint={reprintReceipt} />;
  }
  const switchChannel = async (next: CashChannel) => {
    const res = await ensureSavedBeforeLeave();
@@ -204,11 +220,13 @@ export function CashBank({ name }: { name: string }) {
     <div className="flex min-w-0 items-center gap-3"><span className="cash-brand-icon">{channel === 'deliveroo' ? <DeliverooIcon size={24}/> : channel === 'justeat' ? <JustEatIcon size={24}/> : <Store size={24}/>}</span><div className="min-w-0"><h1 className="cash-brand-name">{name || 'Cassa Banco'}</h1><p className="text-sm text-muted-foreground">{channel === 'deliveroo' ? 'Deliveroo' : channel === 'justeat' ? 'Just Eat' : 'Cassa Banco'} <span className="ml-2 text-xs">· Incassi e scontrini</span></p></div></div>
     <div className="flex items-center gap-2">
       <Button variant="outline" disabled={busy} onClick={() => void openTabsList()} className="cash-command"><FolderOpen size={18}/>Ordini aperti <span className="cash-count">{data.tabs.length}</span></Button>
+      <Button variant="outline" disabled={busy} onClick={() => void openSoldHistory()} className="cash-command"><History size={18}/><span className="hidden sm:inline">Venduti</span></Button>
       <Button variant="outline" disabled={busy} onClick={() => void requestTab('new')} className="cash-command"><Plus size={18}/><span className="hidden sm:inline">Nuovo conto</span></Button>
       <Button variant="outline" size="icon" aria-label="Impostazioni" title="Impostazioni" className="cash-icon" onClick={() => setSettings(!settings)}><Settings size={20}/></Button>
     </div>
   </header>
   {settings && <div className="cash-settings border-b bg-card">
+    <Button asChild variant="outline"><Link to="/report-riordino"><ClipboardList size={18}/>Report riordino</Link></Button>
     <Button disabled={isDeliveryView} variant={colorsMode ? 'default' : 'outline'} onClick={() => { setColorsMode(!colorsMode); setSettings(false); }}><Palette size={18}/>Colori tessere</Button>
     <Button variant="outline" onClick={async () => { if (document.fullscreenElement) await document.exitFullscreen(); else await document.documentElement.requestFullscreen().catch(() => setMessage('Schermo intero non disponibile')); }}><Maximize size={18}/>Schermo intero</Button>
     <Button variant="outline" disabled={busy} onClick={async () => { const res = await ensureSavedBeforeLeave(); if (res === 'failed') return; await lock({ data: gateFlags() }); await router.invalidate(); }}><Lock size={18}/>Blocca</Button>
