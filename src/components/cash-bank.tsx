@@ -71,8 +71,12 @@ export function CashBank({ name }: { name: string }) {
    const observer = new ResizeObserver(entries => {
      const rect = entries[0]?.contentRect;
      if (!rect) return;
-     const cols = Math.max(1, Math.floor((rect.width + 12) / 202));
-     const rows = Math.max(1, Math.floor((rect.height + 12) / 208));
+     const style = getComputedStyle(element);
+     const tileWidth = parseFloat(style.getPropertyValue('--cash-tile-min-width')) || 144;
+     const tileHeight = parseFloat(style.getPropertyValue('--cash-tile-height')) || 142;
+     const gap = parseFloat(style.getPropertyValue('--cash-tile-gap')) || 8;
+     const cols = Math.max(1, Math.floor((rect.width + gap) / (tileWidth + gap)));
+     const rows = Math.max(1, Math.floor((rect.height + gap) / (tileHeight + gap)));
      setColumns(cols); setCapacity(cols * rows);
    }); observer.observe(element); return () => observer.disconnect();
  }, [openTabs, channel]);
