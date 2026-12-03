@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { archiveCashTab, cashData, saveCashColor, saveCashTab } from '@/lib/cash-bank.functions';
 import { cashLineNotes, cashReference, cashTotal, CASH_PALETTE, pageProducts, splitCashLine, type CashLine, type CashTab } from '@/lib/cash-bank';
 import { CashProductDetail } from '@/components/cash-product-detail';
+import { CashOpenTabs } from '@/components/cash-open-tabs';
 import { menuQueryOptions, euro, type Product } from '@/lib/menu';
 import { cashQueryOptions } from '@/lib/cash-bank-query';
 import { lockKitchen } from '@/lib/kitchen.functions';
@@ -139,9 +140,7 @@ export function CashBank({ name }: { name: string }) {
       </footer>
     </aside>
   </div>
-  {openTabs && <div className="cash-modal-backdrop"><section role="dialog" aria-modal="true" aria-label="Ordini aperti" className="cash-modal bg-card"><div className="flex items-center justify-between gap-4"><h2 className="text-2xl font-bold">Ordini aperti</h2><Button variant="ghost" size="icon" aria-label="Chiudi ordini aperti" onClick={() => setOpenTabs(false)}><X/></Button></div>
-    <div className="cash-tabs-list">{data.tabs.map(tab => <Button variant="outline" className="cash-tab" key={tab.id} onClick={() => requestTab(tab)}><div><strong>{tab.label}{tab.people ? ` · ${tab.people} pers.` : ''}</strong><p className="text-sm text-muted-foreground">{tab.dine_option === 'asporto' ? 'Asporto' : 'Al banco'} · {new Date(tab.updated_at).toLocaleTimeString('it',{hour:'2-digit',minute:'2-digit'})}</p></div><strong>{euro(tab.total)}</strong></Button>)}{!data.tabs.length && <p className="py-10 text-muted-foreground">Nessun conto aperto</p>}</div>
-  </section></div>}
+  {openTabs && <CashOpenTabs tabs={data.tabs} products={menu.products} onClose={() => setOpenTabs(false)} onSelect={tab => { setOpenTabs(false); requestTab(tab); }}/>}
   {pendingTab && <div className="cash-modal-backdrop"><section role="dialog" aria-modal="true" aria-label="Modifiche non salvate" className="cash-modal bg-card"><h2 className="text-xl font-bold">Modifiche non salvate</h2><p className="my-5">Vuoi scartare le modifiche al conto corrente?</p><div className="flex gap-3"><Button variant="outline" onClick={() => setPendingTab(null)}>Torna al conto</Button><Button variant="destructive" onClick={() => loadTab(pendingTab)}>Scarta modifiche</Button></div></section></div>}
   {archiveConfirm && <div className="cash-modal-backdrop"><section role="dialog" aria-modal="true" aria-label="Archivia conto" className="cash-modal bg-card"><h2 className="text-xl font-bold">Archiviare senza incassare?</h2><p className="my-5">Il conto sarà rimosso dagli ordini aperti. Nessun pagamento o scontrino verrà registrato.</p><div className="flex gap-3"><Button variant="outline" disabled={busy} onClick={() => setArchiveConfirm(false)}>Indietro</Button><Button disabled={busy} onClick={async () => { setBusy(true); try { await archive({ data: { id, revision } }); await qc.invalidateQueries({ queryKey: cashQueryOptions.queryKey }); setArchiveConfirm(false); loadTab('new'); } catch (error) { setMessage(error instanceof Error ? error.message : 'Archiviazione non riuscita'); setArchiveConfirm(false); } finally { setBusy(false); } }}>Conferma archiviazione</Button></div></section></div>}
   {colorProduct && <div className="cash-modal-backdrop"><section role="dialog" aria-modal="true" aria-label="Colore tessera" className="cash-modal bg-card"><div className="flex items-center justify-between"><h2 className="text-xl font-bold">{colorProduct.name}</h2><Button variant="ghost" size="icon" aria-label="Chiudi colori" onClick={() => setColorProduct(null)}><X/></Button></div><p className="my-4 text-muted-foreground">Colore della cornice</p>

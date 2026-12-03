@@ -1,0 +1,53 @@
+import { ArrowLeft, ArrowRight, Utensils } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { cashLineNotes, type CashTab } from '@/lib/cash-bank';
+import { euro, type Product } from '@/lib/menu';
+import { isCashMenu } from '@/lib/cash-menu-detail';
+
+export function CashOpenTabs({ tabs, products, onClose, onSelect }: {
+  tabs: CashTab[]; products: Product[]; onClose: () => void; onSelect: (tab: CashTab) => void;
+}) {
+  return <Dialog open onOpenChange={open => { if (!open) onClose(); }}>
+    <DialogContent className="cash-bank cash-open-tabs" aria-describedby={undefined}>
+      <header className="cash-open-header border-b bg-card">
+        <Button variant="outline" className="cash-command" onClick={onClose}><ArrowLeft size={20}/>Torna alla cassa</Button>
+        <DialogTitle className="text-2xl font-bold">Ordini aperti <span className="text-muted-foreground">({tabs.length})</span></DialogTitle>
+      </header>
+      <div className="cash-open-body">
+        {!tabs.length && <p className="py-16 text-center text-muted-foreground">Nessun conto aperto</p>}
+        <div className="cash-open-grid">
+          {tabs.map(tab => <article key={tab.id} className="cash-open-card bg-card border">
+            <div className="cash-open-reference border-b">
+              <div className="min-w-0"><h2 className="text-xl font-bold">{tab.label}</h2>
+                <p className="mt-1 text-sm text-muted-foreground">{tab.people ? `${tab.people} persone · ` : ''}{tab.dine_option === 'asporto' ? 'Asporto' : 'Al banco'} · {new Date(tab.updated_at).toLocaleTimeString('it', { hour: '2-digit', minute: '2-digit' })}</p>
+              </div><strong className="cash-open-amount">{euro(tab.total)}</strong>
+            </div>
+            <ul className="cash-open-items">
+              {tab.items.map(line => {
+                const product = products.find(p => p.id === line.productId);
+                const menu = product && isCashMenu(line, product);
+                const ingredients = product?.ingredients.filter(n => !line.removed?.includes(n)) ?? [];
+                const components = menu ? product.combo_items.flatMap(id => {
+                  const included = products.find(p => p.id === id);
+                  return included ? [included] : [];
+                }) : [];
+                return <li key={line.id} className={menu ? 'cash-open-item cash-open-menu' : 'cash-open-item'}>
+                  {menu && <span className="cash-menu-label"><Utensils size={16}/>MENÙ</span>}
+                  <div className="cash-open-item-title"><strong>{line.qty} × {line.name}</strong><span>{euro(line.price * line.qty)}</span></div>
+                  {ingredients.length > 0 && <p className="text-sm text-muted-foreground">Ingredienti: {ingredients.join(', ')}</p>}
+                  {!ingredients.length && product?.description && <p className="text-sm text-muted-foreground">{product.description}</p>}
+                  {components.map(included => <p key={included.id} className="text-sm"><strong>{included.name}</strong>{included.ingredients.length > 0 ? ` — ${included.ingredients.join(', ')}` : ''}</p>)}
+                  {Object.entries(line.picks ?? {}).map(([group, selections]) => selections.length > 0 && <p key={group} className="text-sm"><strong>{group}:</strong> {selections.join(', ')}</p>)}
+                  {cashLineNotes({ ...line, picks: {} }).length > 0 && <p className="text-sm font-semibold">{cashLineNotes({ ...line, picks: {} }).join(' · ')}</p>}
+                  {line.note && <p className="text-sm text-muted-foreground">Nota: {line.note}</p>}
+                </li>;
+              })}
+            </ul>
+            <Button variant="outline" className="cash-open-select" onClick={() => onSelect(tab)}>Apri conto <ArrowRight size={18}/></Button>
+          </article>)}
+        </div>
+      </div>
+    </DialogContent>
+  </Dialog>;
+}
