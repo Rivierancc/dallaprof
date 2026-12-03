@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Banknote, Check, ChevronLeft, CreditCard, Gift, Minus, Percent, Plus, ReceiptText, Tag, Users } from 'lucide-react';
+import { AlertTriangle, Banknote, Check, ChevronLeft, CreditCard, Gift, Minus, Percent, Plus, ReceiptText, Tag, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DeliverooIcon } from '@/components/deliveroo-icon';
 import { JustEatIcon } from '@/components/justeat-icon';
@@ -41,12 +41,16 @@ type Props = {
   initialFee: number;
   busy: boolean;
   message: string;
+  sumupAirReady?: boolean;
+  posError?: string;
+  onClearPosError?: () => void;
+  onLaunchSumupAir?: (payload: CashPaySubmit, amount: number) => void;
   onBack: () => void;
   onSubmit: (payload: CashPaySubmit) => Promise<void>;
 };
 
 export function CashPaymentScreen(props: Props) {
-  const { reference, channel, people, lines, paidPartial, busy, message, onBack, onSubmit } = props;
+  const { reference, channel, people, lines, paidPartial, busy, message, sumupAirReady, posError, onClearPosError, onLaunchSumupAir, onBack, onSubmit } = props;
   const isDelivery = channel !== 'shop';
   const unpaidLines = lines.filter(l => !l.paid);
   const paidLines = lines.filter(l => l.paid);
@@ -63,7 +67,7 @@ export function CashPaymentScreen(props: Props) {
   const [discountValue, setDiscountValue] = useState(props.initialDiscountValue);
   const [fee, setFee] = useState(channel === 'justeat' ? props.initialFee : 0);
   const [method, setMethod] = useState<'contanti' | 'carta' | 'deliveroo' | 'justeat'>(
-    channel === 'deliveroo' ? 'deliveroo' : channel === 'justeat' ? 'justeat' : 'contanti',
+    channel === 'deliveroo' ? 'deliveroo' : channel === 'justeat' ? 'justeat' : posError ? 'carta' : 'contanti',
   );
 
   // Riallinea le selezioni quando cambiano le righe non pagate (es. dopo un incasso parziale)
@@ -138,15 +142,13 @@ export function CashPaymentScreen(props: Props) {
     });
   };
 
-  const handleConfirm = async () => {
-    if (!canConfirm) return;
+  const buildPayload = (): CashPaySubmit => {
     const noteParts: string[] = [];
     if (splitMode === 'romana') noteParts.push(romanaShares === 1 ? `Alla romana (1/${romanaPeople})` : `Alla romana (${romanaShares}/${romanaPeople})`);
     else if (splitMode === 'genovese' && !selectingAllUnpaid) noteParts.push('Alla genovese');
     if (totals.discountLabel && totals.discount > 0) noteParts.push(totals.discountLabel);
     if (selections.some(s => s.free)) noteParts.push('Con omaggio');
-
-    await onSubmit({
+    return {
       method,
       splitMode,
       selections,
@@ -156,7 +158,20 @@ export function CashPaymentScreen(props: Props) {
       discountValue,
       fee: effectiveFee,
       note: noteParts.join(' · '),
-    });
+    };
+  };
+
+  const useAutoPos = Boolean(sumupAirReady && onLaunchSumupAir && method === 'carta' && totals.total > 0);
+
+  const handleConfirm = async (forceManual = false) => {
+    if (!canConfirm) return;
+    const payload = buildPayload();
+    if (useAutoPos && !forceManual && onLaunchSumupAir) {
+      onClearPosError?.();
+      onLaunchSumupAir(payload, totals.total);
+      return;
+    }
+    await onSubmit(payload);
 
     // Aggiorna le quote rimaste per il commensale successivo
     if (splitMode === 'romana') {
@@ -365,9 +380,14 @@ export function CashPaymentScreen(props: Props) {
               <Button className="cash-justeat-payment w-full" disabled><JustEatIcon size={18}/>Pagamento Just Eat</Button>
             ) : (
               <div className="cash-pay-row">
-                <Button variant={method === 'contanti' ? 'default' : 'outline'} aria-pressed={method === 'contanti'} onClick={() => setMethod('contanti')}><Banknote size={20}/>Contanti</Button>
-                <Button variant={method === 'carta' ? 'default' : 'outline'} aria-pressed={method === 'carta'} onClick={() => setMethod('carta')}><CreditCard size={20}/>Carta</Button>
+                <Button variant={method === 'contanti' ? 'default' : 'outline'} aria-pressed={method === 'contanti'} onClick={() => { setMethod('contanti'); onClearPosError?.(); }}><Banknote size={20}/>Contanti</Button>
+                <Button variant={method === 'carta' ? 'default' : 'outline'} aria-pressed={method === 'carta'} onClick={() => setMethod('carta')}><CreditCard size={20}/>Carta{sumupAirReady ? ' · POS' : ''}</Button>
               </div>
+            )}
+            {useAutoPos && (
+              <p className="text-xs font-semibold text-primary">
+                Al tocco si apre subito l’app SumUp e il lettore Air si accende pronto per {euro(totals.total)}.
+              </p>
             )}
           </div>
 
@@ -378,11 +398,32 @@ export function CashPaymentScreen(props: Props) {
             <div className="flex items-end justify-between pt-2 border-t"><span className="text-base font-bold">Da incassare ora</span><strong className="cash-total-value">{euro(totals.total)}</strong></div>
           </div>
 
+          {posError && (
+            <div role="alert" className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive space-y-2">
+              <p className="flex items-start gap-2 font-bold">
+                <AlertTriangle size={18} className="mt-0.5 shrink-0" />
+                <span>{posError}</span>
+              </p>
+              <p className="text-xs">Il conto è rimasto aperto e nessuno scontrino è stato emesso. Riprova con carta oppure passa ai contanti.</p>
+            </div>
+          )}
+
           {message && <p role="status" className="text-sm text-destructive">{message}</p>}
 
           <Button className="cash-pay-confirm" disabled={!canConfirm} onClick={() => void handleConfirm()}>
-            {busy ? 'Registrazione…' : totals.total === 0 ? 'Conferma omaggio · 0,00 €' : `Conferma pagamento · ${euro(totals.total)}`}
+            {busy
+              ? 'Registrazione…'
+              : totals.total === 0
+                ? 'Conferma omaggio · 0,00 €'
+                : useAutoPos
+                  ? `Avvia POS SumUp Air · ${euro(totals.total)}`
+                  : `Conferma pagamento · ${euro(totals.total)}`}
           </Button>
+          {useAutoPos && (
+            <Button variant="ghost" size="sm" className="w-full text-xs text-muted-foreground" disabled={!canConfirm} onClick={() => void handleConfirm(true)}>
+              Oppure conferma pagamento carta manuale (senza aprire SumUp)
+            </Button>
+          )}
         </aside>
       </main>
     </div>

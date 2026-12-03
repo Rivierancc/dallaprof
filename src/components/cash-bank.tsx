@@ -20,6 +20,18 @@ import { isCombo, menuName } from '@/lib/options';
 import { cashQueryOptions } from '@/lib/cash-bank-query';
 import { loadPrinter, printCashReceipt, printTicket, resolvePrinters, type CashReceipt } from '@/lib/epson';
 import { fiscalConfigKey, readFiscalConfig, sendFiscalReceipt } from '@/lib/epson-fiscal';
+import {
+  buildSumupAirLaunchUrl,
+  clearPendingSumupAirTx,
+  DEFAULT_SUMUP_AIR_CONFIG,
+  isSumupAirReady,
+  loadPendingSumupAirTx,
+  loadSumupAirConfig,
+  parseSumupAirCallback,
+  savePendingSumupAirTx,
+  type PendingSumupAirTx,
+  type SumupAirConfig,
+} from '@/lib/sumup-air';
 import { getRestaurant } from '@/lib/restaurant.functions';
 import { closeTab as closeSalaTabFn, salaState, type OpenTab } from '@/lib/sala.functions';
 import { companyQuery } from '@/components/company-identity';
@@ -66,6 +78,10 @@ export function CashBank({ name }: { name: string }) {
  const [compose,setCompose] = useState<{category:Category;line:CashLine | null} | null>(null);
  const [dirty, setDirty] = useState(false); const [busy, setBusy] = useState(false); const [message, setMessage] = useState('');
  const [settings, setSettings] = useState(false); const [openTabs, setOpenTabs] = useState(false); const [payScreen, setPayScreen] = useState(false);
+ const [sumupCfg, setSumupCfg] = useState<SumupAirConfig>(DEFAULT_SUMUP_AIR_CONFIG);
+ const [pendingPosTx, setPendingPosTx] = useState<PendingSumupAirTx | null>(null);
+ const [posError, setPosError] = useState('');
+ const callbackHandledRef = useRef(false);
  const viewport = useRef<HTMLDivElement>(null); const startX = useRef<number | null>(null); const swiped = useRef(false);
  const draftRef = useRef({ id, revision, label, people, dineOption, lines, dirty, discountType, discountValue, fee });
  draftRef.current = { id, revision, label, people, dineOption, lines, dirty, discountType, discountValue, fee };
@@ -266,13 +282,25 @@ export function CashBank({ name }: { name: string }) {
    }
  };
  const submitPayment = async (payload: CashPaySubmit) => {
-   if (busy || !draftRef.current.revision || !draftRef.current.lines.length) return;
+   await executePayment(draftRef.current.id, draftRef.current.revision, payload, lines, total, draftRef.current.label, customerNumber);
+ };
+ const executePayment = async (
+   targetId: string,
+   targetRevision: number,
+   payload: CashPaySubmit,
+   targetLines: CashLine[],
+   targetTotal: number,
+   targetLabel: string,
+   targetCustomerNumber: number | null,
+   extraPrefix = '',
+ ) => {
+   if (busy || !targetRevision || !targetLines.length) return;
    setBusy(true); setMessage('');
    try {
      const result = await payTab({
        data: {
-         id: draftRef.current.id,
-         revision: draftRef.current.revision,
+         id: targetId,
+         revision: targetRevision,
          method: payload.method,
          splitMode: payload.splitMode,
          selections: payload.selections,
@@ -285,7 +313,7 @@ export function CashBank({ name }: { name: string }) {
        },
      });
      setRevision(result.revision);
-     setLines(result.items.length ? result.items : lines);
+     setLines(result.items.length ? result.items : targetLines);
      setPaidPartial(result.paidPartial);
      setSentToKitchen(Boolean(result.sentToKitchen));
      setAlreadyInKitchen(Boolean(result.alreadyInKitchen));
@@ -293,6 +321,7 @@ export function CashBank({ name }: { name: string }) {
      draftRef.current = { ...draftRef.current, revision: result.revision, dirty: false };
      if (result.kitchenOrderNumber != null) setKitchenOrderNumber(result.kitchenOrderNumber);
      const statusParts: string[] = [];
+     if (extraPrefix) statusParts.push(extraPrefix);
      if (result.sentToKitchen) {
        setKitchenSentAt(result.createdAt);
        statusParts.push(result.kitchenOrderNumber != null ? `Ordine #${String(result.kitchenOrderNumber).padStart(2, '0')} pagato e inviato in Cucina` : 'Ordine pagato e inviato in Cucina');
@@ -323,7 +352,7 @@ export function CashBank({ name }: { name: string }) {
      }
      setFiscalEmitted(emittedFiscal);
      const nextStatus = statusParts.join(' · ');
-     const baseRef = cashReference(draftRef.current.label, customerNumber ?? data.nextNumber);
+     const baseRef = cashReference(targetLabel, targetCustomerNumber ?? data.nextNumber);
      setReceipt({
        reference: result.note ? `${baseRef} · ${result.note}` : baseRef,
        method: result.method,
@@ -332,7 +361,7 @@ export function CashBank({ name }: { name: string }) {
        discount: result.discount,
        fee: result.fee,
        remaining: result.remaining,
-       total,
+       total: targetTotal,
        created_at: result.createdAt,
        lines: result.lines.map(row => ({
          name: row.free ? `${row.name} (OMAGGIO)` : row.name,
@@ -343,7 +372,7 @@ export function CashBank({ name }: { name: string }) {
      });
      if (result.remaining <= 0) {
        try {
-         await archive({ data: { id: draftRef.current.id, revision: result.revision } });
+         await archive({ data: { id: targetId, revision: result.revision } });
        } catch {
          /* Il pagamento è già registrato; se la chiusura automatica fallisce resta chiudibile dagli Ordini aperti. */
        }
@@ -355,6 +384,100 @@ export function CashBank({ name }: { name: string }) {
    } catch (error) { setMessage(error instanceof Error ? error.message : 'Pagamento non registrato'); }
    finally { setBusy(false); }
  };
+ const launchSumupAir = (payload: CashPaySubmit, amount: number) => {
+   if (!isSumupAirReady(sumupCfg) || !draftRef.current.id || !draftRef.current.revision) return;
+   const foreignTxId = crypto.randomUUID();
+   const refText = cashReference(draftRef.current.label, customerNumber ?? data.nextNumber);
+   const pending: PendingSumupAirTx = {
+     foreignTxId,
+     tabId: draftRef.current.id,
+     revision: draftRef.current.revision,
+     reference: refText,
+     amount,
+     splitMode: payload.splitMode,
+     selections: payload.selections,
+     romanaPeople: payload.romanaPeople,
+     romanaShares: payload.romanaShares,
+     discountType: payload.discountType,
+     discountValue: payload.discountValue,
+     fee: payload.fee,
+     note: payload.note,
+     startedAt: Date.now(),
+   };
+   savePendingSumupAirTx(pending);
+   setPendingPosTx(pending);
+   setPosError('');
+   const launchUrl = buildSumupAirLaunchUrl({
+     amount,
+     title: `${name || 'Cassa'} · ${refText}`,
+     foreignTxId,
+     affiliateKey: sumupCfg.affiliateKey,
+     appId: sumupCfg.appId,
+     returnUrlBase: window.location.href,
+   });
+   window.location.href = launchUrl;
+ };
+ const completePendingPosTx = async (pending: PendingSumupAirTx, txCode: string | null) => {
+   clearPendingSumupAirTx();
+   setPendingPosTx(null);
+   const tab = data.tabs.find(t => t.id === pending.tabId);
+   if (!tab) {
+     setMessage('Pagamento SumUp approvato, ma il conto risulta già chiuso o non trovato.');
+     return;
+   }
+   loadTab(tab, '');
+   const noteParts = [pending.note, txCode ? `SumUp ${txCode}` : 'SumUp Air'].filter(Boolean);
+   const targetTotal = cashTotal(tab.items);
+   await executePayment(
+     tab.id,
+     tab.revision,
+     {
+       method: 'carta',
+       splitMode: pending.splitMode,
+       selections: pending.selections,
+       romanaPeople: pending.romanaPeople,
+       romanaShares: pending.romanaShares,
+       discountType: pending.discountType,
+       discountValue: pending.discountValue,
+       fee: pending.fee,
+       note: noteParts.join(' · '),
+     },
+     tab.items,
+     targetTotal,
+     tab.label,
+     tab.customer_number,
+     txCode ? `Pagamento SumUp approvato (cod. ${txCode})` : 'Pagamento SumUp approvato',
+   );
+ };
+ useEffect(() => {
+   setSumupCfg(loadSumupAirConfig());
+   const pending = loadPendingSumupAirTx();
+   const cb = parseSumupAirCallback(window.location.search);
+   if (cb && !callbackHandledRef.current) {
+     callbackHandledRef.current = true;
+     window.history.replaceState({}, '', window.location.pathname);
+     if (pending && (!cb.foreignTxId || cb.foreignTxId === pending.foreignTxId)) {
+       if (cb.status === 'success') {
+         void completePendingPosTx(pending, cb.txCode);
+       } else {
+         clearPendingSumupAirTx();
+         setPendingPosTx(null);
+         const tab = data.tabs.find(t => t.id === pending.tabId);
+         if (tab) {
+           loadTab(tab, '');
+           setPayScreen(true);
+         }
+         setPosError(`Pagamento con carta non riuscito: ${cb.message}`);
+       }
+       return;
+     }
+     if (cb.status === 'failed') {
+       setPosError(`Pagamento con carta non riuscito: ${cb.message}`);
+     }
+   } else if (pending) {
+     setPendingPosTx(pending);
+   }
+ }, []);
  const print = async () => {
    if (!receipt) return;
    setPrinting(true); setMessage('');
@@ -438,6 +561,10 @@ export function CashBank({ name }: { name: string }) {
        initialFee={isJustEatTab ? fee : 0}
        busy={busy}
        message={message}
+       sumupAirReady={isSumupAirReady(sumupCfg)}
+       posError={posError}
+       onClearPosError={() => setPosError('')}
+       onLaunchSumupAir={launchSumupAir}
        onBack={() => setPayScreen(false)}
        onSubmit={submitPayment}
      />
@@ -462,6 +589,21 @@ export function CashBank({ name }: { name: string }) {
     <Button asChild><Link to="/back-office"><Building2 size={18}/>Back Office</Link></Button>
     <Button variant="outline" onClick={async () => { if (document.fullscreenElement) await document.exitFullscreen(); else await document.documentElement.requestFullscreen().catch(() => setMessage('Schermo intero non disponibile')); }}><Maximize size={18}/>Schermo intero</Button>
   </div>}
+  {pendingPosTx && (
+    <div role="status" className="flex flex-wrap items-center justify-between gap-3 border-b bg-primary/10 px-4 py-2.5 text-sm">
+      <p className="font-semibold">
+        POS SumUp Air in attesa per <strong>{pendingPosTx.reference}</strong> ({euro(pendingPosTx.amount)}). Se il pagamento è già andato a buon fine sul POS, confermalo qui.
+      </p>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button size="sm" disabled={busy} onClick={() => void completePendingPosTx(pendingPosTx, null)}>Segna già incassato</Button>
+        <Button size="sm" variant="outline" disabled={busy} onClick={() => {
+          const tab = data.tabs.find(t => t.id === pendingPosTx.tabId);
+          if (tab) { loadTab(tab, ''); setPayScreen(true); }
+        }}>Riapri incasso</Button>
+        <Button size="sm" variant="ghost" onClick={() => { clearPendingSumupAirTx(); setPendingPosTx(null); }}>Annulla attesa</Button>
+      </div>
+    </div>
+  )}
   <div className="cash-workarea">
     <nav aria-label="Categorie" className="cash-categories border-r bg-card">
      <div className={`cash-categories-header ${isDeliveryView ? 'cash-categories-header-delivery' : ''}`}>

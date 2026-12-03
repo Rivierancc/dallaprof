@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { companyQuery } from "@/components/company-identity";
 import { bannerQueryOptions } from "@/components/display-banner";
 import { BackOfficeFiscalList } from "@/components/back-office-fiscal-list";
+import { BackOfficeSumupAir } from "@/components/back-office-sumup-air";
 import { licenseQueryOptions } from "@/lib/license";
 import { saveBanner } from "@/lib/menu.functions";
 import { kitchenStatus } from "@/lib/kitchen.functions";
@@ -366,6 +367,8 @@ export function BackOfficePrinters({ menu }: { menu?: MenuData | undefined }) {
         onExtrasChange={setFiscalExtras}
         verifyStaff={verifyStaff}
       />
+
+      <BackOfficeSumupAir />
     </div>
   );
 }
