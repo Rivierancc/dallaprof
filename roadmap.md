@@ -1,4 +1,5 @@
 # Intervento totem
+- [x] Cucina: anche «💶 Cassa» raccolto sotto l’ingranaggio «Impostazioni»; in alto resta solo «🥤 Bibite». Manuale aggiornato e prove automatiche superate.
 - [x] Totem: corretto il contrasto al passaggio del mouse sui pulsanti con scritta gialla (categorie, strisce, offerte, consigliati e fedeltà); impostata la «◧ Colonna a sinistra» come disposizione predefinita per tutti i nuovi locali e attivata su Iemme System; manuale aggiornato.
 - [x] Gestione menu: Cerca piatti, Admin, Manuale, Cucina, Totem, Testo grande, Traduci menu con IA, scelta «I piatti: Sotto alla categoria / In una pagina a sé» ed Esci raccolti sotto l’ingranaggio «Impostazioni»; testata pulita e manuale aggiornato.
 - [x] Display: Totem rimosso, avvio automatico suoneria con ripiego al primo tocco se richiesto dal browser, auguri a destra in fascia separata da Pronto; manuale aggiornato, 4 prove automatiche superate e display verificato a 817×745, 1080×1920 e 390×844 senza errori. Chrome richiede il primo tocco quando blocca l’audio automatico.

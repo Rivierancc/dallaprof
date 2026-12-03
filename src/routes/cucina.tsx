@@ -97,7 +97,6 @@ function Kitchen() {
         <StaffChip onClick={() => setL({ hideDrinks: !layout.hideDrinks })} aria-label="Bibite">
           {layout.hideDrinks ? "🥤 Bibite nascoste" : "🥤 Bibite visibili"}
         </StaffChip>
-        <StaffCrossLink page="cucina" />
         <KitchenSettingsMenu>
         <StaffFullscreenButton />
         <StaffChip onClick={() => changeTextScale(nextTextScaleIndex(textScale))} aria-label="Ingrandisci il testo">
@@ -137,6 +136,7 @@ function Kitchen() {
           </StaffChip>
         )}
         <OrderNumberSettings inline />
+        <StaffCrossLink page="cucina" />
         {!restaurantOnly && <Link to="/" className={staffChipClass}>← Totem</Link>}{restaurantOnly && <Link to="/sala" className={staffChipClass}>🍽️ Sala</Link>}
         <StaffChip onClick={logout} aria-label="Esci">🚪 Esci</StaffChip>
         </KitchenSettingsMenu>

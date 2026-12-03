@@ -33,4 +33,19 @@ describe("Comandi nel menu Cucina", () => {
     fireEvent.click(btn);
     expect(toggleDisplay).toHaveBeenCalledOnce();
   });
+
+  it("tiene «Cassa» e «Totem» chiusi nell'ingranaggio finché non lo apri", () => {
+    render(<KitchenSettingsMenu>
+      <a href="/cassa">💶 Cassa</a>
+      <a href="/">← Totem</a>
+    </KitchenSettingsMenu>);
+    expect(screen.queryByRole("link", { name: "💶 Cassa" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "← Totem" })).toBeNull();
+    const settings = screen.getByRole("button", { name: "Impostazioni cucina" });
+    fireEvent.click(settings);
+    expect(screen.getByRole("link", { name: "💶 Cassa" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "← Totem" })).toBeTruthy();
+    fireEvent.click(settings);
+    expect(screen.queryByRole("link", { name: "💶 Cassa" })).toBeNull();
+  });
 });
