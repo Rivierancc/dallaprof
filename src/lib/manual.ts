@@ -4,7 +4,7 @@ export type ManualMode = "fast_food" | "restaurant" | "both";
 export type ManualEntry = { only?: "fast_food" | "restaurant"; title: string; where: string; steps: string[]; tips?: string[] };
 export type ManualSection = { only?: "fast_food" | "restaurant"; id: string; title: string; entries: ManualEntry[] };
 
-export const MANUAL_UPDATED = "3 dicembre 2026 (Cucina: anche «💶 Cassa» dentro Impostazioni, in alto resta solo «🥤 Bibite»)"
+export const MANUAL_UPDATED = "3 dicembre 2026 (Demo: ordini reali dal totem attivi di default su tutti i locali)"
 // 16/11: bandierine e icone del totem disegnate, visibili anche su Windows 7.
 
 export const MANUAL: ManualSection[] = [

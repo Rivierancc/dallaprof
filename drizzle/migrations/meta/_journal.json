@@ -379,6 +379,13 @@
       "when": 1796258989631,
       "tag": "0053_default_sidebar_for_new_venues",
       "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1796282260702,
+      "tag": "0054_default_real_orders_in_demo",
+      "breakpoints": true
     }
   ]
 }

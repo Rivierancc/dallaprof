@@ -13,7 +13,7 @@ export function cleanDemo(raw: unknown): DemoRules {
   const n = Math.trunc(Number(r.max_products));
   return {
     max_products: Number.isFinite(n) && n >= 0 ? Math.min(n, 999) : 6,
-    orders: r.orders === "real" ? "real" : "simulate",
+    orders: r.orders === "simulate" ? "simulate" : "real",
     badge: r.badge !== false,
   };
 }

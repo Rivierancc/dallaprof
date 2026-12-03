@@ -10,9 +10,10 @@ describe("licenza", () => {
   it("con licenza attiva i piatti sono illimitati", () => {
     expect(productsLeft(cleanPublicLicense({ state: "active" }), 500)).toBeNull();
   });
-  it("in demo gli ordini sono simulati salvo scelta contraria", () => {
-    expect(realOrders(cleanPublicLicense({ state: "demo", demo: {} }))).toBe(false);
+  it("in demo gli ordini reali sono attivi di default salvo scelta contraria", () => {
+    expect(realOrders(cleanPublicLicense({ state: "demo", demo: {} }))).toBe(true);
     expect(realOrders(cleanPublicLicense({ state: "demo", demo: { orders: "real" } }))).toBe(true);
+    expect(realOrders(cleanPublicLicense({ state: "demo", demo: { orders: "simulate" } }))).toBe(false);
   });
   it("licenza scaduta: nessun ordine", () => {
     expect(realOrders(cleanPublicLicense({ state: "expired" }))).toBe(false);
