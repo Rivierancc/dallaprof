@@ -393,6 +393,13 @@
       "when": 1796283168459,
       "tag": "0055_default_restaurant_waiter",
       "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1796289319310,
+      "tag": "0056_cash_bank_foundation",
+      "breakpoints": true
     }
   ]
 }

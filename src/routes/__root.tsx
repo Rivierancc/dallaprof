@@ -6,6 +6,7 @@ import {
   useRouter,
   HeadContent,
   Scripts,
+  redirect,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
@@ -15,6 +16,7 @@ import { NewsTicker } from "@/components/news-ticker";
 import { PresentationReturnButton } from "@/components/presentation-return";
 import { Toaster } from "@/components/ui/sonner";
 import { licenseQueryOptions } from "@/lib/license";
+import { stripSlug } from "@/lib/venue";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -80,8 +82,12 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
-  loader: async ({ context }) => {
+  loader: async ({ context, location }) => {
     const license = await context.queryClient.ensureQueryData(licenseQueryOptions);
+    const path = stripSlug(location.pathname).path;
+    if (license.cash_mode === "standalone" && !["/cassa-banco", "/superadmin", "/menu", "/admin", "/manuale", "/scorte", "/cerca-piatti", "/clienti"].includes(path) && !path.startsWith("/api/")) {
+      throw redirect({ to: "/cassa-banco" });
+    }
     return { venueName: license.business_name };
   },
   head: ({ loaderData }) => ({

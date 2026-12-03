@@ -66,3 +66,11 @@
 - [x] Traduzioni complete in 6 lingue (IT, EN, FR, ES, DE, AR) per il menu dimostrativo (6 categorie, 21 piatti, 51 ingredienti e lingue attive su Iemme System e nuovi locali) e selettore lingua nella pagina `/presentazione` con pulsante fluttuante tradotto.
 - [x] Presentazione: spiegazione delle modalità separabili nelle sei lingue e pulsanti di prova Totem/Tablet dinamici secondo la modalità del locale.
 - [x] Manuali: guide Fast Food e Ristorante separate, selettore e collegamenti dedicati, ricerca/stampa/download solo della guida scelta; 19 prove automatiche e verifica browser su Iemme System (computer, telefono, arabo RTL) superate.
+
+## Cassa Banco — sviluppo per fasi
+- [x] Prima fase: interfaccia chiara, categorie e prodotti a pagine, carrello modificabile, conti aperti persistenti con revisione, 32 colori e colore libero, accesso personale e attivazione Super Admin (anche autonoma), Dalla Prof abilitata. 36 test superati; schermata isolata con menu reale verificata su tre formati.
+- [ ] Cassa Banco: salvataggio e rilettura completa con PIN attuale e controllo nel vero Super Admin; bloccato dalla mancanza delle credenziali attuali nel browser di prova.
+- [ ] Conti persistenti e modifiche concorrenti, prodotti/listini delivery, colori personalizzati, commissione Just Eat configurabile.
+- [ ] Pagamenti parziali, divisione conti, sconti e righe pagate barrate; richiede la fase conti persistenti.
+- [ ] Fiscalità: reparti verificati, scontrini per quota, annulli, chiusura e inattività; richiede documentazione e prove sulla Epson del locale.
+- [ ] Fatture separate: XML validato e collegamento ai documenti; richiede conferma procedura contabile e canale di invio.

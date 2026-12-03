@@ -4,7 +4,7 @@ export const MAIN_VENUE = "dallaprof";
 export const VENUE_HEADER = "x-venue";
 
 const RESERVED = new Set([
-  "cucina", "cassa", "display", "vetrina", "menu", "menu-digitale", "sala", "clienti", "scorte", "cerca-piatti", "admin", "manuale", "ordine-confermato", "superadmin", "presentazione",
+  "cucina", "cassa", "cassa-banco", "display", "vetrina", "menu", "menu-digitale", "sala", "clienti", "scorte", "cerca-piatti", "admin", "manuale", "ordine-confermato", "superadmin", "presentazione",
   "api", "_serverFn", "assets", "src", "node_modules", "@vite", "@id", "@fs", "@react-refresh",
 ]);
 

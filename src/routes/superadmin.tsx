@@ -12,6 +12,7 @@ import { Switch } from "@/components/ui/switch";
 import { isMasterAccessExpired as isExpired } from "@/lib/master-access";
 import { PresentationShare } from "@/components/presentation-share";
 import { VenueDelete } from "@/components/venue-delete";
+import { CASH_MODES, cleanCashMode } from "@/lib/cash-bank";
 
 export const Route = createFileRoute("/superadmin")({
   loader: () => masterStatus(),
@@ -107,7 +108,8 @@ function Venues() {
             <span className="ml-auto text-muted-foreground"><span className="mr-2 rounded bg-secondary px-2">{MODES[cleanMode(v.mode)]}</span><span className={v.plan === "perpetua" ? "rounded bg-blue-600 px-2 text-white" : ""}>{PLANS[v.plan as keyof typeof PLANS] ?? v.plan}</span>{v.expires_at ? ` · scade il ${new Date(v.expires_at).toLocaleDateString("it-IT")}` : ""}</span>
           </div>
           <div className="flex flex-wrap gap-2">
-            {PAGES.filter(([p]) => cleanMode(v.mode) !== "restaurant" || (p !== "" && p !== "/display")).map(([p, l]) => <a key={l} href={`/${v.slug}${p}`} target="_blank" rel="noreferrer" className="rounded-lg border px-3 py-1 text-base">{l} ↗</a>)}
+            {PAGES.filter(([p]) => v.cash_mode === "standalone" ? ["/menu", "/admin"].includes(p) : cleanMode(v.mode) !== "restaurant" || (p !== "" && p !== "/display")).map(([p, l]) => <a key={l} href={`/${v.slug}${p}`} target="_blank" rel="noreferrer" className="rounded-lg border px-3 py-1 text-base">{l} ↗</a>)}
+            {v.cash_mode !== "off" && <a href={`/${v.slug}/cassa-banco`} target="_blank" rel="noreferrer" className="rounded-lg border px-3 py-1 text-base">Cassa Banco ↗</a>}
             <PresentationShare slug={v.slug} />
             <Button size="sm" className="ml-auto" onClick={() => setOpen(v.id)}>Licenza e dati</Button>
           </div>
@@ -211,6 +213,11 @@ function LicensePanel({ venueId, onBack }: { venueId: string; onBack: () => void
           <button key={k} type="button" onClick={() => set("mode", k)} aria-pressed={cleanMode(d.mode) === k}
             className={`rounded-xl px-5 py-3 text-lg font-bold ${cleanMode(d.mode) === k ? "bg-primary text-primary-foreground ring-4 ring-ring" : "bg-secondary text-secondary-foreground"}`}>{v}</button>))}</div></div>
       <p className="text-muted-foreground">Superata la data di scadenza il locale passa automaticamente a «Scaduto».</p>
+      <label className="grid gap-2 text-lg">Cassa Banco
+        <select className={input} value={cleanCashMode(d.cash_mode)} onChange={(e) => set("cash_mode", cleanCashMode(e.target.value))}>
+          {Object.entries(CASH_MODES).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+        </select>
+      </label>
     </section>
 
     <section className="grid gap-4 rounded-2xl bg-card p-5">

@@ -1,8 +1,9 @@
 import { queryOptions } from "@tanstack/react-query";
+import { cleanCashMode, type CashMode } from "@/lib/cash-bank";
 
 export type LicenseState = "active" | "demo" | "expired";
 export type DemoRules = { max_products: number; orders: "real" | "simulate"; badge: boolean };
-export type PublicLicense = { state: LicenseState; plan: string; expires_at: string | null; demo: DemoRules; business_name: string };
+export type PublicLicense = { state: LicenseState; plan: string; expires_at: string | null; demo: DemoRules; business_name: string; cash_mode?: CashMode };
 export const MODES = { fast_food: "🍔 Solo Fast Food", restaurant: "🍽️ Solo Ristorante", both: "🍔+🍽️ Fast Food + Ristorante" } as const;
 export type VenueMode = keyof typeof MODES;
 export const cleanMode = (m: unknown): VenueMode => (m === "restaurant" || m === "both" ? m : "fast_food");
@@ -21,7 +22,7 @@ export function cleanDemo(raw: unknown): DemoRules {
 export function cleanPublicLicense(raw: unknown): PublicLicense {
   const r = (raw && typeof raw === "object" ? raw : {}) as any;
   const state: LicenseState = r.state === "demo" || r.state === "expired" ? r.state : "active";
-  return { state, plan: String(r.plan ?? ""), expires_at: r.expires_at ? String(r.expires_at) : null, demo: cleanDemo(r.demo), business_name: String(r.business_name ?? "") };
+  return { state, plan: String(r.plan ?? ""), expires_at: r.expires_at ? String(r.expires_at) : null, demo: cleanDemo(r.demo), business_name: String(r.business_name ?? ""), cash_mode: cleanCashMode(r.cash_mode) };
 }
 
 /** Quanti piatti si possono ancora aggiungere: null = nessun limite. */

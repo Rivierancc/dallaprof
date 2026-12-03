@@ -5,10 +5,13 @@ export type ManualMode = "fast_food" | "restaurant" | "both";
 export type ManualEntry = { only?: "fast_food" | "restaurant"; title: string; where: string; steps: string[]; tips?: string[] };
 export type ManualSection = { only?: "fast_food" | "restaurant"; id: string; title: string; entries: ManualEntry[] };
 
-export const MANUAL_UPDATED = "3 dicembre 2026 (nota di prova più amichevole nella presentazione)"
+export const MANUAL_UPDATED = "3 dicembre 2026 (Cassa Banco: prima fase)"
 // 16/11: bandierine e icone del totem disegnate, visibili anche su Windows 7.
 
 export const MANUAL: ManualSection[] = [
+  { id: "cassa-banco", title: "Cassa Banco — prima fase", entries: [
+    { title: "Aprire e preparare un conto", where: "Super Admin → locale → Cassa Banco", steps: ["Il fornitore può scegliere Cassa Banco spenta, affiancata o autonoma da Licenza e dati; Dalla Prof parte abilitata. Il collegamento compare per ora solo in Super Admin.", "Dopo il PIN scegli una categoria: i prodotti si sfogliano orizzontalmente con frecce, trascinamento e pallini.", "Aggiungi prodotti, modifica quantità e note; Dissocia separa più pezzi in righe singole. Salva conto lo conserva negli Ordini aperti, anche dopo la ricarica.", "Da Impostazioni attiva Colori tessere: tocca un prodotto e scegli una delle 32 tonalità o un colore libero. Il colore è condiviso per locale e riguarda solo la Cassa Banco."], tips: ["Questa prima fase non incassa, non emette documenti fiscali e non invia comande in cucina. Conti divisi, sconti, delivery, fatture e operazioni fiscali sono le fasi successive.", "Le aliquote e i reparti devono corrispondere alla configurazione reale della Epson verificata dal tecnico. Il pagamento e la conferma fiscale vanno registrati separatamente: una stampa senza risposta non va ripetuta automaticamente."] },
+  ] },
   { id: "guide", title: "📖 La guida della tua modalità", entries: [
     { title: "Scegliere, cercare e salvare il manuale", where: "Presentazione → Manuale Fast Food / Manuale Ristorante; oppure /manuale", steps: ["Fast Food e Ristorante sono modalità separabili: il fornitore può attivarne una sola oppure entrambe.", "In un locale con entrambe le modalità, scegli la guida Fast Food o Ristorante con i due pulsanti in alto. Nei locali con una sola modalità si apre soltanto la guida corrispondente.", "La ricerca, il download del testo e Stampa / PDF includono soltanto la guida selezionata. Per salvare un PDF scegli Salva come PDF nella finestra di stampa." ] },
     { only: "fast_food", title: "Provare il Fast Food", where: "Presentazione → Prova il totem", steps: ["Segui il percorso Totem → Cassa → Cucina → Tabellone.", "Se il locale permette ordini reali, disattiva prima la stampa fiscale e controlla le stampanti automatiche. Se la demo è solo simulata, gli ordini Totem non raggiungono Cassa e Cucina." ] },

@@ -14,6 +14,54 @@ export type Database = {
   }
   public: {
     Tables: {
+      cash_tabs: {
+        Row: {
+          closed_at: string | null
+          created_at: string
+          dine_option: string
+          id: string
+          items: NonNullable<Json>
+          label: string
+          revision: number
+          total: number
+          updated_at: string
+          venue_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          closed_at?: string | null
+          created_at?: string
+          dine_option?: string
+          id?: string
+          items?: NonNullable<Json>
+          label?: string
+          revision?: number
+          total?: number
+          updated_at?: string
+          venue_id: string
+        }
+        Update: {
+          closed_at?: string | null
+          created_at?: string
+          dine_option?: string
+          id?: string
+          items?: NonNullable<Json>
+          label?: string
+          revision?: number
+          total?: number
+          updated_at?: string
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cash_tabs_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       kiosk_banner: {
         Row: {
           company_description: string
@@ -150,6 +198,7 @@ export type Database = {
         Row: {
           address: string
           business_name: string
+          cash_mode: string
           city: string
           company_name: string
           demo: NonNullable<Json>
@@ -175,6 +224,7 @@ export type Database = {
         Insert: {
           address?: string
           business_name?: string
+          cash_mode?: string
           city?: string
           company_name?: string
           demo?: NonNullable<Json>
@@ -199,6 +249,7 @@ export type Database = {
         Update: {
           address?: string
           business_name?: string
+          cash_mode?: string
           city?: string
           company_name?: string
           demo?: NonNullable<Json>
@@ -414,6 +465,7 @@ export type Database = {
           badge_blink: boolean
           badge_on: boolean
           badge_text: string
+          cash_color: string
           category_id: string
           choice_groups: NonNullable<Json>
           combo_alts: NonNullable<Json>
@@ -452,6 +504,7 @@ export type Database = {
           badge_blink?: boolean
           badge_on?: boolean
           badge_text?: string
+          cash_color?: string
           category_id: string
           choice_groups?: NonNullable<Json>
           combo_alts?: NonNullable<Json>
@@ -489,6 +542,7 @@ export type Database = {
           badge_blink?: boolean
           badge_on?: boolean
           badge_text?: string
+          cash_color?: string
           category_id?: string
           choice_groups?: NonNullable<Json>
           combo_alts?: NonNullable<Json>
