@@ -1,13 +1,15 @@
 import { venuePageTitle } from "@/lib/page-title";
 import { ThemeGreeting } from "@/components/theme-layer";
 
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useLiveOrders } from "@/hooks/use-orders";
 import { NewsTicker } from "@/components/news-ticker";
 import { useKitchenFeatures } from "@/components/kitchen-features";
 import { Button } from "@/components/ui/button";
-import { audioReady, playSound, unlockAudio } from "@/lib/sounds";
-import { useEffect, useRef, useState } from "react";
+import { playSound, unlockAudio } from "@/lib/sounds";
+import { useEffect, useRef } from "react";
+import { VolumeX } from "lucide-react";
+import { useDisplayAudio } from "@/hooks/use-display-audio";
 import { DisplayBoard } from "@/components/display-board";
 
 export const Route = createFileRoute("/display")({
@@ -27,12 +29,7 @@ export const Route = createFileRoute("/display")({
 function Display() {
   const orders = useLiveOrders(["preparing", "ready"]);
   const { partial, readySound, partialSound } = useKitchenFeatures();
-  // Suoneria: il browser la tiene muta finché non si tocca lo schermo.
-  const [soundOn, setSoundOn] = useState(false);
-  useEffect(() => {
-    const check = window.setInterval(() => setSoundOn(audioReady()), 1000);
-    return () => window.clearInterval(check);
-  }, []);
+  const soundOn = useDisplayAudio();
   const prep = orders.filter((o) => o.status === "preparing");
   const ready = orders.filter((o) => o.status === "ready").reverse();
   // Suona solo quando un ordine diventa pronto, non all'apertura della pagina.
@@ -55,17 +52,17 @@ function Display() {
 
   return (
     <div className="flex h-screen flex-col">
+    <div className="pointer-events-none flex shrink-0 justify-end px-4 [&:has(p)]:py-3">
+      <ThemeGreeting className="!mx-0 max-w-full break-words" />
+    </div>
     <main className="relative grid min-h-0 flex-1 grid-cols-2 portrait:grid-cols-1 portrait:grid-rows-2">
-      <div className="pointer-events-none absolute inset-x-0 top-4 z-30"><ThemeGreeting /></div>
       {!soundOn && (
-        <Button type="button" onClick={() => { void unlockAudio().then((ok) => { setSoundOn(ok); if (ok) playSound(readySound === "nessuno" ? "campanello" : readySound); }); }}
-          className="tap absolute left-1/2 top-1/2 z-40 h-auto w-max max-w-[90%] -translate-x-1/2 -translate-y-1/2 whitespace-normal rounded-lg px-6 py-6 text-center font-display text-3xl">
-          🔔 Tocca per attivare la suoneria
+        <Button type="button" variant="secondary" size="icon" aria-label="Attiva suoneria" title="Attiva suoneria"
+          onClick={() => { void unlockAudio(); }}
+          className="tap absolute bottom-4 left-4 z-40">
+          <VolumeX aria-hidden />
         </Button>
       )}
-      <Link to="/" className="tap absolute bottom-4 right-4 z-10 rounded-xl bg-secondary/70 px-4 py-2 text-lg font-bold text-muted-foreground">
-        ← Totem
-      </Link>
       <DisplayBoard orders={orders} partial={partial} />
     </main>
     <NewsTicker />

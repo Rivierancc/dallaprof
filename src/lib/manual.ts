@@ -4,7 +4,7 @@ export type ManualMode = "fast_food" | "restaurant" | "both";
 export type ManualEntry = { only?: "fast_food" | "restaurant"; title: string; where: string; steps: string[]; tips?: string[] };
 export type ManualSection = { only?: "fast_food" | "restaurant"; id: string; title: string; entries: ManualEntry[] };
 
-export const MANUAL_UPDATED = "3 dicembre 2026 (comandi Cassa e Cucina sotto Impostazioni)"
+export const MANUAL_UPDATED = "3 dicembre 2026 (Display: suoneria automatica e auguri senza sovrapposizioni)"
 // 16/11: bandierine e icone del totem disegnate, visibili anche su Windows 7.
 
 export const MANUAL: ManualSection[] = [
@@ -67,7 +67,7 @@ export const MANUAL: ManualSection[] = [
     { only: "restaurant", title: "Andare in cassa", where: "Cucina → pulsantino 💶 Cassa", steps: ["Tocca il pulsantino «💶 Cassa» in alto per passare subito alla cassa.", "Con «🍽️ Sala» torni alla sala dei camerieri."] },
   ]},
   { id: "display", only: "fast_food", title: "📺 Tabellone clienti", entries: [
-    { title: "Tabellone", where: "/display (pubblico)", steps: ["Mostra i numeri «In preparazione» e «Pronto» e gli avvisi parziali.", "Suona quando un ordine è pronto o parzialmente pronto."], tips: ["All'apertura compare «🔔 Tocca per attivare la suoneria»: toccalo una volta (anche dopo ogni ricarica), altrimenti computer e tablet tengono il tabellone muto. Controlla anche che il volume del dispositivo sia alto."] },
+    { title: "Tabellone", where: "/display (pubblico)", steps: ["Mostra i numeri «In preparazione» e «Pronto» e gli avvisi parziali, senza il pulsante Totem.", "La suoneria prova ad attivarsi automaticamente all’apertura; suona quando un ordine diventa pronto o parzialmente pronto.", "Gli auguri della ricorrenza sono a destra in una fascia separata sopra il tabellone, senza coprire «Pronto»."], tips: ["Se il browser blocca l’audio automatico, basta un primo tocco sul display o sulla piccola icona audio in basso a sinistra. Controlla anche che il volume del dispositivo sia alto. Le suonerie scelte in Admin restano invariate."] },
   ]},
   { id: "menu", title: "📋 Gestione menu", entries: [
     { title: "Foto di piatti e categorie", where: "Gestione menu → riquadro Foto", steps: ["Tocca il riquadro per scegliere una foto: si apre una finestra dove la sposti col dito e la ingrandisci con la barra, poi «✓ Fatto».", "La «✕» rossa sull'angolo della foto la toglie (chiede conferma)."] },
