@@ -3,7 +3,7 @@ export type CashMode = keyof typeof CASH_MODES;
 export const cleanCashMode = (value: unknown): CashMode => value === 'alongside' || value === 'standalone' ? value : 'off';
 import { basePrice, canAddExtra, groupsValid, isCombo, menuName, removableOf, type ChoiceGroup } from './options';
 export type CashLine = { id: string; productId: string; dishId?: string; asMenu?: boolean; customCategoryId?: string; name: string; price: number; qty: number; note: string; extras?: string[]; removed?: string[]; picks?: Record<string,string[]>; paid?: boolean; free?: boolean; totemFixed?: boolean; totemOriginId?: string };
-export type CashTab = { id: string; label: string; dine_option: string; items: CashLine[]; total: number; revision: number; updated_at: string; people: number | null; customer_number: number; discount_type?: 'none' | 'percent' | 'amount'; discount_value?: number; fee?: number; paid_partial?: number; source?: 'totem'; order_id?: string | null };
+export type CashTab = { id: string; label: string; dine_option: string; items: CashLine[]; total: number; revision: number; updated_at: string; people: number | null; customer_number: number; discount_type?: 'none' | 'percent' | 'amount'; discount_value?: number; fee?: number; paid_partial?: number; source?: 'banco' | 'totem'; order_id?: string | null; kitchen_sent_at?: string | null; kitchen_order_number?: number | null };
 export type CashProduct = { id: string; name: string; price: number; sold_out: boolean; ingredients?: string[]; description?: string; food_tags?: string[]; extras?: {name:string;price:number}[]; max_extras?: number; choice_groups?: ChoiceGroup[]; combo_items?: string[]; combo_price?: number | null; combo_name?: string; combo_alts?: string[]; combo_groups?: ChoiceGroup[]; combo_extras?: {name:string;price:number;to?: 'dish'|'side'|'drink'|undefined}[] };
 export type CashIngredient = { id?: string; name: string; price: number; available: boolean; kind?: 'dolce' | 'salato' };
 export type CashCustomCategory = { id: string; name: string; custom_kind: 'none' | 'dolce' | 'salato' | 'entrambi'; custom_price: number; custom_title: string; custom_excluded: string[] };
@@ -67,7 +67,12 @@ export const cashPaidTotal = (items: CashLine[]) => cashTotal(items.filter(item 
 export const cashUnpaidTotal = (items: CashLine[]) => cashTotal(items.filter(item => !item.paid));
 export const unpaidLineIds = (items: CashLine[]) => items.filter(item => !item.paid).map(item => item.id);
 export const cashMethodLabel = (method: string) => method === 'deliveroo' ? 'Deliveroo' : method === 'justeat' ? 'Just Eat' : method === 'carta' ? 'Carta' : 'Contanti';
-export const cashIsTotemTab = (tab: { source?: string; order_id?: string | null }) => tab.source === 'totem' || Boolean(tab.order_id);
+export const cashIsTotemTab = (tab: { source?: string; order_id?: string | null }) => tab.source === 'totem';
+export const cashIsInKitchen = (tab: { kitchen_sent_at?: string | null }) => Boolean(tab.kitchen_sent_at);
+export function cashKitchenButtonLabel(state: { kitchenSentAt: string | null; dirty: boolean }): string {
+  if (!state.kitchenSentAt) return 'Invia in cucina (Paga dopo)';
+  return state.dirty ? 'Aggiorna comanda cucina' : 'Già in cucina · Da saldare';
+}
 export type TotemOrderRow = { id: string; order_number: number; dine_option: string; total: number | string; created_at: string; items: unknown };
 export function cashTotemTab(order: TotemOrderRow, customCategories: { id: string; name?: string; custom_title?: string }[] = []): CashTab {
   const rows = Array.isArray(order.items) ? order.items as Record<string, unknown>[] : [];

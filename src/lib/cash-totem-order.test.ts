@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cashIsTotemTab, cashLinesToOrderItems, cashTotemTab, defaultCategoryColor, priceCashLines, splitCashLine, type TotemOrderRow } from './cash-bank';
+import { cashIsInKitchen, cashIsTotemTab, cashKitchenButtonLabel, cashLinesToOrderItems, cashTotemTab, defaultCategoryColor, priceCashLines, splitCashLine, type TotemOrderRow } from './cash-bank';
 
 const order: TotemOrderRow = {
   id: '7c1f2a34-0000-4000-8000-000000000001',
@@ -56,12 +56,21 @@ describe('Ordini del Totem in Cassa Banco', () => {
     expect(priced.map(l => l.price)).toEqual([13.5, 13.5]);
   });
   it('riconosce un conto di banco collegato tramite order_id e converte le righe per la Cucina', () => {
-    expect(cashIsTotemTab({ order_id: order.id })).toBe(true);
+    expect(cashIsTotemTab({ source: 'totem', order_id: order.id })).toBe(true);
+    expect(cashIsTotemTab({ source: 'banco', order_id: order.id })).toBe(false);
     const tab = cashTotemTab(order);
     const kitchenItems = cashLinesToOrderItems(tab.items);
     expect(kitchenItems[1]?.extras).toContain('Formaggio');
     expect(kitchenItems[1]?.extras).toContain('Patate');
     expect(kitchenItems[1]?.removed).toEqual(['Cipolla']);
+  });
+  it('gestisce lo stato Paga dopo (Invia in cucina / Aggiorna comanda / Già in cucina)', () => {
+    expect(cashIsInKitchen({ kitchen_sent_at: null })).toBe(false);
+    expect(cashIsInKitchen({ kitchen_sent_at: '2026-12-03T16:10:00.000Z' })).toBe(true);
+    expect(cashKitchenButtonLabel({ kitchenSentAt: null, dirty: false })).toBe('Invia in cucina (Paga dopo)');
+    expect(cashKitchenButtonLabel({ kitchenSentAt: null, dirty: true })).toBe('Invia in cucina (Paga dopo)');
+    expect(cashKitchenButtonLabel({ kitchenSentAt: '2026-12-03T16:10:00.000Z', dirty: false })).toBe('Già in cucina · Da saldare');
+    expect(cashKitchenButtonLabel({ kitchenSentAt: '2026-12-03T16:10:00.000Z', dirty: true })).toBe('Aggiorna comanda cucina');
   });
 });
 

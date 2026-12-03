@@ -322,6 +322,11 @@ html:has(.cash-bank) { font-size: 16px; }
 .cash-delivery-tag { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 800; color: var(--delivery-ink); margin-bottom: 8px; }
 .cash-totem-tag { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 800; color: #48535d; margin-bottom: 8px; }
 .cash-justeat-tag { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 800; color: var(--justeat-ink); margin-bottom: 8px; }
+.cash-kitchen-tag { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+.cash-kitchen-sent { background: color-mix(in srgb, var(--accent) 22%, var(--card)); color: var(--foreground); border: 1px solid color-mix(in srgb, var(--accent) 55%, var(--border)); }
+.cash-kitchen-pending { background: var(--secondary); color: var(--muted-foreground); border: 1px solid var(--border); }
+.cash-kitchen-btn { width: 100%; height: 48px; font-size: 15px; font-weight: 800; gap: 8px; border-width: 2px; border-color: color-mix(in srgb, var(--accent) 70%, var(--border)); background: color-mix(in srgb, var(--accent) 16%, var(--card)); color: var(--foreground); }
+.cash-kitchen-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 26%, var(--card)); }
 .cash-justeat-pricing { display: grid; gap: 8px; padding: 10px 12px; border: 1.5px solid var(--justeat-brand); border-radius: 8px; background: var(--justeat-surface); font-size: 13px; }
 .cash-justeat-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .cash-justeat-row select, .cash-justeat-row input { height: 34px; border: 1px solid var(--border); border-radius: 6px; padding: 0 8px; background: var(--card); color: var(--foreground); font-size: 13px; }
@@ -487,6 +492,7 @@ html:has(.cash-bank) { font-size: 16px; }
  .cash-total { padding: 10px 14px; gap: 8px; }
  .cash-total-value { font-size: 24px; }
  .cash-pay-main { height: 48px; font-size: 16px; }
+ .cash-kitchen-btn { height: 44px; font-size: 14px; }
 }
 @media (max-width: 700px) {
  .cash-header { padding: 12px; flex-wrap: wrap; }

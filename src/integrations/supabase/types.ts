@@ -134,11 +134,14 @@ export type Database = {
           fee: number
           id: string
           items: NonNullable<Json>
+          kitchen_order_number: number | null
+          kitchen_sent_at: string | null
           label: string
           order_id: string | null
           paid_partial: number
           people: number | null
           revision: number
+          source: string
           total: number
           updated_at: string
           venue_id: string
@@ -154,11 +157,14 @@ export type Database = {
           fee?: number
           id?: string
           items?: NonNullable<Json>
+          kitchen_order_number?: number | null
+          kitchen_sent_at?: string | null
           label?: string
           order_id?: string | null
           paid_partial?: number
           people?: number | null
           revision?: number
+          source?: string
           total?: number
           updated_at?: string
           venue_id: string
@@ -173,11 +179,14 @@ export type Database = {
           fee?: number
           id?: string
           items?: NonNullable<Json>
+          kitchen_order_number?: number | null
+          kitchen_sent_at?: string | null
           label?: string
           order_id?: string | null
           paid_partial?: number
           people?: number | null
           revision?: number
+          source?: string
           total?: number
           updated_at?: string
           venue_id?: string

@@ -2,10 +2,10 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
 import { Link, useBlocker, useRouter } from '@tanstack/react-router';
-import { ChevronLeft, ChevronRight, Settings, Plus, Minus, Trash2, Split, Save, X, Search, Palette, Maximize, Lock, ReceiptText, FolderOpen, ShoppingBag, Store, Utensils, Wallet, Printer, History, ClipboardList, Monitor } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Settings, Plus, Minus, Trash2, Split, X, Search, Palette, Maximize, Lock, ReceiptText, FolderOpen, ShoppingBag, Store, Utensils, Wallet, Printer, History, ClipboardList, Monitor, ChefHat } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { archiveCashTab, cashData, openTotemOrder, payCashTab, saveCashColor, saveCashTab } from '@/lib/cash-bank.functions';
-import { cashIsTotemTab, cashLeaveAction, cashLineNotes, cashMethodLabel, cashReference, cashTotal, CASH_PALETTE, defaultCategoryColor, OFFERS_CATEGORY, pageProducts, splitCashLine, type CashLine, type CashTab } from '@/lib/cash-bank';
+import { archiveCashTab, cashData, openTotemOrder, payCashTab, saveCashColor, saveCashTab, sendCashTabToKitchen } from '@/lib/cash-bank.functions';
+import { cashIsTotemTab, cashKitchenButtonLabel, cashLeaveAction, cashLineNotes, cashMethodLabel, cashReference, cashTotal, CASH_PALETTE, defaultCategoryColor, OFFERS_CATEGORY, pageProducts, splitCashLine, type CashLine, type CashTab } from '@/lib/cash-bank';
 import { tabPaidAmount, tabRemainingAmount } from '@/lib/cash-payment';
 import { canAddProductToChannel, computeCashTotals, deliveryCatalog, deliveryDineOption, JUSTEAT_DEFAULT_FEE, productChannel, tabChannel, type CashChannel, type CashDiscountType } from '@/lib/deliveroo';
 import { DeliverooIcon } from '@/components/deliveroo-icon';
@@ -15,13 +15,13 @@ import { CashComposeDetail } from '@/components/cash-compose-detail';
 import { CashOpenTabs } from '@/components/cash-open-tabs';
 import { CashSoldHistory } from '@/components/cash-sold-history';
 import { CashPaymentScreen, type CashPaySubmit } from '@/components/cash-payment-screen';
-import { customIngredients, menuQueryOptions, euro, type Category, type Product } from '@/lib/menu';
+import { customIngredients, menuQueryOptions, euro, type CartItem, type Category, type Product } from '@/lib/menu';
 import { customTitleFor } from '@/lib/customer';
 import { isCombo, menuName } from '@/lib/options';
 import { cashQueryOptions } from '@/lib/cash-bank-query';
 import { lockKitchen } from '@/lib/kitchen.functions';
 import { gateFlags } from '@/lib/gate';
-import { loadPrinter, printCashReceipt, resolvePrinters, type CashReceipt } from '@/lib/epson';
+import { loadPrinter, printCashReceipt, printTicket, resolvePrinters, type CashReceipt } from '@/lib/epson';
 import { companyQuery } from '@/components/company-identity';
 import { bannerQueryOptions } from '@/components/display-banner';
 
@@ -40,16 +40,18 @@ export function CashBank({ name }: { name: string }) {
  const qc = useQueryClient(); const router = useRouter();
  const saveTab = useServerFn(saveCashTab); const saveColor = useServerFn(saveCashColor); const lock = useServerFn(lockKitchen); const refresh = useServerFn(cashData);
  const archive = useServerFn(archiveCashTab); const [archiveConfirm, setArchiveConfirm] = useState(false);
- const payTab = useServerFn(payCashTab); const openTotem = useServerFn(openTotemOrder);
+ const payTab = useServerFn(payCashTab); const openTotem = useServerFn(openTotemOrder); const sendKitchen = useServerFn(sendCashTabToKitchen);
  const { data: banner } = useQuery(bannerQueryOptions); const { data: company } = useQuery(companyQuery);
- const [receipt, setReceipt] = useState<CashReceipt | null>(null); const [sentToKitchen, setSentToKitchen] = useState(false); const [printing, setPrinting] = useState(false);
+ const [receipt, setReceipt] = useState<CashReceipt | null>(null); const [sentToKitchen, setSentToKitchen] = useState(false); const [alreadyInKitchen, setAlreadyInKitchen] = useState(false); const [printing, setPrinting] = useState(false);
  const [category, setCategory] = useState(menu.categories[0]?.id ?? '');
  const [search, setSearch] = useState(''); const [page, setPage] = useState(0);
  const [capacity, setCapacity] = useState(12); const [columns, setColumns] = useState(3);
  const [lines, setLines] = useState<CashLine[]>([]); const [id, setId] = useState(''); const [revision, setRevision] = useState(0);
  const [label, setLabel] = useState(''); const [dineOption, setDineOption] = useState('qui');
  const [people,setPeople] = useState<number | null>(null); const [customerNumber,setCustomerNumber] = useState<number | null>(null);
- const [totemOrderId, setTotemOrderId] = useState<string | null>(null);
+ const [isTotemTab, setIsTotemTab] = useState(false);
+ const [kitchenSentAt, setKitchenSentAt] = useState<string | null>(null);
+ const [kitchenOrderNumber, setKitchenOrderNumber] = useState<number | null>(null);
  const [discountType, setDiscountType] = useState<CashDiscountType>('none');
  const [discountValue, setDiscountValue] = useState(0);
  const [fee, setFee] = useState(0);
@@ -100,7 +102,7 @@ export function CashBank({ name }: { name: string }) {
    if (swiped.current) { swiped.current = false; return; }
    if (colorsMode) { setColorProduct(p); setColorDraft(tileColorFor(p)); return; }
    if (p.sold_out) return;
-   if (totemOrderId && (deliverooIds.includes(p.id) || justeatIds.includes(p.id))) {
+   if (isTotemTab && (deliverooIds.includes(p.id) || justeatIds.includes(p.id))) {
      setMessage('Non puoi aggiungere prodotti Deliveroo o Just Eat in un ordine del Totem.');
      return;
    }
@@ -111,12 +113,12 @@ export function CashBank({ name }: { name: string }) {
  const firstCategoryFor = (ch: CashChannel) => ch === 'deliveroo' ? deliverooMenu.categories[0]?.id ?? '' : ch === 'justeat' ? justeatMenu.categories[0]?.id ?? '' : baseMenu.categories[0]?.id ?? '';
  const loadTab = (tab: CashTab | 'new', nextMessage = '', nextChannel: CashChannel = channel) => {
    if (tab === 'new') {
-     setId(''); setRevision(0); setLabel(''); setPeople(null); setCustomerNumber(null); setTotemOrderId(null); setLines([]);
+     setId(''); setRevision(0); setLabel(''); setPeople(null); setCustomerNumber(null); setIsTotemTab(false); setKitchenSentAt(null); setKitchenOrderNumber(null); setLines([]);
      setDineOption(deliveryDineOption(nextChannel !== 'shop', 'qui'));
      setDiscountType('none'); setDiscountValue(0); setFee(nextChannel === 'justeat' ? JUSTEAT_DEFAULT_FEE : 0); setPaidPartial(0);
    } else {
      const tabCh = tabChannel(tab.items, deliverooIds, justeatIds);
-     setId(tab.id); setRevision(tab.revision); setLabel(tab.label); setPeople(tab.people); setCustomerNumber(tab.customer_number); setTotemOrderId(tab.order_id ?? null); setLines(tab.items);
+     setId(tab.id); setRevision(tab.revision); setLabel(tab.label); setPeople(tab.people); setCustomerNumber(tab.customer_number); setIsTotemTab(cashIsTotemTab(tab)); setKitchenSentAt(tab.kitchen_sent_at ?? null); setKitchenOrderNumber(tab.kitchen_order_number ?? null); setLines(tab.items);
      setDineOption(deliveryDineOption(tabCh !== 'shop', tab.dine_option));
      setDiscountType(tab.discount_type ?? 'none'); setDiscountValue(Number(tab.discount_value ?? 0));
      setFee(tabCh === 'justeat' ? Number(tab.fee ?? JUSTEAT_DEFAULT_FEE) : 0);
@@ -211,6 +213,39 @@ export function CashBank({ name }: { name: string }) {
    setMessage('');
    setPayScreen(true);
  };
+ const printKitchenOrder = async (ticket: { id: string; order_number: number; dine_option: string; total: number; created_at: string; items: unknown[] }) => {
+   const kitchenPrinter = resolvePrinters(banner as Record<string, unknown> | undefined, loadPrinter()).kitchen;
+   if (!kitchenPrinter.auto || !kitchenPrinter.ip) return;
+   try {
+     await printTicket(kitchenPrinter, { ...ticket, status: 'preparing', items: ticket.items as unknown as CartItem[] }, baseMenu);
+   } catch {
+     /* La comanda è già arrivata sullo schermo Cucina; un errore di stampa non annulla l'invio. */
+   }
+ };
+ const sendToKitchenNow = async () => {
+   if (busy || !lines.length) return;
+   if (dirty || revision === 0) {
+     const ok = await save('');
+     if (!ok) return;
+   }
+   setBusy(true); setMessage('');
+   try {
+     const res = await sendKitchen({ data: { id: draftRef.current.id, revision: draftRef.current.revision } });
+     draftRef.current = { ...draftRef.current, revision: res.revision, dirty: false };
+     setRevision(res.revision);
+     setKitchenSentAt(res.kitchenSentAt);
+     setKitchenOrderNumber(res.orderNumber);
+     setDirty(false);
+     const num = String(res.orderNumber).padStart(2, '0');
+     setMessage(res.updated ? `Comanda #${num} aggiornata in Cucina` : `Comanda #${num} inviata in Cucina (Paga dopo)`);
+     qc.setQueryData(cashQueryOptions.queryKey, await refresh());
+     void printKitchenOrder({ id: res.orderId, order_number: res.orderNumber, dine_option: res.dineOption, total: res.total, created_at: res.createdAt, items: res.items });
+   } catch (error) {
+     setMessage(error instanceof Error ? error.message : 'Invio in Cucina non riuscito.');
+   } finally {
+     setBusy(false);
+   }
+ };
  const submitPayment = async (payload: CashPaySubmit) => {
    if (busy || !draftRef.current.revision || !draftRef.current.lines.length) return;
    setBusy(true); setMessage('');
@@ -234,7 +269,15 @@ export function CashBank({ name }: { name: string }) {
      setLines(result.items.length ? result.items : lines);
      setPaidPartial(result.paidPartial);
      setSentToKitchen(Boolean(result.sentToKitchen));
-     if (result.sentToKitchen) setMessage('Ordine pagato e inviato in Cucina');
+     setAlreadyInKitchen(Boolean(result.alreadyInKitchen));
+     if (result.kitchenOrderNumber != null) setKitchenOrderNumber(result.kitchenOrderNumber);
+     if (result.sentToKitchen) {
+       setKitchenSentAt(result.createdAt);
+       setMessage(result.kitchenOrderNumber != null ? `Ordine #${String(result.kitchenOrderNumber).padStart(2, '0')} pagato e inviato in Cucina` : 'Ordine pagato e inviato in Cucina');
+       if (result.kitchenTicket) void printKitchenOrder(result.kitchenTicket);
+     } else if (result.alreadyInKitchen) {
+       setMessage('Conto saldato (comanda già in Cucina)');
+     }
      const baseRef = cashReference(draftRef.current.label, customerNumber ?? data.nextNumber);
      setReceipt({
        reference: result.note ? `${baseRef} · ${result.note}` : baseRef,
@@ -290,7 +333,7 @@ export function CashBank({ name }: { name: string }) {
      {Number(receipt.fee ?? 0) > 0 && <div><span>Commissione Just Eat</span><span>+{euro(Number(receipt.fee))}</span></div>}
    </div>}
    <div className="cash-receipt-total"><span>Pagato con {cashMethodLabel(receipt.method)}</span><strong>{euro(receipt.amount)}</strong></div>
-   {receipt.remaining > 0 ? <p className="text-sm font-semibold text-primary">Residuo da pagare: {euro(receipt.remaining)}</p> : <p className="text-sm font-semibold text-primary">{sentToKitchen ? 'Conto saldato · Ordine inviato in Cucina' : 'Conto completamente saldato'}</p>}
+   {receipt.remaining > 0 ? <p className="text-sm font-semibold text-primary">Residuo da pagare: {euro(receipt.remaining)}</p> : <p className="text-sm font-semibold text-primary">{sentToKitchen ? `Conto saldato · Comanda${kitchenOrderNumber != null ? ` #${String(kitchenOrderNumber).padStart(2, '0')}` : ''} inviata in Cucina` : alreadyInKitchen ? 'Conto saldato · Comanda già in Cucina' : 'Conto completamente saldato'}</p>}
    <p className="mt-2 text-xs text-muted-foreground">Documento non fiscale.</p>
    {printing && <p className="text-sm">Stampa in corso…</p>}
    <div className="mt-4 flex flex-wrap gap-3">
@@ -404,7 +447,7 @@ export function CashBank({ name }: { name: string }) {
      </footer>
     </main>
     <aside className="cash-receipt border-l bg-card" aria-label="Conto">
-      <div className="cash-receipt-heading"><ReceiptText size={20}/><strong>{revision ? 'Conto aperto' : 'Nuovo conto'}</strong>{totemOrderId && <span className="cash-totem-tag"><Monitor size={14}/>Totem {String(customerNumber ?? 0).padStart(2, '0')}</span>}<span className="ml-auto text-sm text-muted-foreground">{lines.reduce((n,l) => n+l.qty,0)} pezzi</span></div>
+      <div className="cash-receipt-heading"><ReceiptText size={20}/><strong>{revision ? 'Conto aperto' : 'Nuovo conto'}</strong>{isTotemTab && <span className="cash-totem-tag"><Monitor size={14}/>Totem {String(customerNumber ?? 0).padStart(2, '0')}</span>}{kitchenSentAt && <span className="cash-kitchen-tag cash-kitchen-sent"><ChefHat size={13}/>In cucina{kitchenOrderNumber != null ? ` #${String(kitchenOrderNumber).padStart(2, '0')}` : ''}</span>}<span className="ml-auto text-sm text-muted-foreground">{lines.reduce((n,l) => n+l.qty,0)} pezzi</span></div>
       <div className="cash-reference-fields"><label><span>Riferimento</span><input aria-label="Nome del conto" className="cash-label-input" placeholder={cashReference('',customerNumber ?? data.nextNumber)} value={label} maxLength={80} onChange={e => { setLabel(e.target.value); setDirty(true); }}/></label><label><span>Persone</span><input aria-label="Numero di persone" className="cash-label-input" type="number" min={1} placeholder="—" value={people ?? ''} onChange={e=>{const n=e.target.value===''?null:Number(e.target.value);if(n===null||(Number.isInteger(n)&&n>0)){setPeople(n);setDirty(true);}}}/></label></div>
      <div className="cash-dine-selector">{effectiveDelivery
        ? <Button variant="default" disabled className="cash-dine-locked">{effectiveChannel === 'justeat' ? <JustEatIcon size={16}/> : <DeliverooIcon size={16}/>}Asporto · Esclusivo {effectiveChannel === 'justeat' ? 'Just Eat' : 'Deliveroo'}</Button>
@@ -463,6 +506,16 @@ export function CashBank({ name }: { name: string }) {
        {paid > 0 && <div className="cash-paid-summary"><span>Incassato {euro(paid)}</span><span className="cash-remaining">Da pagare {euro(unpaid)}</span></div>}
        {message && <p role="status" className="text-sm">{message}</p>}
        {lines.length > 0 && unpaid > 0 && (
+        <>
+         <Button
+           variant="outline"
+           disabled={busy || (Boolean(kitchenSentAt) && !dirty)}
+           onClick={() => void sendToKitchenNow()}
+           className="cash-kitchen-btn"
+         >
+           <ChefHat size={20}/>
+           <span>{cashKitchenButtonLabel({ kitchenSentAt, dirty })}</span>
+         </Button>
          <Button
            disabled={busy}
            onClick={() => void openPayScreen()}
@@ -472,15 +525,15 @@ export function CashBank({ name }: { name: string }) {
            <span>Paga conto</span>
            <span className="cash-pay-amount">{euro(payButtonAmount)}</span>
          </Button>
+        </>
        )}
-       <div className="cash-secondary-actions">
-         <Button variant="outline" disabled={!lines.length || busy || (!dirty && revision > 0)} onClick={() => void save()} className="flex-1"><Save size={16}/>{busy ? 'Salvataggio…' : 'Salva'}</Button>
-         {revision > 0 && <Button variant="ghost" disabled={busy || dirty} onClick={() => setArchiveConfirm(true)} className="flex-1">{unpaid > 0 ? 'Archivia' : 'Chiudi saldato'}</Button>}
-       </div>
+       {revision > 0 && <div className="cash-secondary-actions">
+         <Button variant="ghost" disabled={busy || dirty} onClick={() => setArchiveConfirm(true)} className="flex-1">{unpaid > 0 ? 'Archivia' : 'Chiudi saldato'}</Button>
+       </div>}
       </footer>
     </aside>
   </div>
-  {archiveConfirm && <div className="cash-modal-backdrop"><section role="dialog" aria-modal="true" aria-label="Archivia conto" className="cash-modal bg-card"><h2 className="text-xl font-bold">{unpaid > 0 ? (totemOrderId ? 'Annullare questo ordine del Totem?' : 'Archiviare senza incassare?') : 'Chiudere il conto saldato?'}</h2><p className="my-5">{unpaid > 0 ? (totemOrderId ? 'L’ordine del Totem sarà annullato e rimosso dagli ordini aperti. Non verrà inviato in Cucina.' : 'Il conto sarà rimosso dagli ordini aperti. Nessun pagamento o scontrino verrà registrato.') : 'Il conto è saldato: verrà tolto dagli ordini aperti. Gli scontrini già emessi restano registrati.'}</p><div className="flex gap-3"><Button variant="outline" disabled={busy} onClick={() => setArchiveConfirm(false)}>Indietro</Button><Button disabled={busy} onClick={async () => { setBusy(true); try { await archive({ data: { id, revision } }); await qc.invalidateQueries({ queryKey: cashQueryOptions.queryKey }); setArchiveConfirm(false); loadTab('new'); } catch (error) { setMessage(error instanceof Error ? error.message : 'Archiviazione non riuscita'); setArchiveConfirm(false); } finally { setBusy(false); } }}>{unpaid > 0 && totemOrderId ? 'Conferma annullamento' : 'Conferma archiviazione'}</Button></div></section></div>}
+  {archiveConfirm && <div className="cash-modal-backdrop"><section role="dialog" aria-modal="true" aria-label="Archivia conto" className="cash-modal bg-card"><h2 className="text-xl font-bold">{unpaid > 0 ? (isTotemTab ? 'Annullare questo ordine del Totem?' : kitchenSentAt ? 'Annullare questo conto inviato in Cucina?' : 'Archiviare senza incassare?') : 'Chiudere il conto saldato?'}</h2><p className="my-5">{unpaid > 0 ? (isTotemTab || kitchenSentAt ? 'L’ordine sarà annullato anche in Cucina e rimosso dagli ordini aperti. Nessun pagamento verrà registrato.' : 'Il conto sarà rimosso dagli ordini aperti. Nessun pagamento o scontrino verrà registrato.') : 'Il conto è saldato: verrà tolto dagli ordini aperti. Gli scontrini già emessi restano registrati.'}</p><div className="flex gap-3"><Button variant="outline" disabled={busy} onClick={() => setArchiveConfirm(false)}>Indietro</Button><Button disabled={busy} onClick={async () => { setBusy(true); try { await archive({ data: { id, revision } }); await qc.invalidateQueries({ queryKey: cashQueryOptions.queryKey }); setArchiveConfirm(false); loadTab('new'); } catch (error) { setMessage(error instanceof Error ? error.message : 'Archiviazione non riuscita'); setArchiveConfirm(false); } finally { setBusy(false); } }}>{unpaid > 0 && (isTotemTab || kitchenSentAt) ? 'Conferma annullamento' : 'Conferma archiviazione'}</Button></div></section></div>}
   {colorProduct && <div className="cash-modal-backdrop"><section role="dialog" aria-modal="true" aria-label="Colore tessera" className="cash-modal bg-card"><div className="flex items-center justify-between"><h2 className="text-xl font-bold">{colorProduct.name}</h2><Button variant="ghost" size="icon" aria-label="Chiudi colori" onClick={() => setColorProduct(null)}><X/></Button></div><p className="my-4 text-muted-foreground">Colore della cornice</p>
     <div className="cash-palette">{CASH_PALETTE.map((color,i) => <Button key={color} variant="outline" aria-label={`Colore ${i+1}`} aria-pressed={colorDraft === color} title={color} style={{ '--swatch': color } as CSSProperties} className="cash-swatch" onClick={() => setColorDraft(color)}/>)}</div>
     <label className="my-5 flex items-center gap-3">Colore libero<input type="color" aria-label="Colore libero" value={colorDraft || '#218b62'} onChange={e => setColorDraft(e.target.value)}/></label>

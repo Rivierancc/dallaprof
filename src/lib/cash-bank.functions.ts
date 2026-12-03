@@ -26,7 +26,7 @@ export const cashData = createServerFn({ method: 'GET' }).handler(async () => {
   const db = await cashDb();
   const totemSince = new Date(Date.now() - OPEN_TOTEM_WINDOW_MS).toISOString();
   const [tabs, products, latest, delivery, totemOrders, customCats] = await Promise.all([
-    db.from('cash_tabs').select('id,order_id,label,dine_option,items,total,revision,updated_at,people,customer_number,discount_type,discount_value,fee,paid_partial').is('closed_at', null).order('updated_at', { ascending: false }).limit(200),
+    db.from('cash_tabs').select('id,order_id,source,kitchen_sent_at,kitchen_order_number,label,dine_option,items,total,revision,updated_at,people,customer_number,discount_type,discount_value,fee,paid_partial').is('closed_at', null).order('updated_at', { ascending: false }).limit(200),
     db.from('menu_products').select('id,cash_color').order('position').limit(1000),
     db.from('cash_tabs').select('customer_number').order('customer_number', {ascending:false}).limit(1),
     db.from('cash_delivery_products').select('id,platform,category,name,description,price,position,active,choice_groups').order('position').limit(1000),
@@ -37,7 +37,9 @@ export const cashData = createServerFn({ method: 'GET' }).handler(async () => {
   const openCashTabs: CashTab[] = (tabs.data ?? []).map(t => ({
     ...t,
     order_id: t.order_id ?? null,
-    ...(t.order_id ? { source: 'totem' as const } : {}),
+    source: t.source === 'totem' ? 'totem' : 'banco',
+    kitchen_sent_at: t.kitchen_sent_at ?? null,
+    kitchen_order_number: t.kitchen_order_number != null ? Number(t.kitchen_order_number) : null,
     customer_number: Number(t.customer_number),
     total: Number(t.total),
     discount_type: (t.discount_type === 'percent' || t.discount_type === 'amount' ? t.discount_type : 'none') as CashDiscountType,
@@ -62,7 +64,7 @@ export const openTotemOrder = createServerFn({ method: 'POST' })
     const db = await cashDb();
     const existingRes = await db
       .from('cash_tabs')
-      .select('id,order_id,label,dine_option,items,total,revision,updated_at,people,customer_number,discount_type,discount_value,fee,paid_partial')
+      .select('id,order_id,source,kitchen_sent_at,kitchen_order_number,label,dine_option,items,total,revision,updated_at,people,customer_number,discount_type,discount_value,fee,paid_partial')
       .eq('order_id', data.orderId)
       .is('closed_at', null)
       .maybeSingle();
@@ -73,6 +75,8 @@ export const openTotemOrder = createServerFn({ method: 'POST' })
         ...t,
         order_id: t.order_id ?? null,
         source: 'totem',
+        kitchen_sent_at: t.kitchen_sent_at ?? null,
+        kitchen_order_number: t.kitchen_order_number != null ? Number(t.kitchen_order_number) : Number(t.customer_number),
         customer_number: Number(t.customer_number),
         total: Number(t.total),
         discount_type: (t.discount_type === 'percent' || t.discount_type === 'amount' ? t.discount_type : 'none') as CashDiscountType,
@@ -99,6 +103,8 @@ export const openTotemOrder = createServerFn({ method: 'POST' })
         id: crypto.randomUUID(),
         venue_id: await currentVenueId(),
         order_id: orderRes.data.id,
+        source: 'totem',
+        kitchen_order_number: orderRes.data.order_number,
         label: mapped.label,
         dine_option: mapped.dine_option === 'asporto' ? 'asporto' : 'qui',
         items: mapped.items,
@@ -107,19 +113,19 @@ export const openTotemOrder = createServerFn({ method: 'POST' })
         updated_at: now,
         customer_number: orderRes.data.order_number,
       })
-      .select('id,order_id,label,dine_option,items,total,revision,updated_at,people,customer_number,discount_type,discount_value,fee,paid_partial')
+      .select('id,order_id,source,kitchen_sent_at,kitchen_order_number,label,dine_option,items,total,revision,updated_at,people,customer_number,discount_type,discount_value,fee,paid_partial')
       .single();
 
     if (inserted.error || !inserted.data) {
       const retry = await db
         .from('cash_tabs')
-        .select('id,order_id,label,dine_option,items,total,revision,updated_at,people,customer_number,discount_type,discount_value,fee,paid_partial')
+        .select('id,order_id,source,kitchen_sent_at,kitchen_order_number,label,dine_option,items,total,revision,updated_at,people,customer_number,discount_type,discount_value,fee,paid_partial')
         .eq('order_id', data.orderId)
         .is('closed_at', null)
         .maybeSingle();
       if (retry.data) {
         const t = retry.data;
-        return { ...t, order_id: t.order_id ?? null, source: 'totem', customer_number: Number(t.customer_number), total: Number(t.total), discount_type: 'none', discount_value: 0, fee: 0, paid_partial: Number(t.paid_partial ?? 0), items: t.items as unknown as CashLine[] };
+        return { ...t, order_id: t.order_id ?? null, source: 'totem', kitchen_sent_at: t.kitchen_sent_at ?? null, kitchen_order_number: t.kitchen_order_number != null ? Number(t.kitchen_order_number) : Number(t.customer_number), customer_number: Number(t.customer_number), total: Number(t.total), discount_type: 'none', discount_value: 0, fee: 0, paid_partial: Number(t.paid_partial ?? 0), items: t.items as unknown as CashLine[] };
       }
       throw new Error('Impossibile aprire l’ordine del Totem.');
     }
@@ -128,6 +134,8 @@ export const openTotemOrder = createServerFn({ method: 'POST' })
       ...t,
       order_id: t.order_id ?? null,
       source: 'totem',
+      kitchen_sent_at: t.kitchen_sent_at ?? null,
+      kitchen_order_number: t.kitchen_order_number != null ? Number(t.kitchen_order_number) : Number(t.customer_number),
       customer_number: Number(t.customer_number),
       total: Number(t.total),
       discount_type: 'none',
@@ -171,12 +179,12 @@ export const saveCashTab = createServerFn({ method: 'POST' })
    if (productsRes.error) throw new Error('Prodotti non disponibili.');
    if (ingredientsRes.error) throw new Error('Ingredienti non disponibili.');
    if (categoriesRes.error) throw new Error('Categorie non disponibili.');
-   let existingTab: { customer_number: number; order_id: string | null; items: CashLine[] } | null = null;
+   let existingTab: { customer_number: number; order_id: string | null; source: string; items: CashLine[] } | null = null;
    if (data.revision > 0) {
-     const existing = await db.from('cash_tabs').select('customer_number,order_id,items').eq('id', data.id).maybeSingle();
+     const existing = await db.from('cash_tabs').select('customer_number,order_id,source,items').eq('id', data.id).maybeSingle();
      if (existing.error || !existing.data) throw new Error('Conto non disponibile.');
-     existingTab = { customer_number: Number(existing.data.customer_number), order_id: existing.data.order_id ?? null, items: Array.isArray(existing.data.items) ? (existing.data.items as unknown as CashLine[]) : [] };
-     if (existingTab.order_id && (deliverooCount > 0 || justeatCount > 0)) {
+     existingTab = { customer_number: Number(existing.data.customer_number), order_id: existing.data.order_id ?? null, source: existing.data.source ?? 'banco', items: Array.isArray(existing.data.items) ? (existing.data.items as unknown as CashLine[]) : [] };
+     if (existingTab.source === 'totem' && (deliverooCount > 0 || justeatCount > 0)) {
        throw new Error('Non è possibile aggiungere prodotti Deliveroo o Just Eat in un ordine del Totem.');
      }
    }
@@ -227,10 +235,138 @@ export const archiveCashTab = createServerFn({ method: 'POST' })
    const { data: tab, error } = await db.from('cash_tabs').update({ closed_at: new Date().toISOString() }).eq('id', data.id).eq('revision', data.revision).is('closed_at', null).select('id,order_id').maybeSingle();
    if (error || !tab) throw new Error('Conto modificato altrove. Riaprilo prima di archiviarlo.');
    if (tab.order_id) {
-     await db.from('orders').update({ status: 'cancelled' }).eq('id', tab.order_id).eq('status', 'awaiting_payment');
+     await db.from('orders').update({ status: 'cancelled' }).eq('id', tab.order_id).is('paid_at', null).in('status', ['awaiting_payment', 'preparing']);
    }
    return { ok: true };
  });
+
+export type SendKitchenResult = {
+  orderId: string;
+  orderNumber: number;
+  createdAt: string;
+  revision: number;
+  kitchenSentAt: string;
+  updated: boolean;
+  dineOption: string;
+  total: number;
+  items: ReturnType<typeof cashLinesToOrderItems>;
+};
+
+export const sendCashTabToKitchen = createServerFn({ method: 'POST' })
+  .inputValidator((d: { id: string; revision: number }) => {
+    if (!/^[a-f0-9-]{36}$/i.test(d?.id ?? '') || !Number.isInteger(d?.revision) || d.revision < 1) {
+      throw new Error('Conto non valido.');
+    }
+    return { id: d.id, revision: d.revision };
+  })
+  .handler(async ({ data }): Promise<SendKitchenResult> => {
+    const db = await cashDb();
+    const { data: tab, error } = await db
+      .from('cash_tabs')
+      .select('id,order_id,source,kitchen_sent_at,kitchen_order_number,dine_option,items,total,revision')
+      .eq('id', data.id)
+      .eq('revision', data.revision)
+      .is('closed_at', null)
+      .maybeSingle();
+    if (error || !tab) throw new Error('Conto modificato altrove. Riaprilo prima di inviare in Cucina.');
+    const lines = Array.isArray(tab.items) ? (tab.items as unknown as CashLine[]) : [];
+    if (!lines.length) throw new Error('Aggiungi almeno un prodotto prima di inviare in Cucina.');
+
+    const kitchenItems = cashLinesToOrderItems(lines);
+    const now = new Date().toISOString();
+    const nextRev = tab.revision + 1;
+    const total = Number(tab.total ?? 0);
+
+    if (!tab.order_id) {
+      const { currentVenueId } = await import('@/lib/venue.server');
+      const inserted = await db
+        .from('orders')
+        .insert({
+          venue_id: await currentVenueId(),
+          dine_option: tab.dine_option,
+          items: kitchenItems as never,
+          total,
+          status: 'preparing',
+        })
+        .select('id,order_number,created_at')
+        .single();
+      if (inserted.error || !inserted.data) throw new Error('Impossibile inviare la comanda in Cucina.');
+
+      const upd = await db
+        .from('cash_tabs')
+        .update({
+          order_id: inserted.data.id,
+          kitchen_sent_at: now,
+          kitchen_order_number: inserted.data.order_number,
+          revision: nextRev,
+          updated_at: now,
+        })
+        .eq('id', tab.id)
+        .eq('revision', tab.revision)
+        .select('id')
+        .maybeSingle();
+      if (upd.error || !upd.data) throw new Error('Conto modificato altrove.');
+
+      return {
+        orderId: inserted.data.id,
+        orderNumber: Number(inserted.data.order_number),
+        createdAt: inserted.data.created_at,
+        revision: nextRev,
+        kitchenSentAt: now,
+        updated: false,
+        dineOption: tab.dine_option,
+        total,
+        items: kitchenItems,
+      };
+    }
+
+    const existingOrder = await db
+      .from('orders')
+      .select('id,order_number,status,created_at')
+      .eq('id', tab.order_id)
+      .maybeSingle();
+    if (existingOrder.error || !existingOrder.data || existingOrder.data.status === 'cancelled') {
+      throw new Error('Ordine non disponibile o già annullato.');
+    }
+    const wasAlreadyInKitchen = existingOrder.data.status !== 'awaiting_payment';
+    const orderUpdate = await db
+      .from('orders')
+      .update({
+        items: kitchenItems as never,
+        dine_option: tab.dine_option,
+        total,
+        ...(existingOrder.data.status === 'awaiting_payment' ? { status: 'preparing' } : {}),
+      })
+      .eq('id', tab.order_id);
+    if (orderUpdate.error) throw new Error('Impossibile aggiornare la comanda in Cucina.');
+
+    const kitchenSentAt = tab.kitchen_sent_at ?? now;
+    const upd = await db
+      .from('cash_tabs')
+      .update({
+        kitchen_sent_at: kitchenSentAt,
+        kitchen_order_number: existingOrder.data.order_number,
+        revision: nextRev,
+        updated_at: now,
+      })
+      .eq('id', tab.id)
+      .eq('revision', tab.revision)
+      .select('id')
+      .maybeSingle();
+    if (upd.error || !upd.data) throw new Error('Conto modificato altrove.');
+
+    return {
+      orderId: existingOrder.data.id,
+      orderNumber: Number(existingOrder.data.order_number),
+      createdAt: existingOrder.data.created_at,
+      revision: nextRev,
+      kitchenSentAt,
+      updated: wasAlreadyInKitchen,
+      dineOption: tab.dine_option,
+      total,
+      items: kitchenItems,
+    };
+  });
 
 export type CashPaymentResult = {
   amount: number;
@@ -248,6 +384,16 @@ export type CashPaymentResult = {
   lines: CashLine[];
   items: CashLine[];
   sentToKitchen: boolean;
+  alreadyInKitchen: boolean;
+  kitchenOrderNumber: number | null;
+  kitchenTicket?: {
+    id: string;
+    order_number: number;
+    dine_option: string;
+    total: number;
+    created_at: string;
+    items: ReturnType<typeof cashLinesToOrderItems>;
+  };
 };
 
 // Incassa righe selezionate, quote alla romana, omaggi e sconti in un solo passaggio atomico nel database.
@@ -315,6 +461,80 @@ export const payCashTab = createServerFn({ method: 'POST' })
    const r = result as Record<string, unknown>;
    const amount = Number(r['amount'] ?? 0);
    if (!Number.isFinite(amount) || amount < 0) throw new Error('Pagamento non registrato.');
+   const remaining = Number(r['remaining'] ?? 0);
+   const resultItems = Array.isArray(r['items']) ? r['items'] as CashLine[] : [];
+   let sentToKitchen = Boolean(r['sentToKitchen']);
+   let alreadyInKitchen = false;
+   let kitchenOrderNumber: number | null = null;
+   let kitchenTicket: CashPaymentResult['kitchenTicket'];
+
+   if (remaining <= 0) {
+     const tabCheck = await db
+       .from('cash_tabs')
+       .select('id,order_id,kitchen_sent_at,kitchen_order_number,dine_option')
+       .eq('id', data.id)
+       .maybeSingle();
+     if (tabCheck.data) {
+       if (!tabCheck.data.order_id && resultItems.length > 0) {
+         const paymentsSum = await db.from('cash_payments').select('amount,discount').eq('tab_id', data.id);
+         const paidTotal = (paymentsSum.data ?? []).reduce((s, p) => s + Number(p.amount ?? 0), 0);
+         const totalDisc = (paymentsSum.data ?? []).reduce((s, p) => s + Number(p.discount ?? 0), 0);
+         const kitchenItems = cashLinesToOrderItems(resultItems);
+         const inserted = await db
+           .from('orders')
+           .insert({
+             venue_id: await currentVenueId(),
+             dine_option: tabCheck.data.dine_option,
+             items: kitchenItems as never,
+             total: Math.round(paidTotal * 100) / 100,
+             discount: Math.round(totalDisc * 100) / 100,
+             status: 'preparing',
+             paid_at: String(r['createdAt'] ?? new Date().toISOString()),
+             payment_method: data.method === 'carta' ? 'card' : 'cash',
+           })
+           .select('id,order_number,created_at')
+           .single();
+         if (!inserted.error && inserted.data) {
+           await db
+             .from('cash_tabs')
+             .update({
+               order_id: inserted.data.id,
+               kitchen_sent_at: new Date().toISOString(),
+               kitchen_order_number: inserted.data.order_number,
+             })
+             .eq('id', data.id);
+           sentToKitchen = true;
+           kitchenOrderNumber = Number(inserted.data.order_number);
+           kitchenTicket = {
+             id: inserted.data.id,
+             order_number: kitchenOrderNumber,
+             dine_option: tabCheck.data.dine_option,
+             total: Math.round(paidTotal * 100) / 100,
+             created_at: inserted.data.created_at,
+             items: kitchenItems,
+           };
+         }
+       } else if (tabCheck.data.order_id) {
+         kitchenOrderNumber = tabCheck.data.kitchen_order_number != null ? Number(tabCheck.data.kitchen_order_number) : null;
+         alreadyInKitchen = !sentToKitchen && Boolean(tabCheck.data.kitchen_sent_at);
+         if (sentToKitchen && resultItems.length > 0) {
+           const ord = await db.from('orders').select('id,order_number,dine_option,total,created_at').eq('id', tabCheck.data.order_id).maybeSingle();
+           if (ord.data) {
+             kitchenOrderNumber = Number(ord.data.order_number);
+             kitchenTicket = {
+               id: ord.data.id,
+               order_number: kitchenOrderNumber,
+               dine_option: ord.data.dine_option,
+               total: Number(ord.data.total),
+               created_at: ord.data.created_at,
+               items: cashLinesToOrderItems(resultItems),
+             };
+           }
+         }
+       }
+     }
+   }
+
    return {
      amount,
      subtotal: Number(r['subtotal'] ?? amount),
@@ -326,11 +546,14 @@ export const payCashTab = createServerFn({ method: 'POST' })
      revision: Number(r['revision'] ?? data.revision + 1),
      paymentId: String(r['paymentId'] ?? ''),
      createdAt: String(r['createdAt'] ?? new Date().toISOString()),
-     remaining: Number(r['remaining'] ?? 0),
+     remaining,
      paidPartial: Number(r['paidPartial'] ?? 0),
      lines: Array.isArray(r['lines']) ? r['lines'] as CashLine[] : [],
-     items: Array.isArray(r['items']) ? r['items'] as CashLine[] : [],
-     sentToKitchen: Boolean(r['sentToKitchen']),
+     items: resultItems,
+     sentToKitchen,
+     alreadyInKitchen,
+     kitchenOrderNumber,
+     ...(kitchenTicket ? { kitchenTicket } : {}),
    } satisfies CashPaymentResult;
  });
 
@@ -367,7 +590,7 @@ export const cashSoldHistory = createServerFn({ method: 'GET' })
     if (paymentsRes.error || ordersRes.error) throw new Error('Impossibile leggere la cronologia venduti.');
     const tabIds = [...new Set((paymentsRes.data ?? []).map(p => p.tab_id))];
     const tabsRes = tabIds.length
-      ? await db.from('cash_tabs').select('id,order_id,label,customer_number,dine_option,items,discount_type,discount_value,fee,total').in('id', tabIds)
+      ? await db.from('cash_tabs').select('id,order_id,source,label,customer_number,dine_option,items,discount_type,discount_value,fee,total').in('id', tabIds)
       : { data: [], error: null };
     if (tabsRes.error) throw new Error('Impossibile leggere i dettagli dei conti.');
     const tabMap = new Map((tabsRes.data ?? []).map(t => [t.id, t]));
@@ -384,7 +607,7 @@ export const cashSoldHistory = createServerFn({ method: 'GET' })
       const baseRef = tab ? cashReference(tab.label, Number(tab.customer_number ?? 0)) : 'Conto banco';
       return {
         id: p.id,
-        source: tab?.order_id ? 'totem' : 'banco',
+        source: tab?.source === 'totem' ? 'totem' : 'banco',
         reference: p.note ? `${baseRef} · ${p.note}` : baseRef,
         dineOption: tab?.dine_option ?? 'qui',
         method: p.method,
