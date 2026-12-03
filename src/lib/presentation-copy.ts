@@ -4,6 +4,8 @@ export type PresentationPath =
   | "/"
   | "/menu-digitale"
   | "/cassa"
+  | "/cassa-banco"
+  | "/back-office"
   | "/cucina"
   | "/display"
   | "/sala"
@@ -24,6 +26,8 @@ export type PresentationCopy = {
   restaurantDescription: string;
   bothTitle: string;
   bothDescription: string;
+  cashTitle: string;
+  cashDescription: string;
   ctaTablet: string;
   manualFastFood: string;
   manualRestaurant: string;
@@ -68,6 +72,8 @@ export const PRESENTATION_COPY: Record<Language, PresentationCopy> = {
     restaurantDescription: "Il cameriere prende le comande dal tablet, le invia in Cucina e gestisce tavoli e conto in Cassa. Non serve un Totem.",
     bothTitle: "Fast Food + Ristorante",
     bothDescription: "Entrambi i percorsi nello stesso locale, con menu condiviso e ordini distinti per numero o tavolo.",
+    cashTitle: "Cassa Banco e Back Office",
+    cashDescription: "Una cassa touch attivabile anche da sola: comande, paga subito o dopo, conti divisi, sconti e listini delivery separati. Il Back Office raccoglie incassi, prima nota, venduti, riordino e accesso alla gestione menu.",
     ctaTablet: "Prova il tablet Ristorante",
     manualFastFood: "Manuale Fast Food",
     manualRestaurant: "Manuale Ristorante",
@@ -88,6 +94,8 @@ export const PRESENTATION_COPY: Record<Language, PresentationCopy> = {
     openPage: "Apri {name}", footer: "Software: {software} · Presentazione preparata per {venue}",
     returnLabel: "Torna alla presentazione", languageLabel: "Lingua",
     pages: {
+      "/cassa-banco": { name: "Cassa Banco", description: "Prendi e modifica gli ordini, incassa alla romana o alla genovese, applica sconti e omaggi, oppure invia in cucina con Paga dopo. Deliveroo e Just Eat hanno listini separati." },
+      "/back-office": { name: "Back Office", description: "Resoconto incassi per metodo, prima nota contanti, ordini chiusi e ristampa, riordino, scorte e collegamento alla Gestione Menu." },
       "/": { name: "Totem ordini", description: "Il cliente sceglie i piatti, personalizza ingredienti ed extra e riceve il numero da presentare alla cassa." },
       "/menu-digitale": { name: "Menu digitale", description: "Categorie, foto e prezzi da consultare sul telefono, anche in più lingue. Non raccoglie ordini." },
       "/cassa": { name: "Punto cassa", description: "Il personale conferma l’incasso in contanti o con carta e invia gli ordini pagati in cucina. Gestisce anche i conti dei tavoli." },
@@ -112,6 +120,8 @@ export const PRESENTATION_COPY: Record<Language, PresentationCopy> = {
     restaurantDescription: "Waiters take orders on a tablet, send them to the Kitchen and manage tables and bills at the Till. No Kiosk is needed.",
     bothTitle: "Fast Food + Restaurant",
     bothDescription: "Both workflows in one venue, with a shared menu and orders identified by number or table.",
+    cashTitle: "Counter Till and Back Office",
+    cashDescription: "A touch till that can also operate independently: orders, pay now or later, split bills, discounts and separate delivery catalogs. Back Office brings together receipts, cash book, sales history, restocking and menu management access.",
     ctaTablet: "Try the Restaurant tablet",
     manualFastFood: "Fast Food manual",
     manualRestaurant: "Restaurant manual",
@@ -132,6 +142,8 @@ export const PRESENTATION_COPY: Record<Language, PresentationCopy> = {
     openPage: "Open {name}", footer: "Software: {software} · Presentation prepared for {venue}",
     returnLabel: "Back to presentation", languageLabel: "Language",
     pages: {
+      "/cassa-banco": { name: "Counter Till", description: "Take and edit orders, split bills equally or by items, apply discounts and complimentary items, or send to the kitchen with Pay later. Deliveroo and Just Eat use separate catalogs." },
+      "/back-office": { name: "Back Office", description: "Income by payment method, cash book, closed bills and receipt reprints, restocking, stock and access to Menu Management." },
       "/": { name: "Order kiosk", description: "Customers pick dishes, customize ingredients and extras, and receive a ticket number to pay at the till." },
       "/menu-digitale": { name: "Digital menu", description: "Categories, photos and prices to browse on any phone in multiple languages. Read-only." },
       "/cassa": { name: "Till / POS", description: "Staff confirm cash or card payments and release paid orders to the kitchen. Also handles table bills." },
@@ -156,6 +168,8 @@ export const PRESENTATION_COPY: Record<Language, PresentationCopy> = {
     restaurantDescription: "Le serveur prend les commandes sur tablette, les envoie en Cuisine et gère les tables et les additions en Caisse. Aucune Borne nécessaire.",
     bothTitle: "Fast Food + Restaurant",
     bothDescription: "Les deux parcours dans un même établissement, avec un menu partagé et des commandes identifiées par numéro ou table.",
+    cashTitle: "Caisse comptoir et Back Office",
+    cashDescription: "Une caisse tactile utilisable seule : commandes, paiement immédiat ou différé, partage des additions, remises et catalogues livraison séparés. Le Back Office réunit encaissements, livre de caisse, ventes, réapprovisionnement et gestion du menu.",
     ctaTablet: "Essayer la tablette Restaurant",
     manualFastFood: "Manuel Fast Food",
     manualRestaurant: "Manuel Restaurant",
@@ -176,6 +190,8 @@ export const PRESENTATION_COPY: Record<Language, PresentationCopy> = {
     openPage: "Ouvrir {name}", footer: "Logiciel : {software} · Présentation préparée pour {venue}",
     returnLabel: "Retour à la présentation", languageLabel: "Langue",
     pages: {
+      "/cassa-banco": { name: "Caisse comptoir", description: "Prenez et modifiez les commandes, partagez les additions à parts égales ou par article, appliquez remises et articles offerts, ou envoyez en cuisine avec Payer plus tard. Catalogues Deliveroo et Just Eat séparés." },
+      "/back-office": { name: "Back Office", description: "Encaissements par moyen de paiement, livre de caisse, additions clôturées et réimpression, réapprovisionnement, stocks et accès à la gestion du menu." },
       "/": { name: "Borne de commande", description: "Le client choisit ses plats, personnalise ingrédients et suppléments, puis reçoit son numéro pour payer en caisse." },
       "/menu-digitale": { name: "Menu numérique", description: "Catégories, photos et prix à consulter sur téléphone en plusieurs langues. Sans prise de commande." },
       "/cassa": { name: "Caisse", description: "Le personnel confirme le paiement en espèces ou par carte et envoie la commande en cuisine. Gère aussi les additions." },
@@ -200,6 +216,8 @@ export const PRESENTATION_COPY: Record<Language, PresentationCopy> = {
     restaurantDescription: "El camarero toma pedidos en la tablet, los envía a Cocina y gestiona mesas y cuentas en Caja. No necesita un Tótem.",
     bothTitle: "Fast Food + Restaurante",
     bothDescription: "Ambos recorridos en el mismo local, con menú compartido y pedidos identificados por número o mesa.",
+    cashTitle: "Caja de mostrador y Back Office",
+    cashDescription: "Una caja táctil que también funciona de forma independiente: pedidos, pago inmediato o posterior, cuentas divididas, descuentos y catálogos delivery separados. El Back Office reúne ingresos, libro de caja, ventas, reposición y gestión del menú.",
     ctaTablet: "Probar la tablet Restaurante",
     manualFastFood: "Manual Fast Food",
     manualRestaurant: "Manual Restaurante",
@@ -220,6 +238,8 @@ export const PRESENTATION_COPY: Record<Language, PresentationCopy> = {
     openPage: "Abrir {name}", footer: "Software: {software} · Presentación preparada para {venue}",
     returnLabel: "Volver a la presentación", languageLabel: "Idioma",
     pages: {
+      "/cassa-banco": { name: "Caja de mostrador", description: "Toma y modifica pedidos, divide la cuenta a partes iguales o por productos, aplica descuentos y obsequios, o envía a cocina con Pagar después. Deliveroo y Just Eat tienen catálogos separados." },
+      "/back-office": { name: "Back Office", description: "Ingresos por forma de pago, libro de caja, cuentas cerradas y reimpresión, reposición, existencias y acceso a la gestión del menú." },
       "/": { name: "Tótem de pedidos", description: "El cliente elige platos, personaliza ingredientes y extras, y recibe el número para pagar en caja." },
       "/menu-digitale": { name: "Menú digital", description: "Categorías, fotos y precios para consultar en el móvil en varios idiomas. Solo consulta." },
       "/cassa": { name: "Caja", description: "El personal confirma el pago en efectivo o tarjeta y envía los pedidos pagados a cocina. También gestiona mesas." },
@@ -244,6 +264,8 @@ export const PRESENTATION_COPY: Record<Language, PresentationCopy> = {
     restaurantDescription: "Kellner nehmen Bestellungen am Tablet auf, senden sie an die Küche und verwalten Tische und Rechnungen an der Kasse. Kein Kiosk erforderlich.",
     bothTitle: "Fast Food + Restaurant",
     bothDescription: "Beide Abläufe im selben Lokal, mit gemeinsamem Menü und Bestellungen nach Nummer oder Tisch.",
+    cashTitle: "Thekenkasse und Back Office",
+    cashDescription: "Eine Touch-Kasse, die auch eigenständig nutzbar ist: Bestellungen, sofort oder später bezahlen, geteilte Rechnungen, Rabatte und getrennte Lieferkataloge. Das Back Office bündelt Einnahmen, Kassenbuch, Verkäufe, Nachbestellung und Menüverwaltung.",
     ctaTablet: "Restaurant-Tablet testen",
     manualFastFood: "Fast-Food-Handbuch",
     manualRestaurant: "Restaurant-Handbuch",
@@ -264,6 +286,8 @@ export const PRESENTATION_COPY: Record<Language, PresentationCopy> = {
     openPage: "{name} öffnen", footer: "Software: {software} · Präsentation vorbereitet für {venue}",
     returnLabel: "Zurück zur Präsentation", languageLabel: "Sprache",
     pages: {
+      "/cassa-banco": { name: "Thekenkasse", description: "Bestellungen aufnehmen und ändern, Rechnungen gleichmäßig oder nach Artikeln teilen, Rabatte und Gratisartikel anwenden oder mit Später bezahlen an die Küche senden. Getrennte Kataloge für Deliveroo und Just Eat." },
+      "/back-office": { name: "Back Office", description: "Einnahmen nach Zahlungsart, Kassenbuch, abgeschlossene Rechnungen und Nachdruck, Nachbestellungen, Bestände und Zugang zur Menüverwaltung." },
       "/": { name: "Bestell-Kiosk", description: "Gäste wählen Gerichte, passen Zutaten und Extras an und erhalten ihre Nummer für die Kasse." },
       "/menu-digitale": { name: "Digitales Menü", description: "Kategorien, Fotos und Preise mehrsprachig auf dem Smartphone ansehen. Keine Bestellfunktion." },
       "/cassa": { name: "Kasse", description: "Personal bestätigt Bar- oder Kartenzahlung und gibt Bestellungen an die Küche frei. Verwaltet auch Tische." },
@@ -288,6 +312,8 @@ export const PRESENTATION_COPY: Record<Language, PresentationCopy> = {
     restaurantDescription: "يأخذ النادل الطلبات على الجهاز اللوحي ويرسلها إلى المطبخ ويدير الطاولات والفواتير عند الصندوق. لا حاجة إلى كشك.",
     bothTitle: "الوجبات السريعة + المطعم",
     bothDescription: "المساران في المكان نفسه، مع قائمة مشتركة وطلبات مميزة برقم الطلب أو الطاولة.",
+    cashTitle: "كاشير المنضدة والمكتب الخلفي",
+    cashDescription: "كاشير يعمل باللمس ويمكن تشغيله بشكل مستقل: الطلبات والدفع الآن أو لاحقاً وتقسيم الحساب والخصومات وقوائم توصيل منفصلة. يجمع المكتب الخلفي الإيرادات ودفتر النقد والمبيعات وإعادة الطلب وإدارة القائمة.",
     ctaTablet: "جرّب الجهاز اللوحي للمطعم",
     manualFastFood: "دليل الوجبات السريعة",
     manualRestaurant: "دليل المطعم",
@@ -308,6 +334,8 @@ export const PRESENTATION_COPY: Record<Language, PresentationCopy> = {
     openPage: "افتح {name}", footer: "البرنامج: {software} · عرض مُعدّ لـ {venue}",
     returnLabel: "العودة إلى العرض", languageLabel: "اللغة",
     pages: {
+      "/cassa-banco": { name: "كاشير المنضدة", description: "استقبل الطلبات وعدّلها وقسّم الحساب بالتساوي أو حسب الأصناف وطبّق الخصومات والهدايا أو أرسل الطلب للمطبخ للدفع لاحقاً. قوائم Deliveroo وJust Eat منفصلة." },
+      "/back-office": { name: "المكتب الخلفي", description: "الإيرادات حسب طريقة الدفع ودفتر النقد والحسابات المغلقة وإعادة الطباعة وإعادة الطلب والمخزون والوصول إلى إدارة القائمة." },
       "/": { name: "كشك الطلبات", description: "يختار العميل الأطباق ويخصّص المكونات والإضافات ويستلم رقماً للدفع عند الصندوق." },
       "/menu-digitale": { name: "القائمة الرقمية", description: "فئات وصور وأسعار للتصفح على الهاتف بعدة لغات دون إرسال طلبات." },
       "/cassa": { name: "نقطة الصندوق", description: "يؤكد الموظفون الدفع نقداً أو بالبطاقة ويرسلون الطلبات المدفوعة إلى المطبخ، مع إدارة فواتير الطاولات." },

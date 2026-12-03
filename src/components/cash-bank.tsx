@@ -410,12 +410,15 @@ export function CashBank({ name }: { name: string }) {
   </div>}
   <div className="cash-workarea">
     <nav aria-label="Categorie" className="cash-categories border-r bg-card">
+     <div className={`cash-categories-header ${isDeliveryView ? 'cash-categories-header-delivery' : ''}`}>
      <p className="cash-section-label">{channel === 'deliveroo' ? 'DELIVEROO' : channel === 'justeat' ? 'JUST EAT' : 'CATEGORIE'}</p>
      {isDeliveryView && (
         <Button variant="outline" disabled={busy} className={`cash-category cash-return-shop ${channel === 'justeat' ? 'cash-justeat-entry' : 'cash-delivery-entry'}`} onClick={() => void switchChannel('shop')}>
          <ChevronLeft size={22}/><span>Torna al banco</span>
        </Button>
      )}
+     </div>
+     <div className="cash-categories-scroll">
     {offerProducts.length > 0 && <Button variant="ghost" aria-pressed={isOffers} className="cash-category" style={{ '--cat-color': defaultCategoryColor(OFFERS_CATEGORY, menu.categories) } as CSSProperties} onClick={() => { setCategory(OFFERS_CATEGORY); setPage(0); setSearch(''); }}>
       <span aria-hidden="true" className="text-xl leading-none">🍱</span>
       <span>{menu.offersTitle || 'Menu in offerta'}</span><span className="cash-category-count">{offerProducts.length}</span>
@@ -432,6 +435,7 @@ export function CashBank({ name }: { name: string }) {
         <JustEatIcon size={24} className="shrink-0"/><span className="cash-delivery-entry-title">Just Eat</span>
       </Button>}
     </>}
+    </div>
     </nav>
     <main className="cash-catalog">
     <div className="cash-catalog-heading"><div><p className="cash-section-label">{colorsMode ? 'PERSONALIZZA CORNICI' : channel === 'deliveroo' ? 'LISTINO DELIVEROO' : channel === 'justeat' ? 'LISTINO JUST EAT' : 'MENU DEL LOCALE'}</p><h2 className="text-xl font-bold">{isOffers ? (menu.offersTitle || 'Menu in offerta') : activeCat?.name || 'Prodotti'}</h2></div>

@@ -3,6 +3,7 @@ import type { LicenseState, VenueMode } from "@/lib/license";
 import { PRESENTATION_COPY, type PresentationCopy, type PresentationPath } from "@/lib/presentation-copy";
 import { MAIN_VENUE, stripSlug, validSlug } from "@/lib/venue";
 import { availableGuides } from "@/lib/manual-guides";
+import { cleanCashMode, type CashMode } from "@/lib/cash-bank";
 
 export const SOFTWARE_NAME = "Riviera Menu Suite";
 
@@ -19,6 +20,8 @@ const PAGE_META: Omit<PresentationPage, "name" | "description">[] = [
   { path: "/", icon: "🖥️", access: "public", mode: "fast_food" },
   { path: "/menu-digitale", icon: "📱", access: "public" },
   { path: "/cassa", icon: "💳", access: "staff" },
+  { path: "/cassa-banco", icon: "🧾", access: "staff" },
+  { path: "/back-office", icon: "🗂️", access: "staff" },
   { path: "/cucina", icon: "👨‍🍳", access: "staff" },
   { path: "/display", icon: "📺", access: "public", mode: "fast_food" },
   { path: "/sala", icon: "🍽️", access: "tablet", mode: "restaurant" },
@@ -35,10 +38,11 @@ export function presentationCopy(language: Language = "IT"): PresentationCopy {
   return PRESENTATION_COPY[language] ?? PRESENTATION_COPY.IT;
 }
 
-export function presentationPages(mode: VenueMode, language: Language = "IT"): PresentationPage[] {
+export function presentationPages(mode: VenueMode, language: Language = "IT", cashMode: CashMode = "off"): PresentationPage[] {
   const localized = presentationCopy(language).pages;
   return PAGE_META
     .filter((page) => !page.mode || mode === "both" || page.mode === mode)
+    .filter((page) => (page.path !== "/cassa-banco" && page.path !== "/back-office") || cleanCashMode(cashMode) !== "off")
     .map((page) => ({ ...page, ...localized[page.path] }));
 }
 

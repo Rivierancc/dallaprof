@@ -11,7 +11,7 @@ import { presentationCopy, presentationPages, presentationTrials, SOFTWARE_NAME 
 import { venuePageTitle } from "@/lib/page-title";
 import { availableGuides, selectedGuide } from "@/lib/manual-guides";
 
-const description = "Scopri Riviera Menu Suite per Fast Food, Ristorante o entrambi: prova il Totem o il tablet camerieri e consulta i manuali dedicati.";
+const description = "Scopri Riviera Menu Suite: Totem, tablet camerieri, Cassa Banco e Back Office, con menu condiviso e manuali dedicati alle funzioni del locale.";
 
 export const Route = createFileRoute("/presentazione")({
   loader: async ({ context }) => {
@@ -40,7 +40,7 @@ function Presentation() {
   const { data: mode } = useSuspenseQuery(venueModeQuery);
   const { language, setLanguage } = useCustomer();
   const t = presentationCopy(language);
-  const pages = presentationPages(mode, language);
+  const pages = presentationPages(mode, language, license.cash_mode);
   const simulation = license.state === "demo" && !realOrders(license);
   const venue = license.business_name || t.fallbackVenue;
   return <main dir={isRtl(language) ? "rtl" : "ltr"} className="presentation-page min-h-screen bg-background text-foreground">
@@ -85,11 +85,12 @@ function Presentation() {
       <div className="mx-auto max-w-6xl px-6 py-8">
         <h2 className="text-2xl font-bold">{t.modulesTitle}</h2>
         <p className="mt-3 max-w-3xl text-base leading-relaxed text-muted-foreground">{t.modulesIntro}</p>
-        <dl className="mt-6 grid gap-6 md:grid-cols-3">
+        <dl className="mt-6 grid gap-6 md:grid-cols-2">
           {[
             { title: t.fastFoodTitle, text: t.fastFoodDescription },
             { title: t.restaurantTitle, text: t.restaurantDescription },
             { title: t.bothTitle, text: t.bothDescription },
+            { title: t.cashTitle, text: t.cashDescription },
           ].map((item) => <div key={item.title} className="min-w-0 border-s-2 border-accent ps-4"><dt className="text-lg font-bold">{item.title}</dt><dd className="mt-2 text-base leading-relaxed text-muted-foreground">{item.text}</dd></div>)}
         </dl>
       </div>

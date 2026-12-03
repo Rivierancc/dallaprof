@@ -43,3 +43,5 @@
 - Admin uses StaffOrb selectors; reuse panels to preserve access.
 
 - Menu confirmation stays outside the scrolling list; why: extras cannot hide it.
+- Keep the cash category header and return action outside the category scroller; why: delivery identity and navigation must not move while categories scroll.
+- Presentation links to Cash Bank and Back Office follow the venue cash mode; why: demos must never link to disabled modules or enable them implicitly.

@@ -34,6 +34,23 @@ describe("Presentazione indipendente per locale", () => {
     expect(paths).toContain("/");
     expect(paths).not.toContain("/sala");
   });
+  it("non propone Cassa Banco e Back Office quando il modulo è spento", () => {
+    const paths = presentationPages("both", "IT", "off").map(page => page.path);
+    expect(paths).not.toContain("/cassa-banco");
+    expect(paths).not.toContain("/back-office");
+  });
+  it("propone Cassa Banco e Back Office protetti quando il modulo è affiancato", () => {
+    const pages = presentationPages("both", "IT", "alongside");
+    expect(pages.find(page => page.path === "/cassa-banco")?.access).toBe("staff");
+    expect(pages.find(page => page.path === "/back-office")?.access).toBe("staff");
+  });
+  it("propone Cassa Banco e Back Office anche in modalità autonoma", () => {
+    for (const { code } of LANGUAGES) {
+      const paths = presentationPages("fast_food", code, "standalone").map(page => page.path);
+      expect(paths).toContain("/cassa-banco");
+      expect(paths).toContain("/back-office");
+    }
+  });
   it("include entrambe le esperienze in Fast Food + Ristorante", () => {
     const paths = presentationPages("both").map((page) => page.path);
     expect(paths).toContain("/");
