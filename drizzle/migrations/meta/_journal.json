@@ -435,6 +435,13 @@
       "when": 1796303330452,
       "tag": "0061_cash_deliveroo_catalog",
       "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1796304190594,
+      "tag": "0062_0062_deliveroo_bubble_tea_prices",
+      "breakpoints": true
     }
   ]
 }
