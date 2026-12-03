@@ -372,6 +372,13 @@
       "when": 1796255563624,
       "tag": "0052_starter_menu_translations",
       "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1796258989631,
+      "tag": "0053_default_sidebar_for_new_venues",
+      "breakpoints": true
     }
   ]
 }

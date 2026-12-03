@@ -170,7 +170,7 @@ function TotemMain({ simulate, limit }: { simulate: boolean; limit: number | nul
         <div className="mt-2 flex flex-wrap gap-3">{favs.map((p) => <Button key={p.id} variant="ghost" onClick={() => addFav(p)} className="tap h-auto rounded-full bg-accent px-6 py-3 font-display text-3xl text-accent-foreground">+ {p.name} · {euro(p.price)}</Button>)}</div></div>}
     </div>
   ) : (
-    <Button variant="ghost" onClick={() => setAskMember(true)} className="tap mb-6 h-auto w-full whitespace-normal rounded-3xl border-4 border-dashed border-accent bg-card py-5 font-display text-4xl text-accent">{lt.ask}</Button>
+    <Button variant="ghost" onClick={() => setAskMember(true)} className="tap mb-6 h-auto w-full whitespace-normal rounded-3xl border-4 border-dashed border-accent bg-card py-5 font-display text-4xl text-accent hover:bg-secondary! hover:text-accent!">{lt.ask}</Button>
   )) : null
   const memberDialog = askMember ? <LoyaltyDialog language={language} onClose={() => setAskMember(false)} onMember={(m) => { setMember(m); setAskMember(false); addGifts(m); if (m.greet) { setParty(true); setTimeout(() => setParty(false), 6000); if (loyalty?.birthday_song) playBirthdaySong() } }} /> : null
   const partyBanner = party && loyalty ? <div role="status" onClick={() => setParty(false)} className="fixed inset-0 z-[80] grid place-items-center bg-background/70 p-10"><p className="animate-pulse rounded-[3rem] border-8 border-accent bg-card px-12 py-16 text-center font-display text-8xl text-accent shadow-2xl">🎂 {loyalty.birthday_msg}{member ? ` ${member.firstName}!` : ""}</p></div> : null
@@ -242,7 +242,7 @@ function TotemMain({ simulate, limit }: { simulate: boolean; limit: number | nul
             <h2 className="mb-5 text-center font-display text-5xl text-accent [@media(max-height:900px)]:mb-2 [@media(max-height:900px)]:text-3xl">⭐ {t.recommended}</h2>
             <div className="grid grid-cols-3 gap-5 [@media(max-height:900px)]:gap-2">
               {featured.map((p) => (
-                <Button variant="ghost" key={p.id} onClick={() => { setActiveCat(p.category_id); setCustom(p); window.scrollTo({ top: 0, behavior: "smooth" }) }} className="whitespace-normal tap relative flex h-auto flex-col overflow-hidden rounded-3xl border-4 border-accent bg-card p-0 text-left">
+                <Button variant="ghost" key={p.id} onClick={() => { setActiveCat(p.category_id); setCustom(p); window.scrollTo({ top: 0, behavior: "smooth" }) }} className="whitespace-normal tap relative flex h-auto flex-col overflow-hidden rounded-3xl border-4 border-accent bg-card p-0 text-left hover:bg-secondary! hover:text-foreground!">
                   <Badge p={p} />
                   {p.image ? <img src={p.image} alt={p.name} className="aspect-square w-full object-cover [@media(max-height:900px)]:aspect-[4/3]" /> : <div className="grid aspect-square w-full place-items-center bg-muted text-7xl [@media(max-height:900px)]:aspect-[4/3] [@media(max-height:900px)]:text-4xl"><HereIcon /></div>}
                   <div className="p-3 [@media(max-height:900px)]:p-2">
@@ -271,7 +271,7 @@ function TotemMain({ simulate, limit }: { simulate: boolean; limit: number | nul
             <Button variant="ghost" key={p.id} onClick={() => {
               if (p.choice_groups.length || p.extras.length || removableOf(p).length) { setOfferPick(true); setCustom(p); setShowSuggest(false); setShowCart(false) }
               else setCart((c) => [...c, { id: crypto.randomUUID(), productId: p.id, name: p.name, price: p.price, qty: 1, offer: true }])
-            }} className="whitespace-normal tap relative flex h-auto flex-col overflow-hidden rounded-3xl border-4 border-accent bg-card p-0 text-left">
+            }} className="whitespace-normal tap relative flex h-auto flex-col overflow-hidden rounded-3xl border-4 border-accent bg-card p-0 text-left hover:bg-secondary! hover:text-foreground!">
               {p.image ? <img src={p.image} alt={p.name} className="aspect-square w-full object-cover" /> : <div className="grid aspect-square w-full place-items-center bg-muted text-7xl"><HereIcon /></div>}
               <div className="p-4">
                 <h3 className="font-display text-4xl leading-tight">{p.name}</h3>
@@ -367,7 +367,7 @@ function TotemMain({ simulate, limit }: { simulate: boolean; limit: number | nul
       {ffOn && shown.length === 0 && <p className="mb-6 text-3xl text-muted-foreground">{ffOn.emoji} {ffOn.label}: —</p>}
       <div className={dl.scroll ? "flex snap-x snap-mandatory gap-6 overflow-x-auto pb-4 [&>*]:shrink-0 [&>*]:snap-start" : sidebarMode ? sidebarGridClass : "grid gap-6"} style={dl.scroll || sidebarMode ? undefined : { gridTemplateColumns: `repeat(${dt.cols}, minmax(0, 1fr))` }}>
         {cat && customIngredients(cat.custom_kind, lib, cat.custom_excluded).length > 0 && (
-          <Button variant="ghost" onClick={() => setCompose(cat)} style={dl.scroll ? { width: `${dt.w}rem` } : undefined} className="whitespace-normal tap h-auto flex min-h-64 flex-col justify-between rounded-3xl border-4 border-dashed border-accent bg-card p-5 text-left">
+          <Button variant="ghost" onClick={() => setCompose(cat)} style={dl.scroll ? { width: `${dt.w}rem` } : undefined} className="whitespace-normal tap h-auto flex min-h-64 flex-col justify-between rounded-3xl border-4 border-dashed border-accent bg-card p-5 text-left hover:bg-secondary! hover:text-foreground!">
             <div className="grid h-44 w-full place-items-center rounded-2xl bg-muted text-8xl">✨</div>
             <h3 className="mt-4 break-words font-display text-4xl leading-tight">{customTitleFor(cat, language)}</h3>
             <span className="mt-3 inline-block w-fit rounded-full bg-primary px-5 py-2 font-display text-4xl text-primary-foreground">{euro(cat.custom_price)}</span>
@@ -435,7 +435,7 @@ function TotemMain({ simulate, limit }: { simulate: boolean; limit: number | nul
           <aside aria-label="Categorie" onDragStart={(e) => e.preventDefault()} className={`sticky ${foodFilters.length > 0 ? "top-56" : "top-44"} -ml-4 ${sb.aside} flex shrink-0 select-none flex-col overflow-hidden border-r-2 border-border bg-secondary pl-2 pr-3 sm:-ml-6 sm:pl-3`} style={{ maxHeight: `calc(100dvh - ${(foodFilters.length > 0 ? 22 : 19) + cartLift}rem)` }}>
             {offerMenus.length > 0 && (
               <div className="shrink-0 border-b border-border/60 p-1 pb-2.5">
-                <Button variant="ghost" aria-pressed={viewCat === OFFERS} onClick={() => { setActiveCat(OFFERS); window.scrollTo({ top: 0, behavior: "smooth" }) }} className={`tap flex h-auto w-full flex-col items-center whitespace-normal rounded-2xl border-2 text-center ${sb.btn} ${viewCat === OFFERS ? "border-accent bg-secondary ring-2 ring-accent/60 hover:bg-secondary" : "border-border/60 bg-background/70 hover:bg-background"}`}>
+                <Button variant="ghost" aria-pressed={viewCat === OFFERS} onClick={() => { setActiveCat(OFFERS); window.scrollTo({ top: 0, behavior: "smooth" }) }} className={`tap flex h-auto w-full flex-col items-center whitespace-normal rounded-2xl border-2 text-center ${sb.btn} ${viewCat === OFFERS ? "border-accent bg-secondary ring-2 ring-accent/60 hover:bg-secondary! hover:text-accent!" : "border-border/60 bg-background/70 hover:border-accent/70 hover:bg-background! hover:text-foreground!"}`}>
                   <div className={`grid w-full place-items-center rounded-xl bg-muted/70 ${sb.icon}`}><OffersIcon /></div>
                   <span className={`line-clamp-2 w-full font-display leading-tight uppercase ${sb.label} ${viewCat === OFFERS ? "glow text-accent" : "text-foreground"}`}>{translatedFor(data?.offersTitle ?? "Menu in offerta", data?.offersTitleTr, language)}</span>
                 </Button>
@@ -446,7 +446,7 @@ function TotemMain({ simulate, limit }: { simulate: boolean; limit: number | nul
                 {categories.map((c: Category) => {
                   const on = viewCat === c.id
                   return (
-                    <Button variant="ghost" key={c.id} aria-pressed={on} onClick={() => { setActiveCat(c.id); window.scrollTo({ top: 0, behavior: "smooth" }) }} className={`tap flex h-auto w-full flex-col items-center whitespace-normal rounded-2xl border-2 text-center ${sb.btn} ${on ? "border-accent bg-secondary ring-2 ring-accent/60 hover:bg-secondary" : "border-border/60 bg-background/70 hover:bg-background"}`}>
+                    <Button variant="ghost" key={c.id} aria-pressed={on} onClick={() => { setActiveCat(c.id); window.scrollTo({ top: 0, behavior: "smooth" }) }} className={`tap flex h-auto w-full flex-col items-center whitespace-normal rounded-2xl border-2 text-center ${sb.btn} ${on ? "border-accent bg-secondary ring-2 ring-accent/60 hover:bg-secondary! hover:text-accent!" : "border-border/60 bg-background/70 hover:border-accent/70 hover:bg-background! hover:text-foreground!"}`}>
                       {c.image
                         ? <img src={c.image} alt="" draggable={false} className={`w-full rounded-xl object-cover ${sb.img}`} />
                         : <div className={`grid w-full place-items-center rounded-xl bg-muted/70 ${sb.icon}`}>{categoryIcon(c.name)}</div>}
@@ -477,17 +477,17 @@ function TotemMain({ simulate, limit }: { simulate: boolean; limit: number | nul
         <div className={`grid gap-6 ${tile.cols === 1 ? "grid-cols-1" : tile.cols === 2 ? "grid-cols-2" : "grid-cols-2 md:grid-cols-3"}`}>
           {catLayout.strips && (offerMenus.length > 0 || foodFilters.length > 0 || categories.some((c) => !c.strip)) && (
             <div className="col-span-full flex items-center gap-3">
-              {offerMenus.length > 0 && <Button variant="ghost" onClick={() => setActiveCat(OFFERS)} style={{ height: `${TILE[catLayout.size]!.h * 0.65}rem` }} className="whitespace-normal tap relative w-[26%] shrink-0 overflow-hidden rounded-3xl bg-secondary"><span style={{ fontSize: `${TILE[catLayout.size]!.text * 0.75}rem` }} className="glow font-display leading-none text-accent"><OffersIcon /> {translatedFor(data?.offersTitle ?? "Menu in offerta", data?.offersTitleTr, language).toUpperCase()}</span></Button>}
+              {offerMenus.length > 0 && <Button variant="ghost" onClick={() => setActiveCat(OFFERS)} style={{ height: `${TILE[catLayout.size]!.h * 0.65}rem` }} className="whitespace-normal tap relative w-[26%] shrink-0 overflow-hidden rounded-3xl border-2 border-transparent bg-secondary hover:border-accent/70 hover:bg-secondary! hover:text-accent!"><span style={{ fontSize: `${TILE[catLayout.size]!.text * 0.75}rem` }} className="glow font-display leading-none text-accent"><OffersIcon /> {translatedFor(data?.offersTitle ?? "Menu in offerta", data?.offersTitleTr, language).toUpperCase()}</span></Button>}
               <div className="min-w-0 flex-1"><CategoryStrip light size={catLayout.size} initial={lastCat} onPick={setActiveCat} cats={[...categories.filter((c) => !c.strip), ...foodFilters.map((f) => ({ id: FF + f.id, name: `${f.emoji} ${f.label}`, name_tr: null, image: null } as unknown as Category))]} /></div>
             </div>
           )}
           {!catLayout.strips && offerMenus.length > 0 && (
-            <Button variant="ghost" onClick={() => setActiveCat(OFFERS)} style={{ height: `${tile.h}rem` }} className="whitespace-normal tap relative overflow-hidden rounded-3xl bg-secondary">
+            <Button variant="ghost" onClick={() => setActiveCat(OFFERS)} style={{ height: `${tile.h}rem` }} className="whitespace-normal tap relative overflow-hidden rounded-3xl border-2 border-transparent bg-secondary hover:border-accent/70 hover:bg-secondary! hover:text-accent!">
               <span style={{ fontSize: `${tile.text}rem` }} className="glow relative z-10 font-display leading-none text-accent"><OffersIcon /> {translatedFor(data?.offersTitle ?? "Menu in offerta", data?.offersTitleTr, language).toUpperCase()}</span>
             </Button>
           )}
           {categories.filter(() => !catLayout.strips).map((c: Category) => (
-            <Button variant="ghost" key={c.id} onClick={() => setActiveCat(c.id)} style={{ height: `${tile.h}rem` }} className="whitespace-normal tap relative overflow-hidden rounded-3xl border-4 border-accent bg-card">
+            <Button variant="ghost" key={c.id} onClick={() => setActiveCat(c.id)} style={{ height: `${tile.h}rem` }} className="whitespace-normal tap relative overflow-hidden rounded-3xl border-4 border-accent bg-card hover:bg-secondary! hover:text-accent!">
               {c.image && <img src={c.image} alt="" className="absolute inset-0 h-full w-full object-cover opacity-60" />}
               <span style={{ fontSize: `${tile.text}rem` }} className="glow relative z-10 font-display leading-none text-accent">{translatedFor(c.name, c.name_tr, language).toUpperCase()}</span>
             </Button>
@@ -833,7 +833,7 @@ function CategoryStrip({ cats, onPick, size, initial, light }: { cats: Category[
     <div ref={ref} onScroll={update} onPointerDown={onDown} onPointerMove={onMoveDrag} onPointerUp={onUp} onPointerLeave={onUp} onClickCapture={(e) => { if (drag.current?.moved) { e.stopPropagation(); e.preventDefault() } }} onDragStart={(e) => e.preventDefault()} className="relative col-span-full flex snap-x snap-mandatory items-center gap-4 overflow-x-auto py-4 [scrollbar-width:none]">
       <div aria-hidden className={`${light ? "w-[4%]" : "w-[20%]"} shrink-0`} />
       {cats.map((c, i) => (
-        <Button variant="ghost" data-strip-item key={c.id} onClick={() => onPick(c.id)} className={`whitespace-normal tap relative shrink-0 snap-center overflow-hidden rounded-3xl ${light ? "bg-secondary" : "bg-card"} transition-[opacity,border-color] duration-300 ${light ? "w-[36%]" : "w-[55%] border-4"} ${i === center ? (light ? "" : "border-accent") : `${light ? "" : "border-transparent"} opacity-70`}`} style={{ height: `${tile.h * 1.15 * (light ? 0.5 : 1)}rem` }}>
+        <Button variant="ghost" data-strip-item key={c.id} onClick={() => onPick(c.id)} className={`whitespace-normal tap relative shrink-0 snap-center overflow-hidden rounded-3xl ${light ? "border-2 border-transparent bg-secondary hover:border-accent/70 hover:bg-secondary!" : "bg-card hover:bg-secondary!"} hover:text-accent! transition-[opacity,border-color,background-color] duration-300 ${light ? "w-[36%]" : "w-[55%] border-4"} ${i === center ? (light ? "" : "border-accent") : `${light ? "" : "border-transparent hover:border-accent/60"} opacity-70 hover:opacity-100`}`} style={{ height: `${tile.h * 1.15 * (light ? 0.5 : 1)}rem` }}>
           {c.image && <img src={c.image} alt="" className="absolute inset-0 h-full w-full object-cover opacity-60" />}
           <span style={{ fontSize: `${tile.text * 0.85}rem` }} className="glow relative z-10 font-display leading-none text-accent">{translatedFor(c.name, c.name_tr, language).toUpperCase()}</span>
         </Button>
