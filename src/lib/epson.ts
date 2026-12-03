@@ -226,7 +226,7 @@ ${t(time, ' width="1" height="1" em="false"')}
 ${body}
 <text align="center"/>
 ${t("--------------------------------", ' width="1" height="1" em="false"')}
-${t(`PAGATO CON: ${r.method === "carta" ? "CARTA" : "CONTANTI"}`, ' width="1" height="1" em="true"')}
+${t(`PAGATO CON: ${r.method === "deliveroo" ? "DELIVEROO" : r.method === "carta" ? "CARTA" : "CONTANTI"}`, ' width="1" height="1" em="true"')}
 ${t(`TOTALE PAGATO: ${formatEur(Number(r.amount))}`, ' width="2" height="2" em="true"')}
 ${Number(r.remaining) > 0 ? t(`RESIDUO DA PAGARE: ${formatEur(Number(r.remaining))}`, ' width="1" height="1" em="true"') : t("CONTO SALDATO", ' width="1" height="1" em="true"')}
 ${t("DOCUMENTO NON FISCALE", ' width="1" height="1" em="false"')}

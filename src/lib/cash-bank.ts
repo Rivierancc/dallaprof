@@ -66,7 +66,7 @@ export const cashTotal = (items: CashLine[]) => items.reduce((sum, item) => sum 
 export const cashPaidTotal = (items: CashLine[]) => cashTotal(items.filter(item => item.paid));
 export const cashUnpaidTotal = (items: CashLine[]) => cashTotal(items.filter(item => !item.paid));
 export const unpaidLineIds = (items: CashLine[]) => items.filter(item => !item.paid).map(item => item.id);
-export const cashMethodLabel = (method: string) => method === 'carta' ? 'Carta' : 'Contanti';
+export const cashMethodLabel = (method: string) => method === 'deliveroo' ? 'Deliveroo' : method === 'carta' ? 'Carta' : 'Contanti';
 export function splitCashLine(items: CashLine[], id: string, makeId: () => string = () => crypto.randomUUID()): CashLine[] {
   return items.flatMap(item => item.id === id && item.qty > 1 ? Array.from({ length: item.qty }, () => ({ ...item, id: makeId(), qty: 1 })) : [item]);
 }

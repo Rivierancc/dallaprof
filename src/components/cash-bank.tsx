@@ -6,6 +6,7 @@ import { ChevronLeft, ChevronRight, Settings, Plus, Minus, Trash2, Split, Save, 
 import { Button } from '@/components/ui/button';
 import { archiveCashTab, cashData, payCashTab, saveCashColor, saveCashTab } from '@/lib/cash-bank.functions';
 import { cashLeaveAction, cashLineNotes, cashMethodLabel, cashPaidTotal, cashReference, cashTotal, cashUnpaidTotal, CASH_PALETTE, defaultCategoryColor, OFFERS_CATEGORY, pageProducts, splitCashLine, unpaidLineIds, type CashLine, type CashTab } from '@/lib/cash-bank';
+import { deliveryCatalog, deliveryPaymentAllowed } from '@/lib/deliveroo';
 import { CashProductDetail } from '@/components/cash-product-detail';
 import { CashComposeDetail } from '@/components/cash-compose-detail';
 import { CashOpenTabs } from '@/components/cash-open-tabs';
@@ -20,8 +21,12 @@ import { companyQuery } from '@/components/company-identity';
 import { bannerQueryOptions } from '@/components/display-banner';
 
 export function CashBank({ name }: { name: string }) {
- const { data: menu } = useSuspenseQuery(menuQueryOptions);
+ const { data: baseMenu } = useSuspenseQuery(menuQueryOptions);
  const { data } = useSuspenseQuery(cashQueryOptions);
+ const [delivery, setDelivery] = useState(false);
+ const deliveryMenu = deliveryCatalog(data.delivery, baseMenu.products);
+ const menu = { ...baseMenu, ...(delivery ? deliveryMenu : {}) };
+ const allProducts = [...baseMenu.products, ...deliveryMenu.products];
  const qc = useQueryClient(); const router = useRouter();
  const saveTab = useServerFn(saveCashTab); const saveColor = useServerFn(saveCashColor); const lock = useServerFn(lockKitchen); const refresh = useServerFn(cashData);
  const archive = useServerFn(archiveCashTab); const [archiveConfirm, setArchiveConfirm] = useState(false);
@@ -53,8 +58,8 @@ export function CashBank({ name }: { name: string }) {
      const rows = Math.max(1, Math.floor((rect.height + 12) / 208));
      setColumns(cols); setCapacity(cols * rows);
    }); observer.observe(element); return () => observer.disconnect();
- }, [openTabs]);
- const offerProducts = menu.products.filter(p => isCombo(p) || p.combo_offer).sort((a, b) => Number(b.combo_offer) - Number(a.combo_offer));
+ }, [openTabs, delivery]);
+ const offerProducts = delivery ? [] : menu.products.filter(p => isCombo(p) || p.combo_offer).sort((a, b) => Number(b.combo_offer) - Number(a.combo_offer));
  const isOffers = category === OFFERS_CATEGORY;
  const activeCat = isOffers ? undefined : menu.categories.find(c => c.id === category);
  const hasCompose = Boolean(activeCat && !search.trim() && customIngredients(activeCat.custom_kind, menu.ingredients, activeCat.custom_excluded).length > 0);
@@ -67,7 +72,7 @@ export function CashBank({ name }: { name: string }) {
  const pages = pageProducts(tiles, capacity); const activePage = Math.min(page, Math.max(0, pages.length - 1));
  const total = cashTotal(lines); const paid = cashPaidTotal(lines); const unpaid = cashUnpaidTotal(lines);
  const update = (next: CashLine[]) => { setLines(next); setDirty(true); setMessage(''); };
- const tileColorFor = (p: Product) => data.colors[p.id] || defaultCategoryColor(isOffers ? OFFERS_CATEGORY : p.category_id, menu.categories);
+ const tileColorFor = (p: Product) => delivery ? 'var(--delivery-brand)' : data.colors[p.id] || defaultCategoryColor(isOffers ? OFFERS_CATEGORY : p.category_id, menu.categories);
  const addProduct = (p: Product) => {
    if (swiped.current) { swiped.current = false; return; }
    if (colorsMode) { setColorProduct(p); setColorDraft(tileColorFor(p)); return; }
@@ -76,7 +81,7 @@ export function CashBank({ name }: { name: string }) {
  };
  const loadTab = (tab: CashTab | 'new', nextMessage = '') => {
    if (tab === 'new') { setId(''); setRevision(0); setLabel(''); setPeople(null); setCustomerNumber(null); setLines([]); setDineOption('qui'); }
-   else { setId(tab.id); setRevision(tab.revision); setLabel(tab.label); setPeople(tab.people); setCustomerNumber(tab.customer_number); setLines(tab.items); setDineOption(tab.dine_option); }
+   else { setId(tab.id); setRevision(tab.revision); setLabel(tab.label); setPeople(tab.people); setCustomerNumber(tab.customer_number); setLines(tab.items); setDineOption(tab.dine_option); const isDelivery = deliveryPaymentAllowed(tab.items.map(i => i.productId), deliveryMenu.products.map(p => p.id)); setDelivery(isDelivery); setCategory(isDelivery ? deliveryMenu.categories[0]?.id ?? '' : baseMenu.categories[0]?.id ?? ''); }
    setDirty(false); setOpenTabs(false); setMessage(nextMessage);
  };
  const save = async (savedText = 'Conto salvato'): Promise<boolean> => {
@@ -131,7 +136,7 @@ export function CashBank({ name }: { name: string }) {
    return () => { document.removeEventListener('visibilitychange', onVisibility); window.removeEventListener('pagehide', onPageHide); };
  }, []);
  useBlocker({ shouldBlockFn: async () => (await ensureSavedBeforeLeave()) === 'failed', enableBeforeUnload: false });
- const pay = async (method: 'contanti' | 'carta') => {
+ const pay = async (method: 'contanti' | 'carta' | 'deliveroo') => {
    if (busy || !revision || !lines.length) return;
    if (dirty) { setMessage('Salva prima il conto: le modifiche non salvate non si possono incassare.'); return; }
    const ids = unpaidLineIds(lines);
@@ -157,11 +162,11 @@ export function CashBank({ name }: { name: string }) {
    finally { setPrinting(false); }
  };
  if (openTabs) {
-   return <CashOpenTabs tabs={data.tabs} products={menu.products} onClose={() => setOpenTabs(false)} onSelect={tab => { setOpenTabs(false); void requestTab(tab); }}/>;
+   return <CashOpenTabs tabs={data.tabs} products={allProducts} onClose={() => setOpenTabs(false)} onSelect={tab => { setOpenTabs(false); void requestTab(tab); }}/>;
  }
- return <div className="cash-bank bg-background text-foreground">
+ return <div className={`cash-bank bg-background text-foreground${delivery ? ' cash-deliveroo' : ''}`}>
   <header className="cash-header border-b bg-card">
-    <div className="flex min-w-0 items-center gap-3"><span className="cash-brand-icon"><Store size={24}/></span><div className="min-w-0"><h1 className="cash-brand-name">{name || 'Cassa Banco'}</h1><p className="text-sm text-muted-foreground">Cassa Banco <span className="ml-2 text-xs">· Incassi e scontrini</span></p></div></div>
+    <div className="flex min-w-0 items-center gap-3"><span className="cash-brand-icon"><Store size={24}/></span><div className="min-w-0"><h1 className="cash-brand-name">{name || 'Cassa Banco'}</h1><p className="text-sm text-muted-foreground">{delivery ? 'Deliveroo' : 'Cassa Banco'} <span className="ml-2 text-xs">· Incassi e scontrini</span></p></div></div>
     <div className="flex items-center gap-2">
       <Button variant="outline" disabled={busy} onClick={() => void openTabsList()} className="cash-command"><FolderOpen size={18}/>Ordini aperti <span className="cash-count">{data.tabs.length}</span></Button>
       <Button variant="outline" disabled={busy} onClick={() => void requestTab('new')} className="cash-command"><Plus size={18}/><span className="hidden sm:inline">Nuovo conto</span></Button>
@@ -169,24 +174,28 @@ export function CashBank({ name }: { name: string }) {
     </div>
   </header>
   {settings && <div className="cash-settings border-b bg-card">
-    <Button variant={colorsMode ? 'default' : 'outline'} onClick={() => { setColorsMode(!colorsMode); setSettings(false); }}><Palette size={18}/>Colori tessere</Button>
+    <Button disabled={delivery} variant={colorsMode ? 'default' : 'outline'} onClick={() => { setColorsMode(!colorsMode); setSettings(false); }}><Palette size={18}/>Colori tessere</Button>
     <Button variant="outline" onClick={async () => { if (document.fullscreenElement) await document.exitFullscreen(); else await document.documentElement.requestFullscreen().catch(() => setMessage('Schermo intero non disponibile')); }}><Maximize size={18}/>Schermo intero</Button>
     <Button variant="outline" disabled={busy} onClick={async () => { const res = await ensureSavedBeforeLeave(); if (res === 'failed') return; await lock({ data: gateFlags() }); await router.invalidate(); }}><Lock size={18}/>Blocca</Button>
   </div>}
   <div className="cash-workarea">
     <nav aria-label="Categorie" className="cash-categories border-r bg-card">
-     <p className="cash-section-label">CATEGORIE</p>
+     <p className="cash-section-label">{delivery ? 'DELIVEROO' : 'CATEGORIE'}</p>
+     {(delivery || deliveryMenu.products.length > 0) && <Button variant="outline" disabled={busy} className="cash-category cash-delivery-entry" onClick={async () => {
+       const res = await ensureSavedBeforeLeave(); if (res === 'failed') return;
+       loadTab('new'); setColorsMode(false); setDelivery(!delivery); setCategory(delivery ? baseMenu.categories[0]?.id ?? '' : deliveryMenu.categories[0]?.id ?? ''); setSearch(''); setPage(0);
+     }}>{delivery ? <ChevronLeft size={22}/> : <ShoppingBag size={22}/>}<span>{delivery ? 'Torna al banco' : 'Deliveroo'}</span></Button>}
     {offerProducts.length > 0 && <Button variant="ghost" aria-pressed={isOffers} className="cash-category" style={{ '--cat-color': defaultCategoryColor(OFFERS_CATEGORY, menu.categories) } as CSSProperties} onClick={() => { setCategory(OFFERS_CATEGORY); setPage(0); setSearch(''); }}>
       <span aria-hidden="true" className="text-xl leading-none">🍱</span>
       <span>{menu.offersTitle || 'Menu in offerta'}</span><span className="cash-category-count">{offerProducts.length}</span>
     </Button>}
-    {menu.categories.map(c => <Button variant="ghost" key={c.id} aria-pressed={category === c.id} className="cash-category" style={{ '--cat-color': defaultCategoryColor(c.id, menu.categories) } as CSSProperties} onClick={() => { setCategory(c.id); setPage(0); setSearch(''); }}>
+    {menu.categories.map(c => <Button variant="ghost" key={c.id} aria-pressed={category === c.id} className="cash-category" style={{ '--cat-color': delivery ? 'var(--delivery-brand)' : defaultCategoryColor(c.id, menu.categories) } as CSSProperties} onClick={() => { setCategory(c.id); setPage(0); setSearch(''); }}>
        {c.image ? <img src={c.image} alt="" className="cash-category-image"/> : <Utensils size={22}/>}
        <span>{c.name}</span><span className="cash-category-count">{menu.products.filter(p => p.category_id === c.id).length}</span>
      </Button>)}
     </nav>
     <main className="cash-catalog">
-    <div className="cash-catalog-heading"><div><p className="cash-section-label">{colorsMode ? 'PERSONALIZZA CORNICI' : 'MENU DEL LOCALE'}</p><h2 className="text-xl font-bold">{isOffers ? (menu.offersTitle || 'Menu in offerta') : activeCat?.name || 'Prodotti'}</h2></div>
+    <div className="cash-catalog-heading"><div><p className="cash-section-label">{colorsMode ? 'PERSONALIZZA CORNICI' : delivery ? 'LISTINO DELIVEROO' : 'MENU DEL LOCALE'}</p><h2 className="text-xl font-bold">{isOffers ? (menu.offersTitle || 'Menu in offerta') : activeCat?.name || 'Prodotti'}</h2></div>
       <label className="cash-search"><Search size={18}/><input aria-label="Cerca prodotto" value={search} onChange={e => { setSearch(e.target.value); setPage(0); }} placeholder="Cerca prodotto…"/></label>
      </div>
      <div ref={viewport} className="cash-product-viewport" onPointerDown={e => { startX.current = e.clientX; swiped.current = false; }} onPointerUp={e => { const start = startX.current; startX.current = null; if (start !== null && Math.abs(e.clientX - start) > 55) { swiped.current = true; setPage(Math.max(0, Math.min(pages.length - 1, activePage + (e.clientX < start ? 1 : -1)))); } }} onPointerCancel={() => { startX.current = null; }}>
@@ -208,7 +217,7 @@ export function CashBank({ name }: { name: string }) {
          {p.image && <img src={p.image} alt="" className="cash-product-image" loading="lazy"/>}
          <span className="cash-product-name">{isOffers ? `🍱 ${displayName}` : displayName}</span>
          <span className="cash-product-ingredients">{isOffers ? ([p.name, includedNames].filter(Boolean).join(' · ') || p.description) : (p.ingredients.join(', ') || p.description)}</span>
-         <span className="cash-product-price">{p.sold_out ? 'Esaurito' : euro(displayPrice)}</span>
+         <span className="cash-product-price">{p.sold_out ? (delivery ? 'Da configurare' : 'Esaurito') : euro(displayPrice)}</span>
        </Button>;
       })}
       </div>
@@ -235,7 +244,7 @@ export function CashBank({ name }: { name: string }) {
             else setMessage('Categoria non più presente nel menu.');
             return;
           }
-          const product=menu.products.find(p=>p.id===l.productId);
+          const product=allProducts.find(p=>p.id===l.productId);
           if(product)setDetail({product,line:l,asMenu:Boolean(l.asMenu)});
           else setMessage('Prodotto non più presente nel menu.');
         }}><strong className="min-w-0 flex-1">{l.name}</strong><strong className="whitespace-nowrap">{euro(l.price*l.qty)}</strong></Button>
@@ -254,8 +263,10 @@ export function CashBank({ name }: { name: string }) {
        {message && <p role="status" className="text-sm">{message}</p>}
        <Button disabled={!lines.length || busy || (!dirty && revision > 0)} onClick={() => void save()} className="cash-save"><Save size={20}/>{busy ? 'Salvataggio…' : 'Salva conto'}</Button>
        {revision > 0 && unpaid > 0 && <div className="cash-pay-row">
+        {deliveryPaymentAllowed(lines.map(l => l.productId), deliveryMenu.products.map(p => p.id)) ? <Button className="cash-delivery-payment" disabled={busy || dirty} onClick={() => void pay('deliveroo')}><ShoppingBag size={18}/>Pagamento Deliveroo<span className="cash-pay-amount">{euro(unpaid)}</span></Button> : <>
         <Button variant="outline" disabled={busy || dirty} onClick={() => void pay('contanti')}><Banknote size={18}/>Contanti<span className="cash-pay-amount">{euro(unpaid)}</span></Button>
         <Button variant="outline" disabled={busy || dirty} onClick={() => void pay('carta')}><CreditCard size={18}/>Carta<span className="cash-pay-amount">{euro(unpaid)}</span></Button>
+       </>}
        </div>}
        {revision > 0 && <Button variant="ghost" disabled={busy || dirty} onClick={() => setArchiveConfirm(true)}>{unpaid > 0 ? 'Archivia senza incassare' : 'Chiudi conto saldato'}</Button>}
       </footer>
@@ -267,7 +278,7 @@ export function CashBank({ name }: { name: string }) {
     <label className="my-5 flex items-center gap-3">Colore libero<input type="color" aria-label="Colore libero" value={colorDraft || '#218b62'} onChange={e => setColorDraft(e.target.value)}/></label>
    <div className="flex gap-3"><Button variant="outline" disabled={busy} onClick={() => setColorDraft('')}>Colore categoria</Button><Button disabled={busy} onClick={async () => { setBusy(true); try { await saveColor({ data: { productId:colorProduct.id, color:colorDraft } }); await qc.invalidateQueries({ queryKey:cashQueryOptions.queryKey }); setColorProduct(null); } catch { setMessage('Colore non salvato'); } finally { setBusy(false); } }}>Salva colore</Button></div>
   </section></div>}
- {detail && <CashProductDetail key={detail.line?.id ?? `${detail.product.id}-${detail.asMenu ? 'm' : 's'}`} product={detail.product} allProducts={menu.products} line={detail.line} ingredients={menu.ingredients} initialAsMenu={Boolean(detail.asMenu)} onClose={()=>setDetail(null)} onConfirm={line=>{update(detail.line ? lines.map(l=>l.id===line.id?line:l) : [...lines,line]);setDetail(null);}}/>}
+ {detail && <CashProductDetail key={detail.line?.id ?? `${detail.product.id}-${detail.asMenu ? 'm' : 's'}`} product={detail.product} allProducts={allProducts} line={detail.line} ingredients={menu.ingredients} initialAsMenu={Boolean(detail.asMenu)} onClose={()=>setDetail(null)} onConfirm={line=>{update(detail.line ? lines.map(l=>l.id===line.id?line:l) : [...lines,line]);setDetail(null);}}/>}
  {compose && <CashComposeDetail key={compose.line?.id ?? compose.category.id} category={compose.category} line={compose.line} ingredients={menu.ingredients} onClose={()=>setCompose(null)} onConfirm={line=>{update(compose.line ? lines.map(l=>l.id===line.id?line:l) : [...lines,line]);setCompose(null);}}/>}
   {receipt && <div className="cash-modal-backdrop"><section role="dialog" aria-modal="true" aria-label="Scontrino di banco" className="cash-modal bg-card">
     <div className="flex items-center justify-between"><h2 className="text-xl font-bold">Scontrino di banco</h2><Button variant="ghost" size="icon" aria-label="Chiudi scontrino" onClick={() => setReceipt(null)}><X/></Button></div>

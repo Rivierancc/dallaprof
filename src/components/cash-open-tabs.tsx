@@ -24,7 +24,7 @@ export function CashOpenTabs({ tabs, products, onClose, onSelect }: {
       <div className="cash-open-grid">
         {tabs.map(tab => <article key={tab.id} className="cash-open-card bg-card">
           <div className="cash-open-reference border-b">
-            <div className="min-w-0"><h2 className="text-xl font-bold">{tab.label}</h2>
+            <div className="min-w-0">{tab.items.some(l => products.find(p => p.id === l.productId)?.category_id.startsWith('deliveroo:')) && <span className="cash-delivery-tag">Deliveroo</span>}<h2 className="text-xl font-bold">{tab.label}</h2>
               <p className="mt-1 text-sm text-muted-foreground">{tab.people ? `${tab.people} persone · ` : ''}{tab.dine_option === 'asporto' ? 'Asporto' : 'Al banco'} · {new Date(tab.updated_at).toLocaleTimeString('it', { hour: '2-digit', minute: '2-digit' })}</p>
             </div><strong className="cash-open-amount">{euro(tab.total)}</strong>
           </div>

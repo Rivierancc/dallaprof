@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-const mocks = vi.hoisted(() => ({ requireStaff:vi.fn(), from:vi.fn(), write:vi.fn(), mode:'alongside', revisionFilter:vi.fn() }));
+const mocks = vi.hoisted(() => ({ requireStaff:vi.fn(), from:vi.fn(), rpc:vi.fn(), write:vi.fn(), mode:'alongside', revisionFilter:vi.fn() }));
 vi.mock('@tanstack/react-start', () => ({
  createServerOnlyFn: (fn: unknown) => fn,
  createServerFn: () => {
@@ -9,15 +9,17 @@ vi.mock('@tanstack/react-start', () => ({
  }
 }));
 vi.mock('@/lib/staff.server', () => ({ requireStaff:mocks.requireStaff }));
-vi.mock('@/lib/venue.server', () => ({ venueAdmin: async () => ({ from:mocks.from }), currentVenueId: async () => '00000000-0000-0000-0000-000000000001' }));
-import { saveCashColor, saveCashTab } from '@/lib/cash-bank.functions';
+vi.mock('@/lib/venue.server', () => ({ venueAdmin: async () => ({ from:mocks.from, rpc:mocks.rpc }), currentVenueId: async () => '00000000-0000-0000-0000-000000000001' }));
+import { payCashTab, saveCashColor, saveCashTab } from '@/lib/cash-bank.functions';
+import { deliveryData } from '@/lib/deliveroo.functions';
 describe('Accesso Cassa Banco', () => {
  beforeEach(() => {
   vi.clearAllMocks(); mocks.mode='alongside'; mocks.requireStaff.mockResolvedValue(undefined);
   mocks.from.mockImplementation((table:string) => {
    if(table==='license') return { select: () => ({ single: async () => ({ data:{ cash_mode:mocks.mode, status:'active', expires_at:null },error:null }) }) };
-   if(table==='menu_products') return { update:mocks.write, select: () => ({ eq: () => ({ in: async () => ({ data:[{ id:'p',name:'Panino',price:7,sold_out:false }],error:null }) }) }) };
-   if(table==='menu_ingredients') return { select:()=>({eq:()=>({limit:async()=>({data:[],error:null})})}) };
+   if(table==='menu_products') return { update:mocks.write, select: () => ({ eq: () => ({ limit: async () => ({ data:[{ id:'p',name:'Panino',price:7,sold_out:false }],error:null }) }) }) };
+   if(table==='menu_ingredients') return { select:()=>({limit:async()=>({data:[],error:null})}) };
+   if(table==='cash_delivery_products') return { select:()=>({order:()=>({limit:async()=>({data:[],error:null})})}) };
    if(table==='cash_tabs') return { update: () => ({ eq: (key:string,value:unknown) => {
     mocks.revisionFilter(key,value);
     return { eq:(key2:string,value2:unknown) => { mocks.revisionFilter(key2,value2); return { is: () => ({ select: () => ({ maybeSingle: async () => ({ data:null,error:null }) }) }) }; } };
@@ -29,6 +31,18 @@ describe('Accesso Cassa Banco', () => {
   mocks.requireStaff.mockRejectedValue(new Error('Inserisci il PIN del personale'));
   await expect(saveCashColor({ data:{ productId:'p',color:'#112233' } })).rejects.toThrow('PIN');
   expect(mocks.from).not.toHaveBeenCalled();
+ });
+ it('senza PIN non legge il listino Deliveroo privato', async () => {
+  mocks.requireStaff.mockRejectedValue(new Error('Inserisci il PIN del personale'));
+  await expect(deliveryData()).rejects.toThrow('PIN');
+  expect(mocks.from).not.toHaveBeenCalled();
+ });
+ it('registra il metodo Deliveroo senza convertirlo in contanti', async () => {
+  mocks.rpc.mockResolvedValue({ data:{amount:13,method:'deliveroo',revision:2,paymentId:'pay',createdAt:'2026-12-03T13:00:00Z',remaining:0,lines:[]},error:null });
+  const result = await payCashTab({data:{id:'00000000-0000-0000-0000-000000000099',revision:1,method:'deliveroo',lineIds:['one']}});
+  expect(mocks.rpc).toHaveBeenCalledWith('record_cash_payment',expect.objectContaining({p_method:'deliveroo',p_revision:1,p_line_ids:['one']}));
+  expect(result.method).toBe('deliveroo');
+  expect(result.amount).toBe(13);
  });
  it('la licenza spenta blocca le modifiche anche con PIN valido', async () => {
   mocks.mode='off';

@@ -78,3 +78,7 @@
 - [ ] Pagamenti parziali, divisione conti, sconti e righe pagate barrate; richiede la fase conti persistenti.
 - [ ] Fiscalità: reparti verificati, scontrini per quota, annulli, chiusura e inattività; richiede documentazione e prove sulla Epson del locale.
 - [ ] Fatture separate: XML validato e collegamento ai documenti; richiede conferma procedura contabile e canale di invio.
+
+- [x] Deliveroo: 123 prodotti in 19 sottocategorie, interfaccia turchese e Pagamento Deliveroo separato, listino modificabile da Gestione menu. 52 controlli automatici superati, categorie/dettaglio/pulsante verificati in schermata isolata con listino reale a 817×745 e 390×844, senza errori.
+- [ ] Deliveroo: conferma prezzi Bubble tea Pesca/Tropical blue e prezzi/composizione dei due menù hamburger; quattro tessere non vendibili in attesa della risposta.
+- [ ] Deliveroo: incasso completo dalla Cassa Banco sbloccata e prova stampa reale; servono PIN del personale e stampante locale.

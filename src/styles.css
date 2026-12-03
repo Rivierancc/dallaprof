@@ -299,6 +299,15 @@ html:has(.cash-bank) { font-size: 16px; }
  min-height: 100dvh; background: var(--background); color: var(--foreground);
  letter-spacing: 0;
 }
+.cash-bank { --delivery-brand: #00a5a0; --delivery-ink: #006864; --delivery-surface: #e5f6f6; }
+.cash-bank.cash-deliveroo {
+ --background: #edfafa; --card: #f8fefe; --secondary: #d9f1f0; --muted: #d9f1f0;
+ --primary: #007f7b; --ring: #007f7b; --accent: #cff1ef; --accent-foreground: #005c59;
+ --border: #a6dcd9; --input: #a6dcd9;
+}
+.cash-bank .cash-delivery-entry { color: var(--delivery-ink); background: var(--delivery-surface); border-color: var(--delivery-brand); }
+.cash-bank .cash-delivery-payment { grid-column: 1 / -1; white-space: normal; height: auto; min-height: 54px; background: var(--delivery-brand); color: var(--primary-foreground); }
+.cash-delivery-tag { display: inline-block; font-size: 12px; font-weight: 800; color: var(--delivery-ink); margin-bottom: 8px; }
 .cash-bank button { border-radius: 8px; letter-spacing: 0; }
 .cash-bank * { border-color: var(--border); }
 .cash-bank .cash-product { border-color: var(--tile-color,var(--border)); }

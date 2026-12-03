@@ -14,6 +14,51 @@ export type Database = {
   }
   public: {
     Tables: {
+      cash_delivery_products: {
+        Row: {
+          active: boolean
+          category: string
+          choice_groups: NonNullable<Json>
+          description: string
+          id: string
+          name: string
+          position: number
+          price: number | null
+          venue_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          category: string
+          choice_groups?: NonNullable<Json>
+          description?: string
+          id?: string
+          name: string
+          position?: number
+          price?: number | null
+          venue_id: string
+        }
+        Update: {
+          active?: boolean
+          category?: string
+          choice_groups?: NonNullable<Json>
+          description?: string
+          id?: string
+          name?: string
+          position?: number
+          price?: number | null
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cash_delivery_products_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       cash_payments: {
         Row: {
           amount: number

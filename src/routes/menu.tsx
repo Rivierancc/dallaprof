@@ -1,3 +1,5 @@
+import { DeliverooEditor } from "@/components/deliveroo-editor";
+import { deliveryQueryOptions } from "@/lib/deliveroo.functions";
 import { StaffFullscreenButton } from "@/components/staff-display";
 import { venuePageTitle } from "@/lib/page-title";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
@@ -49,6 +51,7 @@ export const Route = createFileRoute("/menu")({
       kitchenStatus(),
       context.queryClient.ensureQueryData(menuQueryOptions),
     ]);
+    if (status.unlocked) await context.queryClient.ensureQueryData(deliveryQueryOptions);
     return status;
   },
   head: ({ matches }) => ({
@@ -91,6 +94,7 @@ function MenuEditor() {
   const [view, setView] = useState<View>("inline");
   const [jump, setJump] = useState(0);
   const [foldOpen, setFoldOpen] = useState(false);
+  const [deliveryOpen, setDeliveryOpen] = useState(false);
   const [panel, setPanel] = useState<"offers" | "salato" | "dolce" | null>(null);
   const { index: textScale, change: changeTextScale } = useTextScale();
 
@@ -403,6 +407,8 @@ function MenuEditor() {
     },
   };
 
+  if (deliveryOpen) return <DeliverooEditor onClose={() => setDeliveryOpen(false)}/>;
+
   return (
     <main className="min-h-screen p-6 pb-[50vh]">
       <header className="mb-6 flex flex-wrap items-start justify-between gap-4">
@@ -416,6 +422,7 @@ function MenuEditor() {
           </div>
         </div>
         <MenuSettingsMenu>
+          <StaffChip onClick={() => setDeliveryOpen(true)}>🛍️ Listino Deliveroo</StaffChip>
           <div className="grid gap-2 border-b border-border pb-2">
             <Link to="/cerca-piatti" className={staffChipClass}>🔍 Cerca piatti</Link>
             <Link to="/admin" className={staffChipClass}>⚙️ Admin</Link>

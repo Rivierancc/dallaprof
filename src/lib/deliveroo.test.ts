@@ -1,0 +1,28 @@
+import { describe, expect, it } from 'vitest';
+import { deliveryCatalog, deliveryPaymentAllowed, type DeliveryProduct } from './deliveroo';
+import { cashMethodLabel, priceCashLines } from './cash-bank';
+
+const row = (name: string, price: number | null, category = 'Piadine'): DeliveryProduct => ({ id: name, name, category, price, description: 'stracchino, prosciutto cotto', position: 0, active: true, choice_groups: [] });
+describe('Listino Deliveroo separato', () => {
+  it('mantiene piadine e hamburger in sottocategorie distinte', () => {
+    const menu = deliveryCatalog([row('Piadina AC/DC', 13), row('Hamburger Picasso', 9.3, 'Hamburger')]);
+    expect(menu.categories.map(c => c.name)).toEqual(['Piadine', 'Hamburger']);
+    expect(menu.products[0]?.category_id).not.toBe(menu.products[1]?.category_id);
+  });
+  it.each([['Piadina AC/DC',13],['Panino VANONI',15.8],['Hamburger Picasso',9.3],['Toast Matematica',11.5],['Ichnusa 33cl',4.5]])('calcola %s dal prezzo Deliveroo di %s euro, non dal prezzo inviato', (name, price) => {
+    const products = deliveryCatalog([row(name,price)]).products;
+    const lines = priceCashLines([{ id: 'r', productId: name, name, price: 0.01, qty: 2, note: '' }], products);
+    expect(lines[0]?.price).toBe(price);
+    expect(lines[0]?.qty).toBe(2);
+  });
+  it('non vende Bubble tea Pesca a zero mentre manca il prezzo confermato', () => {
+    const products = deliveryCatalog([row('Bubble tea Pesca',null)]).products;
+    expect(() => priceCashLines([{id:'r',productId:'Bubble tea Pesca',name:'Pesca',price:6,qty:1,note:''}],products)).toThrow('disponibile');
+  });
+  it('non tratta Pagamento Deliveroo come contanti o carta', () => {
+    expect(cashMethodLabel('deliveroo')).toBe('Deliveroo');
+    expect(deliveryPaymentAllowed(['d1','d2'], ['d1','d2'])).toBe(true);
+    expect(deliveryPaymentAllowed(['d1','banco'], ['d1','d2'])).toBe(false);
+    expect(deliveryPaymentAllowed([], ['d1'])).toBe(false);
+  });
+});
