@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cashIsTotemTab, cashTotemTab, defaultCategoryColor, type TotemOrderRow } from './cash-bank';
+import { cashIsTotemTab, cashLinesToOrderItems, cashTotemTab, defaultCategoryColor, priceCashLines, splitCashLine, type TotemOrderRow } from './cash-bank';
 
 const order: TotemOrderRow = {
   id: '7c1f2a34-0000-4000-8000-000000000001',
@@ -35,6 +35,33 @@ describe('Ordini del Totem in Cassa Banco', () => {
   it('non assegna quantità zero o mancante', () => {
     const tab = cashTotemTab({ ...order, items: [{ id: 'z', productId: 'p', name: 'Caffè', price: 1.5 }] });
     expect(tab.items[0]?.qty).toBe(1);
+  });
+  it('mappa i piatti personalizzati del Totem (es. Crea la tua piadina) e li preserva nel ricalcolo', () => {
+    const customOrder: TotemOrderRow = {
+      id: 'f4148633-8539-4163-bad1-28b9af80d4c1',
+      order_number: 41,
+      dine_option: 'qui',
+      total: '28.50',
+      created_at: '2026-12-03T15:00:00.000Z',
+      items: [
+        { id: 'c1', name: 'Crea la tua piadina', price: 13.5, qty: 2, extras: ['Grana padano', 'Salsa barbecue'] },
+      ],
+    };
+    const tab = cashTotemTab(customOrder);
+    expect(tab.order_id).toBe(customOrder.id);
+    expect(tab.items[0]?.totemFixed).toBe(true);
+    const split = splitCashLine(tab.items, 'c1', () => crypto.randomUUID());
+    expect(split).toHaveLength(2);
+    const priced = priceCashLines(split, [], [], [], [], tab.items);
+    expect(priced.map(l => l.price)).toEqual([13.5, 13.5]);
+  });
+  it('riconosce un conto di banco collegato tramite order_id e converte le righe per la Cucina', () => {
+    expect(cashIsTotemTab({ order_id: order.id })).toBe(true);
+    const tab = cashTotemTab(order);
+    const kitchenItems = cashLinesToOrderItems(tab.items);
+    expect(kitchenItems[1]?.extras).toContain('Formaggio');
+    expect(kitchenItems[1]?.extras).toContain('Patate');
+    expect(kitchenItems[1]?.removed).toEqual(['Cipolla']);
   });
 });
 
