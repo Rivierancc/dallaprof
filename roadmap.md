@@ -1,4 +1,5 @@
 # Intervento totem
+- [x] Cassa: pulsanti di configurazione (Gestione, Testo, Stampanti, Fiscale, Cucina affiancata) raccolti sotto il menu a ingranaggio «Impostazioni», lasciando in barra Schermo, Cucina, Totem/Sala ed Esci; miniatura Display in Cassa spenta di default (resta riaccendibile da Admin). Manuale aggiornato, 26 prove automatiche superate e build OK; schermata sbloccata da verificare col PIN personale.
 - [x] Presentazione: software e destinatario distinti, senza attribuire sviluppo o partnership; manuale aggiornato, Iemme System verificato su computer e telefono, collegamento al manuale funzionante e 11 prove superate.
 - [x] Eliminazione locale da Super Admin: doppia conferma nome/password Master, cancellazione atomica con cascata solo del locale scelto, locale principale protetto e manuale aggiornato; prove automatiche e accesso protetto verificati.
 - [ ] Eliminazione locale: prova completa nel vero Super Admin sbloccato su un locale temporaneo; manca la password Master nel browser e la connessione di prova non ha permesso di eseguire la cancellazione protetta.

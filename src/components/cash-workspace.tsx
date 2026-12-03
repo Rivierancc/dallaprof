@@ -64,11 +64,21 @@ export function CashOpening({ onOpen, error, loading, controls }: { onOpen: () =
   );
 }
 
-export function CashWorkspaceMenu({ onClose, error, busy }: { onClose: () => void; error: string; busy: boolean }) {
-  const [visible, setVisible] = useState(false);
+export function CashWorkspaceMenu({
+  onClose, error, busy, open, onOpenChange, hideTrigger = false,
+}: {
+  onClose: () => void; error: string; busy: boolean; open?: boolean; onOpenChange?: (next: boolean) => void; hideTrigger?: boolean;
+}) {
+  const [internalVisible, setInternalVisible] = useState(false);
   const [closing, setClosing] = useState(false);
+  const visible = open ?? internalVisible;
+  const setVisible = (next: boolean) => {
+    if (!next) setClosing(false);
+    if (onOpenChange) onOpenChange(next);
+    else setInternalVisible(next);
+  };
   return <>
-    <StaffChip onClick={() => { setClosing(false); setVisible(true); }} aria-label="Gestione cassa"><Settings2 className="size-5" />Gestione</StaffChip>
+    {!hideTrigger && <StaffChip onClick={() => { setClosing(false); setVisible(true); }} aria-label="Gestione cassa"><Settings2 className="size-5" />Gestione</StaffChip>}
     <Dialog open={visible} onOpenChange={setVisible}>
       <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] max-w-xl overflow-y-auto">
         <DialogTitle className="font-display text-4xl">{closing ? "Chiusura sessione" : "Gestione cassa"}</DialogTitle>

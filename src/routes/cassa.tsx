@@ -19,6 +19,7 @@ import { KitchenBoard } from "@/components/kitchen-board";
 import { OpenTabs } from "@/components/open-tabs";
 import { CashOpening, CashWorkspaceMenu, useCashWorkspace } from "@/components/cash-workspace";
 import { FiscalPrinter } from "@/components/fiscal-printer";
+import { CassaSettingsMenu } from "@/components/cassa-settings-menu";
 import { useTextScale } from "@/components/text-scale";
 import { TEXT_SCALES, nextTextScaleIndex } from "@/lib/text-scale";
 import { useKitchenFeatures } from "@/components/kitchen-features";
@@ -72,6 +73,8 @@ function Cassa() {
   const [localPrinter, setLocalPrinter] = useState<PrinterCfg>({ ip: "", https: true, auto: true });
   const [fiscalCfg, setFiscalCfg] = useState<FiscalConfig>(DEFAULT_FISCAL_CONFIG);
   const [showCfg, setShowCfg] = useState(false);
+  const [showFiscal, setShowFiscal] = useState(false);
+  const [showWorkspace, setShowWorkspace] = useState(false);
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
 
@@ -123,25 +126,21 @@ function Cassa() {
       <header className="mb-6 flex flex-wrap items-center gap-2">
         <h1 className="mr-auto font-display text-7xl text-accent">Cassa</h1>
         <StaffFullscreenButton />
-        <CashWorkspaceMenu onClose={() => workspace.change(false)} error={workspace.error} busy={busy !== null} />
-        <StaffChip onClick={() => changeTextScale(nextTextScaleIndex(textScale))} aria-label="Ingrandisci il testo">
-          🔠 {TEXT_SCALES[textScale]?.label}
-        </StaffChip>
-        <StaffChip onClick={() => setShowCfg(!showCfg)} aria-expanded={showCfg} aria-label="Stampanti Epson" tone={hasAnyPrinter ? "success" : "secondary"}>
-          🖨️ Stampanti {hasAnyPrinter ? "✓" : "—"}
-        </StaffChip>
-        <FiscalPrinter onConfigChange={setFiscalCfg} verifyStaff={async () => {
-          const session = await checkStaff();
-          if (!session.unlocked) {
-            router.invalidate();
-            throw new Error("Accesso personale scaduto: reinserisci il PIN prima di usare il registratore.");
-          }
-        }} />
-        <StaffChip onClick={toggleSplit} aria-expanded={split} aria-label={split ? "Nascondi la cucina" : "Mostra la cucina accanto alla cassa"} tone={split ? "success" : "secondary"}>
-          ▦ Cucina {split ? "✓" : ""}
-        </StaffChip>
         <StaffCrossLink page="cassa" />
         {!restaurantOnly && <Link to="/" className={staffChipClass}>← Totem</Link>}{restaurantOnly && <Link to="/sala" className={staffChipClass}>🍽️ Sala</Link>}
+        <CassaSettingsMenu
+          textScaleLabel={TEXT_SCALES[textScale]?.label ?? "Normale"}
+          onCycleTextScale={() => changeTextScale(nextTextScaleIndex(textScale))}
+          showPrinters={showCfg}
+          hasAnyPrinter={hasAnyPrinter}
+          onTogglePrinters={() => setShowCfg((v) => !v)}
+          fiscalActive={Boolean(fiscalCfg.ip && fiscalCfg.auto)}
+          fiscalConfigured={Boolean(fiscalCfg.ip)}
+          onOpenFiscal={() => setShowFiscal(true)}
+          split={split}
+          onToggleSplit={toggleSplit}
+          onOpenWorkspace={() => setShowWorkspace(true)}
+        />
         <StaffChip
           onClick={async () => {
             await lock({ data: gateFlags() });
@@ -152,6 +151,28 @@ function Cassa() {
           🚪 Esci
         </StaffChip>
       </header>
+
+      <CashWorkspaceMenu
+        open={showWorkspace}
+        onOpenChange={setShowWorkspace}
+        hideTrigger
+        onClose={() => workspace.change(false)}
+        error={workspace.error}
+        busy={busy !== null}
+      />
+      <FiscalPrinter
+        open={showFiscal}
+        onOpenChange={setShowFiscal}
+        hideTrigger
+        onConfigChange={setFiscalCfg}
+        verifyStaff={async () => {
+          const session = await checkStaff();
+          if (!session.unlocked) {
+            router.invalidate();
+            throw new Error("Accesso personale scaduto: reinserisci il PIN prima di usare il registratore.");
+          }
+        }}
+      />
 
       <OpenTabs />
       {showCfg && <PrintersPanel menu={menu} onMessage={setMsg} />}

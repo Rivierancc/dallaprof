@@ -35,21 +35,22 @@ const renderPanel = (saved: unknown) => {
 };
 
 const FULL = { partial: true, history: true, checklist: true, delivery: true, displayTill: true, displayKitchen: true, readySound: "campanello", partialSound: "fischio" };
+const DEFAULTS = { ...FULL, displayTill: false };
 
 describe("cleanKitchenFeatures", () => {
   it("controlla la miniatura Cassa senza spegnere quella Cucina", () => {
-    const flags = cleanKitchenFeatures({ displayTill: false });
-    expect(flags.displayTill).toBe(false);
+    const flags = cleanKitchenFeatures({ displayTill: true });
+    expect(flags.displayTill).toBe(true);
     expect(flags.displayKitchen).toBe(true);
   });
   it("controlla la miniatura Cucina senza spegnere quella Cassa", () => {
-    const flags = cleanKitchenFeatures({ displayKitchen: false });
+    const flags = cleanKitchenFeatures({ displayTill: true, displayKitchen: false });
     expect(flags.displayKitchen).toBe(false);
     expect(flags.displayTill).toBe(true);
   });
-  it("accende tutto quando non c'è nulla di salvato", () => {
-    expect(cleanKitchenFeatures(null)).toEqual({ ...FULL, readySound: "campanello" });
-    expect(cleanKitchenFeatures({})).toEqual({ ...FULL, readySound: "campanello" });
+  it("parte con la miniatura Display in Cassa spenta e il resto acceso quando non c'è nulla di salvato", () => {
+    expect(cleanKitchenFeatures(null)).toEqual(DEFAULTS);
+    expect(cleanKitchenFeatures({})).toEqual(DEFAULTS);
   });
 
   it("lascia accese le spunta consegne nelle righe salvate prima di questa funzione", () => {
@@ -57,8 +58,8 @@ describe("cleanKitchenFeatures", () => {
   });
 
   it("rispetta lo spegnimento esplicito di ogni singola funzione", () => {
-    expect(cleanKitchenFeatures({ delivery: false, readySound: "campanello" })).toEqual({ ...FULL, delivery: false, readySound: "campanello" });
-    expect(cleanKitchenFeatures({ checklist: false })).toEqual({ ...FULL, checklist: false, readySound: "campanello" });
+    expect(cleanKitchenFeatures({ delivery: false, readySound: "campanello" })).toEqual({ ...DEFAULTS, delivery: false, readySound: "campanello" });
+    expect(cleanKitchenFeatures({ checklist: false })).toEqual({ ...DEFAULTS, checklist: false, readySound: "campanello" });
   });
 });
 

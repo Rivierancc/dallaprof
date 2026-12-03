@@ -18,14 +18,14 @@ export type KitchenFeatures = {
 const sound = (v: unknown, fallback: ReadySound): ReadySound =>
   (READY_SOUNDS as readonly string[]).includes(v as string) ? (v as ReadySound) : fallback;
 
-// Le righe già salvate possono non avere le chiavi nuove: tutto ciò che non
-// è spento in modo esplicito resta acceso, così nessuno perde le funzioni in corso.
+// Le righe già salvate possono non avere le chiavi nuove: le funzioni cucina
+// restano accese di default, mentre la miniatura Display in Cassa parte spenta.
 export const cleanKitchenFeatures = (k: Partial<KitchenFeatures> | null | undefined): KitchenFeatures => ({
   partial: k?.partial !== false,
   history: k?.history !== false,
   checklist: k?.checklist !== false,
   delivery: k?.delivery !== false,
-  displayTill: k?.displayTill !== false,
+  displayTill: k?.displayTill === true,
   displayKitchen: k?.displayKitchen !== false,
   readySound: sound(k?.readySound, "campanello"),
   partialSound: sound(k?.partialSound, "fischio"),

@@ -5,8 +5,17 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } fr
 import { StaffChip } from "@/components/staff-nav";
 import { DEFAULT_FISCAL_CONFIG, fiscalConfigKey, fiscalEndpoint, readFiscalConfig, sendFiscalCommand, type FiscalConfig, type FiscalReply } from "@/lib/epson-fiscal";
 
-export function FiscalPrinter({ verifyStaff, onConfigChange }: { verifyStaff: () => Promise<void>; onConfigChange?: (cfg: FiscalConfig) => void }) {
-  const [visible, setVisible] = useState(false);
+export function FiscalPrinter({
+  verifyStaff, onConfigChange, open, onOpenChange, hideTrigger = false,
+}: {
+  verifyStaff: () => Promise<void>; onConfigChange?: (cfg: FiscalConfig) => void; open?: boolean; onOpenChange?: (next: boolean) => void; hideTrigger?: boolean;
+}) {
+  const [internalVisible, setInternalVisible] = useState(false);
+  const visible = open ?? internalVisible;
+  const setVisible = (next: boolean) => {
+    if (onOpenChange) onOpenChange(next);
+    else setInternalVisible(next);
+  };
   const [draft, setDraft] = useState<FiscalConfig>(DEFAULT_FISCAL_CONFIG);
   const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -69,9 +78,9 @@ export function FiscalPrinter({ verifyStaff, onConfigChange }: { verifyStaff: ()
   };
   const active = Boolean(draft.ip && draft.auto);
   return <>
-    <StaffChip aria-label="Stampante fiscale" tone={active ? "success" : "secondary"} onClick={() => setVisible(true)}>
+    {!hideTrigger && <StaffChip aria-label="Stampante fiscale" tone={active ? "success" : "secondary"} onClick={() => setVisible(true)}>
       <Printer className="size-5" />{active ? "Fiscale ✓" : draft.ip ? "Fiscale (spento)" : "Fiscale"}
-    </StaffChip>
+    </StaffChip>}
     <Dialog open={visible} onOpenChange={(next) => { if (!inFlight.current) { setVisible(next); setConfirm(false); } }}>
       <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto">
         <DialogTitle className="pr-6 font-display text-4xl">Epson FP-81II RT</DialogTitle>
