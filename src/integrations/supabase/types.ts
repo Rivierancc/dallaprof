@@ -390,6 +390,7 @@ export type Database = {
           cash_justeat_enabled: boolean
           cash_justeat_fee: number
           cash_mode: string
+          cash_slide_unlock: boolean
           city: string
           company_name: string
           demo: NonNullable<Json>
@@ -419,6 +420,7 @@ export type Database = {
           cash_justeat_enabled?: boolean
           cash_justeat_fee?: number
           cash_mode?: string
+          cash_slide_unlock?: boolean
           city?: string
           company_name?: string
           demo?: NonNullable<Json>
@@ -447,6 +449,7 @@ export type Database = {
           cash_justeat_enabled?: boolean
           cash_justeat_fee?: number
           cash_mode?: string
+          cash_slide_unlock?: boolean
           city?: string
           company_name?: string
           demo?: NonNullable<Json>

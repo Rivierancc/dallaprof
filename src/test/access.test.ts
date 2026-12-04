@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { validatePinChange, validStaffVersion } from "@/lib/access";
+import { validatePinChange, validCashSlideVersion, validStaffVersion } from "@/lib/access";
 import { canExitKiosk } from "@/lib/customer";
 
 describe("Access code changes", () => {
@@ -19,5 +19,12 @@ describe("Access code changes", () => {
   it("accepts the new local exit code and rejects the old one", () => {
     expect(canExitKiosk("5678", "5678")).toBe(true);
     expect(canExitKiosk("1234", "5678")).toBe(false);
+  });
+  it("allows cash-only slide sessions only when enabled and matching the current PIN version", () => {
+    expect(validCashSlideVersion({ unlocked: false, cashOnly: true, version: "v1" }, "v1", true)).toBe(true);
+    expect(validCashSlideVersion({ unlocked: false, cashOnly: true, version: "v1" }, "v1", false)).toBe(false);
+    expect(validCashSlideVersion({ unlocked: false, cashOnly: true, version: "old" }, "new", true)).toBe(false);
+    expect(validCashSlideVersion({ unlocked: false, cashOnly: false, version: "v1" }, "v1", true)).toBe(false);
+    expect(validStaffVersion({ unlocked: false, cashOnly: true, version: "v1" }, "v1")).toBe(false);
   });
 });

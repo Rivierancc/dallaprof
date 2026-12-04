@@ -8,5 +8,11 @@ export function validatePinChange(current: string, next: string, confirmation: s
   if (current === next) throw new Error("Scegli un codice diverso da quello attuale");
 }
 
-export const validStaffVersion = (session: { unlocked?: boolean; version?: string }, version: string) =>
+export const validStaffVersion = (session: { unlocked?: boolean; cashOnly?: boolean; version?: string }, version: string) =>
   session.unlocked === true && (session.version ?? "initial") === version;
+
+export const validCashSlideVersion = (
+  session: { unlocked?: boolean; cashOnly?: boolean; version?: string },
+  version: string,
+  slideEnabled: boolean,
+) => slideEnabled && session.cashOnly === true && (session.version ?? "initial") === version;

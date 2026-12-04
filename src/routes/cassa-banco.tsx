@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { CashBank } from '@/components/cash-bank';
+import { CashSlideUnlock } from '@/components/cash-slide-unlock';
 import { PinPad } from '@/components/pin-pad';
 import { cashStatus } from '@/lib/cash-bank.functions';
 import { cashQueryOptions } from '@/lib/cash-bank-query';
@@ -23,6 +24,7 @@ export const Route = createFileRoute('/cassa-banco')({
 });
 function CashPage() {
  const status = Route.useLoaderData();
+ if (!status.unlocked && status.slideUnlock) return <CashSlideUnlock title="Cassa Banco" venueName={status.name} />;
  if (!status.unlocked) return <div className="cash-bank"><PinPad title="Cassa Banco"/></div>;
  if (!status.enabled) return <main className="cash-bank flex min-h-screen items-center justify-center p-8"><p className="text-xl">Cassa Banco non abilitata per questo locale o licenza scaduta.</p></main>;
  return <CashBank name={status.name}/>;

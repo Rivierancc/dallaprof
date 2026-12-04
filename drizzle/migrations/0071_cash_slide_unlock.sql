@@ -1,0 +1,2 @@
+ALTER TABLE public.license
+ADD COLUMN IF NOT EXISTS cash_slide_unlock BOOLEAN NOT NULL DEFAULT FALSE;

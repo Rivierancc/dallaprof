@@ -18,8 +18,8 @@ export const unlockKitchen = createServerFn({ method: "POST" })
     const { staffCredentials, matchesStaffPin, staffSessionConfig } = await import("@/lib/staff.server");
     const credentials = await staffCredentials();
     if (!await matchesStaffPin(data.pin, credentials)) return { ok: false as const };
-    const s = await useSession<{ unlocked?: boolean; version?: string }>(staffSessionConfig(data));
-    await s.update({ unlocked: true, version: credentials?.version ?? "initial" });
+    const s = await useSession<{ unlocked?: boolean; cashOnly?: boolean; version?: string }>(staffSessionConfig(data));
+    await s.update({ unlocked: true, cashOnly: false, version: credentials?.version ?? "initial" });
     return { ok: true as const };
   });
 
@@ -90,8 +90,8 @@ export const changeStaffPin = createServerFn({ method: "POST" })
       ? await supabaseAdmin.from("staff_credentials").update(row).eq("version", credentials.version).select("id")
       : await supabaseAdmin.from("staff_credentials").insert(row).select("id");
     if (result.error || !result.data?.length) throw new Error("PIN non modificato. Riprova con il codice attuale.");
-    const session = await useSession<{ unlocked?: boolean; version?: string }>(staffSessionConfig(data));
-    await session.update({ unlocked: true, version });
+    const session = await useSession<{ unlocked?: boolean; cashOnly?: boolean; version?: string }>(staffSessionConfig(data));
+    await session.update({ unlocked: true, cashOnly: false, version });
     return { ok: true };
   });
 

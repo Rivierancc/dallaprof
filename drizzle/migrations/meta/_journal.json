@@ -498,6 +498,13 @@
       "when": 1796379128696,
       "tag": "0070_create_venue_usage_metrics",
       "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "7",
+      "when": 1796381394649,
+      "tag": "0071_cash_slide_unlock",
+      "breakpoints": true
     }
   ]
 }

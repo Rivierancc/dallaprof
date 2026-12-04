@@ -29,8 +29,8 @@ const requireSala = createServerOnlyFn(async (allowStaff: boolean) => {
   const t = await currentTablet();
   if (t) return t;
   if (allowStaff) {
-    const { staffStatus } = await import("@/lib/staff.server");
-    if ((await staffStatus()).unlocked) return { id: "", label: "Cassa", waiter: "" };
+    const { cashAccessStatus } = await import("@/lib/staff.server");
+    if ((await cashAccessStatus()).unlocked) return { id: "", label: "Cassa", waiter: "" };
   }
   throw new Error("Accedi con il PIN del tablet");
 });
@@ -178,8 +178,8 @@ export const closeTab = createServerFn({ method: "POST" })
     return { tabId: d.tabId, method: d.method };
   })
   .handler(async ({ data }) => {
-    const { requireStaff } = await import("@/lib/staff.server");
-    await requireStaff();
+    const { requireCashAccess } = await import("@/lib/staff.server");
+    await requireCashAccess();
     const q = await db();
     const { data: tab } = await q.from("restaurant_tabs").select("*").eq("id", data.tabId).is("closed_at", null).maybeSingle();
     if (!tab) throw new Error("Conto già chiuso");

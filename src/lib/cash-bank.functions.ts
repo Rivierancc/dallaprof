@@ -6,6 +6,15 @@ import { cleanComboPrice, cleanExtras, cleanGroups, cleanMaxExtras } from '@/lib
 import { computeReorderReport, extractOrderSoldLines, extractPaidCashLines, OPEN_TOTEM_WINDOW_MS, type ReorderCatalogCategory, type ReorderCatalogProduct, type ReorderReport } from '@/lib/reorder-report';
 
 const cashDb = createServerOnlyFn(async () => {
+  const { requireCashAccess } = await import('@/lib/staff.server');
+  await requireCashAccess();
+  const db = await (await import('@/lib/venue.server')).venueAdmin();
+  const { data, error } = await db.from('license').select('cash_mode,status,expires_at').single();
+  if (error || !data || cleanCashMode(data.cash_mode) === 'off') throw new Error('Cassa Banco non abilitata per questo locale.');
+  if (data.status === 'expired' || (data.expires_at && data.expires_at < new Date().toISOString().slice(0, 10))) throw new Error('Licenza del locale scaduta.');
+  return db;
+});
+const backOfficeCashDb = createServerOnlyFn(async () => {
   const { requireStaff } = await import('@/lib/staff.server');
   await requireStaff();
   const db = await (await import('@/lib/venue.server')).venueAdmin();
@@ -14,14 +23,43 @@ const cashDb = createServerOnlyFn(async () => {
   if (data.status === 'expired' || (data.expires_at && data.expires_at < new Date().toISOString().slice(0, 10))) throw new Error('Licenza del locale scaduta.');
   return db;
 });
+const isCashLicenseEnabled = (data: { cash_mode?: string | null; status?: string | null; expires_at?: string | null } | null) =>
+  cleanCashMode(data?.cash_mode) !== 'off' && data?.status !== 'expired' && (!data?.expires_at || data.expires_at >= new Date().toISOString().slice(0, 10));
+
 export const cashStatus = createServerFn({ method: 'GET' }).handler(async () => {
-  const { staffStatus } = await import('@/lib/staff.server');
-  const staff = await staffStatus();
-  if (!staff.unlocked) return { unlocked: false, enabled: false, name: '' };
+  const { cashAccessStatus } = await import('@/lib/staff.server');
+  const access = await cashAccessStatus();
   const db = await (await import('@/lib/venue.server')).venueAdmin();
-  const { data } = await db.from('license').select('cash_mode,business_name,status,expires_at').single();
-  return { unlocked: true, enabled: cleanCashMode(data?.cash_mode) !== 'off' && data?.status !== 'expired' && (!data?.expires_at || data.expires_at >= new Date().toISOString().slice(0, 10)), name: data?.business_name ?? '' };
+  const { data } = await db.from('license').select('cash_mode,business_name,status,expires_at,cash_slide_unlock').single();
+  const enabled = isCashLicenseEnabled(data);
+  const slideUnlock = enabled && Boolean(data?.cash_slide_unlock);
+  return {
+    unlocked: access.unlocked,
+    fullStaff: access.fullStaff,
+    enabled,
+    name: access.unlocked || slideUnlock ? (data?.business_name ?? '') : '',
+    slideUnlock,
+  };
 });
+
+export const unlockCashSlide = createServerFn({ method: 'POST' })
+  .inputValidator((d: { secure?: boolean; partitioned?: boolean }) => ({
+    secure: !!d?.secure,
+    partitioned: !!d?.partitioned,
+  }))
+  .handler(async ({ data }) => {
+    const db = await (await import('@/lib/venue.server')).venueAdmin();
+    const { data: lic } = await db.from('license').select('cash_mode,status,expires_at,cash_slide_unlock').single();
+    if (!isCashLicenseEnabled(lic) || !lic?.cash_slide_unlock) {
+      return { ok: false as const, error: 'Apertura con scorrimento non attiva per questo locale.' };
+    }
+    const { useSession } = await import('@tanstack/react-start/server');
+    const { staffCredentials, staffSessionConfig } = await import('@/lib/staff.server');
+    const credentials = await staffCredentials();
+    const s = await useSession<{ unlocked?: boolean; cashOnly?: boolean; version?: string }>(staffSessionConfig(data));
+    await s.update({ unlocked: false, cashOnly: true, version: credentials?.version ?? 'initial' });
+    return { ok: true as const };
+  });
 export const cashData = createServerFn({ method: 'GET' }).handler(async () => {
   const db = await cashDb();
   const totemSince = new Date(Date.now() - OPEN_TOTEM_WINDOW_MS).toISOString();
@@ -238,7 +276,7 @@ export const saveCashColor = createServerFn({ method: 'POST' })
    if (!validCashColor(d.color)) throw new Error('Colore non valido.');
    return d;
  }).handler(async ({ data }) => {
-   const db = await cashDb();
+   const db = await backOfficeCashDb();
    const { data: product, error } = await db.from('menu_products').update({ cash_color: data.color }).eq('id', data.productId).select('id').maybeSingle();
    if (error || !product) throw new Error('Colore non salvato.');
    return { ok: true };
@@ -249,7 +287,7 @@ export const saveCashCategoryColor = createServerFn({ method: 'POST' })
    if (!validCashColor(d.color)) throw new Error('Colore non valido.');
    return d;
  }).handler(async ({ data }) => {
-   const db = await cashDb();
+   const db = await backOfficeCashDb();
    const { data: category, error } = await db.from('menu_categories').update({ cash_color: data.color }).eq('id', data.categoryId).select('id').maybeSingle();
    if (error || !category) throw new Error('Colore categoria non salvato.');
    return { ok: true };
@@ -614,7 +652,7 @@ const validateIsoRange = (d: { fromIso: string; toIso: string }) => {
 export const cashSoldHistory = createServerFn({ method: 'GET' })
   .inputValidator(validateIsoRange)
   .handler(async ({ data }): Promise<CashSoldEntry[]> => {
-    const db = await cashDb();
+    const db = await backOfficeCashDb();
     const [paymentsRes, ordersRes] = await Promise.all([
       db.from('cash_payments').select('id,tab_id,amount,subtotal,discount,fee,method,split_mode,note,lines,created_at').gte('created_at', data.fromIso).lte('created_at', data.toIso).order('created_at', { ascending: false }).limit(500),
       db.from('orders').select('id,order_number,dine_option,items,total,discount,payment_method,paid_at,created_at').not('paid_at', 'is', null).neq('status', 'cancelled').gte('paid_at', data.fromIso).lte('paid_at', data.toIso).order('paid_at', { ascending: false }).limit(500),
@@ -670,7 +708,7 @@ export const cashSoldHistory = createServerFn({ method: 'GET' })
 export const cashReorderReport = createServerFn({ method: 'GET' })
   .inputValidator(validateIsoRange)
   .handler(async ({ data }): Promise<ReorderReport> => {
-    const db = await cashDb();
+    const db = await backOfficeCashDb();
     const [catsRes, prodsRes, delivRes, paymentsRes, ordersRes] = await Promise.all([
       db.from('menu_categories').select('id,name').limit(300),
       db.from('menu_products').select('id,category_id,name,description,ingredients,combo_name').limit(1500),

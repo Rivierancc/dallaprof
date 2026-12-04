@@ -9,6 +9,7 @@ import {
   ClipboardList,
   ExternalLink,
   History,
+  KeyRound,
   Lock,
   Package,
   Palette,
@@ -17,6 +18,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { BackOfficeAccess } from '@/components/back-office-access';
 import { BackOfficeBook } from '@/components/back-office-book';
 import { BackOfficeColors } from '@/components/back-office-colors';
 import { BackOfficeDelivery } from '@/components/back-office-delivery';
@@ -31,7 +33,7 @@ import { companyQuery } from '@/components/company-identity';
 import { bannerQueryOptions } from '@/components/display-banner';
 import { menuQueryOptions } from '@/lib/menu';
 
-type TabKey = 'incassi' | 'venduti' | 'riordino' | 'scorte' | 'menu' | 'colori' | 'delivery' | 'stampanti';
+type TabKey = 'incassi' | 'venduti' | 'riordino' | 'scorte' | 'menu' | 'colori' | 'delivery' | 'stampanti' | 'accesso';
 
 const TABS: { key: TabKey; label: string; icon: typeof Wallet }[] = [
   { key: 'incassi', label: 'Incassi & Prima Nota', icon: Wallet },
@@ -42,6 +44,7 @@ const TABS: { key: TabKey; label: string; icon: typeof Wallet }[] = [
   { key: 'colori', label: 'Colori tessere', icon: Palette },
   { key: 'delivery', label: 'Canali Delivery', icon: Bike },
   { key: 'stampanti', label: 'Stampanti & Fiscale', icon: Printer },
+  { key: 'accesso', label: 'Accesso Cassa', icon: KeyRound },
 ];
 
 export function CashBackOffice({ name }: { name: string }) {
@@ -205,6 +208,8 @@ export function CashBackOffice({ name }: { name: string }) {
           )}
 
           {tab === 'stampanti' && <BackOfficePrinters menu={menu} />}
+
+          {tab === 'accesso' && <BackOfficeAccess />}
         </main>
       </div>
       {bookModal && (

@@ -155,3 +155,19 @@ export const saveDeliveryChannels = createServerFn({ method: 'POST' })
     if (error) throw new Error('Impossibile salvare le impostazioni delivery.');
     return data;
   });
+
+export const getCashSlideUnlock = createServerFn({ method: 'GET' }).handler(async () => {
+  const db = await backOfficeDb();
+  const { data, error } = await db.from('license').select('cash_slide_unlock').single();
+  if (error) throw new Error('Impossibile leggere le impostazioni di accesso alla cassa.');
+  return { slideUnlock: Boolean(data?.cash_slide_unlock) };
+});
+
+export const saveCashSlideUnlock = createServerFn({ method: 'POST' })
+  .inputValidator((d: { slideUnlock: boolean }) => ({ slideUnlock: Boolean(d?.slideUnlock) }))
+  .handler(async ({ data }) => {
+    const db = await backOfficeDb();
+    const { error } = await db.from('license').update({ cash_slide_unlock: data.slideUnlock });
+    if (error) throw new Error('Impossibile salvare la modalità di apertura cassa.');
+    return { slideUnlock: data.slideUnlock };
+  });
