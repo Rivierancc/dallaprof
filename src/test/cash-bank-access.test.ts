@@ -41,7 +41,7 @@ describe('Accesso Cassa Banco', () => {
  it('registra il metodo Deliveroo senza convertirlo in contanti', async () => {
   mocks.rpc.mockResolvedValue({ data:{amount:13,method:'deliveroo',revision:2,paymentId:'pay',createdAt:'2026-12-03T13:00:00Z',remaining:0,lines:[]},error:null });
   const result = await payCashTab({data:{id:'00000000-0000-0000-0000-000000000099',revision:1,method:'deliveroo',lineIds:['one']}});
-  expect(mocks.rpc).toHaveBeenCalledWith('record_cash_payment',expect.objectContaining({p_method:'deliveroo',p_revision:1,p_line_ids:['one']}));
+  expect(mocks.rpc).toHaveBeenCalledWith('record_cash_payment_v2',expect.objectContaining({p_method:'deliveroo',p_revision:1,p_selections:[{id:'one',qty:99,free:false}]}));
   expect(result.method).toBe('deliveroo');
   expect(result.amount).toBe(13);
  });
