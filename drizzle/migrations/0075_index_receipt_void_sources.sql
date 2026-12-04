@@ -1,0 +1,2 @@
+CREATE INDEX cash_receipt_voids_payment_fk_idx ON public.cash_receipt_voids(payment_id);
+CREATE INDEX cash_receipt_voids_order_fk_idx ON public.cash_receipt_voids(order_id);

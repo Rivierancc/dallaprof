@@ -519,6 +519,20 @@
       "when": 1796387929276,
       "tag": "0073_cash_totem_sync_and_open_state",
       "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1796404409641,
+      "tag": "0074_cash_receipt_voids",
+      "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1796404449803,
+      "tag": "0075_index_receipt_void_sources",
+      "breakpoints": true
     }
   ]
 }

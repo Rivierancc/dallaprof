@@ -165,6 +165,83 @@ export type Database = {
           },
         ]
       }
+      cash_receipt_voids: {
+        Row: {
+          amount: number
+          confirmed_at: string | null
+          created_at: string
+          evidence: string
+          id: string
+          method: string
+          mode: string
+          order_id: string | null
+          original_verified: boolean
+          payment_id: string | null
+          reason: string
+          reference: Json | null
+          refund_verified: boolean
+          status: string
+          venue_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          confirmed_at?: string | null
+          created_at?: string
+          evidence?: string
+          id?: string
+          method: string
+          mode: string
+          order_id?: string | null
+          original_verified?: boolean
+          payment_id?: string | null
+          reason: string
+          reference?: Json | null
+          refund_verified?: boolean
+          status?: string
+          venue_id: string
+        }
+        Update: {
+          amount?: number
+          confirmed_at?: string | null
+          created_at?: string
+          evidence?: string
+          id?: string
+          method?: string
+          mode?: string
+          order_id?: string | null
+          original_verified?: boolean
+          payment_id?: string | null
+          reason?: string
+          reference?: Json | null
+          refund_verified?: boolean
+          status?: string
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cash_receipt_voids_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cash_receipt_voids_payment_id_fkey"
+            columns: ["payment_id"]
+            isOneToOne: false
+            referencedRelation: "cash_payments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cash_receipt_voids_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       cash_tabs: {
         Row: {
           closed_at: string | null
@@ -1200,6 +1277,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      confirm_cash_receipt_void: {
+        Args: { confirmation_evidence: string; v: string; void_id: string }
+        Returns: Json
+      }
       create_venue_with_starter_menu: {
         Args: {
           p_email: string
@@ -1262,6 +1343,19 @@ export type Database = {
           p_split_mode: string
           p_tab: string
           p_venue: string
+        }
+        Returns: Json
+      }
+      reserve_cash_receipt_void: {
+        Args: {
+          fiscal_reference: Json
+          original_verified: boolean
+          refund_verified: boolean
+          target_id: string
+          target_kind: string
+          v: string
+          void_mode: string
+          void_reason: string
         }
         Returns: Json
       }
