@@ -42,6 +42,7 @@
 - Fast-food customers: `venue_customers` (service-role, unique venue+phone) only via loyalty.functions/venueAdmin(); orders.customer_id linked server-side; why: never recognised across venues.
 - Admin uses StaffOrb selectors; reuse panels to preserve access.
 - Scope closed-till palette overrides to `.cash-bank.cash-slide-stage`; why: opening restores the shared Cash Bank/Back Office palette without changing other staff or customer screens.
+- Cash deletion confirmations share CashDeleteSlide in the till and Back Office; why: a full deliberate drag must precede the existing protected deletion, never a tap.
 
 - Menu confirmation stays outside the scrolling list; why: extras cannot hide it.
 - Keep the cash category header and return action outside the category scroller; why: delivery identity and navigation must not move while categories scroll.

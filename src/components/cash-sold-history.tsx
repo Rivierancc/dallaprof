@@ -11,6 +11,7 @@ import { euro } from '@/lib/menu';
 import { DeliverooIcon } from '@/components/deliveroo-icon';
 import { JustEatIcon } from '@/components/justeat-icon';
 import type { CashReceipt } from '@/lib/epson';
+import { CashDeleteSlide } from '@/components/cash-delete-slide';
 
 type Preset = 'today' | 'yesterday' | 'week' | 'custom';
 type HistoryView = 'paid' | 'archived';
@@ -329,17 +330,15 @@ export function CashSoldHistory({
         </div>
       </main>
       {deleteTarget && (
-        <div className="cash-modal-backdrop">
-          <section role="dialog" aria-modal="true" aria-label="Elimina definitivamente conto" className="cash-modal bg-card">
+        <div className="cash-modal-backdrop cash-close-backdrop">
+          <section role="dialog" aria-modal="true" aria-label="Elimina definitivamente conto" className="cash-modal cash-close-panel bg-card">
             <h2 className="text-xl font-bold">Eliminare «{deleteTarget.reference}» dal sistema?</h2>
             <p className="my-5">
               Il conto e l’eventuale comanda collegata saranno cancellati definitivamente dal sistema, senza lasciare alcuna traccia. L’operazione non può essere annullata.
             </p>
-            <div className="flex gap-3">
-              <Button variant="outline" disabled={deleting} onClick={() => setDeleteTarget(null)}>Indietro</Button>
-              <Button variant="destructive" disabled={deleting} onClick={() => void confirmDelete()}>
-                <Trash2 size={16} />Elimina definitivamente
-              </Button>
+            <div className="cash-delete-actions">
+              <Button variant="outline" className="cash-delete-back" disabled={deleting} onClick={() => setDeleteTarget(null)}><ArrowLeft size={22} />Indietro</Button>
+              <CashDeleteSlide disabled={deleting} onConfirm={() => void confirmDelete()} />
             </div>
           </section>
         </div>

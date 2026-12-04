@@ -304,7 +304,9 @@ html:has(.cash-bank) { font-size: 16px; }
  --justeat-brand: #ff8000; --justeat-ink: #b84b00; --justeat-surface: #fff2e3;
  --shop-brand: #2563eb; --shop-surface: #eef4ff;
  --pay-later-bg: #facc15; --pay-later-hover: #eab308; --pay-later-border: #ca8a04; --pay-later-ink: #1c1917;
- --archive-bg: #d6e2e9; --archive-hover: #c3d4de; --archive-border: #8babbc; --archive-ink: #304d5e;
+ --archive-bg: #6b8b9d; --archive-hover: #577689; --archive-border: #476579; --archive-ink: #ffffff;
+ --cash-orders-bg: #3476bb; --cash-orders-hover: #28629d; --cash-orders-ink: #ffffff;
+ --cash-new-bg: #197660; --cash-new-hover: #145f4d; --cash-new-ink: #ffffff;
 }
 .cash-bank.cash-deliveroo {
  --background: #edfafa; --card: #f8fefe; --secondary: #d9f1f0; --muted: #d9f1f0;
@@ -334,8 +336,8 @@ html:has(.cash-bank) { font-size: 16px; }
 .cash-kitchen-sub { font-size: 12px; font-weight: 700; opacity: 0.85; }
 .cash-primary-actions .cash-pay-main, .cash-primary-actions .cash-kitchen-btn { height: 88px; padding: 8px 4px; font-size: 15px; }
 .cash-primary-actions .cash-pay-amount { font-size: 18px; font-weight: 900; }
-.cash-archive-main { background: var(--archive-bg); border: 2px solid var(--archive-border); color: var(--archive-ink); font-weight: 800; }
-.cash-archive-main:hover:not(:disabled) { background: var(--archive-hover); color: var(--archive-ink); }
+.cash-bank .cash-archive-main { background: var(--archive-bg); border: 2px solid var(--archive-border); color: var(--archive-ink); font-weight: 800; }
+.cash-bank .cash-archive-main:hover:not(:disabled) { background: var(--archive-hover); color: var(--archive-ink); }
 .cash-dine-asporto { color: var(--primary-foreground); border-color: var(--delivery-brand); background: var(--delivery-brand); font-weight: 700; }
 .cash-dine-asporto:hover:not(:disabled) { background: color-mix(in srgb, var(--delivery-brand) 88%, var(--foreground)); color: var(--primary-foreground); }
 .cash-dine-asporto-active { outline: 2px solid var(--delivery-ink); outline-offset: 2px; font-weight: 800; }
@@ -358,7 +360,13 @@ html:has(.cash-bank) { font-size: 16px; }
 .cash-header { min-height: 64px; padding: 10px 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .cash-brand-icon { width: 40px; height: 40px; display: grid; place-items: center; background: var(--accent); color: var(--accent-foreground); border-radius: 8px; }
 .cash-brand-name { font-size: 20px; font-weight: 800; line-height: 1.15; overflow-wrap: anywhere; }
-.cash-command { height: 44px; padding-inline: 14px; }
+.cash-bank .cash-command { height: 50px; padding-inline: 16px; font-size: 16px; font-weight: 800; gap: 8px; }
+.cash-bank .cash-command svg { width: 22px; height: 22px; }
+.cash-bank .cash-command-orders { background: var(--cash-orders-bg); color: var(--cash-orders-ink); border-color: var(--cash-orders-hover); }
+.cash-bank .cash-command-orders:hover { background: var(--cash-orders-hover); color: var(--cash-orders-ink); }
+.cash-bank .cash-command-new { background: var(--cash-new-bg); color: var(--cash-new-ink); border-color: var(--cash-new-hover); }
+.cash-bank .cash-command-new:hover { background: var(--cash-new-hover); color: var(--cash-new-ink); }
+.cash-command-orders .cash-count { background: var(--card); color: var(--cash-orders-bg); font-weight: 800; }
 .cash-count { display: grid; place-items: center; min-width: 24px; height: 24px; background: var(--secondary); border-radius: 50%; font-size: 12px; }
 .cash-icon { width: 44px; height: 44px; flex-shrink: 0; }
 .cash-settings { display: flex; flex-wrap: wrap; gap: 12px; padding: 12px 24px; }
@@ -492,6 +500,14 @@ html:has(.cash-bank) { font-size: 16px; }
 .cash-modal { border-radius: 8px; padding: 24px; width: min(600px,100%); max-height: 85dvh; overflow-y: auto; border: 1px solid var(--border); }
 .cash-close-backdrop { background: color-mix(in srgb,var(--foreground) 72%,transparent); backdrop-filter: blur(6px); }
 .cash-close-panel { opacity: 1; border: 2px solid var(--destructive); box-shadow: 0 24px 60px color-mix(in srgb,var(--foreground) 45%,transparent); }
+.cash-delete-actions { display: grid; grid-template-columns: 1fr; gap: 16px; }
+.cash-bank .cash-delete-back { min-height: 58px; width: 100%; font-size: 18px; font-weight: 800; background: var(--secondary); color: var(--secondary-foreground); }
+.cash-delete-slide { position: relative; height: 72px; width: 100%; border: 2px solid var(--destructive); border-radius: 8px; background: color-mix(in srgb,var(--destructive) 12%,var(--card)); color: var(--destructive); overflow: hidden; }
+.cash-delete-slide-label { position: absolute; inset: 0 38px 0 68px; display: grid; place-items: center; text-align: center; font-size: 16px; font-weight: 800; line-height: 1.15; opacity: calc(1 - var(--slide-progress)); pointer-events: none; }
+.cash-delete-slide-destination { position: absolute; right: 12px; top: 23px; }
+.cash-bank .cash-delete-slide-handle { position: absolute; top: 4px; left: calc(4px + (100% - 68px) * var(--slide-progress)); width: 60px; height: 60px; padding: 0; touch-action: none; user-select: none; cursor: grab; box-shadow: var(--cash-shadow); }
+.cash-bank .cash-delete-slide-handle:active { cursor: grabbing; }
+.cash-bank .cash-delete-slide-handle svg { width: 26px; height: 26px; }
 .cash-bank.cash-open-tabs { min-height:100dvh; display:flex; flex-direction:column; border:2px solid color-mix(in srgb,var(--primary) 55%,var(--border)); box-sizing:border-box; }
 .cash-open-header { position:sticky; top:0; z-index:10; display:flex; flex-wrap:wrap; align-items:center; gap:24px; padding:18px 24px; flex-shrink:0; }
 .cash-open-body { flex:1; padding:24px; }
@@ -565,7 +581,7 @@ html:has(.cash-bank) { font-size: 16px; }
 .cash-swatch:hover { background: var(--swatch); }
 .cash-swatch[aria-pressed=true] { outline: 3px solid var(--foreground); outline-offset: 2px; }
 @media (max-width: 1100px) {
- .cash-header { min-height: 64px; padding: 10px 14px; }
+ .cash-header { min-height: 64px; padding: 7px 14px; }
  .cash-workarea { height: calc(100dvh - 65px); min-height: 0; grid-template-columns: 156px minmax(0,1fr) 288px; }
  .cash-bank:has(.cash-settings) .cash-workarea { height: calc(100dvh - 122px); }
  .cash-category { font-size: 14px; padding: 8px; gap: 8px; }
@@ -587,6 +603,8 @@ html:has(.cash-bank) { font-size: 16px; }
 }
 @media (max-width: 700px) {
  .cash-header { padding: 10px 12px; flex-wrap: wrap; }
+ .cash-header > div:last-child { width: 100%; }
+ .cash-bank .cash-header .cash-command { flex: 1; min-width: 0; padding-inline: 8px; font-size: 14px; gap: 5px; }
  .cash-brand-name { font-size: 20px; }
  .cash-catalog-heading { align-items: stretch; flex-direction: column; }
  .cash-search { max-width: 100%; width: 100%; }
