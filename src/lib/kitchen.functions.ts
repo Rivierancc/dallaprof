@@ -9,10 +9,11 @@ export const kitchenStatus = createServerFn({ method: "GET" }).handler(async () 
 });
 
 export const unlockKitchen = createServerFn({ method: "POST" })
-  .inputValidator((d: { pin: string; secure?: boolean; partitioned?: boolean }) => ({
+  .inputValidator((d: { pin: string; secure?: boolean; partitioned?: boolean; openCash?: boolean }) => ({
     pin: String(d.pin).slice(0, 20),
     secure: !!d.secure,
     partitioned: !!d.partitioned,
+    openCash: !!d.openCash,
   }))
   .handler(async ({ data }) => {
     const { staffCredentials, matchesStaffPin, staffSessionConfig } = await import("@/lib/staff.server");
@@ -20,6 +21,10 @@ export const unlockKitchen = createServerFn({ method: "POST" })
     if (!await matchesStaffPin(data.pin, credentials)) return { ok: false as const };
     const s = await useSession<{ unlocked?: boolean; cashOnly?: boolean; version?: string }>(staffSessionConfig(data));
     await s.update({ unlocked: true, cashOnly: false, version: credentials?.version ?? "initial" });
+    if (data.openCash) {
+      const db = await (await import("@/lib/venue.server")).venueAdmin();
+      await db.from("license").update({ cash_is_open: true });
+    }
     return { ok: true as const };
   });
 

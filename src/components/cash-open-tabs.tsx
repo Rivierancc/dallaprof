@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { ArrowLeft, ArrowRight, Banknote, ChefHat, CreditCard, Monitor, Users, Utensils } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cashIsInKitchen, cashIsTotemTab, cashLineNotes, type CashTab } from '@/lib/cash-bank';
+import { formatOrderNumber } from '@/lib/order-number';
 import { euro, type Product } from '@/lib/menu';
 import { isCashMenu } from '@/lib/cash-menu-detail';
 import { DeliverooIcon } from '@/components/deliveroo-icon';
@@ -108,11 +109,11 @@ export function CashOpenTabs({
           <div className="cash-open-reference border-b">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2 mb-1">
-                {tabCh === 'totem' && <span className="cash-totem-tag"><Monitor size={15}/>Dal Totem · Ordine {String(tab.customer_number).padStart(2, '0')}</span>}
+                {tabCh === 'totem' && <span className="cash-totem-tag"><Monitor size={15}/>Dal Totem · Ordine {formatOrderNumber(tab.customer_number)}</span>}
                 {tabCh === 'deliveroo' && <span className="cash-delivery-tag"><DeliverooIcon size={15}/>Deliveroo</span>}
                 {tabCh === 'justeat' && <span className="cash-justeat-tag"><JustEatIcon size={15}/>Just Eat</span>}
                 {cashIsInKitchen(tab)
-                  ? <span className="cash-kitchen-tag cash-kitchen-sent"><ChefHat size={14}/>In cucina{tab.kitchen_order_number != null ? ` #${String(tab.kitchen_order_number).padStart(2, '0')}` : ''} · Da saldare</span>
+                  ? <span className="cash-kitchen-tag cash-kitchen-sent"><ChefHat size={14}/>In cucina{tab.kitchen_order_number != null ? ` #${formatOrderNumber(tab.kitchen_order_number)}` : ''} · Da saldare</span>
                   : <span className="cash-kitchen-tag cash-kitchen-pending">In cassa · Da inviare</span>}
               </div>
               <h2 className="text-xl font-bold">{tab.label}</h2>

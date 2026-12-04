@@ -3,6 +3,7 @@
 import type { CartItem, Order } from "@/lib/menu";
 import { isCombo } from "@/lib/options";
 import { orderLines, productOf, type MenuData } from "@/lib/order-lines";
+import { formatOrderNumber } from "@/lib/order-number";
 import { loadLogoRaster, solidRuleRaster, type EposRasterImage } from "@/lib/epson-logo";
 
 const KEY = "epson-printer";
@@ -150,7 +151,7 @@ export function ticketXml(o: Order, menu?: MenuData) {
   return `<epos-print xmlns="http://www.epson-pos.com/schemas/2011/03/epos-print">
 <text lang="it" smooth="true" align="center"/>
 ${t("COMANDA CUCINA", ' width="2" height="1" em="true"')}
-${t(String(o.order_number).padStart(2, "0"), ' width="6" height="6" em="true"')}
+${t(formatOrderNumber(o.order_number), ' width="6" height="6" em="true"')}
 ${t(`${o.dine_option === "qui" ? "MANGIA QUI" : "ASPORTO"}  -  ${time}`, ' width="1" height="1" em="true"')}
 <feed line="1"/>
 <text align="left"/>
@@ -180,7 +181,7 @@ export function totemTicketXml(o: TotemOrderTicket, menu?: MenuData, header?: To
   return `<epos-print xmlns="http://www.epson-pos.com/schemas/2011/03/epos-print">
 <text lang="it" smooth="true" align="center"/>
 ${logoXml}${titleXml}${headSep}${t("ORDINE TOTEM", ' width="2" height="1" em="true"')}
-${t(String(o.order_number).padStart(2, "0"), ' width="6" height="6" em="true"')}
+${t(formatOrderNumber(o.order_number), ' width="6" height="6" em="true"')}
 ${t(`${o.dine_option === "qui" ? "MANGIA QUI" : "ASPORTO"}  -  ${time}`, ' width="1" height="1" em="true"')}
 ${pay}<feed line="1"/>
 <text align="left"/>

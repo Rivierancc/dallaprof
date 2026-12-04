@@ -3,7 +3,7 @@ import { Link, useRouter } from '@tanstack/react-router';
 import { useServerFn } from '@tanstack/react-start';
 import { AlertTriangle, FileCheck2, Lock, RefreshCw, ShieldAlert } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { openAccountsForClose, type OpenAccountsSummary } from '@/lib/cash-bank.functions';
+import { completeCashClose, openAccountsForClose, type OpenAccountsSummary } from '@/lib/cash-bank.functions';
 import {
   DEFAULT_FISCAL_CONFIG,
   fiscalConfigKey,
@@ -13,7 +13,7 @@ import {
   type FiscalConfig,
 } from '@/lib/epson-fiscal';
 import { gateFlags } from '@/lib/gate';
-import { kitchenStatus, lockKitchen } from '@/lib/kitchen.functions';
+import { kitchenStatus } from '@/lib/kitchen.functions';
 import { recordZReportUsage } from '@/lib/usage-metrics.functions';
 
 export type CashCloseModalProps = {
@@ -22,7 +22,7 @@ export type CashCloseModalProps = {
   readFiscal?: () => FiscalConfig;
   verifyStaff?: () => Promise<void>;
   runZReport?: (cfg: FiscalConfig, secure: boolean) => Promise<void>;
-  onLockSession?: () => Promise<void>;
+  onLockSession?: (opts?: { resetOrderNumber: boolean }) => Promise<void>;
   onAfterClosed?: () => Promise<void>;
 };
 
@@ -38,11 +38,12 @@ export function CashCloseModal({
   const router = useRouter();
   const readOpenFn = useServerFn(openAccountsForClose);
   const checkStaffFn = useServerFn(kitchenStatus);
-  const lockFn = useServerFn(lockKitchen);
+  const closeFn = useServerFn(completeCashClose);
   const trackZFn = useServerFn(recordZReportUsage);
 
   const [summary, setSummary] = useState<OpenAccountsSummary | null>(null);
   const [fiscalCfg, setFiscalCfg] = useState<FiscalConfig>(DEFAULT_FISCAL_CONFIG);
+  const [resetOrderNumber, setResetOrderNumber] = useState(true);
   const [checking, setChecking] = useState(true);
   const [closing, setClosing] = useState(false);
   const [step, setStep] = useState('');
@@ -73,6 +74,7 @@ export function CashCloseModal({
 
   const fiscalActive = isFiscalModeActive(fiscalCfg);
   const hasOpen = (summary?.totalOpen ?? 0) > 0;
+  const showTotemReset = Boolean(summary?.hasTotem);
 
   const confirmClose = async () => {
     if (closing || hasOpen) return;
@@ -105,10 +107,11 @@ export function CashCloseModal({
       }
 
       setStep('Chiusura della cassa in corso…');
+      const shouldReset = Boolean(fresh.hasTotem && resetOrderNumber);
       if (onLockSession) {
-        await onLockSession();
+        await onLockSession({ resetOrderNumber: shouldReset });
       } else {
-        await lockFn({ data: gateFlags() });
+        await closeFn({ data: { ...gateFlags(), resetOrderNumber: shouldReset } });
       }
 
       if (onAfterClosed) {
@@ -208,7 +211,30 @@ export function CashCloseModal({
                 </p>
               </>
             )}
+            {summary.hasTotem && summary.totemSyncEnabled && (
+              <p className="pt-1 text-sm font-semibold text-foreground">
+                Il Totem collegato passerà subito in standby a schermo oscurato fino alla prossima apertura della cassa.
+              </p>
+            )}
           </div>
+        )}
+
+        {!checking && !hasOpen && summary && showTotemReset && (
+          <label className="flex cursor-pointer items-start gap-3 rounded-xl border bg-background p-3.5 text-sm">
+            <input
+              type="checkbox"
+              checked={resetOrderNumber}
+              disabled={closing}
+              onChange={(e) => setResetOrderNumber(e.target.checked)}
+              className="mt-0.5 size-5 shrink-0 accent-primary"
+            />
+            <span className="space-y-0.5">
+              <strong className="block text-foreground">Azzera la numerazione del Totem a 001 per la prossima apertura</strong>
+              <span className="block text-xs text-muted-foreground">
+                Togli la spunta se stai facendo solo una chiusura temporanea e vuoi mantenere la numerazione attuale.
+              </span>
+            </span>
+          </label>
         )}
 
         {step && <p role="status" className="text-sm font-bold text-primary">{step}</p>}

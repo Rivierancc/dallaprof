@@ -1,10 +1,11 @@
 import type { Order } from "@/lib/menu";
+import { formatOrderNumber } from "@/lib/order-number";
 
 /** The same order board on the customer screen and staff previews. */
 export function DisplayBoard({ orders, partial, compact = false }: { orders: Order[]; partial: boolean; compact?: boolean }) {
   const prep = orders.filter((o) => o.status === "preparing");
   const ready = orders.filter((o) => o.status === "ready").reverse();
-  const pad = (n: number) => String(n).padStart(2, "0");
+  const pad = (n: number) => formatOrderNumber(n);
   return <div className={compact ? "grid h-[220px] grid-cols-2 overflow-hidden" : "contents"}>
     <section className={compact ? "min-w-0 overflow-y-auto p-3" : "flex flex-col p-8"}>
       <h2 className={compact ? "mb-3 font-display text-[22px] leading-tight text-muted-foreground" : "mb-8 font-display text-8xl text-muted-foreground"}>In preparazione</h2>

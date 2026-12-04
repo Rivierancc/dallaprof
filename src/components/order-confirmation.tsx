@@ -6,6 +6,7 @@ import { companyQuery } from "@/components/company-identity";
 import { bannerQueryOptions } from "@/components/display-banner";
 import { Button } from "@/components/ui/button";
 import { getCustomerOrder } from "@/lib/menu.functions";
+import { formatOrderNumber } from "@/lib/order-number";
 import { AFTER_PRINT_DELAY, CONFIRMATION_DELAY, copy, isPaidOrder } from "@/lib/customer";
 import { licenseQueryOptions } from "@/lib/license";
 import { menuQueryOptions, type CartItem } from "@/lib/menu";
@@ -106,7 +107,7 @@ export function OrderConfirmation({ id }: { id: string }) {
     <div className="w-full max-w-4xl">
       {isLoading && valid ? <p className="font-display text-6xl">{t.loading}</p> : error ? <p role="alert" className="text-3xl text-destructive">{t.error}</p> : !order ? <h1 className="font-display text-6xl">{t.notFound}</h1> : <>
         <h1 className="font-display text-7xl uppercase">{paid ? t.preparing : order.status === "cancelled" ? t.cancelled : t.waiting}</h1>
-        <p className="my-8 font-display text-[16rem] leading-none text-accent">{String(order.order_number).padStart(2, "0")}</p>
+        <p className="my-8 font-display text-[16rem] leading-none text-accent">{formatOrderNumber(order.order_number)}</p>
         {!paid && order.status === "awaiting_payment" && printState === "printing" && (
           <p role="status" className="mx-auto mb-4 max-w-2xl rounded-2xl bg-card px-6 py-4 text-3xl font-bold">🖨️ Stampa del talloncino in corso…</p>
         )}

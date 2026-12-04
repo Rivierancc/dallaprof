@@ -19,9 +19,10 @@ describe('Ordini del Totem in Cassa Banco', () => {
     expect(cashIsTotemTab(tab)).toBe(true);
     expect(cashIsTotemTab({})).toBe(false);
   });
-  it('li mostra con il numero d’ordine a due cifre', () => {
-    expect(cashTotemTab(order).label).toBe('Totem 29');
-    expect(cashTotemTab({ ...order, order_number: 7 }).label).toBe('Totem 07');
+  it('li mostra con il numero d’ordine a tre cifre', () => {
+    expect(cashTotemTab(order).label).toBe('Totem 029');
+    expect(cashTotemTab({ ...order, order_number: 7 }).label).toBe('Totem 007');
+    expect(cashTotemTab({ ...order, order_number: 128 }).label).toBe('Totem 128');
   });
   it('mantiene prodotti, quantità, extra, sottrazioni e scelte', () => {
     const tab = cashTotemTab(order);

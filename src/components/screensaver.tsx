@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { bannerQueryOptions } from "@/components/display-banner";
 import { getSaverPhotos, getSaverVideo, saveBanner, uploadSaverPhoto, uploadSaverVideo } from "@/lib/menu.functions";
 import { euro, menuQueryOptions, type Product } from "@/lib/menu";
+import { licenseQueryOptions } from "@/lib/license";
 import { collectSaverPhotoPaths, DEFAULT_SHOWCASE_MSG, isShowcaseMode, makeNewSlot, readSaver, resolveActiveSlots, WEEKDAYS, type SaverOverride, type SaverSlot, type Weekday } from "@/lib/screensaver";
 import { ScreensaverSlotEditor } from "@/components/screensaver-slot-editor";
 import { Button } from "@/components/ui/button";
@@ -21,13 +22,15 @@ type Slide =
 export function Screensaver() {
   const { data } = useQuery(bannerQueryOptions);
   const { data: menu } = useQuery(menuQueryOptions);
+  const { data: license } = useQuery(licenseQueryOptions);
   const s = readSaver(data);
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const t = setInterval(() => setNow(new Date()), 30_000);
     return () => clearInterval(t);
   }, []);
-  const showcase = isShowcaseMode(s, now);
+  const cashDrivenOpen = Boolean(license?.cash_mode !== "off" && license?.cash_totem_sync && license?.cash_is_open !== false);
+  const showcase = cashDrivenOpen && s.override === "auto" ? false : isShowcaseMode(s, now);
   const allPaths = useMemo(() => collectSaverPhotoPaths(s), [data]);
   const { data: videoUrl } = useQuery({ queryKey: ["saver-video", s.video], queryFn: () => getSaverVideo({ data: { path: s.video } }), enabled: s.kind === "video" && !!s.video, staleTime: 30 * 60_000 });
   const { data: mine } = useQuery({ queryKey: ["saver-photos", allPaths], queryFn: () => getSaverPhotos({ data: { paths: allPaths } }), enabled: allPaths.length > 0, staleTime: 30 * 60_000 });

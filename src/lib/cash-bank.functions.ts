@@ -3,6 +3,8 @@ import { cashLinesToOrderItems, cashReference, cashTotal, cleanCashMode, cashTot
 import { computeCashTotals, deliveryCatalog, type CashDiscountType, type DeliveryProduct } from '@/lib/deliveroo';
 import type { PaymentDiscountType, PaymentLineSelection, PaymentSplitMode } from '@/lib/cash-payment';
 import { cleanComboPrice, cleanExtras, cleanGroups, cleanMaxExtras } from '@/lib/options';
+import { hasVenueTotem } from '@/lib/license';
+import { formatOrderNumber, RESET_ORDER_NUMBER } from '@/lib/order-number';
 import { computeReorderReport, extractOrderSoldLines, extractPaidCashLines, OPEN_TOTEM_WINDOW_MS, type ReorderCatalogCategory, type ReorderCatalogProduct, type ReorderReport } from '@/lib/reorder-report';
 
 const cashDb = createServerOnlyFn(async () => {
@@ -68,6 +70,7 @@ export const unlockCashSlide = createServerFn({ method: 'POST' })
     const credentials = await staffCredentials();
     const s = await useSession<{ unlocked?: boolean; cashOnly?: boolean; version?: string }>(staffSessionConfig(data));
     await s.update({ unlocked: false, cashOnly: true, version: credentials?.version ?? 'initial' });
+    await db.from('license').update({ cash_is_open: true });
     return { ok: true as const };
   });
 export const cashData = createServerFn({ method: 'GET' }).handler(async () => {
@@ -254,7 +257,7 @@ export const saveCashTab = createServerFn({ method: 'POST' })
    const items = priceCashLines(data.items, [...deliverooProducts, ...justeatProducts, ...(productsRes.data ?? []).map(p => ({ ...p, ingredients: Array.isArray(p.ingredients) ? p.ingredients.map(String) : [], food_tags: Array.isArray(p.food_tags) ? p.food_tags.map(String) : [], extras: cleanExtras(p.extras), max_extras: cleanMaxExtras(p.max_extras), choice_groups: cleanGroups(p.choice_groups), combo_items: Array.isArray(p.combo_items) ? p.combo_items.map(String) : [], combo_price: cleanComboPrice(p.combo_price), combo_name: String(p.combo_name ?? ''), combo_alts: Array.isArray(p.combo_alts) ? p.combo_alts.map(String) : [], combo_groups: cleanGroups(p.combo_groups), combo_extras: cleanExtras(p.combo_extras) }))], unavailable, library, customCats, preservedFixed);
    let label = String(data.label).trim().slice(0,80);
    if (data.revision > 0 && !label && existingTab) {
-     label = existingTab.order_id ? `Totem ${String(existingTab.customer_number).padStart(2, '0')}` : cashReference('', existingTab.customer_number);
+     label = existingTab.order_id ? `Totem ${formatOrderNumber(existingTab.customer_number)}` : cashReference('', existingTab.customer_number);
    }
    const isJustEat = justeatCount > 0;
    const effectiveDiscountType: CashDiscountType = isJustEat ? data.discountType : 'none';
@@ -702,7 +705,7 @@ export const cashSoldHistory = createServerFn({ method: 'GET' })
     const totemEntries: CashSoldEntry[] = (ordersRes.data ?? []).filter(o => !paidViaCashOrderIds.has(o.id)).map(o => ({
       id: o.id,
       source: 'totem',
-      reference: `Ordine ${String(o.order_number).padStart(2, '0')}`,
+      reference: `Ordine ${formatOrderNumber(o.order_number)}`,
       dineOption: o.dine_option,
       method: o.payment_method === 'card' ? 'carta' : o.payment_method === 'cash' ? 'contanti' : String(o.payment_method ?? 'contanti'),
       amount: Number(o.total),
@@ -769,19 +772,22 @@ export type OpenAccountsSummary = {
   salaTabsCount: number;
   totalOpen: number;
   sampleLabels: string[];
+  hasTotem?: boolean;
+  totemSyncEnabled?: boolean;
 };
 
 export const openAccountsForClose = createServerFn({ method: 'GET' }).handler(async (): Promise<OpenAccountsSummary> => {
   const db = await cashDb();
-  const [cashRes, salaRes] = await Promise.all([
+  const [cashRes, salaRes, licRes] = await Promise.all([
     db.from('cash_tabs').select('id,label,customer_number').is('closed_at', null).order('updated_at', { ascending: false }).limit(200),
     db.from('restaurant_tabs').select('id,label').is('closed_at', null).order('opened_at', { ascending: true }).limit(200),
+    db.from('license').select('mode,cash_mode,cash_totem_sync').single(),
   ]);
   if (cashRes.error || salaRes.error) throw new Error('Impossibile verificare i conti aperti.');
   const cashRows = cashRes.data ?? [];
   const salaRows = salaRes.data ?? [];
   const sampleLabels = [
-    ...cashRows.slice(0, 5).map(r => (r.label && r.label.trim()) || `Conto #${String(r.customer_number ?? 0).padStart(2, '0')}`),
+    ...cashRows.slice(0, 5).map(r => (r.label && r.label.trim()) || `Conto #${formatOrderNumber(r.customer_number)}`),
     ...salaRows.slice(0, 5).map(r => (/^\d+$/.test(r.label) ? `Tavolo ${r.label}` : r.label)),
   ].slice(0, 6);
   return {
@@ -789,5 +795,31 @@ export const openAccountsForClose = createServerFn({ method: 'GET' }).handler(as
     salaTabsCount: salaRows.length,
     totalOpen: cashRows.length + salaRows.length,
     sampleLabels,
+    hasTotem: hasVenueTotem(licRes.data?.mode, licRes.data?.cash_mode),
+    totemSyncEnabled: Boolean(licRes.data?.cash_totem_sync),
   };
 });
+
+export const completeCashClose = createServerFn({ method: 'POST' })
+  .inputValidator((d: { resetOrderNumber?: boolean; secure?: boolean; partitioned?: boolean }) => ({
+    resetOrderNumber: Boolean(d?.resetOrderNumber),
+    secure: Boolean(d?.secure),
+    partitioned: Boolean(d?.partitioned),
+  }))
+  .handler(async ({ data }) => {
+    const db = await cashDb();
+    const { data: lic } = await db.from('license').select('mode,cash_mode').single();
+    let orderNumberReset = false;
+    if (data.resetOrderNumber && hasVenueTotem(lic?.mode, lic?.cash_mode)) {
+      const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+      const vid = await (await import('@/lib/venue.server')).currentVenueId();
+      const { error } = await supabaseAdmin.rpc('staff_set_order_number_v', { v: vid, next_number: RESET_ORDER_NUMBER });
+      if (!error) orderNumberReset = true;
+    }
+    await db.from('license').update({ cash_is_open: false });
+    const { useSession } = await import('@tanstack/react-start/server');
+    const { staffSessionConfig } = await import('@/lib/staff.server');
+    const s = await useSession(staffSessionConfig({ secure: data.secure, partitioned: data.partitioned }));
+    await s.clear();
+    return { ok: true as const, orderNumberReset };
+  });

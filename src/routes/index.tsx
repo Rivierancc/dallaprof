@@ -16,7 +16,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNod
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { menuQueryOptions, type Category, type CartItem, type CartEdit, type Product, type Ingredient, euro, ingredientLabel, ingredientOff, customIngredients } from "@/lib/menu"
 import { useQuery } from "@tanstack/react-query"
-import { licenseQueryOptions, realOrders } from "@/lib/license"
+import { isTotemPausedByCash, licenseQueryOptions, realOrders } from "@/lib/license"
 import { supabase } from "@/integrations/supabase/client"
 import { useCustomer } from "@/lib/customer-context"
 import { Button } from "@/components/ui/button"
@@ -58,12 +58,32 @@ function Totem() {
       <p className="mt-6 text-3xl text-muted-foreground">Contattare il gestore</p></div>
     </main>
   )
+  if (isTotemPausedByCash(license)) return <TotemCashStandby />
   return <>
     {license?.state === "demo" && license.demo.badge && <div className="pointer-events-none fixed bottom-3 left-3 z-50 rounded-full bg-accent px-4 py-1 font-display text-xl text-accent-foreground">Modalità dimostrativa</div>}
     <Screensaver />
     <TotemPranks />
     <TotemMain simulate={!!license && !realOrders(license)} limit={license?.state === "demo" ? license.demo.max_products : null} />
   </>
+}
+
+function TotemCashStandby() {
+  const { reset } = useCustomer()
+  useEffect(() => { reset() }, [])
+  return (
+    <main
+      role="region"
+      aria-label="Totem in standby a cassa chiusa"
+      className="fixed inset-0 z-[10000] select-none bg-[#050608] text-white/25"
+    >
+      <SalaLink
+        to="/admin"
+        className="absolute right-6 top-6 rounded-full px-4 py-2 text-lg text-white/25 opacity-25 transition-opacity hover:opacity-90 focus:opacity-90"
+      >
+        🔒 Personale
+      </SalaLink>
+    </main>
+  )
 }
 
 function TotemMain({ simulate, limit }: { simulate: boolean; limit: number | null }) {

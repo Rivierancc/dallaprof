@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { unlockKitchen } from "@/lib/kitchen.functions";
 import { gateFlags } from "@/lib/gate";
 
-export function PinPad({ title = "Accesso personale" }: { title?: string }) {
+export function PinPad({ title = "Accesso personale", openCash = false }: { title?: string; openCash?: boolean }) {
   const router = useRouter();
   const unlock = useServerFn(unlockKitchen);
   const [pin, setPin] = useState("");
@@ -19,7 +19,7 @@ export function PinPad({ title = "Accesso personale" }: { title?: string }) {
     const wantFull = full && document.fullscreenEnabled && !document.fullscreenElement;
     if (wantFull) void document.documentElement.requestFullscreen().catch(() => {});
     setBusy(true);
-    const r = await unlock({ data: { pin, ...gateFlags() } }).catch(() => ({ ok: false }));
+    const r = await unlock({ data: { pin, openCash, ...gateFlags() } }).catch(() => ({ ok: false }));
     setBusy(false);
     if (r.ok) router.invalidate();
     else {

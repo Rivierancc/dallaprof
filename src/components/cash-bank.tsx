@@ -6,6 +6,7 @@ import { AlertTriangle, ChevronLeft, ChevronRight, Settings, Plus, Minus, Trash2
 import { Button } from '@/components/ui/button';
 import { archiveCashTab, cashData, openTotemOrder, payCashTab, saveCashTab, sendCashTabToKitchen } from '@/lib/cash-bank.functions';
 import { cashDirectDeliveryPayload, cashIsTotemTab, cashKitchenButtonLabel, cashLeaveAction, cashLineNotes, cashMethodLabel, cashPayButtonLabel, cashReference, cashTotal, defaultCategoryColor, OFFERS_CATEGORY, pageProducts, splitCashLine, type CashLine, type CashTab } from '@/lib/cash-bank';
+import { formatOrderNumber } from '@/lib/order-number';
 import { tabPaidAmount, tabRemainingAmount } from '@/lib/cash-payment';
 import { canAddProductToChannel, computeCashTotals, deliveryCatalog, deliveryDineOption, JUSTEAT_DEFAULT_FEE, productChannel, tabChannel, type CashChannel, type CashDiscountType } from '@/lib/deliveroo';
 import { DeliverooIcon } from '@/components/deliveroo-icon';
@@ -210,7 +211,7 @@ export function CashBank({ name }: { name: string }) {
      try {
        const opened = await openTotem({ data: { orderId: tab.id } });
        qc.setQueryData(cashQueryOptions.queryKey, await refresh());
-       loadTab(opened, `Ordine Totem ${String(opened.customer_number).padStart(2, '0')} aperto`);
+       loadTab(opened, `Ordine Totem ${formatOrderNumber(opened.customer_number)} aperto`);
      } catch (error) {
        setOpenTabs(false);
        setMessage(error instanceof Error ? error.message : 'Impossibile aprire l’ordine del Totem.');
@@ -288,7 +289,7 @@ export function CashBank({ name }: { name: string }) {
      setKitchenSentAt(res.kitchenSentAt);
      setKitchenOrderNumber(res.orderNumber);
      setDirty(false);
-     const num = String(res.orderNumber).padStart(2, '0');
+     const num = formatOrderNumber(res.orderNumber);
      setMessage(res.updated ? `Comanda #${num} aggiornata in Cucina` : `Comanda #${num} inviata in Cucina (Paga dopo)`);
      qc.setQueryData(cashQueryOptions.queryKey, await refresh());
      void printKitchenOrder({ id: res.orderId, order_number: res.orderNumber, dine_option: res.dineOption, total: res.total, created_at: res.createdAt, items: res.items });
@@ -341,7 +342,7 @@ export function CashBank({ name }: { name: string }) {
      if (extraPrefix) statusParts.push(extraPrefix);
      if (result.sentToKitchen) {
        setKitchenSentAt(result.createdAt);
-       statusParts.push(result.kitchenOrderNumber != null ? `Ordine #${String(result.kitchenOrderNumber).padStart(2, '0')} pagato e inviato in Cucina` : 'Ordine pagato e inviato in Cucina');
+       statusParts.push(result.kitchenOrderNumber != null ? `Ordine #${formatOrderNumber(result.kitchenOrderNumber)} pagato e inviato in Cucina` : 'Ordine pagato e inviato in Cucina');
        if (result.kitchenTicket) void printKitchenOrder(result.kitchenTicket);
      } else if (result.alreadyInKitchen) {
        statusParts.push('Conto saldato (comanda già in Cucina)');
@@ -556,7 +557,7 @@ export function CashBank({ name }: { name: string }) {
      {Number(receipt.fee ?? 0) > 0 && <div><span>Commissione Just Eat</span><span>+{euro(Number(receipt.fee))}</span></div>}
    </div>}
    <div className="cash-receipt-total"><span>Pagato con {cashMethodLabel(receipt.method)}</span><strong>{euro(receipt.amount)}</strong></div>
-   {receipt.remaining > 0 ? <p className="text-sm font-semibold text-primary">Residuo da pagare: {euro(receipt.remaining)}</p> : <p className="text-sm font-semibold text-primary">{sentToKitchen ? `Conto saldato · Comanda${receiptOrderNumber != null ? ` #${String(receiptOrderNumber).padStart(2, '0')}` : ''} inviata in Cucina` : alreadyInKitchen ? 'Conto saldato · Comanda già in Cucina' : 'Conto completamente saldato'}</p>}
+   {receipt.remaining > 0 ? <p className="text-sm font-semibold text-primary">Residuo da pagare: {euro(receipt.remaining)}</p> : <p className="text-sm font-semibold text-primary">{sentToKitchen ? `Conto saldato · Comanda${receiptOrderNumber != null ? ` #${formatOrderNumber(receiptOrderNumber)}` : ''} inviata in Cucina` : alreadyInKitchen ? 'Conto saldato · Comanda già in Cucina' : 'Conto completamente saldato'}</p>}
    <p className="mt-2 text-xs text-muted-foreground">{fiscalEmitted ? 'Scontrino fiscale emesso sul registratore RT.' : 'Documento non fiscale.'}</p>
    {printing && <p className="text-sm">Stampa in corso…</p>}
    {message && <p role="status" className="mt-2 text-sm">{message}</p>}
@@ -700,7 +701,7 @@ export function CashBank({ name }: { name: string }) {
      </footer>
     </main>
     <aside className="cash-receipt border-l bg-card" aria-label="Conto">
-      <div className="cash-receipt-heading"><ReceiptText size={20}/><strong>{revision ? 'Conto aperto' : 'Nuovo conto'}</strong>{isTotemTab && <span className="cash-totem-tag"><Monitor size={14}/>Totem {String(customerNumber ?? 0).padStart(2, '0')}</span>}{kitchenSentAt && <span className="cash-kitchen-tag cash-kitchen-sent"><ChefHat size={13}/>In cucina{kitchenOrderNumber != null ? ` #${String(kitchenOrderNumber).padStart(2, '0')}` : ''}</span>}<span className="ml-auto text-sm text-muted-foreground">{lines.reduce((n,l) => n+l.qty,0)} pezzi</span></div>
+      <div className="cash-receipt-heading"><ReceiptText size={20}/><strong>{revision ? 'Conto aperto' : 'Nuovo conto'}</strong>{isTotemTab && <span className="cash-totem-tag"><Monitor size={14}/>Totem {formatOrderNumber(customerNumber)}</span>}{kitchenSentAt && <span className="cash-kitchen-tag cash-kitchen-sent"><ChefHat size={13}/>In cucina{kitchenOrderNumber != null ? ` #${formatOrderNumber(kitchenOrderNumber)}` : ''}</span>}<span className="ml-auto text-sm text-muted-foreground">{lines.reduce((n,l) => n+l.qty,0)} pezzi</span></div>
       <div className="cash-reference-fields"><label><span>Riferimento</span><input aria-label="Nome del conto" className="cash-label-input" placeholder={cashReference('',customerNumber ?? data.nextNumber)} value={label} maxLength={80} onChange={e => { setLabel(e.target.value); setDirty(true); }}/></label><label><span>Persone</span><input aria-label="Numero di persone" className="cash-label-input" type="number" min={1} placeholder="—" value={people ?? ''} onChange={e=>{const n=e.target.value===''?null:Number(e.target.value);if(n===null||(Number.isInteger(n)&&n>0)){setPeople(n);setDirty(true);}}}/></label></div>
      <div className="cash-dine-selector">{effectiveDelivery
        ? <Button variant="default" disabled className="cash-dine-locked">{effectiveChannel === 'justeat' ? <JustEatIcon size={16}/> : <DeliverooIcon size={16}/>}Asporto · Esclusivo {effectiveChannel === 'justeat' ? 'Just Eat' : 'Deliveroo'}</Button>

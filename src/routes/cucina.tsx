@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { useLiveOrders } from "@/hooks/use-orders";
 import { PinPad } from "@/components/pin-pad";
 import { kitchenStatus, lockKitchen, setOrderStatus } from "@/lib/kitchen.functions";
+import { formatOrderNumber } from "@/lib/order-number";
 import { setOrderKitchenInfo } from "@/lib/menu.functions";
 import { useKitchenFeatures } from "@/components/kitchen-features";
 import { gateFlags } from "@/lib/gate";
@@ -167,7 +168,7 @@ function History() {
         {today.map((o) => (
           <article key={o.id} className="rounded-2xl bg-card p-4">
             <div className="flex flex-wrap items-baseline gap-4">
-              <span className="font-display text-5xl">{String(o.order_number).padStart(2, "0")}</span>
+              <span className="font-display text-5xl">{formatOrderNumber(o.order_number)}</span>
               <span className="text-xl text-muted-foreground">{time(o.created_at)}</span>
               <span className="rounded-full bg-muted px-3 py-1 text-lg font-bold uppercase">{o.dine_option}</span>
               <span className="rounded-full bg-secondary px-3 py-1 text-lg font-bold">{STATUS[o.status] ?? o.status}</span>

@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { menuQueryOptions, type CartItem, type Order, type Product } from "@/lib/menu";
 import { isStandaloneDrink, itemTitle, nextStep, splitMenu, type ItemStep } from "@/lib/order-lines";
 import { loadPrinter, printTicket, resolvePrinters } from "@/lib/epson";
+import { formatOrderNumber } from "@/lib/order-number";
 import { bannerQueryOptions } from "@/components/display-banner";
 import type { KitchenFeatures } from "@/lib/menu.functions";
 
@@ -72,7 +73,7 @@ export function KitchenBoard({
             <aside className="hidden w-1/6 shrink-0 space-y-3 lg:block">
               {orders.filter((o) => !selOrders.includes(o)).map((o) => (
                 <button key={o.id} onClick={() => setSelList([])} className={`tap block w-full rounded-2xl border-4 bg-card p-3 text-left ${o.status === "ready" ? "border-success" : "border-accent"}`}>
-                  <span className="font-display text-5xl leading-none">{String(o.order_number).padStart(2, "0")}</span>
+                  <span className="font-display text-5xl leading-none">{formatOrderNumber(o.order_number)}</span>
                   <span className="block text-lg text-muted-foreground">{o.items.map((i) => `${i.qty}× ${itemTitle(i, dishOf(i))}`).join(", ")}</span>
                 </button>
               ))}
@@ -115,7 +116,7 @@ export function KitchenBoard({
         className={`animate-pop flex flex-col rounded-3xl border-4 bg-card p-6 ${o.status === "ready" ? "border-success" : "border-accent"}`}
       >
         <div className="flex items-baseline justify-between">
-          <span className="font-display text-8xl leading-none">{String(o.order_number).padStart(2, "0")}</span>
+          <span className="font-display text-8xl leading-none">{formatOrderNumber(o.order_number)}</span>
           <span className="rounded-full bg-muted px-4 py-2 text-3xl font-bold uppercase text-foreground">{o.dine_option}</span>
         </div>
         <p className="text-2xl font-bold">
@@ -275,7 +276,7 @@ function RecipePanel({ split, order, item, product, shared, close }: { split: Re
   return (
     <section className="animate-pop rounded-3xl border-4 border-primary bg-card p-6">
       <div className="mb-4 flex items-start gap-4">
-        <h2 className="mr-auto font-display text-6xl leading-none"><span className="text-accent">#{String(order).padStart(2, "0")}</span> {item.qty} × {itemTitle(item, product)}</h2>
+        <h2 className="mr-auto font-display text-6xl leading-none"><span className="text-accent">#{formatOrderNumber(order)}</span> {item.qty} × {itemTitle(item, product)}</h2>
         <button onClick={close} className="tap rounded-2xl bg-secondary px-5 py-3 text-2xl font-bold">✕ Chiudi</button>
       </div>
       {main.length > 0 && <>

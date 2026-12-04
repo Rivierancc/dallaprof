@@ -387,10 +387,12 @@ export type Database = {
           address: string
           business_name: string
           cash_deliveroo_enabled: boolean
+          cash_is_open: boolean
           cash_justeat_enabled: boolean
           cash_justeat_fee: number
           cash_mode: string
           cash_slide_unlock: boolean
+          cash_totem_sync: boolean
           city: string
           company_name: string
           demo: NonNullable<Json>
@@ -417,10 +419,12 @@ export type Database = {
           address?: string
           business_name?: string
           cash_deliveroo_enabled?: boolean
+          cash_is_open?: boolean
           cash_justeat_enabled?: boolean
           cash_justeat_fee?: number
           cash_mode?: string
           cash_slide_unlock?: boolean
+          cash_totem_sync?: boolean
           city?: string
           company_name?: string
           demo?: NonNullable<Json>
@@ -446,10 +450,12 @@ export type Database = {
           address?: string
           business_name?: string
           cash_deliveroo_enabled?: boolean
+          cash_is_open?: boolean
           cash_justeat_enabled?: boolean
           cash_justeat_fee?: number
           cash_mode?: string
           cash_slide_unlock?: boolean
+          cash_totem_sync?: boolean
           city?: string
           company_name?: string
           demo?: NonNullable<Json>

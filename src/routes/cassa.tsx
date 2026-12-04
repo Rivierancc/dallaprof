@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { useLiveOrders } from "@/hooks/use-orders";
 import { PinPad } from "@/components/pin-pad";
 import { kitchenStatus, lockKitchen, setOrderStatus, settleOrder } from "@/lib/kitchen.functions";
+import { formatOrderNumber } from "@/lib/order-number";
 import { setOrderKitchenInfo } from "@/lib/menu.functions";
 import { gateFlags } from "@/lib/gate";
 import { euro, menuQueryOptions, type Order } from "@/lib/menu";
@@ -89,7 +90,7 @@ function Cassa() {
       const r = await settle({ data: { id: o.id, paid, method } });
       if (paid && r.order) {
         const settled = r.order as unknown as Order;
-        const num = String(o.order_number).padStart(2, "0");
+        const num = formatOrderNumber(o.order_number);
         const notes: string[] = [];
         if (kitchenPrinter.auto && kitchenPrinter.ip) {
           try {
@@ -184,7 +185,7 @@ function Cassa() {
         {orders.map((o) => (
           <article key={o.id} className="animate-pop flex flex-col rounded-3xl border-4 border-primary bg-card p-5">
             <div className="flex items-baseline justify-between">
-              <span className="font-display text-8xl leading-none">{String(o.order_number).padStart(2, "0")}</span>
+              <span className="font-display text-8xl leading-none">{formatOrderNumber(o.order_number)}</span>
               <span className="rounded-full bg-muted px-4 py-1 text-xl font-bold uppercase">{o.dine_option}</span>
             </div>
             <ul className="my-4 flex-1 space-y-1 text-xl">

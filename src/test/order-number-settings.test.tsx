@@ -24,7 +24,7 @@ it("apre la numerazione nel menu cucina senza scrivere quando si annulla", async
   fireEvent.click(screen.getByRole("button", { name: "Impostazioni cucina" }));
   fireEvent.click(screen.getByRole("button", { name: "Numerazione ordini" }));
   expect(screen.getByLabelText("Nuovo numero")).toBeVisible();
-  fireEvent.click(screen.getByRole("button", { name: "Reset a 01" }));
+  fireEvent.click(screen.getByRole("button", { name: "Reset a 001" }));
   fireEvent.click(screen.getByRole("button", { name: "Annulla" }));
   expect(saveOrderNumber).not.toHaveBeenCalled();
   qc.clear();
@@ -40,15 +40,15 @@ it("la numerazione si apre dal pulsantino e resta chiusa finché non lo tocchi",
 
 it("annullare il reset non scrive la numerazione", async () => {
   panel();
-  fireEvent.click(screen.getByRole("button", { name: "Reset a 01", hidden: true }));
+  fireEvent.click(screen.getByRole("button", { name: "Reset a 001", hidden: true }));
   expect(saveOrderNumber).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: "Annulla" }));
   expect(saveOrderNumber).not.toHaveBeenCalled();
 });
 
-it("resetta a 01 soltanto dopo conferma", async () => {
+it("resetta a 001 soltanto dopo conferma", async () => {
   const qc = panel();
-  fireEvent.click(screen.getByRole("button", { name: "Reset a 01", hidden: true }));
+  fireEvent.click(screen.getByRole("button", { name: "Reset a 001", hidden: true }));
   expect(saveOrderNumber).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: "Conferma modifica" }));
   await waitFor(() => expect(saveOrderNumber).toHaveBeenCalledWith({ data: { next: 1, confirmed: true } }));
@@ -57,10 +57,10 @@ it("resetta a 01 soltanto dopo conferma", async () => {
 
 it("invia il numero scelto dopo conferma", async () => {
   const qc = panel();
-  fireEvent.change(screen.getByLabelText("Nuovo numero"), { target: { value: "42" } });
+  fireEvent.change(screen.getByLabelText("Nuovo numero"), { target: { value: "242" } });
   fireEvent.click(screen.getByRole("button", { name: "Modifica numero", hidden: true }));
   expect(saveOrderNumber).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: "Conferma modifica" }));
-  await waitFor(() => expect(saveOrderNumber).toHaveBeenCalledWith({ data: { next: 42, confirmed: true } }));
+  await waitFor(() => expect(saveOrderNumber).toHaveBeenCalledWith({ data: { next: 242, confirmed: true } }));
   qc.clear();
 });

@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CashCloseModal } from "./cash-close-modal";
 import { DEFAULT_FISCAL_CONFIG } from "@/lib/epson-fiscal";
+import { hasVenueTotem, isTotemPausedByCash } from "@/lib/license";
 
 vi.mock("@tanstack/react-router", () => ({
   Link: ({ children, to }: { children: React.ReactNode; to: string }) => <a href={to}>{children}</a>,
@@ -110,5 +111,69 @@ describe("Chiusura cassa nel Back Office", () => {
     await waitFor(() => expect(afterClosed).toHaveBeenCalledTimes(1));
     expect(runZ).not.toHaveBeenCalled();
     expect(lockSession).toHaveBeenCalledTimes(1);
+  });
+
+  it("mostra la casella di azzeramento numerazione Totem solo nei locali con Totem attivo e rispetta la scelta", async () => {
+    const lockSession = vi.fn().mockResolvedValue(undefined);
+    const afterClosed = vi.fn().mockResolvedValue(undefined);
+
+    render(
+      <CashCloseModal
+        onClose={vi.fn()}
+        fetchOpenAccounts={async () => ({ cashTabsCount: 0, salaTabsCount: 0, totalOpen: 0, sampleLabels: [], hasTotem: true, totemSyncEnabled: true })}
+        readFiscal={() => ({ ...DEFAULT_FISCAL_CONFIG, auto: false })}
+        onLockSession={lockSession}
+        onAfterClosed={afterClosed}
+      />,
+    );
+
+    const checkbox = await screen.findByRole("checkbox", { name: /Azzera la numerazione del Totem a 001/i }) as HTMLInputElement;
+    expect(checkbox.checked).toBe(true);
+    expect(screen.getByText(/standby a schermo oscurato/i)).toBeTruthy();
+
+    fireEvent.click(checkbox);
+    expect(checkbox.checked).toBe(false);
+
+    fireEvent.click(screen.getByRole("button", { name: "Chiudi cassa (Modalità Demo)" }));
+    await waitFor(() => expect(afterClosed).toHaveBeenCalledTimes(1));
+    expect(lockSession).toHaveBeenCalledWith({ resetOrderNumber: false });
+  });
+
+  it("nasconde la casella di azzeramento Totem nei locali senza Totem", async () => {
+    const lockSession = vi.fn().mockResolvedValue(undefined);
+    const afterClosed = vi.fn().mockResolvedValue(undefined);
+
+    render(
+      <CashCloseModal
+        onClose={vi.fn()}
+        fetchOpenAccounts={async () => ({ cashTabsCount: 0, salaTabsCount: 0, totalOpen: 0, sampleLabels: [], hasTotem: false, totemSyncEnabled: false })}
+        readFiscal={() => ({ ...DEFAULT_FISCAL_CONFIG, auto: false })}
+        onLockSession={lockSession}
+        onAfterClosed={afterClosed}
+      />,
+    );
+
+    const btn = await screen.findByRole("button", { name: "Chiudi cassa (Modalità Demo)" });
+    expect(screen.queryByRole("checkbox", { name: /Azzera la numerazione del Totem/i })).toBeNull();
+    fireEvent.click(btn);
+    await waitFor(() => expect(afterClosed).toHaveBeenCalledTimes(1));
+    expect(lockSession).toHaveBeenCalledWith({ resetOrderNumber: false });
+  });
+});
+
+describe("Collegamento Totem e stato cassa", () => {
+  it("riconosce quali locali hanno il Totem attivo", () => {
+    expect(hasVenueTotem("fast_food", "alongside")).toBe(true);
+    expect(hasVenueTotem("both", "alongside")).toBe(true);
+    expect(hasVenueTotem("fast_food", "standalone")).toBe(false);
+    expect(hasVenueTotem("restaurant", "alongside")).toBe(false);
+  });
+
+  it("oscura il Totem solo quando il collegamento è attivo e la cassa risulta chiusa", () => {
+    const base = { state: "active" as const, plan: "annuale", expires_at: null, demo: { max_products: 6, orders: "real" as const, badge: false }, business_name: "Dalla Prof", cash_mode: "alongside" as const };
+    expect(isTotemPausedByCash({ ...base, cash_totem_sync: true, cash_is_open: false })).toBe(true);
+    expect(isTotemPausedByCash({ ...base, cash_totem_sync: true, cash_is_open: true })).toBe(false);
+    expect(isTotemPausedByCash({ ...base, cash_totem_sync: false, cash_is_open: false })).toBe(false);
+    expect(isTotemPausedByCash({ ...base, cash_mode: "off", cash_totem_sync: true, cash_is_open: false })).toBe(false);
   });
 });

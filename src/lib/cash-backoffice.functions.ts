@@ -11,6 +11,7 @@ import {
   type RevenueSummary,
 } from '@/lib/cash-backoffice';
 import { cleanCashMode } from '@/lib/cash-bank';
+import { hasVenueTotem } from '@/lib/license';
 
 const backOfficeDb = createServerOnlyFn(async () => {
   const { requireStaff } = await import('@/lib/staff.server');
@@ -158,9 +159,14 @@ export const saveDeliveryChannels = createServerFn({ method: 'POST' })
 
 export const getCashSlideUnlock = createServerFn({ method: 'GET' }).handler(async () => {
   const db = await backOfficeDb();
-  const { data, error } = await db.from('license').select('cash_slide_unlock').single();
+  const { data, error } = await db.from('license').select('cash_slide_unlock,cash_totem_sync,cash_is_open,mode,cash_mode').single();
   if (error) throw new Error('Impossibile leggere le impostazioni di accesso alla cassa.');
-  return { slideUnlock: Boolean(data?.cash_slide_unlock) };
+  return {
+    slideUnlock: Boolean(data?.cash_slide_unlock),
+    totemSync: Boolean(data?.cash_totem_sync),
+    hasTotem: hasVenueTotem(data?.mode, data?.cash_mode),
+    cashIsOpen: data?.cash_is_open !== false,
+  };
 });
 
 export const saveCashSlideUnlock = createServerFn({ method: 'POST' })
@@ -170,4 +176,13 @@ export const saveCashSlideUnlock = createServerFn({ method: 'POST' })
     const { error } = await db.from('license').update({ cash_slide_unlock: data.slideUnlock });
     if (error) throw new Error('Impossibile salvare la modalità di apertura cassa.');
     return { slideUnlock: data.slideUnlock };
+  });
+
+export const saveCashTotemSync = createServerFn({ method: 'POST' })
+  .inputValidator((d: { totemSync: boolean }) => ({ totemSync: Boolean(d?.totemSync) }))
+  .handler(async ({ data }) => {
+    const db = await backOfficeDb();
+    const { error } = await db.from('license').update({ cash_totem_sync: data.totemSync });
+    if (error) throw new Error('Impossibile salvare il collegamento con il Totem.');
+    return { totemSync: data.totemSync };
   });
