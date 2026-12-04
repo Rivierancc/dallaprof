@@ -13,6 +13,9 @@ import { isMasterAccessExpired as isExpired } from "@/lib/master-access";
 import { PresentationShare } from "@/components/presentation-share";
 import { VenueDelete } from "@/components/venue-delete";
 import { CASH_MODES, cleanCashMode } from "@/lib/cash-bank";
+import { SuperAdminUsagePanel } from "@/components/superadmin-usage";
+import { getVenuesUsageOverview } from "@/lib/usage-metrics.functions";
+import { formatLastSeen } from "@/lib/usage-metrics";
 
 export const Route = createFileRoute("/superadmin")({
   loader: () => masterStatus(),
@@ -76,16 +79,20 @@ const PAGES: [string, string][] = [["", "Totem"], ["/cucina", "Cucina"], ["/cass
 function Venues() {
   const router = useRouter();
   const list = useServerFn(listVenues); const logout = useServerFn(masterLogout);
+  const loadUsage = useServerFn(getVenuesUsageOverview);
   const { data, refetch, error } = useQuery({ queryKey: ["venues"], queryFn: () => list(), retry: false });
+  const { data: usageMap, refetch: refetchUsage } = useQuery({ queryKey: ["venues-usage-overview"], queryFn: () => loadUsage(), retry: false });
   useEffect(() => {
     if (isExpired(error)) void router.invalidate();
   }, [error, router]);
   const [open, setOpen] = useState<string | null>(null);
+  const [usageVenue, setUsageVenue] = useState<{ id: string; name: string } | null>(null);
   const [adding, setAdding] = useState(false);
   const [pwOpen, setPwOpen] = useState(false);
   const [manual, setManual] = useState(false);
   if (manual) return <SuperManual onBack={() => setManual(false)} />;
   if (pwOpen) return <MasterPassword onBack={() => setPwOpen(false)} />;
+  if (usageVenue) return <SuperAdminUsagePanel venueId={usageVenue.id} venueName={usageVenue.name} onBack={() => { setUsageVenue(null); void refetchUsage(); }} />;
   if (open) return <LicensePanel venueId={open} onBack={() => { setOpen(null); void refetch(); }} />;
   return <div className="superadmin-page"><main className="mx-auto flex max-w-4xl flex-col gap-6 p-6 pb-24">
     <div className="flex items-center justify-between gap-4">
@@ -99,7 +106,7 @@ function Venues() {
     </div>
     {adding && <NewVenue onDone={(id) => { setAdding(false); void refetch(); setOpen(id); }} />}
     {!data ? <p className="text-xl">Caricamento…</p> : <div className="grid gap-3">
-      {data.map((v) => { const [label, color] = STATUS[v.status] ?? STATUS["expired"]!; return (
+      {data.map((v) => { const [label, color] = STATUS[v.status] ?? STATUS["expired"]!; const u = usageMap?.[v.id]; return (
         <div key={v.id} className="flex flex-col gap-3 rounded-2xl bg-card p-4">
           <div className="flex flex-wrap items-center gap-3">
             <span className={`rounded-full px-3 py-1 text-sm font-bold text-black ${color}`}>{label}</span>
@@ -107,11 +114,21 @@ function Venues() {
             <span className="text-muted-foreground">/{v.slug}</span>
             <span className="ml-auto text-muted-foreground"><span className="mr-2 rounded bg-secondary px-2">{MODES[cleanMode(v.mode)]}</span><span className={v.plan === "perpetua" ? "rounded bg-blue-600 px-2 text-white" : ""}>{PLANS[v.plan as keyof typeof PLANS] ?? v.plan}</span>{v.expires_at ? ` · scade il ${new Date(v.expires_at).toLocaleDateString("it-IT")}` : ""}</span>
           </div>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
+            <span className="inline-flex items-center gap-1.5">
+              <span className={`inline-block h-2.5 w-2.5 rounded-full ${u?.activeNow ? "bg-green-500" : "bg-muted-foreground/45"}`} />
+              {u ? formatLastSeen(u.lastSeenAt) : "Nessuna attività rilevata"}
+            </span>
+            {u && <span>Oggi: <strong>{u.todayTouches.toLocaleString("it-IT")}</strong> tocchi · <strong>{u.todayOpens}</strong> aperture · <strong>{u.todayCloses}</strong> chiusure</span>}
+          </div>
           <div className="flex flex-wrap gap-2">
             {PAGES.filter(([p]) => v.cash_mode === "standalone" ? ["/menu", "/admin"].includes(p) : cleanMode(v.mode) !== "restaurant" || (p !== "" && p !== "/display")).map(([p, l]) => <a key={l} href={`/${v.slug}${p}`} target="_blank" rel="noreferrer" className="rounded-lg border px-3 py-1 text-base">{l} ↗</a>)}
             {v.cash_mode !== "off" && <a href={`/${v.slug}/cassa-banco`} target="_blank" rel="noreferrer" className="rounded-lg border px-3 py-1 text-base">Cassa Banco ↗</a>}
             <PresentationShare slug={v.slug} />
-            <Button size="sm" className="ml-auto" onClick={() => setOpen(v.id)}>Licenza e dati</Button>
+            <div className="ml-auto flex flex-wrap gap-2">
+              <Button size="sm" variant="secondary" onClick={() => setUsageVenue({ id: v.id, name: v.name })}>📊 Attività</Button>
+              <Button size="sm" onClick={() => setOpen(v.id)}>Licenza e dati</Button>
+            </div>
           </div>
         </div>); })}
     </div>}

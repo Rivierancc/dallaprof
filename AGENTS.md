@@ -45,3 +45,4 @@
 - Menu confirmation stays outside the scrolling list; why: extras cannot hide it.
 - Keep the cash category header and return action outside the category scroller; why: delivery identity and navigation must not move while categories scroll.
 - Presentation links to Cash Bank and Back Office follow the venue cash mode; why: demos must never link to disabled modules or enable them implicitly.
+- Super Admin usage telemetry (`venue_usage_hourly`, `src/lib/usage-metrics.*`, `UsageTracker`) records only anonymous technical counters (touches, screen opens/closes, tab open/close counts, Z-report count, last_seen_at) with service-role-only access; why: Super Admin must monitor adoption without storing or exposing monetary or customer data.

@@ -23,10 +23,11 @@ type CardProps = {
   onChange: (next: FiscalConfig) => void;
   onSave: (next: FiscalConfig) => void;
   verifyStaff: () => Promise<void>;
+  onZReportComplete?: () => void;
 };
 
 function FiscalCard({
-  title, subtitle, editableName, nameValue, onNameChange, onRemove, cfg, onChange, onSave, verifyStaff,
+  title, subtitle, editableName, nameValue, onNameChange, onRemove, cfg, onChange, onSave, verifyStaff, onZReportComplete,
 }: CardProps) {
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState(false);
@@ -75,6 +76,7 @@ function FiscalCard({
       const secure = typeof window !== "undefined" && window.location.protocol === "https:";
       await sendFiscalZReport(clean, secure);
       setMessage("Chiusura fiscale giornaliera (Rapporto Z) completata e trasmessa all’Agenzia delle Entrate.");
+      onZReportComplete?.();
       try {
         const basic = await sendFiscalCommand(clean, "basic-status", secure);
         const rt = await sendFiscalCommand(clean, "rt-status", secure);
@@ -228,13 +230,14 @@ function FiscalCard({
 }
 
 export function BackOfficeFiscalList({
-  primary, extras, onPrimaryChange, onExtrasChange, verifyStaff,
+  primary, extras, onPrimaryChange, onExtrasChange, verifyStaff, onZReportComplete,
 }: {
   primary: FiscalConfig;
   extras: ExtraFiscalPrinter[];
   onPrimaryChange: (next: FiscalConfig) => void;
   onExtrasChange: (next: ExtraFiscalPrinter[]) => void;
   verifyStaff: () => Promise<void>;
+  onZReportComplete?: () => void;
 }) {
   const savePrimary = (next: FiscalConfig) => {
     if (typeof window !== "undefined") {
@@ -281,6 +284,7 @@ export function BackOfficeFiscalList({
           onChange={onPrimaryChange}
           onSave={savePrimary}
           verifyStaff={verifyStaff}
+          {...(onZReportComplete ? { onZReportComplete } : {})}
         />
         {extras.map((item) => (
           <FiscalCard
@@ -295,6 +299,7 @@ export function BackOfficeFiscalList({
             onChange={(next) => onExtrasChange(extras.map((x) => (x.id === item.id ? { ...x, ...next } : x)))}
             onSave={(next) => saveExtras(extras.map((x) => (x.id === item.id ? { ...x, ...next } : x)))}
             verifyStaff={verifyStaff}
+            {...(onZReportComplete ? { onZReportComplete } : {})}
           />
         ))}
       </div>

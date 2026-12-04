@@ -14,6 +14,7 @@ import { CustomerProvider } from "@/components/customer-session";
 import { ThemeLayer } from "@/components/theme-layer";
 import { NewsTicker } from "@/components/news-ticker";
 import { PresentationReturnButton } from "@/components/presentation-return";
+import { UsageTracker } from "@/components/usage-tracker";
 import { Toaster } from "@/components/ui/sonner";
 import { licenseQueryOptions } from "@/lib/license";
 import { stripSlug } from "@/lib/venue";
@@ -152,7 +153,7 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <CustomerProvider><Outlet /><ThemeLayer /><NewsTicker fixed /><PresentationReturnButton /></CustomerProvider>
+      <CustomerProvider><Outlet /><ThemeLayer /><NewsTicker fixed /><PresentationReturnButton /><UsageTracker /></CustomerProvider>
       <Toaster position="top-center" richColors />
     </QueryClientProvider>
   );

@@ -10,6 +10,7 @@ import { BackOfficeSumupAir } from "@/components/back-office-sumup-air";
 import { licenseQueryOptions } from "@/lib/license";
 import { saveBanner } from "@/lib/menu.functions";
 import { kitchenStatus } from "@/lib/kitchen.functions";
+import { recordZReportUsage } from "@/lib/usage-metrics.functions";
 import {
   cleanVenuePrinters,
   loadPrinter,
@@ -157,6 +158,7 @@ export function BackOfficePrinters({ menu }: { menu?: MenuData | undefined }) {
   const { data: license } = useQuery(licenseQueryOptions);
   const qc = useQueryClient();
   const checkStaff = useServerFn(kitchenStatus);
+  const trackZReport = useServerFn(recordZReportUsage);
 
   const [draft, setDraft] = useState<VenuePrinters | null>(null);
   const [fiscalPrimary, setFiscalPrimary] = useState<FiscalConfig>(DEFAULT_FISCAL_CONFIG);
@@ -366,6 +368,7 @@ export function BackOfficePrinters({ menu }: { menu?: MenuData | undefined }) {
         onPrimaryChange={setFiscalPrimary}
         onExtrasChange={setFiscalExtras}
         verifyStaff={verifyStaff}
+        onZReportComplete={() => void trackZReport().catch(() => {})}
       />
 
       <BackOfficeSumupAir />

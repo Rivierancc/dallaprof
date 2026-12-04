@@ -1113,6 +1113,54 @@ export type Database = {
           },
         ]
       }
+      venue_usage_hourly: {
+        Row: {
+          app_closes: number
+          app_opens: number
+          hour_bucket: string
+          last_seen_at: string
+          surface: string
+          tab_closes: number
+          tab_opens: number
+          touches: number
+          venue_id: string
+          z_closes: number
+        }
+        ComputedFields: never
+        Insert: {
+          app_closes?: number
+          app_opens?: number
+          hour_bucket: string
+          last_seen_at?: string
+          surface: string
+          tab_closes?: number
+          tab_opens?: number
+          touches?: number
+          venue_id: string
+          z_closes?: number
+        }
+        Update: {
+          app_closes?: number
+          app_opens?: number
+          hour_bucket?: string
+          last_seen_at?: string
+          surface?: string
+          tab_closes?: number
+          tab_opens?: number
+          touches?: number
+          venue_id?: string
+          z_closes?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "venue_usage_hourly_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       venues: {
         Row: {
           created_at: string
@@ -1159,6 +1207,19 @@ export type Database = {
       delete_venue_safely: {
         Args: { p_confirmation_name: string; p_venue_id: string }
         Returns: boolean
+      }
+      increment_venue_usage: {
+        Args: {
+          p_app_closes?: number
+          p_app_opens?: number
+          p_surface: string
+          p_tab_closes?: number
+          p_tab_opens?: number
+          p_touches?: number
+          p_venue_id: string
+          p_z_closes?: number
+        }
+        Returns: undefined
       }
       license_allows_orders: {
         Args: Record<PropertyKey, never>

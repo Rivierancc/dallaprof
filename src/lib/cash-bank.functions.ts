@@ -215,10 +215,15 @@ export const saveCashTab = createServerFn({ method: 'POST' })
    const computedTotal = computeCashTotals(cashTotal(items), effectiveDiscountType, effectiveDiscountValue, effectiveFee).total;
    const row = { label, ...(data.people !== undefined ? {people:data.people} : {}), dine_option: (deliverooCount > 0 || isJustEat) ? 'asporto' : data.dineOption, items, discount_type: effectiveDiscountType, discount_value: effectiveDiscountValue, fee: effectiveFee, total: computedTotal, updated_at: new Date().toISOString(), revision: data.revision + 1 };
    const { currentVenueId } = await import('@/lib/venue.server');
+  const vid = await currentVenueId();
    const result = data.revision === 0
-     ? await db.from('cash_tabs').insert({ ...row, id: data.id, venue_id: await currentVenueId() }).select('id,label,customer_number').single()
+    ? await db.from('cash_tabs').insert({ ...row, id: data.id, venue_id: vid }).select('id,label,customer_number').single()
      : await db.from('cash_tabs').update(row).eq('id', data.id).eq('revision', data.revision).is('closed_at', null).select('id,label,customer_number').maybeSingle();
    if (result.error || !result.data) throw new Error('Conto modificato altrove o già salvato. Riaprilo dagli ordini aperti prima di riprovare.');
+  if (data.revision === 0) {
+    const { bumpVenueUsage } = await import('@/lib/usage-metrics.server');
+    await bumpVenueUsage(vid, 'cassa_banco', { tabOpens: 1 });
+  }
    if (existingTab?.order_id) {
      await db
        .from('orders')
@@ -259,6 +264,9 @@ export const archiveCashTab = createServerFn({ method: 'POST' })
    if (tab.order_id) {
      await db.from('orders').update({ status: 'cancelled' }).eq('id', tab.order_id).is('paid_at', null).in('status', ['awaiting_payment', 'preparing']);
    }
+  const { currentVenueId } = await import('@/lib/venue.server');
+  const { bumpVenueUsage } = await import('@/lib/usage-metrics.server');
+  await bumpVenueUsage(await currentVenueId(), 'cassa_banco', { tabCloses: 1 });
    return { ok: true };
  });
 
@@ -491,6 +499,8 @@ export const payCashTab = createServerFn({ method: 'POST' })
    let kitchenTicket: CashPaymentResult['kitchenTicket'];
 
    if (remaining <= 0) {
+    const { bumpVenueUsage } = await import('@/lib/usage-metrics.server');
+    await bumpVenueUsage(await currentVenueId(), 'cassa_banco', { tabCloses: 1 });
      const tabCheck = await db
        .from('cash_tabs')
        .select('id,order_id,kitchen_sent_at,kitchen_order_number,dine_option')
