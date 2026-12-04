@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
 import { ArrowLeft, ArrowRight, Banknote, ChefHat, CreditCard, Monitor, Users, Utensils } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -18,6 +19,7 @@ export function CashOpenTabs({
   salaTabs = [],
   onCloseSalaTab,
   salaNotice = '',
+  fiscalBanner = null,
   busy = false,
 }: {
   tabs: CashTab[];
@@ -27,6 +29,7 @@ export function CashOpenTabs({
   salaTabs?: OpenTab[];
   onCloseSalaTab?: (tab: OpenTab, method: 'cash' | 'card') => Promise<void>;
   salaNotice?: string;
+  fiscalBanner?: ReactNode;
   busy?: boolean;
 }) {
   const [confirmSala, setConfirmSala] = useState<{ id: string; method: 'cash' | 'card' } | null>(null);
@@ -45,6 +48,7 @@ export function CashOpenTabs({
     </header>
     <main className="cash-open-body">
       {salaNotice && <p role="status" className="mb-4 rounded-xl border bg-card px-4 py-3 text-sm font-semibold">{salaNotice}</p>}
+      {fiscalBanner}
       {salaTabs.length > 0 && (
         <section className="mb-6 space-y-3" aria-label="Tavoli aperti dalla Sala">
           <h2 className="text-lg font-bold">Tavoli aperti dalla Sala ({salaTabs.length})</h2>

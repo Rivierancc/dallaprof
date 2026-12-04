@@ -199,7 +199,7 @@ export async function sendFiscalVoid(config: FiscalConfig, reference: FiscalRefe
   return postFiscalXml(url, body, 35000);
 }
 
-async function postFiscalXml(url: string, body: string, timeoutMs = 15000): Promise<FiscalReply> {
+export async function postFiscalXml(url: string, body: string, timeoutMs = 15000): Promise<FiscalReply> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
   try {
