@@ -540,6 +540,13 @@
       "when": 1796409065370,
       "tag": "0076_cash_tabs_totem_discount_type",
       "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1796410968291,
+      "tag": "0077_license_max_tablets",
+      "breakpoints": true
     }
   ]
 }

@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { PasskeyLogin, PasskeyManager } from "@/components/passkey";
 import { SuperManual } from "@/components/super-manual";
 import { createVenue, getLicense, listVenues, masterLogin, requestMasterReset, resetMasterWithCode, getRecoveryEmail, saveRecoveryEmail, resetVenuePin, masterLogout, masterStatus, saveLicense, type LicenseRow } from "@/lib/license.functions";
-import { MODES, PLANS, cleanMode } from "@/lib/license";
+import { MAX_TABLETS_CEILING, MODES, PLANS, cleanMaxTablets, cleanMode } from "@/lib/license";
 import { gateFlags } from "@/lib/gate";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -120,9 +120,13 @@ function Venues() {
               {u ? formatLastSeen(u.lastSeenAt) : "Nessuna attività rilevata"}
             </span>
             {u && <span>Oggi: <strong>{u.todayTouches.toLocaleString("it-IT")}</strong> tocchi · <strong>{u.todayOpens}</strong> aperture · <strong>{u.todayCloses}</strong> chiusure</span>}
+            {cleanMode(v.mode) !== "fast_food" && (
+              <span>📱 Tablet sala: <strong>{v.active_tablets}{v.max_tablets !== null ? `/${v.max_tablets}` : " (illimitati)"}</strong></span>
+            )}
           </div>
           <div className="flex flex-wrap gap-2">
             {PAGES.filter(([p]) => v.cash_mode === "standalone" ? ["/menu", "/admin"].includes(p) : cleanMode(v.mode) !== "restaurant" || (p !== "" && p !== "/display")).map(([p, l]) => <a key={l} href={`/${v.slug}${p}`} target="_blank" rel="noreferrer" className="rounded-lg border px-3 py-1 text-base">{l} ↗</a>)}
+            {v.cash_mode !== "standalone" && cleanMode(v.mode) !== "fast_food" && <a href={`/${v.slug}/sala`} target="_blank" rel="noreferrer" className="rounded-lg border px-3 py-1 text-base">Sala ↗</a>}
             {v.cash_mode !== "off" && <a href={`/${v.slug}/cassa-banco`} target="_blank" rel="noreferrer" className="rounded-lg border px-3 py-1 text-base">Cassa Banco ↗</a>}
             <PresentationShare slug={v.slug} />
             <div className="ml-auto flex flex-wrap gap-2">
@@ -183,7 +187,7 @@ function LicensePanel({ venueId, onBack }: { venueId: string; onBack: () => void
   const load = useServerFn(getLicense); const save = useServerFn(saveLicense);
   const logout = useServerFn(masterLogout);
   const { data } = useQuery({ queryKey: ["license-full", venueId], queryFn: () => load({ data: { venueId } }) });
-  const [d, setD] = useState<LicenseRow | null>(null);
+  const [d, setD] = useState<(LicenseRow & { active_tablets?: number }) | null>(null);
   const [msg, setMsg] = useState("");
   if (!d && data) setD(data);
   if (!d) return <div className="superadmin-page"><main className="p-10 text-2xl">Caricamento…</main></div>;
@@ -229,6 +233,59 @@ function LicensePanel({ venueId, onBack }: { venueId: string; onBack: () => void
         <div className="flex flex-wrap gap-3">{Object.entries(MODES).map(([k, v]) => (
           <button key={k} type="button" onClick={() => set("mode", k)} aria-pressed={cleanMode(d.mode) === k}
             className={`rounded-xl px-5 py-3 text-lg font-bold ${cleanMode(d.mode) === k ? "bg-primary text-primary-foreground ring-4 ring-ring" : "bg-secondary text-secondary-foreground"}`}>{v}</button>))}</div></div>
+      {cleanMode(d.mode) !== "fast_food" && (
+        <div className="grid gap-3 rounded-xl border p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-lg font-semibold">📱 Tablet camerieri attivabili</span>
+            <span className="text-sm text-muted-foreground">Configurati nel locale: <strong>{data?.active_tablets ?? 0}</strong></span>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={() => set("max_tablets", null)}
+              aria-pressed={d.max_tablets === null}
+              className={`rounded-xl px-4 py-2.5 text-base font-bold ${d.max_tablets === null ? "bg-primary text-primary-foreground ring-4 ring-ring" : "bg-secondary text-secondary-foreground"}`}
+            >
+              Illimitati
+            </button>
+            <button
+              type="button"
+              onClick={() => set("max_tablets", d.max_tablets ?? Math.max(1, data?.active_tablets ?? 1))}
+              aria-pressed={d.max_tablets !== null}
+              className={`rounded-xl px-4 py-2.5 text-base font-bold ${d.max_tablets !== null ? "bg-primary text-primary-foreground ring-4 ring-ring" : "bg-secondary text-secondary-foreground"}`}
+            >
+              Numero massimo
+            </button>
+            {d.max_tablets !== null && (
+              <div className="flex items-center gap-2">
+                <Button type="button" variant="secondary" size="sm" aria-label="Riduci numero massimo tablet" onClick={() => set("max_tablets", Math.max(0, (d.max_tablets ?? 1) - 1))}>−</Button>
+                <input
+                  type="number"
+                  min={0}
+                  max={MAX_TABLETS_CEILING}
+                  aria-label="Numero massimo di tablet camerieri"
+                  value={d.max_tablets}
+                  onChange={(e) => set("max_tablets", cleanMaxTablets(e.target.value) ?? 0)}
+                  className={`${input} w-24 text-center`}
+                />
+                <Button type="button" variant="secondary" size="sm" aria-label="Aumenta numero massimo tablet" onClick={() => set("max_tablets", Math.min(MAX_TABLETS_CEILING, (d.max_tablets ?? 0) + 1))}>+</Button>
+              </div>
+            )}
+          </div>
+          <p className="text-sm text-muted-foreground">
+            {d.max_tablets === null
+              ? "Il locale può attivare tutti i tablet camerieri che desidera da Admin."
+              : d.max_tablets === 0
+                ? "Con 0 il locale non può aggiungere nuovi tablet camerieri."
+                : `Il locale può attivare al massimo ${d.max_tablets} ${d.max_tablets === 1 ? "tablet cameriere" : "tablet camerieri"}.`}
+          </p>
+          {d.max_tablets !== null && (data?.active_tablets ?? 0) > d.max_tablets && (
+            <p className="text-sm font-medium text-amber-500">
+              Il locale ha già {data?.active_tablets} tablet configurati: quelli esistenti restano attivi ma non potrà aggiungerne altri finché non rientra nel limite.
+            </p>
+          )}
+        </div>
+      )}
       <p className="text-muted-foreground">Superata la data di scadenza il locale passa automaticamente a «Scaduto».</p>
       <label className="grid gap-2 text-lg">Cassa Banco
         <select className={input} value={cleanCashMode(d.cash_mode)} onChange={(e) => set("cash_mode", cleanCashMode(e.target.value))}>

@@ -1,6 +1,6 @@
 import { createServerFn, createServerOnlyFn } from "@tanstack/react-start";
 import { useSession } from "@tanstack/react-start/server";
-import { cleanDemo, cleanMode, cleanPublicLicense, PLANS } from "@/lib/license";
+import { cleanDemo, cleanMaxTablets, cleanMode, cleanPublicLicense, PLANS } from "@/lib/license";
 import { slugFromPath, validSlug } from "@/lib/venue";
 import { MASTER_ACCESS_EXPIRED } from "@/lib/master-access";
 import { cleanCashMode, type CashMode } from "@/lib/cash-bank";
@@ -72,16 +72,20 @@ export const masterLogout = createServerFn({ method: "POST" })
   .handler(async ({ data }) => { await (await useSession(await masterConfig(data))).clear(); return { ok: true }; });
 
 const FIELDS = ["business_name", "owner_email", "company_name", "vat", "address", "city", "sdi", "pec", "phone", "notes"] as const;
-export type LicenseRow = Record<(typeof FIELDS)[number], string> & { status: string; plan: string; mode: string; cash_mode?: CashMode; expires_at: string | null; demo: ReturnType<typeof cleanDemo> };
+export type LicenseRow = Record<(typeof FIELDS)[number], string> & { status: string; plan: string; mode: string; cash_mode?: CashMode; max_tablets: number | null; expires_at: string | null; demo: ReturnType<typeof cleanDemo> };
 
 export const getLicense = createServerFn({ method: "GET" })
   .inputValidator((d: { venueId: string }) => ({ venueId: String(d.venueId) }))
-  .handler(async ({ data: q }): Promise<LicenseRow & { deletionProtected: boolean }> => {
+  .handler(async ({ data: q }): Promise<LicenseRow & { deletionProtected: boolean; active_tablets: number }> => {
   await requireMaster();
-  const { data, error } = await (await admin()).from("license").select("*").eq("venue_id", q.venueId).single();
+  const db = await admin();
+  const [{ data, error }, { count: activeTablets }] = await Promise.all([
+    db.from("license").select("*").eq("venue_id", q.venueId).single(),
+    db.from("restaurant_tablets").select("id", { count: "exact", head: true }).eq("venue_id", q.venueId),
+  ]);
   if (error) throw new Error(error.message);
   const out = Object.fromEntries(FIELDS.map((f) => [f, String(data[f] ?? "")])) as unknown as LicenseRow;
-  return { ...out, status: data.status, plan: data.plan, mode: cleanMode(data.mode), cash_mode: cleanCashMode(data.cash_mode), expires_at: data.expires_at, demo: cleanDemo(data.demo), deletionProtected: data.id === 1 || q.venueId === "00000000-0000-0000-0000-000000000001" };
+  return { ...out, status: data.status, plan: data.plan, mode: cleanMode(data.mode), cash_mode: cleanCashMode(data.cash_mode), max_tablets: cleanMaxTablets(data.max_tablets), expires_at: data.expires_at, demo: cleanDemo(data.demo), deletionProtected: data.id === 1 || q.venueId === "00000000-0000-0000-0000-000000000001", active_tablets: activeTablets ?? 0 };
 });
 
 export const saveLicense = createServerFn({ method: "POST" })
@@ -92,7 +96,7 @@ export const saveLicense = createServerFn({ method: "POST" })
     const status = ["active", "demo", "expired"].includes(d.status) ? d.status : "demo";
     const plan = d.plan in PLANS ? d.plan : "prova";
     const expires_at = d.expires_at && /^\d{4}-\d{2}-\d{2}$/.test(d.expires_at) ? d.expires_at : null;
-    return { row: { ...row, status, plan, mode: cleanMode(d.mode), ...(d.cash_mode !== undefined ? { cash_mode: cleanCashMode(d.cash_mode) } : {}), expires_at, demo: cleanDemo(d.demo) }, venueId: String(d.venueId) };
+    return { row: { ...row, status, plan, mode: cleanMode(d.mode), ...(d.cash_mode !== undefined ? { cash_mode: cleanCashMode(d.cash_mode) } : {}), max_tablets: cleanMaxTablets(d.max_tablets), expires_at, demo: cleanDemo(d.demo) }, venueId: String(d.venueId) };
   })
   .handler(async ({ data }) => {
     await requireMaster();
@@ -112,20 +116,25 @@ export async function assertProductAllowed() {
   if ((count ?? 0) >= l.demo.max_products) throw new Error("Hai raggiunto il limite della versione demo. Passa alla versione completa per piatti illimitati.");
 }
 
-export type VenueListItem = { id: string; slug: string; name: string; status: string; plan: string; mode: string; cash_mode: CashMode; expires_at: string | null; owner_email: string };
+export type VenueListItem = { id: string; slug: string; name: string; status: string; plan: string; mode: string; cash_mode: CashMode; max_tablets: number | null; active_tablets: number; expires_at: string | null; owner_email: string };
 
 export const listVenues = createServerFn({ method: "GET" }).handler(async (): Promise<VenueListItem[]> => {
   await requireMaster();
   const db = await admin();
-  const [{ data: venues, error }, { data: lic }] = await Promise.all([
+  const [{ data: venues, error }, { data: lic }, { data: tablets }] = await Promise.all([
     db.from("venues").select("id, slug, name").order("created_at"),
-    db.from("license").select("venue_id, status, plan, mode, cash_mode, expires_at, owner_email"),
+    db.from("license").select("venue_id, status, plan, mode, cash_mode, max_tablets, expires_at, owner_email"),
+    db.from("restaurant_tablets").select("venue_id"),
   ]);
   if (error) throw new Error(error.message);
+  const tabletCounts = new Map<string, number>();
+  for (const row of tablets ?? []) {
+    tabletCounts.set(row.venue_id, (tabletCounts.get(row.venue_id) ?? 0) + 1);
+  }
   return (venues ?? []).map((v) => {
     const l = (lic ?? []).find((x) => x.venue_id === v.id);
     const expired = l?.status === "expired" || (!!l?.expires_at && l.expires_at < new Date().toISOString().slice(0, 10));
-    return { ...v, status: expired ? "expired" : l?.status ?? "expired", plan: l?.plan ?? "", mode: cleanMode(l?.mode), cash_mode: cleanCashMode(l?.cash_mode), expires_at: l?.expires_at ?? null, owner_email: l?.owner_email ?? "" };
+    return { ...v, status: expired ? "expired" : l?.status ?? "expired", plan: l?.plan ?? "", mode: cleanMode(l?.mode), cash_mode: cleanCashMode(l?.cash_mode), max_tablets: cleanMaxTablets(l?.max_tablets), active_tablets: tabletCounts.get(v.id) ?? 0, expires_at: l?.expires_at ?? null, owner_email: l?.owner_email ?? "" };
   });
 });
 

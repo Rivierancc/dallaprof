@@ -17,6 +17,24 @@ export const MODES = { fast_food: "🍔 Solo Fast Food", restaurant: "🍽️ So
 export type VenueMode = keyof typeof MODES;
 export const cleanMode = (m: unknown): VenueMode => (m === "restaurant" || m === "both" ? m : "fast_food");
 export const PLANS = { prova: "Prova", mensile: "Mensile", stagionale: "Stagionale", annuale: "Annuale", perpetua: "Perpetua" } as const;
+export const MAX_TABLETS_CEILING = 50;
+
+export function cleanMaxTablets(raw: unknown): number | null {
+  if (raw === null || raw === undefined || raw === "") return null;
+  const n = Math.trunc(Number(raw));
+  if (!Number.isFinite(n)) return null;
+  if (n < 0) return 0;
+  return Math.min(n, MAX_TABLETS_CEILING);
+}
+
+export function tabletLimitError(activeCount: number, maxTablets: number | null): string | null {
+  if (maxTablets === null) return null;
+  if (maxTablets === 0) return "Nessun tablet cameriere attivo per questo locale. Contatta il fornitore per attivarli.";
+  if (activeCount >= maxTablets) {
+    return `Hai raggiunto il limite di ${maxTablets} ${maxTablets === 1 ? "tablet cameriere attivabile" : "tablet camerieri attivabili"} per questo locale. Contatta il fornitore per aggiungerne altri.`;
+  }
+  return null;
+}
 
 export function cleanDemo(raw: unknown): DemoRules {
   const r = (raw && typeof raw === "object" ? raw : {}) as any;

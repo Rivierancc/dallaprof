@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { addTablet, deleteTablet, getRestaurant, listTablets, saveRestaurant, updateTablet, type Tablet } from "@/lib/restaurant.functions";
-import { MODES } from "@/lib/license";
+import { MODES, tabletLimitError } from "@/lib/license";
 import type { Restaurant } from "@/lib/restaurant";
 
 const box = "flex items-center justify-between gap-3 rounded-2xl bg-background/40 p-3 text-xl";
@@ -32,24 +32,34 @@ function TabletRow({ t, onDone }: { t: Tablet; onDone: () => void }) {
   </div>;
 }
 
-function Tablets() {
+function Tablets({ maxTablets }: { maxTablets: number | null }) {
   const qc = useQueryClient();
   const { data = [] } = useQuery({ queryKey: ["tablets"], queryFn: () => listTablets() });
   const [n, setN] = useState({ label: "", waiter: "", pin: "" });
   const [msg, setMsg] = useState("");
   const refresh = () => qc.invalidateQueries({ queryKey: ["tablets"] });
+  const limitMessage = tabletLimitError(data.length, maxTablets);
   const add = async () => { setMsg("…"); try { await addTablet({ data: n }); setN({ label: "", waiter: "", pin: "" }); setMsg("Aggiunto ✓"); refresh(); } catch (e) { setMsg((e as Error).message); } };
   return <div className="grid gap-3">
-    <h3 className="font-display text-3xl">📱 Tablet dei camerieri</h3>
+    <div className="flex flex-wrap items-baseline justify-between gap-2">
+      <h3 className="font-display text-3xl">📱 Tablet dei camerieri</h3>
+      <span className="text-lg text-muted-foreground">
+        {maxTablets === null ? `Attivi: ${data.length} (illimitati)` : `Attivi: ${data.length} / ${maxTablets}`}
+      </span>
+    </div>
     <p className="text-lg text-muted-foreground">Ogni tablet si sblocca con il suo PIN di 4 cifre. Il nome (o quello del cameriere) resta scritto in piccolo sullo schermo. Per reimpostare un PIN scrivine uno nuovo e premi Salva.</p>
     {data.map((t) => <TabletRow key={t.id} t={t} onDone={refresh} />)}
-    <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-dashed border-border p-3">
-      <input placeholder={`Tablet ${data.length + 1}`} value={n.label} onChange={(e) => setN({ ...n, label: e.target.value })} className={`${inp} w-40`} />
-      <input placeholder="Cameriere (facoltativo)" value={n.waiter} onChange={(e) => setN({ ...n, waiter: e.target.value })} className={`${inp} w-56`} />
-      <input placeholder="PIN 4 cifre" inputMode="numeric" maxLength={4} value={n.pin} onChange={(e) => setN({ ...n, pin: e.target.value.replace(/\D/g, "") })} className={`${inp} w-36`} />
-      <Button onClick={add}>+ Aggiungi tablet</Button>
-      {msg && <span className="text-lg text-muted-foreground">{msg}</span>}
-    </div>
+    {limitMessage ? (
+      <p role="status" className="rounded-2xl border border-dashed border-border p-4 text-lg text-muted-foreground">{limitMessage}</p>
+    ) : (
+      <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-dashed border-border p-3">
+        <input placeholder={`Tablet ${data.length + 1}`} value={n.label} onChange={(e) => setN({ ...n, label: e.target.value })} className={`${inp} w-40`} />
+        <input placeholder="Cameriere (facoltativo)" value={n.waiter} onChange={(e) => setN({ ...n, waiter: e.target.value })} className={`${inp} w-56`} />
+        <input placeholder="PIN 4 cifre" inputMode="numeric" maxLength={4} value={n.pin} onChange={(e) => setN({ ...n, pin: e.target.value.replace(/\D/g, "") })} className={`${inp} w-36`} />
+        <Button onClick={add}>+ Aggiungi tablet</Button>
+        {msg && <span className="text-lg text-muted-foreground">{msg}</span>}
+      </div>
+    )}
   </div>;
 }
 
@@ -77,6 +87,6 @@ export function RestaurantSettings() {
     <Switch label="🔔 Campanella dalla cucina ai tablet" on={draft.bell_on} set={(v) => set("bell_on", v)} />
     <Switch label="💬 Messaggi tra cucina e camerieri" on={draft.messages_on} set={(v) => set("messages_on", v)} />
     <div className="flex items-center gap-3"><Button size="lg" onClick={save}>Salva impostazioni</Button>{msg && <span className="text-xl">{msg}</span>}</div>
-    <Tablets />
+    <Tablets maxTablets={data.maxTablets} />
   </div>;
 }

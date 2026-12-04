@@ -1,6 +1,6 @@
 import { createServerFn, createServerOnlyFn } from "@tanstack/react-start";
 import { cleanRestaurant, validTabletPin } from "@/lib/restaurant";
-import { cleanMode } from "@/lib/license";
+import { cleanMaxTablets, cleanMode, tabletLimitError } from "@/lib/license";
 
 const db = createServerOnlyFn(async () => (await import("@/lib/venue.server")).venueAdmin());
 const staffOnly = createServerOnlyFn(async () => { const { requireStaff } = await import("@/lib/staff.server"); await requireStaff(); });
@@ -13,9 +13,9 @@ export const getRestaurant = createServerFn({ method: "GET" }).handler(async () 
   const q = await db();
   const [{ data: b }, { data: l }] = await Promise.all([
     q.from("kiosk_banner").select("restaurant").maybeSingle(),
-    q.from("license").select("mode").maybeSingle(),
+    q.from("license").select("mode, max_tablets").maybeSingle(),
   ]);
-  return { mode: cleanMode(l?.mode), settings: cleanRestaurant(b?.restaurant) };
+  return { mode: cleanMode(l?.mode), maxTablets: cleanMaxTablets(l?.max_tablets), settings: cleanRestaurant(b?.restaurant) };
 });
 
 export const saveRestaurant = createServerFn({ method: "POST" })
@@ -45,7 +45,14 @@ export const addTablet = createServerFn({ method: "POST" })
   })
   .handler(async ({ data }) => {
     await staffOnly();
-    const { error } = await (await db()).from("restaurant_tablets").insert({ label: data.label, waiter: data.waiter, pin_hash: await hash(data.pin), position: Date.now() % 1e9 } as never);
+    const q = await db();
+    const [{ data: lic }, { count }] = await Promise.all([
+      q.from("license").select("max_tablets").maybeSingle(),
+      q.from("restaurant_tablets").select("id", { count: "exact", head: true }),
+    ]);
+    const limitErr = tabletLimitError(count ?? 0, cleanMaxTablets(lic?.max_tablets));
+    if (limitErr) throw new Error(limitErr);
+    const { error } = await q.from("restaurant_tablets").insert({ label: data.label, waiter: data.waiter, pin_hash: await hash(data.pin), position: Date.now() % 1e9 } as never);
     if (error) throw new Error(error.message);
     return { ok: true as const };
   });

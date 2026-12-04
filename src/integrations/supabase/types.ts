@@ -476,6 +476,7 @@ export type Database = {
           expires_at: string | null
           id: number
           master_hash: string | null
+          max_tablets: number | null
           mode: string
           notes: string
           owner_email: string
@@ -508,6 +509,7 @@ export type Database = {
           expires_at?: string | null
           id?: number
           master_hash?: string | null
+          max_tablets?: number | null
           mode?: string
           notes?: string
           owner_email?: string
@@ -539,6 +541,7 @@ export type Database = {
           expires_at?: string | null
           id?: number
           master_hash?: string | null
+          max_tablets?: number | null
           mode?: string
           notes?: string
           owner_email?: string
