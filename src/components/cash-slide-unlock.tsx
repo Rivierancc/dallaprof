@@ -1,6 +1,6 @@
 import { useRouter } from '@tanstack/react-router';
 import { useServerFn } from '@tanstack/react-start';
-import { ChevronsRight, KeyRound, LockOpen } from 'lucide-react';
+import { ChevronsRight, KeyRound, Lock, LockOpen } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { PinPad } from '@/components/pin-pad';
 import { Button } from '@/components/ui/button';
@@ -100,10 +100,19 @@ export function CashSlideUnlock({ title = 'Cassa Banco', venueName }: { title?: 
 
   return (
     <main className="cash-bank flex min-h-screen flex-col items-center justify-center gap-8 p-6">
-      <div className="flex flex-col items-center gap-2 text-center">
-        {venueName && <p className="text-sm font-bold uppercase tracking-wider text-muted-foreground">{venueName}</p>}
-        <h1 className="text-4xl font-extrabold tracking-tight text-foreground sm:text-5xl">{title}</h1>
-        <p className="text-base text-muted-foreground">Trascina da sinistra verso destra per iniziare</p>
+      <div className="flex flex-col items-center gap-3 text-center">
+        <span className="flex size-16 items-center justify-center rounded-2xl border bg-card text-muted-foreground shadow-sm">
+          {busy ? <LockOpen size={30} className="text-primary" /> : <Lock size={30} />}
+        </span>
+        {(venueName || title) && (
+          <p className="text-sm font-bold uppercase tracking-wider text-muted-foreground">
+            {venueName ? `${venueName} · ${title}` : title}
+          </p>
+        )}
+        <h1 className="text-4xl font-extrabold tracking-tight text-foreground sm:text-5xl">
+          {busy ? 'Apertura cassa…' : 'Cassa chiusa'}
+        </h1>
+        <p className="text-base text-muted-foreground">Trascina «Apertura» da sinistra verso destra per iniziare</p>
       </div>
 
       <div
