@@ -1,0 +1,85 @@
+import { createServerFn, createServerOnlyFn } from '@tanstack/react-start';
+import { cleanCashMode } from '@/lib/cash-bank';
+import { cleanVoidRequest, receiptVoidFromRow, type ReceiptVoid, type VoidRequest } from '@/lib/cash-receipt-void';
+
+const voidAccess = createServerOnlyFn(async () => {
+  const { requireStaff } = await import('@/lib/staff.server');
+  await requireStaff();
+  const { venueAdmin, currentVenueId } = await import('@/lib/venue.server');
+  const db = await venueAdmin();
+  const { data, error } = await db.from('license').select('cash_mode,status,expires_at').single();
+  if (error || !data || cleanCashMode(data.cash_mode) === 'off') {
+    throw new Error('Cassa Banco non abilitata per questo locale.');
+  }
+  if (data.status === 'expired' || (data.expires_at && data.expires_at < new Date().toISOString().slice(0, 10))) {
+    throw new Error('Licenza del locale scaduta.');
+  }
+  const venueId = await currentVenueId();
+  const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+  return { venueId, admin: supabaseAdmin };
+});
+
+export type PrepareReceiptVoidResult = {
+  record: ReceiptVoid;
+  sendAllowed: boolean;
+};
+
+export const prepareReceiptVoid = createServerFn({ method: 'POST' })
+  .inputValidator((input: VoidRequest) => cleanVoidRequest(input))
+  .handler(async ({ data }): Promise<PrepareReceiptVoidResult> => {
+    const { venueId, admin } = await voidAccess();
+    const { data: reserved, error } = await admin.rpc('reserve_cash_receipt_void', {
+      v: venueId,
+      target_id: data.id,
+      target_kind: data.kind,
+      void_mode: data.mode,
+      fiscal_reference: data.reference ?? null,
+      void_reason: data.reason,
+      refund_verified: data.refundVerified,
+      original_verified: data.originalVerified,
+    });
+    if (error || !reserved || typeof reserved !== 'object') {
+      throw new Error(error?.message || 'Impossibile preparare l’annullo dello scontrino.');
+    }
+    const payload = reserved as { record?: Record<string, unknown>; sendAllowed?: boolean };
+    if (!payload.record) throw new Error('Risposta di annullo non valida.');
+    let record = receiptVoidFromRow(payload.record);
+    const sendAllowed = Boolean(payload.sendAllowed);
+
+    if (record.mode === 'demo' && record.status !== 'confirmed') {
+      const { data: confirmed, error: confirmErr } = await admin.rpc('confirm_cash_receipt_void', {
+        v: venueId,
+        void_id: record.id,
+        confirmation_evidence: 'Annullo gestionale registrato (modalità non fiscale)',
+      });
+      if (confirmErr || !confirmed || typeof confirmed !== 'object') {
+        throw new Error(confirmErr?.message || 'Impossibile confermare l’annullo gestionale.');
+      }
+      record = receiptVoidFromRow(confirmed as Record<string, unknown>);
+      return { record, sendAllowed: false };
+    }
+
+    return { record, sendAllowed };
+  });
+
+export const confirmReceiptVoid = createServerFn({ method: 'POST' })
+  .inputValidator((input: { voidId: string; evidence: string }) => {
+    if (!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(input?.voidId ?? '')) {
+      throw new Error('Identificativo annullo non valido.');
+    }
+    const evidence = String(input?.evidence ?? '').trim().slice(0, 240);
+    if (evidence.length < 3) throw new Error('Conferma documento di annullo mancante.');
+    return { voidId: input.voidId, evidence };
+  })
+  .handler(async ({ data }): Promise<ReceiptVoid> => {
+    const { venueId, admin } = await voidAccess();
+    const { data: confirmed, error } = await admin.rpc('confirm_cash_receipt_void', {
+      v: venueId,
+      void_id: data.voidId,
+      confirmation_evidence: data.evidence,
+    });
+    if (error || !confirmed || typeof confirmed !== 'object') {
+      throw new Error(error?.message || 'Impossibile confermare l’annullo dello scontrino.');
+    }
+    return receiptVoidFromRow(confirmed as Record<string, unknown>);
+  });

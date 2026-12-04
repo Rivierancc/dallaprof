@@ -6,6 +6,7 @@ import { cleanComboPrice, cleanExtras, cleanGroups, cleanMaxExtras } from '@/lib
 import { hasVenueTotem } from '@/lib/license';
 import { formatOrderNumber, RESET_ORDER_NUMBER } from '@/lib/order-number';
 import { computeReorderReport, extractOrderSoldLines, extractPaidCashLines, OPEN_TOTEM_WINDOW_MS, type ReorderCatalogCategory, type ReorderCatalogProduct, type ReorderReport } from '@/lib/reorder-report';
+import { receiptVoidFromRow, type ReceiptVoid } from '@/lib/cash-receipt-void';
 
 const cashDb = createServerOnlyFn(async () => {
   const { requireCashAccess } = await import('@/lib/staff.server');
@@ -690,6 +691,7 @@ export const payCashTab = createServerFn({ method: 'POST' })
 
 export type CashSoldEntry = {
   id: string;
+  kind: 'payment' | 'order';
   source: 'banco' | 'totem';
   reference: string;
   dineOption: string;
@@ -699,6 +701,7 @@ export type CashSoldEntry = {
   fee: number;
   paidAt: string;
   items: CashLine[];
+  voided?: ReceiptVoid | null;
 };
 
 const validateIsoRange = (d: { fromIso: string; toIso: string }) => {
@@ -726,6 +729,19 @@ export const cashSoldHistory = createServerFn({ method: 'GET' })
     if (tabsRes.error) throw new Error('Impossibile leggere i dettagli dei conti.');
     const tabMap = new Map((tabsRes.data ?? []).map(t => [t.id, t]));
     const paidViaCashOrderIds = new Set((tabsRes.data ?? []).map(t => t.order_id).filter((x): x is string => Boolean(x)));
+    const paymentIds = (paymentsRes.data ?? []).map(p => p.id);
+    const standaloneOrderIds = (ordersRes.data ?? []).filter(o => !paidViaCashOrderIds.has(o.id)).map(o => o.id);
+    const [paymentVoidsRes, orderVoidsRes] = await Promise.all([
+      paymentIds.length
+        ? db.from('cash_receipt_voids').select('id,payment_id,order_id,status,mode,amount,method,reason,reference,confirmed_at,evidence').in('payment_id', paymentIds)
+        : { data: [], error: null },
+      standaloneOrderIds.length
+        ? db.from('cash_receipt_voids').select('id,payment_id,order_id,status,mode,amount,method,reason,reference,confirmed_at,evidence').in('order_id', standaloneOrderIds)
+        : { data: [], error: null },
+    ]);
+    if (paymentVoidsRes.error || orderVoidsRes.error) throw new Error('Impossibile verificare gli annulli scontrino.');
+    const voidByPayment = new Map((paymentVoidsRes.data ?? []).filter(v => v.payment_id).map(v => [String(v.payment_id), receiptVoidFromRow(v as unknown as Record<string, unknown>)]));
+    const voidByOrder = new Map((orderVoidsRes.data ?? []).filter(v => v.order_id).map(v => [String(v.order_id), receiptVoidFromRow(v as unknown as Record<string, unknown>)]));
 
     const bankEntries: CashSoldEntry[] = (paymentsRes.data ?? []).map(p => {
       const tab = tabMap.get(p.tab_id);
@@ -738,6 +754,7 @@ export const cashSoldHistory = createServerFn({ method: 'GET' })
       const baseRef = tab ? cashReference(tab.label, Number(tab.customer_number ?? 0)) : 'Conto banco';
       return {
         id: p.id,
+        kind: 'payment',
         source: tab?.source === 'totem' ? 'totem' : 'banco',
         reference: p.note ? `${baseRef} · ${p.note}` : baseRef,
         dineOption: tab?.dine_option ?? 'qui',
@@ -747,11 +764,13 @@ export const cashSoldHistory = createServerFn({ method: 'GET' })
         fee: Number(p.fee ?? 0) > 0 ? Number(p.fee) : Number(tab?.fee ?? 0),
         paidAt: p.created_at,
         items,
+        voided: voidByPayment.get(p.id) ?? null,
       };
     });
 
     const totemEntries: CashSoldEntry[] = (ordersRes.data ?? []).filter(o => !paidViaCashOrderIds.has(o.id)).map(o => ({
       id: o.id,
+      kind: 'order',
       source: 'totem',
       reference: `Ordine ${formatOrderNumber(o.order_number)}`,
       dineOption: o.dine_option,
@@ -761,6 +780,7 @@ export const cashSoldHistory = createServerFn({ method: 'GET' })
       fee: 0,
       paidAt: o.paid_at ?? o.created_at,
       items: cashTotemTab({ ...o, items: Array.isArray(o.items) ? o.items : [] }).items,
+      voided: voidByOrder.get(o.id) ?? null,
     }));
 
     return [...bankEntries, ...totemEntries].sort((a, b) => Date.parse(b.paidAt) - Date.parse(a.paidAt));

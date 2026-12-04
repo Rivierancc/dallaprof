@@ -14,6 +14,10 @@ vi.mock('@/lib/cash-backoffice.functions', () => ({
   saveCashTotemSync: vi.fn(),
 }));
 
+vi.mock('@/lib/kitchen.functions', () => ({
+  changeStaffPin: vi.fn(),
+}));
+
 afterEach(cleanup);
 
 function renderAccess(props: Parameters<typeof BackOfficeAccess>[0]) {
@@ -70,5 +74,20 @@ describe('BackOfficeAccess', () => {
     fireEvent.click(slideBtn);
     await waitFor(() => expect(saveSlide).toHaveBeenCalledWith(true));
     await waitFor(() => expect(slideBtn.getAttribute('aria-pressed')).toBe('true'));
+  });
+
+  it('consente di cambiare il PIN del personale direttamente da Accesso Cassa', async () => {
+    const initial: BackOfficeAccessData = { slideUnlock: false, totemSync: false, hasTotem: false, cashIsOpen: true };
+    const savePin = vi.fn(async () => {});
+
+    renderAccess({ loadSetting: async () => initial, savePin });
+
+    fireEvent.change(screen.getByLabelText('PIN attuale'), { target: { value: '1234' } });
+    fireEvent.change(screen.getByLabelText('Nuovo PIN (4–12 cifre)'), { target: { value: '5678' } });
+    fireEvent.change(screen.getByLabelText('Conferma nuovo PIN'), { target: { value: '5678' } });
+    fireEvent.click(screen.getByRole('button', { name: /Cambia PIN personale/i }));
+
+    await waitFor(() => expect(savePin).toHaveBeenCalledWith('1234', '5678', '5678'));
+    await screen.findByText(/PIN del personale aggiornato/i);
   });
 });

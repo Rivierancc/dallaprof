@@ -1,5 +1,6 @@
 import { createServerFn, createServerOnlyFn } from '@tanstack/react-start';
 import {
+  applyRevenueVoids,
   cleanCashBookInput,
   cleanDeliveryChannels,
   computeCashDrawerBalance,
@@ -7,6 +8,7 @@ import {
   type CashBookEntry,
   type CashBookKind,
   type CashDrawerBalance,
+  type CashVoidBookEntry,
   type DeliveryChannelsSettings,
   type RevenueSummary,
 } from '@/lib/cash-backoffice';
@@ -40,6 +42,7 @@ export type BackOfficeSummaryData = {
   revenue: RevenueSummary;
   drawer: CashDrawerBalance;
   bookEntries: CashBookEntry[];
+  voidEntries: CashVoidBookEntry[];
   channels: DeliveryChannelsSettings;
   deliveryCounts: { deliveroo: number; justeat: number };
 };
@@ -48,15 +51,16 @@ export const cashBackOfficeSummary = createServerFn({ method: 'GET' })
   .inputValidator(validateRange)
   .handler(async ({ data }): Promise<BackOfficeSummaryData> => {
     const db = await backOfficeDb();
-    const [paymentsRes, ordersRes, bookRes, licRes, delivRes] = await Promise.all([
+    const [paymentsRes, ordersRes, bookRes, voidsRes, licRes, delivRes] = await Promise.all([
       db.from('cash_payments').select('tab_id,amount,method').gte('created_at', data.fromIso).lte('created_at', data.toIso).limit(2000),
       db.from('orders').select('id,total,payment_method').not('paid_at', 'is', null).neq('status', 'cancelled').gte('paid_at', data.fromIso).lte('paid_at', data.toIso).limit(2000),
       db.from('cash_book_entries').select('id,kind,category,amount,note,occurred_at').gte('occurred_at', data.fromIso).lte('occurred_at', data.toIso).order('occurred_at', { ascending: false }).limit(500),
+      db.from('cash_receipt_voids').select('id,amount,method,reason,mode,confirmed_at,evidence').eq('status', 'confirmed').gte('confirmed_at', data.fromIso).lte('confirmed_at', data.toIso).order('confirmed_at', { ascending: false }).limit(500),
       db.from('license').select('cash_deliveroo_enabled,cash_justeat_enabled,cash_justeat_fee').single(),
       db.from('cash_delivery_products').select('platform').eq('active', true).limit(1000),
     ]);
 
-    if (paymentsRes.error || ordersRes.error || bookRes.error || licRes.error || delivRes.error) {
+    if (paymentsRes.error || ordersRes.error || bookRes.error || voidsRes.error || licRes.error || delivRes.error) {
       throw new Error('Impossibile caricare il riepilogo del Back Office.');
     }
 
@@ -75,7 +79,16 @@ export const cashBackOfficeSummary = createServerFn({ method: 'GET' })
         .map(o => ({ method: String(o.payment_method ?? 'contanti'), amount: Number(o.total) })),
     ];
 
-    const revenue = summarizeRevenue(paymentLines);
+    const voidEntries: CashVoidBookEntry[] = (voidsRes.data ?? []).map(v => ({
+      id: v.id,
+      amount: Number(v.amount),
+      method: String(v.method),
+      reason: String(v.reason),
+      mode: v.mode === 'demo' ? 'demo' : 'fiscal',
+      confirmedAt: String(v.confirmed_at ?? ''),
+      evidence: String(v.evidence ?? ''),
+    }));
+    const revenue = applyRevenueVoids(summarizeRevenue(paymentLines), voidEntries);
     const bookEntries: CashBookEntry[] = (bookRes.data ?? []).map(r => ({
       id: r.id,
       kind: (r.kind === 'withdrawal' || r.kind === 'float' ? r.kind : 'expense') as CashBookKind,
@@ -93,6 +106,7 @@ export const cashBackOfficeSummary = createServerFn({ method: 'GET' })
       revenue,
       drawer,
       bookEntries,
+      voidEntries,
       channels: {
         deliverooEnabled: Boolean(licRes.data?.cash_deliveroo_enabled),
         justeatEnabled: Boolean(licRes.data?.cash_justeat_enabled),

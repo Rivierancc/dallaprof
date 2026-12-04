@@ -11,6 +11,7 @@ export function PinPad({ title = "Accesso personale", openCash = false }: { titl
   const [error, setError] = useState(false);
   const [busy, setBusy] = useState(false);
   const [full, setFull] = useState(false);
+  const [showHelp, setShowHelp] = useState(false);
   useEffect(() => { setFull(localStorage.getItem("staff-fullscreen") === "1"); }, []);
   const toggleFull = () => setFull((f) => { localStorage.setItem("staff-fullscreen", f ? "0" : "1"); return !f; });
 
@@ -58,6 +59,22 @@ export function PinPad({ title = "Accesso personale", openCash = false }: { titl
         <input type="checkbox" checked={full} onChange={toggleFull} className="size-6" />
         ⛶ Schermo intero all'accesso (su questo dispositivo)
       </label>
+      <div className="flex w-full max-w-md flex-col items-center gap-3">
+        <button
+          type="button"
+          onClick={() => setShowHelp((v) => !v)}
+          className="text-base font-semibold text-muted-foreground underline underline-offset-4 hover:text-foreground"
+        >
+          {showHelp ? "Nascondi aiuto PIN" : "Hai dimenticato il PIN?"}
+        </button>
+        {showHelp && (
+          <div role="region" aria-label="Recupero PIN" className="w-full space-y-2 rounded-2xl border bg-card p-4 text-left text-base text-muted-foreground">
+            <p className="font-bold text-foreground">Come rientrare o reimpostare il PIN</p>
+            <p>1. Se non è mai stato personalizzato, prova il PIN iniziale <strong>1234</strong>.</p>
+            <p>2. Se è stato cambiato e dimenticato, il titolare può impostare subito un nuovo PIN dal pannello <strong>Super Admin</strong> (scheda del locale → Reimposta PIN), senza perdere alcun dato.</p>
+          </div>
+        )}
+      </div>
     </main>
   );
 }

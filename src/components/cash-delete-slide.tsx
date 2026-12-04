@@ -2,7 +2,21 @@ import { useRef, useState, type CSSProperties } from 'react';
 import { ArrowRight, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
-export function CashDeleteSlide({ disabled, onConfirm }: { disabled: boolean; onConfirm: () => void }) {
+export function CashDeleteSlide({
+  disabled,
+  busy = false,
+  onConfirm,
+  label = 'Elimina definitivamente',
+  busyLabel = 'Eliminazione in corso…',
+  readyLabel = 'Pronto: rilascia per confermare',
+}: {
+  disabled: boolean;
+  busy?: boolean;
+  onConfirm: () => void;
+  label?: string;
+  busyLabel?: string;
+  readyLabel?: string;
+}) {
   const track = useRef<HTMLDivElement>(null);
   const drag = useRef<{ pointer: number; start: number; distance: number } | null>(null);
   const value = useRef(0);
@@ -14,15 +28,15 @@ export function CashDeleteSlide({ disabled, onConfirm }: { disabled: boolean; on
     setConfirmed(true);
     onConfirm();
   };
-  return <div ref={track} className="cash-delete-slide" data-busy={disabled || confirmed} style={{ '--slide-progress': progress } as CSSProperties}>
-    <span className="cash-delete-slide-label">{disabled || confirmed ? 'Eliminazione in corso…' : 'Elimina definitivamente'}</span>
+  return <div ref={track} className="cash-delete-slide" data-busy={busy || disabled || confirmed} style={{ '--slide-progress': progress } as CSSProperties}>
+    <span className="cash-delete-slide-label">{busy || confirmed ? busyLabel : label}</span>
     <Trash2 className="cash-delete-slide-destination" size={22} aria-hidden="true" />
     <Button
       variant="destructive"
       role="slider"
-      aria-label="Elimina definitivamente"
+      aria-label={label}
       aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}
-      aria-valuetext={progress >= 0.95 ? 'Pronto: rilascia per eliminare' : 'Trascina verso destra per eliminare'}
+      aria-valuetext={progress >= 0.95 ? readyLabel : `Trascina verso destra: ${label}`}
       disabled={disabled || confirmed}
       className="cash-delete-slide-handle"
       onPointerDown={event => {

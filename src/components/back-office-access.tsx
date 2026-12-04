@@ -1,9 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
-import { ChevronsRight, KeyRound, Lock, Monitor, RefreshCw, ShieldCheck } from 'lucide-react';
+import { ChevronsRight, Eye, EyeOff, KeyRound, Lock, LockKeyhole, Monitor, RefreshCw, ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { validatePinChange } from '@/lib/access';
 import { getCashSlideUnlock, saveCashSlideUnlock, saveCashTotemSync } from '@/lib/cash-backoffice.functions';
+import { gateFlags } from '@/lib/gate';
+import { changeStaffPin } from '@/lib/kitchen.functions';
 
 export type BackOfficeAccessData = {
   slideUnlock: boolean;
@@ -16,14 +19,21 @@ export type BackOfficeAccessProps = {
   loadSetting?: () => Promise<BackOfficeAccessData>;
   saveSlide?: (slideUnlock: boolean) => Promise<{ slideUnlock: boolean }>;
   saveTotem?: (totemSync: boolean) => Promise<{ totemSync: boolean }>;
+  savePin?: (current: string, next: string, confirmation: string) => Promise<void>;
 };
 
-export function BackOfficeAccess({ loadSetting, saveSlide, saveTotem }: BackOfficeAccessProps = {}) {
+export function BackOfficeAccess({ loadSetting, saveSlide, saveTotem, savePin }: BackOfficeAccessProps = {}) {
   const qc = useQueryClient();
   const fetchSetting = useServerFn(getCashSlideUnlock);
   const updateSetting = useServerFn(saveCashSlideUnlock);
   const updateTotemSync = useServerFn(saveCashTotemSync);
+  const updatePin = useServerFn(changeStaffPin);
   const [notice, setNotice] = useState('');
+  const [pinForm, setPinForm] = useState({ current: '', next: '', confirmation: '' });
+  const [showPin, setShowPin] = useState(false);
+  const [pinBusy, setPinBusy] = useState(false);
+  const [pinMsg, setPinMsg] = useState('');
+  const [pinErr, setPinErr] = useState('');
 
   const { data, isPending, isError, refetch } = useQuery({
     queryKey: ['cash-slide-unlock-setting'],
@@ -72,6 +82,25 @@ export function BackOfficeAccess({ loadSetting, saveSlide, saveTotem }: BackOffi
     if (loaded && enabled === nextSlide) return;
     setNotice('');
     save.mutate(nextSlide);
+  };
+
+  const handlePinSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (pinBusy) return;
+    setPinErr('');
+    setPinMsg('');
+    setPinBusy(true);
+    try {
+      validatePinChange(pinForm.current, pinForm.next, pinForm.confirmation);
+      if (savePin) await savePin(pinForm.current, pinForm.next, pinForm.confirmation);
+      else await updatePin({ data: { current: pinForm.current, next: pinForm.next, confirmation: pinForm.confirmation, ...gateFlags() } });
+      setPinForm({ current: '', next: '', confirmation: '' });
+      setPinMsg('PIN del personale aggiornato ✓');
+    } catch (e) {
+      setPinErr(e instanceof Error ? e.message : 'Impossibile aggiornare il PIN.');
+    } finally {
+      setPinBusy(false);
+    }
   };
 
   return (
@@ -193,6 +222,59 @@ export function BackOfficeAccess({ loadSetting, saveSlide, saveTotem }: BackOffi
           </Button>
         </div>
       )}
+
+      <form onSubmit={handlePinSubmit} className="space-y-4 rounded-xl border bg-background p-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="space-y-1">
+            <p className="flex items-center gap-2 text-base font-bold">
+              <LockKeyhole size={18} className="shrink-0 text-primary" />
+              PIN del personale
+            </p>
+            <p className="text-sm text-muted-foreground">
+              Il PIN iniziale è <strong>1234</strong> (finché non lo cambi). Vale per Cassa Banco, Back Office, Cucina, Gestione Menu e Admin. Se lo dimentichi, il titolare può reimpostarlo subito da Super Admin.
+            </p>
+          </div>
+          <Button type="button" size="sm" variant="outline" onClick={() => setShowPin(v => !v)}>
+            {showPin ? <EyeOff size={16} /> : <Eye size={16} />}
+            {showPin ? 'Nascondi cifre' : 'Mostra cifre'}
+          </Button>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-3">
+          {([
+            ['current', 'PIN attuale'],
+            ['next', 'Nuovo PIN (4–12 cifre)'],
+            ['confirmation', 'Conferma nuovo PIN'],
+          ] as const).map(([key, label]) => (
+            <label key={key} className="flex min-w-0 flex-col gap-1.5 text-sm font-semibold">
+              <span>{label}</span>
+              <input
+                aria-label={label}
+                type={showPin ? 'text' : 'password'}
+                inputMode="numeric"
+                autoComplete={key === 'current' ? 'current-password' : 'new-password'}
+                required
+                minLength={4}
+                maxLength={12}
+                pattern="[0-9]{4,12}"
+                disabled={pinBusy}
+                value={pinForm[key]}
+                onChange={e => {
+                  const v = e.target.value.replace(/\D/g, '');
+                  setPinForm(old => ({ ...old, [key]: v }));
+                  setPinErr('');
+                  setPinMsg('');
+                }}
+                className="min-h-11 w-full rounded-lg border bg-card px-3 text-lg"
+              />
+            </label>
+          ))}
+        </div>
+        {pinErr && <p role="alert" className="text-sm font-semibold text-destructive">{pinErr}</p>}
+        {pinMsg && <p role="status" className="text-sm font-semibold text-primary">{pinMsg}</p>}
+        <Button type="submit" disabled={pinBusy}>
+          <LockKeyhole size={16} />{pinBusy ? 'Salvataggio…' : 'Cambia PIN personale'}
+        </Button>
+      </form>
 
       <div className="flex items-start gap-3 rounded-xl border bg-background/70 p-4 text-sm text-muted-foreground">
         <ShieldCheck size={20} className="mt-0.5 shrink-0 text-primary" />

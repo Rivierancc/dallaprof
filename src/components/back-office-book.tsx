@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
-import { ArrowDownCircle, ArrowUpCircle, Banknote, CreditCard, Plus, Printer, Trash2, Wallet } from 'lucide-react';
+import { ArrowDownCircle, ArrowUpCircle, Ban, Banknote, CreditCard, Plus, Printer, Trash2, Wallet } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DeliverooIcon } from '@/components/deliveroo-icon';
 import { JustEatIcon } from '@/components/justeat-icon';
 import { CashBookModal } from '@/components/cash-book-modal';
 import { cashBackOfficeSummary, deleteCashBookEntry } from '@/lib/cash-backoffice.functions';
 import { cashBookKindLabel, type CashBookKind } from '@/lib/cash-backoffice';
+import { cashMethodLabel } from '@/lib/cash-bank';
 import { localDayIsoRange, ymdOf } from '@/lib/reorder-report';
 import { euro } from '@/lib/menu';
 
@@ -72,6 +73,8 @@ export function BackOfficeBook() {
   const rev = data?.revenue;
   const drawer = data?.drawer;
   const entries = data?.bookEntries ?? [];
+  const voidEntries = data?.voidEntries ?? [];
+  const voidTotal = voidEntries.reduce((s, v) => s + v.amount, 0);
 
   return (
     <div className="space-y-6">
@@ -100,7 +103,12 @@ export function BackOfficeBook() {
           <section className="space-y-3">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h2 className="text-xl font-bold">Resoconto incassi del periodo</h2>
-              <p className="text-lg font-extrabold text-primary">Totale generale: {euro(rev.total)} <span className="text-sm font-normal text-muted-foreground">({rev.totalCount} incassi)</span></p>
+              <p className="text-lg font-extrabold text-primary">
+                Totale generale: {euro(rev.total)}{' '}
+                <span className="text-sm font-normal text-muted-foreground">
+                  ({rev.totalCount} incassi{voidEntries.length > 0 ? ` · ${voidEntries.length} stornati −${euro(voidTotal)}` : ''})
+                </span>
+              </p>
             </div>
             <div className="cash-bo-metrics">
               <article className="cash-bo-metric bg-card">
@@ -206,6 +214,31 @@ export function BackOfficeBook() {
               </div>
             )}
           </section>
+
+          {voidEntries.length > 0 && (
+            <section className="cash-bo-card bg-card space-y-3">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h2 className="flex items-center gap-2 text-xl font-bold text-destructive">
+                  <Ban size={20} />Scontrini annullati / stornati
+                </h2>
+                <strong className="text-lg font-extrabold text-destructive">− {euro(voidTotal)}</strong>
+              </div>
+              <div className="divide-y">
+                {voidEntries.map(v => (
+                  <div key={v.id} className="flex flex-wrap items-center justify-between gap-3 py-2.5 text-sm">
+                    <div className="min-w-0">
+                      <p className="font-bold">{v.reason} <span className="font-normal text-muted-foreground">· {cashMethodLabel(v.method)} · {v.mode === 'fiscal' ? 'Fiscale RT' : 'Gestionale'}</span></p>
+                      <p className="text-xs text-muted-foreground">
+                        {v.confirmedAt ? new Date(v.confirmedAt).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—'}
+                        {v.evidence ? ` · ${v.evidence}` : ''}
+                      </p>
+                    </div>
+                    <strong className="text-base font-extrabold text-destructive">− {euro(v.amount)}</strong>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
         </>
       )}
 

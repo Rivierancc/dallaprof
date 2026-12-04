@@ -1,4 +1,5 @@
 import { MAIN_VENUE, slugFromPath } from "@/lib/venue";
+import { cleanFiscalReference, type FiscalReference } from "@/lib/cash-receipt-void";
 
 // Epson ePOS Fiscal Print Solution Development Guide Rev U, §§2.2, 5.7, 5.9.16.
 // Browser/local network only. Explicit Z report only after user confirmation; no automatic retries.
@@ -120,6 +121,32 @@ export function fiscalZReportXml(operator: number) {
   return `<?xml version="1.0" encoding="utf-8"?><s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body><printerFiscalReport><printZReport operator="${operator}" timeout="60000" /></printerFiscalReport></s:Body></s:Envelope>`;
 }
 
+export function fiscalVoidXml(reference: FiscalReference, operator: number) {
+  if (!Number.isInteger(operator) || operator < 1 || operator > 12) throw new Error("Operatore non valido");
+  const ref = cleanFiscalReference(reference);
+  const [yyyy, mm, dd] = ref.date.split("-");
+  const zPad = String(ref.zNumber).padStart(4, "0");
+  const docPad = String(ref.documentNumber).padStart(4, "0");
+  const msg = xmlEsc(`VOID ${dd}-${mm}-${yyyy} ${zPad} ${docPad} ${ref.serial}`);
+  return `<?xml version="1.0" encoding="utf-8"?><s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body><printerFiscalReceipt><printRecMessage operator="${operator}" messageType="4" message="${msg}" /></printerFiscalReceipt></s:Body></s:Envelope>`;
+}
+
+export function assertFiscalVoidPrinted(reply: FiscalReply): string {
+  const docNo = reply.info["fiscalReceiptNumber"] ?? "";
+  const zNo = reply.info["zRepNumber"] ?? "";
+  const date = reply.info["fiscalReceiptDate"] ?? "";
+  const amount = reply.info["fiscalReceiptAmount"] ?? "";
+  if (!docNo && !zNo && !reply.status) {
+    throw new Error("Il registratore non ha restituito la conferma del documento di annullamento. Controlla il rotolo prima di riprovare.");
+  }
+  return [
+    docNo ? `Doc. annullo ${docNo}` : "Annullo fiscale confermato",
+    zNo ? `Z ${zNo}` : "",
+    date ? `del ${date}` : "",
+    amount ? `(${amount})` : "",
+  ].filter(Boolean).join(" · ").slice(0, 240);
+}
+
 export function parseFiscalReply(text: string): FiscalReply {
   const doc = new DOMParser().parseFromString(text, "application/xml");
   if (doc.getElementsByTagName("parsererror").length) throw new Error("Risposta della stampante non leggibile.");
@@ -129,7 +156,7 @@ export function parseFiscalReply(text: string): FiscalReply {
     throw new Error(`La stampante ha rifiutato il comando: ${response.getAttribute("code") || "errore"} (stato ${response.getAttribute("status") || "non indicato"}).`);
   }
   const info: Record<string, string> = {};
-  const allowed = new Set(["cpuRel", "mfRel", "mfStatus", "fpStatus", "printerStatus", "rtDailyOpen", "rtNoWorkingPeriod", "rtFileToSend", "rtOldFileToSend", "rtFileRejected"]);
+  const allowed = new Set(["cpuRel", "mfRel", "mfStatus", "fpStatus", "printerStatus", "rtDailyOpen", "rtNoWorkingPeriod", "rtFileToSend", "rtOldFileToSend", "rtFileRejected", "fiscalReceiptNumber", "zRepNumber", "fiscalReceiptDate", "fiscalReceiptAmount"]);
   for (const element of Array.from(response.getElementsByTagName("*"))) {
     if (allowed.has(element.localName)) info[element.localName] = element.textContent?.trim() ?? "";
   }
@@ -163,6 +190,13 @@ export async function sendFiscalZReport(config: FiscalConfig, securePage: boolea
   const body = fiscalZReportXml(config.operator);
   assertFiscalIdle(await sendFiscalCommand(config, "basic-status", securePage));
   return postFiscalXml(url, body, 65000);
+}
+
+export async function sendFiscalVoid(config: FiscalConfig, reference: FiscalReference, securePage: boolean): Promise<FiscalReply> {
+  const url = fiscalEndpoint(config, securePage, 30000);
+  const body = fiscalVoidXml(reference, config.operator);
+  assertFiscalIdle(await sendFiscalCommand(config, "basic-status", securePage));
+  return postFiscalXml(url, body, 35000);
 }
 
 async function postFiscalXml(url: string, body: string, timeoutMs = 15000): Promise<FiscalReply> {

@@ -12,6 +12,8 @@ import { DeliverooIcon } from '@/components/deliveroo-icon';
 import { JustEatIcon } from '@/components/justeat-icon';
 import type { CashReceipt } from '@/lib/epson';
 import { CashDeleteSlide } from '@/components/cash-delete-slide';
+import { CashVoidModal } from '@/components/cash-void-modal';
+import { netHistoryAmount } from '@/lib/cash-receipt-void';
 
 type Preset = 'today' | 'yesterday' | 'week' | 'custom';
 type HistoryView = 'paid' | 'archived';
@@ -50,6 +52,7 @@ export function CashSoldHistory({
   const [printing, setPrinting] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<CashArchivedEntry | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [voidTarget, setVoidTarget] = useState<CashSoldEntry | null>(null);
   const [notice, setNotice] = useState('');
   const qc = useQueryClient();
   const removeTab = useServerFn(deleteCashTab);
@@ -101,7 +104,7 @@ export function CashSoldHistory({
     return inRef || inAmount || inItems;
   });
 
-  const totalRevenue = filtered.reduce((sum, e) => sum + e.amount, 0);
+  const totalRevenue = filtered.reduce((sum, e) => sum + netHistoryAmount(e.amount, e.voided), 0);
 
   const confirmDelete = async () => {
     if (!deleteTarget) return;
@@ -229,6 +232,8 @@ export function CashSoldHistory({
           {view === 'paid' && filtered.map(entry => {
             const isDeliveroo = entry.method === 'deliveroo';
             const isJustEat = entry.method === 'justeat';
+            const isVoided = entry.voided?.status === 'confirmed';
+            const isVoidPending = entry.voided?.status === 'pending';
             const cardClass = isJustEat
               ? 'cash-open-card cash-open-card-justeat'
               : isDeliveroo
@@ -240,12 +245,24 @@ export function CashSoldHistory({
               <article key={`${entry.source}-${entry.id}`} className={cardClass}>
                 <div className="cash-open-reference border-b">
                   <div className="min-w-0">
-                    {entry.source === 'totem' && <span className="cash-totem-tag"><Monitor size={15} />Totem</span>}
-                    {isDeliveroo && <span className="cash-delivery-tag"><DeliverooIcon size={15} />Deliveroo</span>}
-                    {isJustEat && <span className="cash-justeat-tag"><JustEatIcon size={15} />Just Eat</span>}
-                    {entry.source === 'banco' && !isDeliveroo && !isJustEat && (
-                      <span className="cash-totem-tag"><Store size={15} />Banco</span>
-                    )}
+                    <div className="flex flex-wrap items-center gap-2">
+                      {entry.source === 'totem' && <span className="cash-totem-tag"><Monitor size={15} />Totem</span>}
+                      {isDeliveroo && <span className="cash-delivery-tag"><DeliverooIcon size={15} />Deliveroo</span>}
+                      {isJustEat && <span className="cash-justeat-tag"><JustEatIcon size={15} />Just Eat</span>}
+                      {entry.source === 'banco' && !isDeliveroo && !isJustEat && (
+                        <span className="cash-totem-tag"><Store size={15} />Banco</span>
+                      )}
+                      {isVoided && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-destructive px-2.5 py-0.5 text-xs font-bold text-destructive-foreground">
+                          <Ban size={12} />Annullato / Stornato
+                        </span>
+                      )}
+                      {isVoidPending && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/20 px-2.5 py-0.5 text-xs font-bold text-amber-700">
+                          <Ban size={12} />Annullo in attesa
+                        </span>
+                      )}
+                    </div>
                     <h2 className="text-xl font-bold">{entry.reference}</h2>
                     <p className="mt-1 text-sm text-muted-foreground">
                       {new Date(entry.paidAt).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}
@@ -255,7 +272,7 @@ export function CashSoldHistory({
                       {entry.dineOption === 'asporto' ? 'Asporto' : 'Qui'}
                     </p>
                   </div>
-                  <strong className="cash-open-amount">{euro(entry.amount)}</strong>
+                  <strong className={`cash-open-amount ${isVoided ? 'line-through opacity-60' : ''}`}>{euro(entry.amount)}</strong>
                 </div>
 
                 <ul className="cash-open-items">
@@ -280,10 +297,27 @@ export function CashSoldHistory({
                   </div>
                 )}
 
-                <Button variant="outline" disabled={printing} className="cash-open-select" onClick={() => void handlePrint(entry)}>
-                  <span>Ristampa ricevuta</span>
-                  <Printer size={18} />
-                </Button>
+                {isVoided && entry.voided && (
+                  <div className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+                    <strong>Stornato il {entry.voided.confirmedAt ? new Date(entry.voided.confirmedAt).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—'}</strong>
+                    {' · '}
+                    {entry.voided.reason}
+                    {entry.voided.evidence ? ` (${entry.voided.evidence})` : ''}
+                  </div>
+                )}
+
+                <div className="flex flex-wrap gap-2">
+                  <Button variant="outline" disabled={printing} className="cash-open-select flex-1" onClick={() => void handlePrint(entry)}>
+                    <span>Ristampa ricevuta</span>
+                    <Printer size={18} />
+                  </Button>
+                  {!isVoided && (
+                    <Button variant="outline" className="cash-open-select cash-delete-btn flex-1" onClick={() => setVoidTarget(entry)}>
+                      <span>{isVoidPending ? 'Completa annullo' : 'Annulla scontrino'}</span>
+                      <Ban size={18} />
+                    </Button>
+                  )}
+                </div>
               </article>
             );
           })}
@@ -342,6 +376,20 @@ export function CashSoldHistory({
             </div>
           </section>
         </div>
+      )}
+      {voidTarget && (
+        <CashVoidModal
+          entry={voidTarget}
+          onClose={() => setVoidTarget(null)}
+          onCompleted={async (record) => {
+            setVoidTarget(null);
+            await Promise.all([
+              qc.invalidateQueries({ queryKey: ['cash-sold-history', fromIso, toIso] }),
+              qc.invalidateQueries({ queryKey: ['cash-backoffice-summary'] }),
+            ]);
+            setNotice(`Scontrino «${voidTarget.reference}» annullato (${euro(record.amount)} stornati in Prima Nota).`);
+          }}
+        />
       )}
     </div>
   );

@@ -9,6 +9,16 @@ export type CashBookEntry = {
   occurredAt: string;
 };
 
+export type CashVoidBookEntry = {
+  id: string;
+  amount: number;
+  method: string;
+  reason: string;
+  mode: 'fiscal' | 'demo';
+  confirmedAt: string;
+  evidence: string;
+};
+
 export type DeliveryChannelsSettings = {
   deliverooEnabled: boolean;
   justeatEnabled: boolean;
@@ -135,6 +145,33 @@ export function summarizeRevenue(entries: readonly { method: string; amount: num
     deliverooCount,
     justeatCount,
     totalCount: cashCount + cardCount + deliverooCount + justeatCount,
+  };
+}
+
+export function applyRevenueVoids(
+  revenue: RevenueSummary,
+  voids: readonly { method: string; amount: number }[],
+): RevenueSummary {
+  let cash = revenue.cash;
+  let card = revenue.card;
+  let deliveroo = revenue.deliveroo;
+  let justeat = revenue.justeat;
+  for (const v of voids) {
+    const amount = Number(v.amount);
+    if (!Number.isFinite(amount) || amount <= 0) continue;
+    const m = v.method.trim().toLowerCase();
+    if (m === 'deliveroo') deliveroo -= amount;
+    else if (m === 'justeat') justeat -= amount;
+    else if (m === 'carta' || m === 'card') card -= amount;
+    else cash -= amount;
+  }
+  return {
+    ...revenue,
+    cash: round2(cash),
+    card: round2(card),
+    deliveroo: round2(deliveroo),
+    justeat: round2(justeat),
+    total: round2(cash + card + deliveroo + justeat),
   };
 }
 
