@@ -29,6 +29,7 @@ export type PresentationCopy = {
   cashTitle: string;
   cashDescription: string;
   ctaTablet: string;
+  ctaCash: string;
   manualFastFood: string;
   manualRestaurant: string;
   configFor: string;
@@ -48,6 +49,7 @@ export type PresentationCopy = {
   tourSim: string;
   tourRestaurant: string;
   tourFastFood: string;
+  tourCash: string;
   pinNotice: string;
   realWarning: string;
   sectionsTitle: string;
@@ -75,6 +77,7 @@ export const PRESENTATION_COPY: Record<Language, PresentationCopy> = {
     cashTitle: "Cassa Banco e Back Office",
     cashDescription: "Una cassa touch attivabile anche da sola: comande, paga subito o dopo, conti divisi, sconti e listini delivery separati. Il Back Office raccoglie incassi, prima nota, venduti, riordino e accesso alla gestione menu.",
     ctaTablet: "Prova il tablet Ristorante",
+    ctaCash: "Prova Cassa Banco",
     manualFastFood: "Manuale Fast Food",
     manualRestaurant: "Manuale Ristorante",
     configFor: "Configurazione per {venue}", fallbackVenue: "questo locale",
@@ -87,6 +90,7 @@ export const PRESENTATION_COPY: Record<Language, PresentationCopy> = {
     tourSim: "Puoi scegliere e personalizzare i piatti al totem, ma la simulazione non invia ordini alla cassa o alla cucina.",
     tourRestaurant: "Apri un tavolo in Sala, invia una comanda in Cucina e consulta il conto in Cassa.",
     tourFastFood: "Scegli un piatto al Totem, conferma l’incasso in Cassa e segui la preparazione in Cucina e sul Tabellone.",
+    tourCash: "Apri la Cassa Banco, prendi un ordine o richiama un conto dagli Ordini aperti, prova Paga dopo o Paga conto e consulta il Back Office.",
     pinNotice: "Per le sezioni riservate chiedi il PIN al responsabile. La Sala richiede il PIN di un tablet autorizzato. Nessun codice è incluso in questo link.",
     realWarning: "💡 Tutto pronto per le prove: il sistema è pienamente operativo. Per provare tutte le funzioni senza consumare carta, lascia la stampa in modalità prova.",
     sectionsTitle: "Entra nel locale", sectionsCount: "{n} sezioni · {venue}",
@@ -123,6 +127,7 @@ export const PRESENTATION_COPY: Record<Language, PresentationCopy> = {
     cashTitle: "Counter Till and Back Office",
     cashDescription: "A touch till that can also operate independently: orders, pay now or later, split bills, discounts and separate delivery catalogs. Back Office brings together receipts, cash book, sales history, restocking and menu management access.",
     ctaTablet: "Try the Restaurant tablet",
+    ctaCash: "Try Counter Till",
     manualFastFood: "Fast Food manual",
     manualRestaurant: "Restaurant manual",
     configFor: "Setup for {venue}", fallbackVenue: "this venue",
@@ -135,6 +140,7 @@ export const PRESENTATION_COPY: Record<Language, PresentationCopy> = {
     tourSim: "You can browse and customize dishes on the kiosk, while simulation avoids sending real orders to the till or kitchen.",
     tourRestaurant: "Open a table in Dining Room, send an order to the Kitchen and review the bill at the Till.",
     tourFastFood: "Pick a dish on the Kiosk, confirm payment at the Till and track preparation in Kitchen and on the Customer Display.",
+    tourCash: "Open the Counter Till, take an order or load one from Open orders, try Pay later or Pay bill, and inspect the Back Office.",
     pinNotice: "Ask the manager for the staff PIN to open restricted areas. Dining Room requires an authorized tablet PIN. No codes are included in this link.",
     realWarning: "💡 Everything is ready for testing: the system is fully operational. To try every function without using paper, leave printing in test mode.",
     sectionsTitle: "Explore the venue", sectionsCount: "{n} sections · {venue}",
@@ -171,6 +177,7 @@ export const PRESENTATION_COPY: Record<Language, PresentationCopy> = {
     cashTitle: "Caisse comptoir et Back Office",
     cashDescription: "Une caisse tactile utilisable seule : commandes, paiement immédiat ou différé, partage des additions, remises et catalogues livraison séparés. Le Back Office réunit encaissements, livre de caisse, ventes, réapprovisionnement et gestion du menu.",
     ctaTablet: "Essayer la tablette Restaurant",
+    ctaCash: "Essayer la Caisse comptoir",
     manualFastFood: "Manuel Fast Food",
     manualRestaurant: "Manuel Restaurant",
     configFor: "Configuration pour {venue}", fallbackVenue: "cet établissement",
@@ -183,6 +190,7 @@ export const PRESENTATION_COPY: Record<Language, PresentationCopy> = {
     tourSim: "Vous pouvez choisir et personnaliser des plats sur la borne sans envoyer de vraies commandes en caisse ou en cuisine.",
     tourRestaurant: "Ouvrez une table en Salle, envoyez une commande en Cuisine et consultez l’addition en Caisse.",
     tourFastFood: "Choisissez un plat sur la Borne, confirmez le paiement en Caisse et suivez la préparation en Cuisine et sur l’Écran clients.",
+    tourCash: "Ouvrez la Caisse comptoir, prenez une commande ou ouvrez-en une depuis Commandes ouvertes, testez Payer plus tard ou Encaisser, puis consultez le Back Office.",
     pinNotice: "Demandez le code PIN au responsable pour les zones réservées. La Salle utilise le PIN d’une tablette autorisée. Aucun code n’est inclus dans ce lien.",
     realWarning: "💡 Tout est prêt pour les tests : le système est pleinement opérationnel. Pour essayer toutes les fonctions sans consommer de papier, laissez l’impression en mode test.",
     sectionsTitle: "Explorer l’établissement", sectionsCount: "{n} sections · {venue}",
@@ -219,6 +227,7 @@ export const PRESENTATION_COPY: Record<Language, PresentationCopy> = {
     cashTitle: "Caja de mostrador y Back Office",
     cashDescription: "Una caja táctil que también funciona de forma independiente: pedidos, pago inmediato o posterior, cuentas divididas, descuentos y catálogos delivery separados. El Back Office reúne ingresos, libro de caja, ventas, reposición y gestión del menú.",
     ctaTablet: "Probar la tablet Restaurante",
+    ctaCash: "Probar Caja de mostrador",
     manualFastFood: "Manual Fast Food",
     manualRestaurant: "Manual Restaurante",
     configFor: "Configuración para {venue}", fallbackVenue: "este local",
@@ -231,6 +240,7 @@ export const PRESENTATION_COPY: Record<Language, PresentationCopy> = {
     tourSim: "Puedes elegir y personalizar platos en el tótem, pero la simulación no envía pedidos a caja ni a cocina.",
     tourRestaurant: "Abre una mesa en Sala, envía una comanda a Cocina y consulta la cuenta en Caja.",
     tourFastFood: "Elige un plato en el Tótem, confirma el cobro en Caja y sigue la preparación en Cocina y en la Pantalla de clientes.",
+    tourCash: "Abre la Caja de mostrador, toma un pedido o ábrelo desde Pedidos abiertos, prueba Pagar después o Cobrar y revisa el Back Office.",
     pinNotice: "Para las secciones privadas pide el PIN al responsable. La Sala requiere el PIN de una tablet autorizada. Ningún código está incluido en este enlace.",
     realWarning: "💡 Todo está listo para las pruebas: el sistema está plenamente operativo. Para probar todas las funciones sin gastar papel, deja la impresión en modo prueba.",
     sectionsTitle: "Entrar al local", sectionsCount: "{n} secciones · {venue}",
@@ -267,6 +277,7 @@ export const PRESENTATION_COPY: Record<Language, PresentationCopy> = {
     cashTitle: "Thekenkasse und Back Office",
     cashDescription: "Eine Touch-Kasse, die auch eigenständig nutzbar ist: Bestellungen, sofort oder später bezahlen, geteilte Rechnungen, Rabatte und getrennte Lieferkataloge. Das Back Office bündelt Einnahmen, Kassenbuch, Verkäufe, Nachbestellung und Menüverwaltung.",
     ctaTablet: "Restaurant-Tablet testen",
+    ctaCash: "Thekenkasse testen",
     manualFastFood: "Fast-Food-Handbuch",
     manualRestaurant: "Restaurant-Handbuch",
     configFor: "Konfiguration für {venue}", fallbackVenue: "dieses Lokal",
@@ -279,6 +290,7 @@ export const PRESENTATION_COPY: Record<Language, PresentationCopy> = {
     tourSim: "Sie können Gerichte am Kiosk auswählen und anpassen, ohne echte Bestellungen an Kasse oder Küche zu senden.",
     tourRestaurant: "Öffnen Sie einen Tisch im Service, senden Sie eine Bestellung an die Küche und prüfen Sie die Rechnung an der Kasse.",
     tourFastFood: "Wählen Sie ein Gericht am Kiosk, bestätigen Sie die Zahlung an der Kasse und verfolgen Sie die Zubereitung in Küche und Anzeige.",
+    tourCash: "Öffnen Sie die Thekenkasse, erfassen Sie eine Bestellung oder laden Sie eine aus Offene Bestellungen, testen Sie Später bezahlen oder Bezahlen und prüfen Sie das Back Office.",
     pinNotice: "Für geschützte Bereiche fragen Sie den Leiter nach der Personal-PIN. Der Service nutzt eine Tablet-PIN. In diesem Link sind keine Codes enthalten.",
     realWarning: "💡 Alles ist bereit für Tests: Das System ist voll funktionsfähig. Um alle Funktionen ohne Papierverbrauch auszuprobieren, lassen Sie den Druck im Testmodus.",
     sectionsTitle: "Lokal erkunden", sectionsCount: "{n} Bereiche · {venue}",
@@ -315,6 +327,7 @@ export const PRESENTATION_COPY: Record<Language, PresentationCopy> = {
     cashTitle: "كاشير المنضدة والمكتب الخلفي",
     cashDescription: "كاشير يعمل باللمس ويمكن تشغيله بشكل مستقل: الطلبات والدفع الآن أو لاحقاً وتقسيم الحساب والخصومات وقوائم توصيل منفصلة. يجمع المكتب الخلفي الإيرادات ودفتر النقد والمبيعات وإعادة الطلب وإدارة القائمة.",
     ctaTablet: "جرّب الجهاز اللوحي للمطعم",
+    ctaCash: "جرّب كاشير المنضدة",
     manualFastFood: "دليل الوجبات السريعة",
     manualRestaurant: "دليل المطعم",
     configFor: "إعداد مخصّص لـ {venue}", fallbackVenue: "هذا المطعم",
@@ -327,6 +340,7 @@ export const PRESENTATION_COPY: Record<Language, PresentationCopy> = {
     tourSim: "يمكنك اختيار الأطباق وتخصيصها على الكشك دون إرسال طلبات فعلية إلى الصندوق أو المطبخ.",
     tourRestaurant: "افتح طاولة في الصالة، أرسل الطلب إلى المطبخ وراجع الفاتورة في الصندوق.",
     tourFastFood: "اختر طبقاً على الكشك، أكّد الدفع في الصندوق وتابع التحضير في المطبخ وعلى شاشة العملاء.",
+    tourCash: "افتح كاشير المنضدة، استقبل طلباً أو افتح طلباً من الطلبات المفتوحة، جرّب الدفع لاحقاً أو الدفع الآن ثم استعرض المكتب الخلفي.",
     pinNotice: "للأقسام المحمية اطلب رمز PIN من المسؤول. تتطلب الصالة رمز جهاز لوحي مصرح له. لا يتضمن هذا الرابط أي رموز.",
     realWarning: "💡 كل شيء جاهز للتجربة: النظام يعمل بشكل كامل. لتجربة جميع الوظائف دون استهلاك الورق، اترك الطباعة في وضع التجربة.",
     sectionsTitle: "استكشف أقسام المطعم", sectionsCount: "{n} أقسام · {venue}",

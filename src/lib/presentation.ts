@@ -48,8 +48,12 @@ export function presentationPages(mode: VenueMode, language: Language = "IT", ca
     .map((page) => ({ ...page, ...localized[page.path] }));
 }
 
-export function presentationTrials(mode: VenueMode): ("/" | "/sala")[] {
-  return availableGuides(mode).map((guide) => guide === "restaurant" ? "/sala" : "/");
+export function presentationTrials(mode: VenueMode, cashMode: CashMode = "off"): ("/" | "/sala" | "/cassa-banco")[] {
+  const cash = cleanCashMode(cashMode);
+  if (cash === "standalone") return ["/cassa-banco"];
+  const base: ("/" | "/sala" | "/cassa-banco")[] = availableGuides(mode).map((guide) => guide === "restaurant" ? "/sala" : "/");
+  if (cash !== "off") base.push("/cassa-banco");
+  return base;
 }
 
 /** Share one explicit venue, including when Admin is opened without a slug. */

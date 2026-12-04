@@ -10,6 +10,7 @@ import { venueModeQuery } from "@/lib/venue-mode";
 import { presentationCopy, presentationPages, presentationTrials, SOFTWARE_NAME } from "@/lib/presentation";
 import { venuePageTitle } from "@/lib/page-title";
 import { availableGuides, selectedGuide } from "@/lib/manual-guides";
+import { cleanCashMode } from "@/lib/cash-bank";
 
 const description = "Scopri Riviera Menu Suite: Totem, tablet camerieri, Cassa Banco e Back Office, con menu condiviso e manuali dedicati alle funzioni del locale.";
 
@@ -40,7 +41,8 @@ function Presentation() {
   const { data: mode } = useSuspenseQuery(venueModeQuery);
   const { language, setLanguage } = useCustomer();
   const t = presentationCopy(language);
-  const pages = presentationPages(mode, language, license.cash_mode);
+  const cashMode = cleanCashMode(license.cash_mode);
+  const pages = presentationPages(mode, language, cashMode);
   const simulation = license.state === "demo" && !realOrders(license);
   const venue = license.business_name || t.fallbackVenue;
   return <main dir={isRtl(language) ? "rtl" : "ltr"} className="presentation-page min-h-screen bg-background text-foreground">
@@ -77,7 +79,7 @@ function Presentation() {
       </div>
       <p className="mt-3 max-w-2xl text-lg leading-relaxed text-muted-foreground">{t.intro}</p>
       <div className="mt-6 flex flex-wrap gap-3">
-        {presentationTrials(mode).map((path) => <Button key={path} asChild><Link to={path}>{path === "/sala" ? t.ctaTablet : t.ctaKiosk}<ArrowRight className="size-4" /></Link></Button>)}
+        {presentationTrials(mode, cashMode).map((path) => <Button key={path} asChild><Link to={path}>{path === "/sala" ? t.ctaTablet : path === "/cassa-banco" ? t.ctaCash : t.ctaKiosk}<ArrowRight className="size-4" /></Link></Button>)}
         {availableGuides(mode).map((guide) => <Button key={guide} asChild variant="outline"><Link to="/manuale" search={{ guida: guide }}>{guide === "restaurant" ? t.manualRestaurant : t.manualFastFood}</Link></Button>)}
       </div>
     </section>
@@ -99,8 +101,9 @@ function Presentation() {
       <div className="mx-auto grid max-w-6xl gap-6 px-6 py-7 md:grid-cols-[1fr_2fr]">
         <div><h2 className="text-xl font-bold">{t.tourTitle}</h2><p className="mt-2 text-sm text-muted-foreground">{simulation && mode === "fast_food" ? t.statusSim : t.statusReal}</p></div>
         <div className="space-y-3 text-base leading-relaxed">
-          {mode !== "restaurant" && <p>{simulation ? t.tourSim : t.tourFastFood}</p>}
-          {mode !== "fast_food" && <p>{t.tourRestaurant}</p>}
+          {cashMode !== "standalone" && mode !== "restaurant" && <p>{simulation ? t.tourSim : t.tourFastFood}</p>}
+          {cashMode !== "standalone" && mode !== "fast_food" && <p>{t.tourRestaurant}</p>}
+          {cashMode !== "off" && <p>{t.tourCash}</p>}
           <p className="flex items-start gap-2 text-muted-foreground"><LockKeyhole className="mt-1 size-4 shrink-0" /><span>{t.pinNotice}</span></p>
           {(!simulation || mode !== "fast_food") && <p className="text-sm text-muted-foreground">{t.realWarning}</p>}
         </div>

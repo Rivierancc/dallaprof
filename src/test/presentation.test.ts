@@ -13,6 +13,10 @@ describe("Presentazione indipendente per locale", () => {
   it("offre entrambe le prove nella modalità combinata", () => {
     expect(presentationTrials("both")).toEqual(["/", "/sala"]);
   });
+  it("aggiunge Prova Cassa Banco quando la cassa è affiancata e la mostra da sola in modalità autonoma", () => {
+    expect(presentationTrials("both", "alongside")).toEqual(["/", "/sala", "/cassa-banco"]);
+    expect(presentationTrials("fast_food", "standalone")).toEqual(["/cassa-banco"]);
+  });
   it("condivide il locale corrente e non quello principale", () => {
     expect(presentationUrl("https://app.dallaprof.food", "damario")).toBe("https://app.dallaprof.food/damario/presentazione");
   });
@@ -88,6 +92,8 @@ describe("Presentazione indipendente per locale", () => {
       const pages = presentationPages("both", code);
       expect(copy.returnLabel.trim().length).toBeGreaterThan(0);
       expect(copy.subtitle.trim().length).toBeGreaterThan(0);
+      expect(copy.ctaCash.trim().length).toBeGreaterThan(0);
+      expect(copy.tourCash.trim().length).toBeGreaterThan(0);
       expect(pages).toHaveLength(13);
       for (const page of pages) {
         expect(page.name.trim().length).toBeGreaterThan(0);
