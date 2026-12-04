@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { cashIsInKitchen, cashIsTotemTab, cashKitchenButtonLabel, cashLinesToOrderItems, cashTotemTab, defaultCategoryColor, priceCashLines, splitCashLine, type TotemOrderRow } from './cash-bank';
+import { cashIsInKitchen, cashIsTotemTab, cashKitchenButtonLabel, cashLinesToOrderItems, cashTotemTab, defaultCategoryColor, inferTotemDiscount, priceCashLines, splitCashLine, type TotemOrderRow } from './cash-bank';
+import { computeCashTotals } from './deliveroo';
 
 const order: TotemOrderRow = {
   id: '7c1f2a34-0000-4000-8000-000000000001',
@@ -72,6 +73,35 @@ describe('Ordini del Totem in Cassa Banco', () => {
     expect(cashKitchenButtonLabel({ kitchenSentAt: null, dirty: true })).toBe('Invia in cucina (Paga dopo)');
     expect(cashKitchenButtonLabel({ kitchenSentAt: '2026-12-03T16:10:00.000Z', dirty: false })).toBe('Già in cucina · Da saldare');
     expect(cashKitchenButtonLabel({ kitchenSentAt: '2026-12-03T16:10:00.000Z', dirty: true })).toBe('Aggiorna comanda cucina');
+  });
+  it('eredita lo sconto 1 € ogni 10 € dal Totem (es. ordine 48: 26 € -> −2 € = 24 €)', () => {
+    const discountedOrder: TotemOrderRow = {
+      id: '42173799-1efd-460c-bece-bfa0584ad4ea',
+      order_number: 48,
+      dine_option: 'qui',
+      total: '24.00',
+      discount: '2.00',
+      created_at: '2026-12-04T18:19:00.000Z',
+      items: [
+        { id: 'l1', productId: 'p1', name: 'Piadina Leed Zeppelin', price: 10, qty: 2 },
+        { id: 'l2', productId: 'p2', name: 'Chinotto', price: 3, qty: 1 },
+        { id: 'l3', productId: 'p3', name: 'Sprite', price: 3, qty: 1 },
+      ],
+    };
+    const tab = cashTotemTab(discountedOrder);
+    expect(tab.discount_type).toBe('ten_for_one');
+    expect(tab.discount_value).toBe(0);
+    expect(tab.total).toBe(24);
+    expect(computeCashTotals(26, tab.discount_type, tab.discount_value, 0)).toEqual({
+      subtotal: 26,
+      discount: 2,
+      fee: 0,
+      total: 24,
+    });
+  });
+  it('eredita uno sconto fisso/percentuale del Totem diverso da 1 € ogni 10 €', () => {
+    expect(inferTotemDiscount(26, 2.6)).toEqual({ discount_type: 'amount', discount_value: 2.6 });
+    expect(inferTotemDiscount(26, 0)).toEqual({ discount_type: 'none', discount_value: 0 });
   });
 });
 

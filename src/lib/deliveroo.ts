@@ -3,7 +3,7 @@ import { cleanGroups } from './options';
 
 export type DeliveryPlatform = 'deliveroo' | 'justeat';
 export type CashChannel = 'shop' | DeliveryPlatform;
-export type CashDiscountType = 'none' | 'percent' | 'amount';
+export type CashDiscountType = 'none' | 'ten_for_one' | 'percent' | 'amount';
 export const JUSTEAT_DEFAULT_FEE = 0.30;
 
 export type DeliveryProduct = { id: string; platform?: DeliveryPlatform; category: string; name: string; description: string; price: number | null; position: number; active: boolean; choice_groups: unknown };
@@ -66,11 +66,13 @@ export function deliveryDineOption(isDelivery: boolean, requested: string): 'qui
 export function computeCashTotals(subtotal: number, discountType: CashDiscountType = 'none', discountValue = 0, fee = 0) {
   const subtotalCents = Math.max(0, Math.round(subtotal * 100));
   const safeVal = Number.isFinite(discountValue) && discountValue > 0 ? discountValue : 0;
-  const discountCents = discountType === 'percent'
-    ? Math.round(subtotalCents * Math.min(100, safeVal) / 100)
-    : discountType === 'amount'
-      ? Math.min(subtotalCents, Math.round(safeVal * 100))
-      : 0;
+  const discountCents = discountType === 'ten_for_one'
+    ? Math.min(subtotalCents, Math.floor(subtotalCents / 1000) * 100)
+    : discountType === 'percent'
+      ? Math.round(subtotalCents * Math.min(100, safeVal) / 100)
+      : discountType === 'amount'
+        ? Math.min(subtotalCents, Math.round(safeVal * 100))
+        : 0;
   const feeCents = Number.isFinite(fee) && fee > 0 ? Math.round(fee * 100) : 0;
   const finalCents = Math.max(0, subtotalCents - discountCents) + feeCents;
   return { subtotal: subtotalCents / 100, discount: discountCents / 100, fee: feeCents / 100, total: finalCents / 100 };

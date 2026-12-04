@@ -8,6 +8,9 @@ import { formatOrderNumber, RESET_ORDER_NUMBER } from '@/lib/order-number';
 import { computeReorderReport, extractOrderSoldLines, extractPaidCashLines, OPEN_TOTEM_WINDOW_MS, type ReorderCatalogCategory, type ReorderCatalogProduct, type ReorderReport } from '@/lib/reorder-report';
 import { receiptVoidFromRow, type ReceiptVoid } from '@/lib/cash-receipt-void';
 
+const cleanTabDiscountType = (v: unknown): CashDiscountType =>
+  v === 'ten_for_one' || v === 'percent' || v === 'amount' ? v : 'none';
+
 const cashDb = createServerOnlyFn(async () => {
   const { requireCashAccess } = await import('@/lib/staff.server');
   await requireCashAccess();
@@ -82,7 +85,7 @@ export const cashData = createServerFn({ method: 'GET' }).handler(async () => {
     db.from('menu_products').select('id,cash_color').order('position').limit(1000),
     db.from('cash_tabs').select('customer_number').order('customer_number', {ascending:false}).limit(1),
     db.from('cash_delivery_products').select('id,platform,category,name,description,price,position,active,choice_groups').order('position').limit(1000),
-    db.from('orders').select('id,order_number,dine_option,total,created_at,items').eq('status', 'awaiting_payment').gte('created_at', totemSince).order('created_at', { ascending: false }).limit(100),
+    db.from('orders').select('id,order_number,dine_option,total,discount,created_at,items').eq('status', 'awaiting_payment').gte('created_at', totemSince).order('created_at', { ascending: false }).limit(100),
     db.from('menu_categories').select('id,name,custom_title').neq('custom_kind', 'none').limit(200),
     db.from('license').select('cash_deliveroo_enabled,cash_justeat_enabled,cash_justeat_fee').single(),
   ]);
@@ -95,7 +98,7 @@ export const cashData = createServerFn({ method: 'GET' }).handler(async () => {
     kitchen_order_number: t.kitchen_order_number != null ? Number(t.kitchen_order_number) : null,
     customer_number: Number(t.customer_number),
     total: Number(t.total),
-    discount_type: (t.discount_type === 'percent' || t.discount_type === 'amount' ? t.discount_type : 'none') as CashDiscountType,
+    discount_type: cleanTabDiscountType(t.discount_type),
     discount_value: Number(t.discount_value ?? 0),
     fee: Number(t.fee ?? 0),
     paid_partial: Number(t.paid_partial ?? 0),
@@ -142,7 +145,7 @@ export const openTotemOrder = createServerFn({ method: 'POST' })
         kitchen_order_number: t.kitchen_order_number != null ? Number(t.kitchen_order_number) : Number(t.customer_number),
         customer_number: Number(t.customer_number),
         total: Number(t.total),
-        discount_type: (t.discount_type === 'percent' || t.discount_type === 'amount' ? t.discount_type : 'none') as CashDiscountType,
+        discount_type: cleanTabDiscountType(t.discount_type),
         discount_value: Number(t.discount_value ?? 0),
         fee: Number(t.fee ?? 0),
         paid_partial: Number(t.paid_partial ?? 0),
@@ -151,7 +154,7 @@ export const openTotemOrder = createServerFn({ method: 'POST' })
     }
 
     const [orderRes, customCatsRes] = await Promise.all([
-      db.from('orders').select('id,order_number,dine_option,total,created_at,items,status').eq('id', data.orderId).maybeSingle(),
+      db.from('orders').select('id,order_number,dine_option,total,discount,created_at,items,status').eq('id', data.orderId).maybeSingle(),
       db.from('menu_categories').select('id,name,custom_title').neq('custom_kind', 'none').limit(200),
     ]);
     if (orderRes.error || !orderRes.data) throw new Error('Ordine del Totem non trovato.');
@@ -172,6 +175,8 @@ export const openTotemOrder = createServerFn({ method: 'POST' })
         dine_option: mapped.dine_option === 'asporto' ? 'asporto' : 'qui',
         items: mapped.items,
         total: mapped.total,
+        discount_type: mapped.discount_type ?? 'none',
+        discount_value: mapped.discount_value ?? 0,
         revision: 1,
         updated_at: now,
         customer_number: orderRes.data.order_number,
@@ -188,7 +193,7 @@ export const openTotemOrder = createServerFn({ method: 'POST' })
         .maybeSingle();
       if (retry.data) {
         const t = retry.data;
-        return { ...t, order_id: t.order_id ?? null, source: 'totem', kitchen_sent_at: t.kitchen_sent_at ?? null, kitchen_order_number: t.kitchen_order_number != null ? Number(t.kitchen_order_number) : Number(t.customer_number), customer_number: Number(t.customer_number), total: Number(t.total), discount_type: 'none', discount_value: 0, fee: 0, paid_partial: Number(t.paid_partial ?? 0), items: t.items as unknown as CashLine[] };
+        return { ...t, order_id: t.order_id ?? null, source: 'totem', kitchen_sent_at: t.kitchen_sent_at ?? null, kitchen_order_number: t.kitchen_order_number != null ? Number(t.kitchen_order_number) : Number(t.customer_number), customer_number: Number(t.customer_number), total: Number(t.total), discount_type: cleanTabDiscountType(t.discount_type), discount_value: Number(t.discount_value ?? 0), fee: 0, paid_partial: Number(t.paid_partial ?? 0), items: t.items as unknown as CashLine[] };
       }
       throw new Error('Impossibile aprire l’ordine del Totem.');
     }
@@ -201,8 +206,8 @@ export const openTotemOrder = createServerFn({ method: 'POST' })
       kitchen_order_number: t.kitchen_order_number != null ? Number(t.kitchen_order_number) : Number(t.customer_number),
       customer_number: Number(t.customer_number),
       total: Number(t.total),
-      discount_type: 'none',
-      discount_value: 0,
+      discount_type: cleanTabDiscountType(t.discount_type),
+      discount_value: Number(t.discount_value ?? 0),
       fee: 0,
       paid_partial: 0,
       items: t.items as unknown as CashLine[],
@@ -212,7 +217,7 @@ export const saveCashTab = createServerFn({ method: 'POST' })
  .inputValidator((d: { id: string; revision: number; label: string; dineOption: string; items: CashLine[]; people?: number | null; discountType?: CashDiscountType; discountValue?: number; fee?: number }) => {
    if (!/^[a-f0-9-]{36}$/i.test(d.id) || !Number.isInteger(d.revision) || d.revision < 0 || !['qui','asporto'].includes(d.dineOption)) throw new Error('Conto non valido.');
    if (d.people != null && (!Number.isInteger(d.people) || d.people < 1)) throw new Error('Numero di persone non valido.');
-   const discountType: CashDiscountType = d.discountType === 'percent' || d.discountType === 'amount' ? d.discountType : 'none';
+  const discountType: CashDiscountType = cleanTabDiscountType(d.discountType);
    const discountValue = Number(d.discountValue ?? 0);
    const fee = Number(d.fee ?? 0);
    if (!Number.isFinite(discountValue) || discountValue < 0 || (discountType === 'percent' && discountValue > 100) || discountValue >= 100000) throw new Error('Sconto non valido.');
@@ -261,10 +266,12 @@ export const saveCashTab = createServerFn({ method: 'POST' })
      label = existingTab.order_id ? `Totem ${formatOrderNumber(existingTab.customer_number)}` : cashReference('', existingTab.customer_number);
    }
    const isJustEat = justeatCount > 0;
-   const effectiveDiscountType: CashDiscountType = isJustEat ? data.discountType : 'none';
-   const effectiveDiscountValue = isJustEat && effectiveDiscountType !== 'none' ? data.discountValue : 0;
+  const allowTabDiscount = isJustEat || existingTab?.source === 'totem';
+  const effectiveDiscountType: CashDiscountType = allowTabDiscount ? data.discountType : 'none';
+  const effectiveDiscountValue = allowTabDiscount && (effectiveDiscountType === 'percent' || effectiveDiscountType === 'amount') ? data.discountValue : 0;
    const effectiveFee = isJustEat ? data.fee : 0;
-   const computedTotal = computeCashTotals(cashTotal(items), effectiveDiscountType, effectiveDiscountValue, effectiveFee).total;
+  const computedTotals = computeCashTotals(cashTotal(items), effectiveDiscountType, effectiveDiscountValue, effectiveFee);
+  const computedTotal = computedTotals.total;
    const row = { label, ...(data.people !== undefined ? {people:data.people} : {}), dine_option: (deliverooCount > 0 || isJustEat) ? 'asporto' : data.dineOption, items, discount_type: effectiveDiscountType, discount_value: effectiveDiscountValue, fee: effectiveFee, total: computedTotal, updated_at: new Date().toISOString(), revision: data.revision + 1 };
    const { currentVenueId } = await import('@/lib/venue.server');
   const vid = await currentVenueId();
@@ -279,7 +286,7 @@ export const saveCashTab = createServerFn({ method: 'POST' })
    if (existingTab?.order_id) {
      await db
        .from('orders')
-       .update({ items: cashLinesToOrderItems(items), dine_option: row.dine_option, total: computedTotal })
+      .update({ items: cashLinesToOrderItems(items), dine_option: row.dine_option, total: computedTotal, discount: computedTotals.discount })
        .eq('id', existingTab.order_id)
        .eq('status', 'awaiting_payment');
    }
@@ -750,7 +757,7 @@ export const cashSoldHistory = createServerFn({ method: 'GET' })
       const sub = cashTotal(items);
       const disc = Number(p.discount ?? 0) > 0
         ? Number(p.discount)
-        : (tab ? computeCashTotals(sub, tab.discount_type === 'percent' || tab.discount_type === 'amount' ? tab.discount_type : 'none', Number(tab.discount_value ?? 0), Number(tab.fee ?? 0)).discount : 0);
+        : (tab ? computeCashTotals(sub, cleanTabDiscountType(tab.discount_type), Number(tab.discount_value ?? 0), Number(tab.fee ?? 0)).discount : 0);
       const baseRef = tab ? cashReference(tab.label, Number(tab.customer_number ?? 0)) : 'Conto banco';
       return {
         id: p.id,

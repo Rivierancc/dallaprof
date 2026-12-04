@@ -4,7 +4,7 @@ export const cleanCashMode = (value: unknown): CashMode => value === 'alongside'
 import { basePrice, canAddExtra, groupsValid, isCombo, menuName, removableOf, type ChoiceGroup } from './options';
 import { formatOrderNumber } from './order-number';
 export type CashLine = { id: string; productId: string; dishId?: string; asMenu?: boolean; customCategoryId?: string; name: string; price: number; qty: number; note: string; extras?: string[]; removed?: string[]; picks?: Record<string,string[]>; paid?: boolean; free?: boolean; totemFixed?: boolean; totemOriginId?: string };
-export type CashTab = { id: string; label: string; dine_option: string; items: CashLine[]; total: number; revision: number; updated_at: string; people: number | null; customer_number: number; discount_type?: 'none' | 'percent' | 'amount'; discount_value?: number; fee?: number; paid_partial?: number; source?: 'banco' | 'totem'; order_id?: string | null; kitchen_sent_at?: string | null; kitchen_order_number?: number | null };
+export type CashTab = { id: string; label: string; dine_option: string; items: CashLine[]; total: number; revision: number; updated_at: string; people: number | null; customer_number: number; discount_type?: 'none' | 'ten_for_one' | 'percent' | 'amount'; discount_value?: number; fee?: number; paid_partial?: number; source?: 'banco' | 'totem'; order_id?: string | null; kitchen_sent_at?: string | null; kitchen_order_number?: number | null };
 export type CashProduct = { id: string; name: string; price: number; sold_out: boolean; ingredients?: string[]; description?: string; food_tags?: string[]; extras?: {name:string;price:number}[]; max_extras?: number; choice_groups?: ChoiceGroup[]; combo_items?: string[]; combo_price?: number | null; combo_name?: string; combo_alts?: string[]; combo_groups?: ChoiceGroup[]; combo_extras?: {name:string;price:number;to?: 'dish'|'side'|'drink'|undefined}[] };
 export type CashIngredient = { id?: string; name: string; price: number; available: boolean; kind?: 'dolce' | 'salato' };
 export type CashCustomCategory = { id: string; name: string; custom_kind: 'none' | 'dolce' | 'salato' | 'entrambi'; custom_price: number; custom_title: string; custom_excluded: string[] };
@@ -82,7 +82,7 @@ export function cashPayButtonLabel(channel: 'shop' | 'deliveroo' | 'justeat'): s
 }
 export function cashDirectDeliveryPayload(
   channel: 'deliveroo' | 'justeat',
-  pricing: { discountType: 'none' | 'percent' | 'amount'; discountValue: number; fee: number },
+  pricing: { discountType: 'none' | 'ten_for_one' | 'percent' | 'amount'; discountValue: number; fee: number },
 ) {
   return {
     method: channel,
@@ -96,7 +96,14 @@ export function cashDirectDeliveryPayload(
     note: '',
   };
 }
-export type TotemOrderRow = { id: string; order_number: number; dine_option: string; total: number | string; created_at: string; items: unknown };
+export type TotemOrderRow = { id: string; order_number: number; dine_option: string; total: number | string; discount?: number | string | null; created_at: string; items: unknown };
+export function inferTotemDiscount(subtotal: number, discount: number): { discount_type: 'none' | 'ten_for_one' | 'amount'; discount_value: number } {
+  const subCents = Math.max(0, Math.round(subtotal * 100));
+  const discCents = Math.min(subCents, Math.max(0, Math.round(discount * 100)));
+  if (discCents <= 0) return { discount_type: 'none', discount_value: 0 };
+  if (Math.floor(subCents / 1000) * 100 === discCents) return { discount_type: 'ten_for_one', discount_value: 0 };
+  return { discount_type: 'amount', discount_value: discCents / 100 };
+}
 export function cashTotemTab(order: TotemOrderRow, customCategories: { id: string; name?: string; custom_title?: string }[] = []): CashTab {
   const rows = Array.isArray(order.items) ? order.items as Record<string, unknown>[] : [];
   const items: CashLine[] = rows.map(row => {
@@ -128,7 +135,10 @@ export function cashTotemTab(order: TotemOrderRow, customCategories: { id: strin
       ...(rawPicks ? { picks: rawPicks as Record<string, string[]> } : {}),
     };
   });
-  return { id: order.id, order_id: order.id, label: `Totem ${formatOrderNumber(order.order_number)}`, dine_option: order.dine_option, items, total: Number(order.total), revision: 0, updated_at: order.created_at, people: null, customer_number: order.order_number, source: 'totem' };
+  const subtotal = cashTotal(items);
+  const rawDiscount = order.discount != null ? Number(order.discount) : Math.max(0, Math.round((subtotal - Number(order.total)) * 100) / 100);
+  const inferred = inferTotemDiscount(subtotal, Number.isFinite(rawDiscount) ? rawDiscount : 0);
+  return { id: order.id, order_id: order.id, label: `Totem ${formatOrderNumber(order.order_number)}`, dine_option: order.dine_option, items, total: Number(order.total), discount_type: inferred.discount_type, discount_value: inferred.discount_value, revision: 0, updated_at: order.created_at, people: null, customer_number: order.order_number, source: 'totem' };
 }
 export function cashLinesToOrderItems(lines: CashLine[]) {
   return lines.map(line => {

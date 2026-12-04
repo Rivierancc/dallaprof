@@ -137,10 +137,11 @@ export function CashBank({ name }: { name: string }) {
  const effectiveChannel: CashChannel = currentTabChannel !== 'shop' ? currentTabChannel : channel;
  const effectiveDelivery = effectiveChannel !== 'shop';
  const isJustEatTab = effectiveChannel === 'justeat';
- const pricing = isJustEatTab ? computeCashTotals(subtotal, discountType, discountValue, fee) : { subtotal, discount: 0, fee: 0, total: subtotal };
- const unpaidPricing = isJustEatTab ? computeCashTotals(unpaid, discountType, discountValue, fee) : { subtotal: unpaid, discount: 0, fee: 0, total: unpaid };
+const hasTabDiscount = isJustEatTab || (isTotemTab && discountType !== 'none');
+const pricing = hasTabDiscount ? computeCashTotals(subtotal, discountType, discountValue, isJustEatTab ? fee : 0) : { subtotal, discount: 0, fee: 0, total: subtotal };
+const unpaidPricing = hasTabDiscount ? computeCashTotals(unpaid, discountType, discountValue, isJustEatTab ? fee : 0) : { subtotal: unpaid, discount: 0, fee: 0, total: unpaid };
  const total = pricing.total;
- const payButtonAmount = isJustEatTab ? unpaidPricing.total : unpaid;
+const payButtonAmount = hasTabDiscount ? unpaidPricing.total : unpaid;
  const update = (next: CashLine[]) => { setLines(next); setDirty(true); setMessage(''); };
  const tileColorFor = (p: Product) => channel === 'deliveroo' ? 'var(--delivery-brand)' : channel === 'justeat' ? 'var(--justeat-brand)' : data.colors[p.id] || p.cash_color || defaultCategoryColor(isOffers ? OFFERS_CATEGORY : p.category_id, menu.categories);
  const addProduct = (p: Product) => {
@@ -576,8 +577,8 @@ export function CashBank({ name }: { name: string }) {
        people={people}
        lines={lines}
        paidPartial={paidPartial}
-       initialDiscountType={isJustEatTab ? discountType : 'none'}
-       initialDiscountValue={isJustEatTab ? discountValue : 0}
+      initialDiscountType={hasTabDiscount ? discountType : 'none'}
+      initialDiscountValue={hasTabDiscount ? discountValue : 0}
        initialFee={isJustEatTab ? fee : 0}
        busy={busy}
        message={message}
@@ -758,9 +759,9 @@ export function CashBank({ name }: { name: string }) {
            <span className="text-xs text-muted-foreground">al netto dello sconto</span>
          </div>
        </div>}
-       {isJustEatTab && (pricing.discount > 0 || pricing.fee > 0) && <div className="cash-justeat-breakdown">
+       {hasTabDiscount && (pricing.discount > 0 || pricing.fee > 0) && <div className="cash-justeat-breakdown">
          <div><span>Prodotti</span><span>{euro(pricing.subtotal)}</span></div>
-         {pricing.discount > 0 && <div><span>Sconto{discountType === 'percent' ? ` (${discountValue}%)` : ''}</span><span>−{euro(pricing.discount)}</span></div>}
+         {pricing.discount > 0 && <div><span>{discountType === 'ten_for_one' ? 'Sconto 1 € ogni 10 € (Totem)' : discountType === 'percent' ? `Sconto (${discountValue}%)` : isTotemTab ? 'Sconto Totem' : 'Sconto'}</span><span>−{euro(pricing.discount)}</span></div>}
          {pricing.fee > 0 && <div><span>Commissione Just Eat</span><span>+{euro(pricing.fee)}</span></div>}
        </div>}
        <div className="flex items-end justify-between"><span className="font-bold">Totale</span><strong className="cash-total-value">{euro(total)}</strong></div>
