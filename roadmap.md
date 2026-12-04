@@ -94,3 +94,4 @@
 - [x] Cassa Banco: slide «Apertura» attivo su Dalla Prof, «Chiudi cassa» accanto a «Back Office» nella rotella, finestra di chiusura ben leggibile.
 
 - [x] Cassa Banco: Asporto sempre azzurro; Paga dopo, Paga conto e Archivia con icona uguali e affiancati nello spazio attuale. Manuale aggiornato, 30 test superati, verificati conto reale, tre pulsanti 81×78 px su iPad, finestra Archivia e pagina pagamento senza confermare operazioni.
+- [x] Cassa Banco: rotella Back Office in alto a sinistra sopra la fascia dello scontrino fiscale; «Nuovo conto» diventa «Nuovo cliente» in verde chiaro; «Ordini aperti» e «Nuovo cliente» gemelli (196×58 px su iPad, 179×58 su telefono) allineati a destra. Manuale aggiornato, build OK, barra provata a 817×745 e 390×844 senza testo tagliato. Restano 3 controlli d'accesso preesistenti rotti (il finto database del test non legge i conti) e 1 controllo Display: da riparare solo con assenso.
