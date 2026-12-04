@@ -321,6 +321,54 @@ export const archiveCashTab = createServerFn({ method: 'POST' })
    return { ok: true };
  });
 
+export const deleteCashTab = createServerFn({ method: 'POST' })
+  .inputValidator((d: { id: string; revision?: number; kind?: 'tab' | 'order' }) => {
+    if (!/^[a-f0-9-]{36}$/i.test(d?.id ?? '')) throw new Error('Conto non valido.');
+    if (d.revision !== undefined && (!Number.isInteger(d.revision) || d.revision < 1)) {
+      throw new Error('Revisione non valida.');
+    }
+    return { id: d.id, revision: d.revision, kind: d.kind === 'order' ? 'order' as const : 'tab' as const };
+  })
+  .handler(async ({ data }) => {
+    const db = data.kind === 'order' || data.revision === undefined ? await backOfficeCashDb() : await cashDb();
+    if (data.kind === 'order') {
+      const { data: ord, error: ordErr } = await db
+        .from('orders')
+        .select('id,paid_at,status')
+        .eq('id', data.id)
+        .maybeSingle();
+      if (ordErr || !ord) throw new Error('Ordine non trovato.');
+      if (ord.paid_at) throw new Error('Questo ordine è già stato pagato e non può essere eliminato.');
+      if (ord.status !== 'cancelled') throw new Error('Puoi eliminare definitivamente solo ordini annullati.');
+      const { error: delErr } = await db.from('orders').delete().eq('id', ord.id).is('paid_at', null);
+      if (delErr) throw new Error('Eliminazione ordine non riuscita.');
+      return { ok: true };
+    }
+    const { data: payments, error: payErr } = await db
+      .from('cash_payments')
+      .select('id')
+      .eq('tab_id', data.id)
+      .limit(1);
+    if (payErr) throw new Error('Impossibile verificare i pagamenti del conto.');
+    if ((payments ?? []).length > 0) {
+      throw new Error('Questo conto ha già pagamenti registrati e non può essere eliminato.');
+    }
+    let query = db.from('cash_tabs').select('id,order_id').eq('id', data.id);
+    if (data.revision !== undefined) query = query.eq('revision', data.revision);
+    const { data: tab, error: tabErr } = await query.maybeSingle();
+    if (tabErr || !tab) throw new Error('Conto modificato altrove o non più presente.');
+    if (tab.order_id) {
+      const { data: linked } = await db.from('orders').select('id,paid_at').eq('id', tab.order_id).maybeSingle();
+      if (linked?.paid_at) throw new Error('Questo conto ha un ordine già pagato e non può essere eliminato.');
+    }
+    const { error: delTabErr } = await db.from('cash_tabs').delete().eq('id', tab.id);
+    if (delTabErr) throw new Error('Eliminazione conto non riuscita.');
+    if (tab.order_id) {
+      await db.from('orders').delete().eq('id', tab.order_id).is('paid_at', null);
+    }
+    return { ok: true };
+  });
+
 export type SendKitchenResult = {
   orderId: string;
   orderNumber: number;
@@ -716,6 +764,76 @@ export const cashSoldHistory = createServerFn({ method: 'GET' })
     }));
 
     return [...bankEntries, ...totemEntries].sort((a, b) => Date.parse(b.paidAt) - Date.parse(a.paidAt));
+  });
+
+export type CashArchivedEntry = {
+  id: string;
+  kind: 'tab' | 'order';
+  source: 'banco' | 'totem';
+  reference: string;
+  dineOption: string;
+  total: number;
+  archivedAt: string;
+  items: CashLine[];
+};
+
+export const cashArchivedHistory = createServerFn({ method: 'GET' })
+  .inputValidator(validateIsoRange)
+  .handler(async ({ data }): Promise<CashArchivedEntry[]> => {
+    const db = await backOfficeCashDb();
+    const [tabsRes, cancelledOrdersRes] = await Promise.all([
+      db.from('cash_tabs')
+        .select('id,order_id,source,label,customer_number,dine_option,items,total,closed_at')
+        .not('closed_at', 'is', null)
+        .gte('closed_at', data.fromIso)
+        .lte('closed_at', data.toIso)
+        .order('closed_at', { ascending: false })
+        .limit(300),
+      db.from('orders')
+        .select('id,order_number,dine_option,items,total,created_at')
+        .eq('status', 'cancelled')
+        .is('paid_at', null)
+        .gte('created_at', data.fromIso)
+        .lte('created_at', data.toIso)
+        .order('created_at', { ascending: false })
+        .limit(300),
+    ]);
+    if (tabsRes.error || cancelledOrdersRes.error) throw new Error('Impossibile leggere i conti archiviati.');
+    const closedTabs = tabsRes.data ?? [];
+    const tabIds = closedTabs.map(t => t.id);
+    const paidTabsRes = tabIds.length
+      ? await db.from('cash_payments').select('tab_id').in('tab_id', tabIds)
+      : { data: [], error: null };
+    if (paidTabsRes.error) throw new Error('Impossibile verificare i pagamenti dei conti archiviati.');
+    const paidTabIds = new Set((paidTabsRes.data ?? []).map(p => p.tab_id));
+    const unpaidTabs = closedTabs.filter(t => !paidTabIds.has(t.id));
+    const linkedOrderIds = new Set(closedTabs.map(t => t.order_id).filter((x): x is string => Boolean(x)));
+
+    const tabEntries: CashArchivedEntry[] = unpaidTabs.map(t => ({
+      id: t.id,
+      kind: 'tab',
+      source: t.source === 'totem' ? 'totem' : 'banco',
+      reference: cashReference(t.label, Number(t.customer_number ?? 0)),
+      dineOption: t.dine_option ?? 'qui',
+      total: Number(t.total ?? 0),
+      archivedAt: t.closed_at ?? new Date().toISOString(),
+      items: Array.isArray(t.items) ? (t.items as unknown as CashLine[]) : [],
+    }));
+
+    const orderEntries: CashArchivedEntry[] = (cancelledOrdersRes.data ?? [])
+      .filter(o => !linkedOrderIds.has(o.id))
+      .map(o => ({
+        id: o.id,
+        kind: 'order',
+        source: 'totem',
+        reference: `Ordine ${formatOrderNumber(o.order_number)}`,
+        dineOption: o.dine_option,
+        total: Number(o.total ?? 0),
+        archivedAt: o.created_at,
+        items: cashTotemTab({ ...o, items: Array.isArray(o.items) ? o.items : [] }).items,
+      }));
+
+    return [...tabEntries, ...orderEntries].sort((a, b) => Date.parse(b.archivedAt) - Date.parse(a.archivedAt));
   });
 
 export const cashReorderReport = createServerFn({ method: 'GET' })

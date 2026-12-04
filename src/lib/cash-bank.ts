@@ -70,6 +70,7 @@ export const unpaidLineIds = (items: CashLine[]) => items.filter(item => !item.p
 export const cashMethodLabel = (method: string) => method === 'deliveroo' ? 'Deliveroo' : method === 'justeat' ? 'Just Eat' : method === 'carta' ? 'Carta' : 'Contanti';
 export const cashIsTotemTab = (tab: { source?: string; order_id?: string | null }) => tab.source === 'totem';
 export const cashIsInKitchen = (tab: { kitchen_sent_at?: string | null }) => Boolean(tab.kitchen_sent_at);
+export const canDeleteCashTab = (paidAmount: number) => paidAmount <= 0;
 export function cashKitchenButtonLabel(state: { kitchenSentAt: string | null; dirty: boolean }): string {
   if (!state.kitchenSentAt) return 'Invia in cucina (Paga dopo)';
   return state.dirty ? 'Aggiorna comanda cucina' : 'Già in cucina · Da saldare';

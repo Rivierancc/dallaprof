@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cashDirectDeliveryPayload, cashLeaveAction, cashMethodLabel, cashPaidTotal, cashPayButtonLabel, cashReference, cashTotal, cashUnpaidTotal, cleanCashMode, defaultCategoryColor, OFFERS_CATEGORY, pageProducts, priceCashLines, splitCashLine, unpaidLineIds, validCashColor, type CashLine } from './cash-bank';
+import { canDeleteCashTab, cashDirectDeliveryPayload, cashLeaveAction, cashMethodLabel, cashPaidTotal, cashPayButtonLabel, cashReference, cashTotal, cashUnpaidTotal, cleanCashMode, defaultCategoryColor, OFFERS_CATEGORY, pageProducts, priceCashLines, splitCashLine, unpaidLineIds, validCashColor, type CashLine } from './cash-bank';
 const line: CashLine = { id: 'one', productId: 'p', name: 'Panino', price: 7.1, qty: 3, note: '' };
 describe('Cassa Banco', () => {
  it('il nome occupa il terzo posto e il conto successivo resta Cliente 4',()=>{expect([cashReference('',1),cashReference('',2),cashReference('Mario',3),cashReference('',4)]).toEqual(['Cliente 1','Cliente 2','Mario','Cliente 4']);});
@@ -84,5 +84,11 @@ describe('Cassa Banco', () => {
     fee: 0.3,
     note: '',
   });
+ });
+
+ it('allows permanent deletion only when nothing has been paid on the tab', () => {
+  expect(canDeleteCashTab(0)).toBe(true);
+  expect(canDeleteCashTab(0.5)).toBe(false);
+  expect(canDeleteCashTab(12)).toBe(false);
  });
 });

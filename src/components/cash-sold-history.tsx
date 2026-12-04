@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, Monitor, Printer, ReceiptText, Search, Store } from 'lucide-react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useServerFn } from '@tanstack/react-start';
+import { ArrowLeft, Ban, Monitor, Printer, ReceiptText, Search, Store, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { cashSoldHistory, type CashSoldEntry } from '@/lib/cash-bank.functions';
+import { cashArchivedHistory, cashSoldHistory, deleteCashTab, type CashArchivedEntry, type CashSoldEntry } from '@/lib/cash-bank.functions';
+import { cashQueryOptions } from '@/lib/cash-bank-query';
 import { cashLineNotes, cashMethodLabel } from '@/lib/cash-bank';
 import { localDayIsoRange, ymdOf } from '@/lib/reorder-report';
 import { euro } from '@/lib/menu';
@@ -11,6 +13,7 @@ import { JustEatIcon } from '@/components/justeat-icon';
 import type { CashReceipt } from '@/lib/epson';
 
 type Preset = 'today' | 'yesterday' | 'week' | 'custom';
+type HistoryView = 'paid' | 'archived';
 
 function rangeForPreset(preset: Exclude<Preset, 'custom'>): { from: string; to: string } {
   const now = new Date();
@@ -38,11 +41,17 @@ export function CashSoldHistory({
 }) {
   const initial = rangeForPreset('today');
   const [preset, setPreset] = useState<Preset>('today');
+  const [view, setView] = useState<HistoryView>('paid');
   const [from, setFrom] = useState(initial.from);
   const [to, setTo] = useState(initial.to);
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<CashSoldEntry | null>(null);
   const [printing, setPrinting] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<CashArchivedEntry | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [notice, setNotice] = useState('');
+  const qc = useQueryClient();
+  const removeTab = useServerFn(deleteCashTab);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -59,6 +68,11 @@ export function CashSoldHistory({
   const { data = [], isLoading, error } = useQuery({
     queryKey: ['cash-sold-history', fromIso, toIso],
     queryFn: () => cashSoldHistory({ data: { fromIso, toIso } }),
+  });
+  const { data: archived = [], isLoading: archivedLoading, error: archivedError } = useQuery({
+    queryKey: ['cash-archived-history', fromIso, toIso],
+    queryFn: () => cashArchivedHistory({ data: { fromIso, toIso } }),
+    enabled: view === 'archived',
   });
 
   const applyPreset = (next: Exclude<Preset, 'custom'>) => {
@@ -78,8 +92,35 @@ export function CashSoldHistory({
     const inItems = entry.items.some(l => l.name.toLocaleLowerCase('it').includes(q));
     return inRef || inMethod || inAmount || inItems;
   });
+  const filteredArchived = archived.filter(entry => {
+    if (!q) return true;
+    const inRef = entry.reference.toLocaleLowerCase('it').includes(q);
+    const inAmount = entry.total.toFixed(2).replace('.', ',').includes(q);
+    const inItems = entry.items.some(l => l.name.toLocaleLowerCase('it').includes(q));
+    return inRef || inAmount || inItems;
+  });
 
   const totalRevenue = filtered.reduce((sum, e) => sum + e.amount, 0);
+
+  const confirmDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    setNotice('');
+    try {
+      await removeTab({ data: { id: deleteTarget.id, kind: deleteTarget.kind } });
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ['cash-archived-history', fromIso, toIso] }),
+        qc.invalidateQueries({ queryKey: cashQueryOptions.queryKey }),
+      ]);
+      setNotice(`«${deleteTarget.reference}» eliminato definitivamente dal sistema.`);
+      setDeleteTarget(null);
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : 'Eliminazione non riuscita.');
+      setDeleteTarget(null);
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   const handlePrint = async (entry: CashSoldEntry) => {
     setPrinting(true);
@@ -112,7 +153,9 @@ export function CashSoldHistory({
         <div className="min-w-0 flex-1">
           <h1 className="text-2xl font-bold">{embedded ? 'Archivio ordini chiusi' : 'Cronologia venduti'}</h1>
           <p className="text-sm text-muted-foreground">
-            {filtered.length} {filtered.length === 1 ? 'vendita' : 'vendite'} · Totale <strong>{euro(totalRevenue)}</strong>
+            {view === 'paid'
+              ? <>{filtered.length} {filtered.length === 1 ? 'vendita' : 'vendite'} · Totale <strong>{euro(totalRevenue)}</strong></>
+              : <>{filteredArchived.length} {filteredArchived.length === 1 ? 'conto archiviato o annullato' : 'conti archiviati o annullati'} (non incassati)</>}
           </p>
         </div>
         <label className="cash-search">
@@ -128,6 +171,8 @@ export function CashSoldHistory({
 
       <div className={embedded ? 'cash-bo-card bg-card flex flex-wrap items-center justify-between gap-3' : 'cash-filter-bar border-b bg-card'}>
         <div className="flex flex-wrap gap-2">
+          <Button variant={view === 'paid' ? 'default' : 'outline'} onClick={() => setView('paid')}>Incassati</Button>
+          <Button variant={view === 'archived' ? 'default' : 'outline'} onClick={() => setView('archived')}>Archiviati / Annullati</Button>
           <Button variant={preset === 'today' ? 'default' : 'outline'} onClick={() => applyPreset('today')}>Oggi</Button>
           <Button variant={preset === 'yesterday' ? 'default' : 'outline'} onClick={() => applyPreset('yesterday')}>Ieri</Button>
           <Button variant={preset === 'week' ? 'default' : 'outline'} onClick={() => applyPreset('week')}>Ultimi 7 giorni</Button>
@@ -157,16 +202,30 @@ export function CashSoldHistory({
       </div>
 
       <main className="cash-open-body">
-        {isLoading && <p className="py-16 text-center text-muted-foreground">Caricamento vendite…</p>}
-        {error && <p role="alert" className="py-16 text-center text-destructive">Impossibile caricare la cronologia.</p>}
-        {!isLoading && !error && !filtered.length && (
+        {notice && (
+          <div role="status" className="mb-4 flex items-center justify-between gap-3 rounded-lg border bg-card px-4 py-3 text-sm font-semibold">
+            <span>{notice}</span>
+            <Button size="sm" variant="ghost" onClick={() => setNotice('')}>OK</Button>
+          </div>
+        )}
+        {view === 'paid' && isLoading && <p className="py-16 text-center text-muted-foreground">Caricamento vendite…</p>}
+        {view === 'paid' && error && <p role="alert" className="py-16 text-center text-destructive">Impossibile caricare la cronologia.</p>}
+        {view === 'paid' && !isLoading && !error && !filtered.length && (
           <div className="py-16 text-center text-muted-foreground">
             <ReceiptText size={42} className="mx-auto mb-3 opacity-50" />
             <p>Nessuna vendita trovata in questo periodo.</p>
           </div>
         )}
+        {view === 'archived' && archivedLoading && <p className="py-16 text-center text-muted-foreground">Caricamento conti archiviati…</p>}
+        {view === 'archived' && archivedError && <p role="alert" className="py-16 text-center text-destructive">Impossibile caricare i conti archiviati.</p>}
+        {view === 'archived' && !archivedLoading && !archivedError && !filteredArchived.length && (
+          <div className="py-16 text-center text-muted-foreground">
+            <Ban size={42} className="mx-auto mb-3 opacity-50" />
+            <p>Nessun conto archiviato o annullato in questo periodo.</p>
+          </div>
+        )}
         <div className="cash-open-grid">
-          {filtered.map(entry => {
+          {view === 'paid' && filtered.map(entry => {
             const isDeliveroo = entry.method === 'deliveroo';
             const isJustEat = entry.method === 'justeat';
             const cardClass = isJustEat
@@ -227,8 +286,64 @@ export function CashSoldHistory({
               </article>
             );
           })}
+          {view === 'archived' && filteredArchived.map(entry => (
+            <article key={`${entry.kind}-${entry.id}`} className="cash-open-card cash-open-card-totem">
+              <div className="cash-open-reference border-b">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {entry.source === 'totem'
+                      ? <span className="cash-totem-tag"><Monitor size={15} />Totem</span>
+                      : <span className="cash-totem-tag"><Store size={15} />Banco</span>}
+                    <span className="cash-kitchen-tag cash-kitchen-pending"><Ban size={12} />Non incassato</span>
+                  </div>
+                  <h2 className="text-xl font-bold">{entry.reference}</h2>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    {new Date(entry.archivedAt).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}
+                    {' · '}
+                    {entry.dineOption === 'asporto' ? 'Asporto' : 'Qui'}
+                  </p>
+                </div>
+                <strong className="cash-open-amount">{euro(entry.total)}</strong>
+              </div>
+              <ul className="cash-open-items">
+                {entry.items.length === 0 && <li className="text-sm text-muted-foreground">Conto senza prodotti</li>}
+                {entry.items.map((line, idx) => (
+                  <li key={`${line.id}-${idx}`} className="cash-open-item">
+                    <div className="cash-open-item-title">
+                      <strong>{line.qty} × {line.name}</strong>
+                      <span>{euro(line.price * line.qty)}</span>
+                    </div>
+                    {cashLineNotes(line).length > 0 && (
+                      <p className="text-sm text-muted-foreground">{cashLineNotes(line).join(' · ')}</p>
+                    )}
+                    {line.note && <p className="text-sm text-muted-foreground">Nota: {line.note}</p>}
+                  </li>
+                ))}
+              </ul>
+              <Button variant="outline" disabled={deleting} className="cash-open-select cash-delete-btn" onClick={() => setDeleteTarget(entry)}>
+                <span>Elimina definitivamente</span>
+                <Trash2 size={18} />
+              </Button>
+            </article>
+          ))}
         </div>
       </main>
+      {deleteTarget && (
+        <div className="cash-modal-backdrop">
+          <section role="dialog" aria-modal="true" aria-label="Elimina definitivamente conto" className="cash-modal bg-card">
+            <h2 className="text-xl font-bold">Eliminare «{deleteTarget.reference}» dal sistema?</h2>
+            <p className="my-5">
+              Il conto e l’eventuale comanda collegata saranno cancellati definitivamente dal sistema, senza lasciare alcuna traccia. L’operazione non può essere annullata.
+            </p>
+            <div className="flex gap-3">
+              <Button variant="outline" disabled={deleting} onClick={() => setDeleteTarget(null)}>Indietro</Button>
+              <Button variant="destructive" disabled={deleting} onClick={() => void confirmDelete()}>
+                <Trash2 size={16} />Elimina definitivamente
+              </Button>
+            </div>
+          </section>
+        </div>
+      )}
     </div>
   );
 }
