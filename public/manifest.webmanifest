@@ -1,7 +1,7 @@
 {
   "name": "Riviera Menu Suite",
   "short_name": "Riviera Menu",
-  "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#2a211a",
   "theme_color": "#2a211a",

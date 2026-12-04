@@ -4,6 +4,7 @@ import {
   Link,
   createRootRouteWithContext,
   useRouter,
+  useLocation,
   HeadContent,
   Scripts,
   redirect,
@@ -17,7 +18,9 @@ import { PresentationReturnButton } from "@/components/presentation-return";
 import { UsageTracker } from "@/components/usage-tracker";
 import { Toaster } from "@/components/ui/sonner";
 import { licenseQueryOptions } from "@/lib/license";
+import { manifestHrefFor } from "@/lib/manifest";
 import { stripSlug } from "@/lib/venue";
+import { pageSlug } from "@/lib/venue-iso";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -89,12 +92,17 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     if (license.cash_mode === "standalone" && !["/cassa-banco", "/back-office", "/report-riordino", "/superadmin", "/menu", "/admin", "/manuale", "/scorte", "/cerca-piatti", "/clienti"].includes(path) && !path.startsWith("/api/")) {
       throw redirect({ to: "/cassa-banco" });
     }
-    return { venueName: license.business_name };
+    const slug = pageSlug();
+    const startUrl = slug ? `/${slug}${path === "/" ? "" : path}` : path;
+    return { venueName: license.business_name, startUrl };
   },
   head: ({ loaderData }) => ({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" },
+      { name: "apple-mobile-web-app-capable", content: "yes" },
+      { name: "mobile-web-app-capable", content: "yes" },
+      { name: "apple-mobile-web-app-status-bar-style", content: "default" },
       { title: loaderData?.venueName || "Riviera Menu Suite" },
       { name: "description", content: "Riviera Menu Suite: menu digitale, ordini, cassa, cucina e sala per la ristorazione." },
       { property: "og:title", content: loaderData?.venueName || "Riviera Menu Suite" },
@@ -116,7 +124,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       { rel: "icon", type: "image/png", href: "/api/public/icon" },
       { rel: "apple-touch-icon", href: "/api/public/icon" },
-      { rel: "manifest", href: "/manifest.webmanifest" },
+      { rel: "manifest", href: manifestHrefFor(loaderData?.startUrl ?? "/", loaderData?.venueName) },
     ],
   }),
   shellComponent: RootShell,
@@ -141,14 +149,21 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
-  // Icona della scheda del browser: logo del locale aperto (sigla nel link).
+  const { venueName } = Route.useLoaderData();
+  const location = useLocation();
+  // Icona della scheda e manifest web: allineati al locale e alla pagina aperti.
   useEffect(() => {
     const seg = window.location.pathname.split("/")[1] ?? "";
     const href = `/api/public/icon?v=${encodeURIComponent(seg)}`;
     document.querySelectorAll<HTMLLinkElement>('link[rel="icon"],link[rel="apple-touch-icon"]').forEach((l) => {
       if (l.getAttribute("href") !== href) l.setAttribute("href", href);
     });
-  });
+    const manifestHref = manifestHrefFor(window.location.pathname, venueName);
+    const manifestLink = document.querySelector<HTMLLinkElement>('link[rel="manifest"]');
+    if (manifestLink && manifestLink.getAttribute("href") !== manifestHref) {
+      manifestLink.setAttribute("href", manifestHref);
+    }
+  }, [location.pathname, venueName]);
 
   return (
     <QueryClientProvider client={queryClient}>
