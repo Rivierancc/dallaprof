@@ -91,3 +91,5 @@
 - [x] Cassa Banco: recuperato spazio in alto nella schermata prodotti e nelle finestre dei piatti; «Torna al banco» resta visibile durante lo scorrimento delle categorie Deliveroo e Just Eat. Manuale aggiornato; grafica effettiva verificata in modo isolato a 817×745, con 12 tessere visibili e pulsante ancora presente dopo lo scorrimento. La cassa sbloccata resta da provare col PIN reale.
 - [x] Nome delivery e ritorno separati dallo scorrimento; demo aggiornata nelle sei lingue con Cassa Banco e Back Office dove abilitati; manuale aggiornato. Demo IT/EN e manuale verificati dal browser; disposizione categorie verificata isolatamente a 817 e 390 px. Verifica della cassa sbloccata bloccata dal PIN personale non disponibile.
 - [x] Cassa Banco: slide «Apertura» attivo su Dalla Prof, «Chiudi cassa» accanto a «Back Office» nella rotella, finestra di chiusura ben leggibile.
+
+- [x] Cassa Banco: Asporto sempre azzurro; Paga dopo, Paga conto e Archivia con icona uguali e affiancati nello spazio attuale. Manuale aggiornato, 30 test superati, verificati conto reale, tre pulsanti 81×78 px su iPad, finestra Archivia e pagina pagamento senza confermare operazioni.

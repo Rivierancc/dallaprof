@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
 import { Link, useBlocker } from '@tanstack/react-router';
-import { AlertTriangle, ChevronLeft, ChevronRight, Settings, Plus, Minus, Trash2, Split, X, Search, Maximize, ReceiptText, FolderOpen, ShoppingBag, Store, Utensils, Wallet, Printer, Monitor, ChefHat, Building2, Lock } from 'lucide-react';
+import { Archive, AlertTriangle, ChevronLeft, ChevronRight, Settings, Plus, Minus, Trash2, Split, X, Search, Maximize, ReceiptText, FolderOpen, ShoppingBag, Store, Utensils, Wallet, Printer, Monitor, ChefHat, Building2, Lock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { archiveCashTab, cashData, deleteCashTab, openTotemOrder, payCashTab, saveCashTab, sendCashTabToKitchen } from '@/lib/cash-bank.functions';
 import { canDeleteCashTab, cashDirectDeliveryPayload, cashIsTotemTab, cashKitchenButtonLabel, cashLeaveAction, cashLineNotes, cashMethodLabel, cashPayButtonLabel, cashReference, cashTotal, defaultCategoryColor, OFFERS_CATEGORY, pageProducts, splitCashLine, type CashLine, type CashTab } from '@/lib/cash-bank';
@@ -710,7 +710,7 @@ export function CashBank({ name }: { name: string }) {
          const isAsporto = value === 'asporto';
          const selected = dineOption === value;
          const asportoClass = isAsporto ? (selected ? 'cash-dine-asporto cash-dine-asporto-active' : 'cash-dine-asporto') : undefined;
-         return <Button key={value} variant={isAsporto ? 'outline' : selected ? 'default' : 'outline'} className={asportoClass} onClick={() => { if(value) setDineOption(value); setDirty(true); }}><ShoppingBag size={16}/>{text}</Button>;
+         return <Button key={value} aria-pressed={selected} variant={isAsporto ? 'outline' : selected ? 'default' : 'outline'} className={asportoClass} onClick={() => { if(value) setDineOption(value); setDirty(true); }}><ShoppingBag size={16}/>{text}</Button>;
        })}</div>
       <div className="cash-lines">
        {!lines.length && <div className="cash-empty"><ReceiptText size={42}/><p>Conto vuoto</p></div>}
@@ -798,11 +798,23 @@ export function CashBank({ name }: { name: string }) {
            <span>{cashPayButtonLabel(effectiveChannel)}</span>
            <span className="cash-pay-amount">{euro(payButtonAmount)}</span>
          </Button>
+         <Button
+           variant="outline"
+           disabled={busy}
+           onClick={async () => {
+             if ((dirty || revision === 0) && !(await save())) return;
+             setArchiveConfirm(true);
+           }}
+           className="cash-archive-main"
+         >
+           <Archive size={22}/>
+           <span>Archivia</span>
+         </Button>
         </div>
        )
        )}
        {revision > 0 && <div className="cash-secondary-actions">
-         <Button variant="ghost" disabled={busy || dirty} onClick={() => setArchiveConfirm(true)} className="flex-1">{unpaid > 0 ? 'Archivia' : 'Chiudi saldato'}</Button>
+         {(effectiveDelivery || unpaid <= 0 || !lines.length) && <Button variant="outline" disabled={busy || dirty} onClick={() => setArchiveConfirm(true)} className="cash-archive-main flex-1"><Archive size={18}/>{unpaid > 0 ? 'Archivia' : 'Chiudi saldato'}</Button>}
         {canDeleteCashTab(paid) && <Button variant="ghost" disabled={busy} onClick={() => setDeleteConfirm(true)} className="cash-delete-btn"><Trash2 size={15}/>Elimina</Button>}
        </div>}
       </footer>
