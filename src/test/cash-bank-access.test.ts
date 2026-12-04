@@ -10,6 +10,7 @@ vi.mock('@tanstack/react-start', () => ({
 }));
 vi.mock('@/lib/staff.server', () => ({ requireStaff:mocks.requireStaff, requireCashAccess:mocks.requireStaff }));
 vi.mock('@/lib/venue.server', () => ({ venueAdmin: async () => ({ from:mocks.from, rpc:mocks.rpc }), currentVenueId: async () => '00000000-0000-0000-0000-000000000001' }));
+vi.mock('@/lib/usage-metrics.server', () => ({ bumpVenueUsage: vi.fn(async () => {}) }));
 import { payCashTab, saveCashColor, saveCashTab } from '@/lib/cash-bank.functions';
 import { deliveryData } from '@/lib/deliveroo.functions';
 describe('Accesso Cassa Banco', () => {
@@ -20,7 +21,7 @@ describe('Accesso Cassa Banco', () => {
    if(table==='menu_products') return { update:mocks.write, select: () => ({ eq: () => ({ limit: async () => ({ data:[{ id:'p',name:'Panino',price:7,sold_out:false }],error:null }) }) }) };
    if(table==='menu_ingredients') return { select:()=>({limit:async()=>({data:[],error:null})}) };
    if(table==='cash_delivery_products') return { select:()=>({order:()=>({limit:async()=>({data:[],error:null})})}) };
-   if(table==='cash_tabs') return { update: () => ({ eq: (key:string,value:unknown) => {
+   if(table==='cash_tabs') return { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { id:'00000000-0000-0000-0000-000000000099',customer_number:3,order_id:null,source:'banco',items:[],kitchen_sent_at:null,kitchen_order_number:null,dine_option:'qui' },error:null }) }) }), update: () => ({ eq: (key:string,value:unknown) => {
     mocks.revisionFilter(key,value);
     return { eq:(key2:string,value2:unknown) => { mocks.revisionFilter(key2,value2); return { is: () => ({ select: () => ({ maybeSingle: async () => ({ data:null,error:null }) }) }) }; } };
    } }) };
@@ -55,7 +56,7 @@ describe('Accesso Cassa Banco', () => {
  });
  it('conserva quattro persone e il nome Mario quando salva un conto',async()=>{
   const from=mocks.from.getMockImplementation();
-  mocks.from.mockImplementation((table:string)=>table==='cash_tabs'?{update:(row:unknown)=>{mocks.write(row);return {eq:()=>({eq:()=>({is:()=>({select:()=>({maybeSingle:async()=>({data:{id:'00000000-0000-0000-0000-000000000099',label:'Mario',customer_number:3},error:null})})})})})};}}:from?.(table));
+  mocks.from.mockImplementation((table:string)=>table==='cash_tabs'?{...from?.(table),update:(row:unknown)=>{mocks.write(row);return {eq:()=>({eq:()=>({is:()=>({select:()=>({maybeSingle:async()=>({data:{id:'00000000-0000-0000-0000-000000000099',label:'Mario',customer_number:3},error:null})})})})})};}}:from?.(table));
   const saved=await saveCashTab({data:{id:'00000000-0000-0000-0000-000000000099',revision:1,label:'Mario',people:4,dineOption:'qui',items:[{id:'line',productId:'p',name:'Panino',price:7,qty:1,note:''}]}});
   expect(mocks.write).toHaveBeenCalledWith(expect.objectContaining({people:4,label:'Mario'}));
   expect(saved.customerNumber).toBe(3);

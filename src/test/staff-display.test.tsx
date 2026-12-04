@@ -70,11 +70,11 @@ describe("Miniatura Display", () => {
     const order: Order = { id: "order", order_number: 62, dine_option: "qui", items: [], total: 10, status: "preparing", created_at: "2026-11-07T22:00:00Z", partial_notes: ["Bevande pronte"] };
     state.orders = [order];
     const view = render(<StaffDisplayPreview page="cucina" />);
-    expect(screen.getByText("62").closest("section")?.querySelector("h2")?.textContent).toBe("In preparazione");
+    expect(screen.getByText("062").closest("section")?.querySelector("h2")?.textContent).toBe("In preparazione");
     expect(screen.getByText("✓ Bevande pronte")).toBeInTheDocument();
     state.orders = [{ ...order, status: "ready" }];
     view.rerender(<StaffDisplayPreview page="cucina" />);
-    expect(screen.getByText("62").closest("section")?.querySelector("h2")?.textContent).toBe("Pronto ✓");
+    expect(screen.getByText("062").closest("section")?.querySelector("h2")?.textContent).toBe("Pronto ✓");
     expect(screen.queryByText("✓ Bevande pronte")).toBeNull();
   });
 });
