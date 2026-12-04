@@ -8,6 +8,20 @@ import { gateFlags } from '@/lib/gate';
 const KNOB_SIZE = 70;
 const TRACK_PADDING = 7;
 const UNLOCK_THRESHOLD = 0.82;
+const IDLE_TO_SCREENSAVER_MS = 12_000;
+const FLOAT_SPEED_X = 44;
+const FLOAT_SPEED_Y = 32;
+const FLOAT_MARGIN = 20;
+
+export function closedTillVenueLabel(venueName?: string, fallback = 'Cassa Banco'): string {
+  const clean = (venueName ?? '').trim();
+  if (!clean) return fallback;
+  const lower = clean.toLowerCase();
+  if (lower === 'dalla prof' || lower.startsWith('dalla prof ')) {
+    return 'Cassa Dalla prof... dove si Mangia.';
+  }
+  return `Cassa ${clean}`;
+}
 
 export function CashSlideUnlock({
   title = 'Cassa Banco',
@@ -20,31 +34,84 @@ export function CashSlideUnlock({
 }) {
   const router = useRouter();
   const unlock = useServerFn(unlockCashSlide);
+  const stageRef = useRef<HTMLElement>(null);
+  const floaterRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<{ pointerId: number; startX: number; maxX: number } | null>(null);
+  const idleTimerRef = useRef<number | null>(null);
+  const [screensaver, setScreensaver] = useState(true);
   const [progress, setProgress] = useState(0);
   const [dragging, setDragging] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [full, setFull] = useState(false);
+
+  const headerLabel = closedTillVenueLabel(venueName, title);
+
+  const resetIdleTimer = () => {
+    if (idleTimerRef.current !== null) window.clearTimeout(idleTimerRef.current);
+    idleTimerRef.current = window.setTimeout(() => {
+      setScreensaver(true);
+    }, IDLE_TO_SCREENSAVER_MS);
+  };
 
   useEffect(() => {
-    setFull(localStorage.getItem('staff-fullscreen') === '1');
-  }, []);
+    if (screensaver || dragging || busy) {
+      if (idleTimerRef.current !== null) {
+        window.clearTimeout(idleTimerRef.current);
+        idleTimerRef.current = null;
+      }
+      return;
+    }
+    resetIdleTimer();
+    return () => {
+      if (idleTimerRef.current !== null) {
+        window.clearTimeout(idleTimerRef.current);
+        idleTimerRef.current = null;
+      }
+    };
+  }, [screensaver, dragging, busy]);
 
-  const toggleFull = () =>
-    setFull((f) => {
-      localStorage.setItem('staff-fullscreen', f ? '0' : '1');
-      return !f;
-    });
+  useEffect(() => {
+    if (!screensaver) return;
+    const stage = stageRef.current;
+    const floater = floaterRef.current;
+    if (!stage || !floater) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      floater.style.transform = 'translate3d(-50%, -50%, 0)';
+      return;
+    }
+    let ox = 0;
+    let oy = 0;
+    let vx = FLOAT_SPEED_X;
+    let vy = FLOAT_SPEED_Y;
+    let last = performance.now();
+    let raf = 0;
+    const step = (now: number) => {
+      const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
+      last = now;
+      const maxOx = Math.max(0, (stage.clientWidth - floater.offsetWidth) / 2 - FLOAT_MARGIN);
+      const maxOy = Math.max(0, (stage.clientHeight - floater.offsetHeight) / 2 - FLOAT_MARGIN);
+      ox += vx * dt;
+      oy += vy * dt;
+      if (ox >= maxOx) { ox = maxOx; vx = -Math.abs(vx); }
+      else if (ox <= -maxOx) { ox = -maxOx; vx = Math.abs(vx); }
+      if (oy >= maxOy) { oy = maxOy; vy = -Math.abs(vy); }
+      else if (oy <= -maxOy) { oy = -maxOy; vy = Math.abs(vy); }
+      floater.style.transform = `translate3d(calc(-50% + ${ox.toFixed(1)}px), calc(-50% + ${oy.toFixed(1)}px), 0)`;
+      raf = window.requestAnimationFrame(step);
+    };
+    raf = window.requestAnimationFrame(step);
+    return () => {
+      window.cancelAnimationFrame(raf);
+      floater.style.transform = '';
+    };
+  }, [screensaver]);
 
   const completeUnlock = async () => {
     if (busy) return;
     setBusy(true);
     setError('');
     setProgress(1);
-    const wantFull = full && document.fullscreenEnabled && !document.fullscreenElement;
-    if (wantFull) void document.documentElement.requestFullscreen().catch(() => {});
     try {
       const res = await unlock({ data: gateFlags() });
       if (res.ok) {
@@ -52,12 +119,10 @@ export function CashSlideUnlock({
       } else {
         setProgress(0);
         setError(res.error || 'Impossibile aprire la cassa.');
-        if (wantFull && document.fullscreenElement) void document.exitFullscreen().catch(() => {});
       }
     } catch {
       setProgress(0);
       setError('Errore di connessione: riprova.');
-      if (wantFull && document.fullscreenElement) void document.exitFullscreen().catch(() => {});
     } finally {
       setBusy(false);
     }
@@ -97,17 +162,50 @@ export function CashSlideUnlock({
   const targetScale = 1 + progress * 0.08;
   const nearTarget = progress >= 0.65 || busy;
 
+  if (screensaver) {
+    return (
+      <main
+        key="screensaver"
+        ref={stageRef}
+        role="button"
+        tabIndex={0}
+        aria-label="Cassa chiusa — tocca lo schermo per mostrare lo scorrimento di apertura"
+        onClick={() => setScreensaver(false)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            setScreensaver(false);
+          }
+        }}
+        className="cash-bank cash-slide-stage cash-slide-screensaver min-h-screen w-full overflow-hidden"
+      >
+        <div ref={floaterRef} className="cash-slide-floater flex flex-col items-center gap-3 px-4 text-center">
+          <span className="cash-slide-lock-badge text-muted-foreground">
+            <Lock size={30} />
+          </span>
+          <h1 className="whitespace-nowrap text-4xl font-extrabold tracking-tight text-foreground sm:text-5xl">
+            Cassa chiusa
+          </h1>
+          <p className="text-sm font-semibold text-muted-foreground">{headerLabel}</p>
+          <p className="text-xs text-muted-foreground/75">Tocca lo schermo per aprire</p>
+        </div>
+      </main>
+    );
+  }
+
   return (
-    <main className="cash-bank cash-slide-stage flex min-h-screen flex-col items-center justify-center gap-8 p-6">
+    <main
+      key="awake"
+      ref={stageRef}
+      onPointerDown={resetIdleTimer}
+      onKeyDown={resetIdleTimer}
+      className="cash-bank cash-slide-stage flex min-h-screen w-full flex-col items-center justify-center gap-8 overflow-hidden p-6"
+    >
       <div className="flex flex-col items-center gap-3 text-center">
         <span className="cash-slide-lock-badge text-muted-foreground">
           {busy ? <LockOpen size={32} className="text-primary" /> : <Lock size={32} />}
         </span>
-        {(venueName || title) && (
-          <p className="text-sm font-bold uppercase tracking-wider text-muted-foreground">
-            {venueName ? `${venueName} · ${title}` : title}
-          </p>
-        )}
+        <p className="text-base font-bold tracking-wide text-muted-foreground">{headerLabel}</p>
         <h1 className="text-4xl font-extrabold tracking-tight text-foreground sm:text-5xl">
           {busy ? 'Apertura cassa…' : 'Cassa chiusa'}
         </h1>
@@ -176,12 +274,6 @@ export function CashSlideUnlock({
       </div>
 
       {error && <p className="text-center text-base font-bold text-destructive">{error}</p>}
-
-      <label className="flex cursor-pointer items-center gap-3 text-base text-muted-foreground">
-        <input type="checkbox" checked={full} onChange={toggleFull} className="size-5 accent-primary" />
-        ⛶ Schermo intero all'accesso (su questo dispositivo)
-      </label>
-
     </main>
   );
 }

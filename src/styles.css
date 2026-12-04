@@ -400,6 +400,8 @@ html:has(.cash-bank) { font-size: 16px; }
  box-shadow: 0 0 0 4px color-mix(in srgb, var(--primary) 24%, transparent), 0 10px 20px -4px color-mix(in srgb, var(--primary) 42%, transparent), inset 0 2px 4px color-mix(in srgb, var(--card) 95%, transparent);
 }
 .cash-slide-logo-img { width: 54px; height: 54px; object-fit: contain; border-radius: 999px; }
+.cash-slide-screensaver { position: relative; cursor: pointer; touch-action: manipulation; user-select: none; }
+.cash-slide-floater { position: absolute; left: 50%; top: 50%; transform: translate3d(-50%, -50%, 0); will-change: transform; max-width: calc(100vw - 32px); }
 .cash-categories { display: flex; flex-direction: column; min-height: 0; min-width: 0; overflow: hidden; }
 .cash-categories-header { flex: none; padding: 12px 12px 0; }
 .cash-categories-header-delivery .cash-section-label { font-size: 18px; color: var(--foreground); }
