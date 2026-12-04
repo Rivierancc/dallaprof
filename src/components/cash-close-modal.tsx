@@ -1,0 +1,233 @@
+import { useEffect, useState } from 'react';
+import { Link, useRouter } from '@tanstack/react-router';
+import { useServerFn } from '@tanstack/react-start';
+import { AlertTriangle, FileCheck2, Lock, RefreshCw, ShieldAlert } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { openAccountsForClose, type OpenAccountsSummary } from '@/lib/cash-bank.functions';
+import {
+  DEFAULT_FISCAL_CONFIG,
+  fiscalConfigKey,
+  isFiscalModeActive,
+  readFiscalConfig,
+  sendFiscalZReport,
+  type FiscalConfig,
+} from '@/lib/epson-fiscal';
+import { gateFlags } from '@/lib/gate';
+import { kitchenStatus, lockKitchen } from '@/lib/kitchen.functions';
+import { recordZReportUsage } from '@/lib/usage-metrics.functions';
+
+export type CashCloseModalProps = {
+  onClose: () => void;
+  fetchOpenAccounts?: () => Promise<OpenAccountsSummary>;
+  readFiscal?: () => FiscalConfig;
+  verifyStaff?: () => Promise<void>;
+  runZReport?: (cfg: FiscalConfig, secure: boolean) => Promise<void>;
+  onLockSession?: () => Promise<void>;
+  onAfterClosed?: () => Promise<void>;
+};
+
+export function CashCloseModal({
+  onClose,
+  fetchOpenAccounts,
+  readFiscal,
+  verifyStaff,
+  runZReport,
+  onLockSession,
+  onAfterClosed,
+}: CashCloseModalProps) {
+  const router = useRouter();
+  const readOpenFn = useServerFn(openAccountsForClose);
+  const checkStaffFn = useServerFn(kitchenStatus);
+  const lockFn = useServerFn(lockKitchen);
+  const trackZFn = useServerFn(recordZReportUsage);
+
+  const [summary, setSummary] = useState<OpenAccountsSummary | null>(null);
+  const [fiscalCfg, setFiscalCfg] = useState<FiscalConfig>(DEFAULT_FISCAL_CONFIG);
+  const [checking, setChecking] = useState(true);
+  const [closing, setClosing] = useState(false);
+  const [step, setStep] = useState('');
+  const [error, setError] = useState('');
+
+  const loadStatus = async () => {
+    setChecking(true);
+    setError('');
+    try {
+      const cfg = readFiscal
+        ? readFiscal()
+        : typeof window !== 'undefined'
+          ? readFiscalConfig(localStorage.getItem(fiscalConfigKey(window.location.pathname)))
+          : DEFAULT_FISCAL_CONFIG;
+      setFiscalCfg(cfg);
+      const res = fetchOpenAccounts ? await fetchOpenAccounts() : await readOpenFn();
+      setSummary(res);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Impossibile verificare i conti aperti.');
+    } finally {
+      setChecking(false);
+    }
+  };
+
+  useEffect(() => {
+    void loadStatus();
+  }, []);
+
+  const fiscalActive = isFiscalModeActive(fiscalCfg);
+  const hasOpen = (summary?.totalOpen ?? 0) > 0;
+
+  const confirmClose = async () => {
+    if (closing || hasOpen) return;
+    setClosing(true);
+    setError('');
+    try {
+      const fresh = fetchOpenAccounts ? await fetchOpenAccounts() : await readOpenFn();
+      setSummary(fresh);
+      if (fresh.totalOpen > 0) {
+        setClosing(false);
+        return;
+      }
+
+      if (fiscalActive) {
+        setStep('Chiusura fiscale giornaliera (Rapporto Z) in corso sulla stampante RT…');
+        if (verifyStaff) {
+          await verifyStaff();
+        } else {
+          const s = await checkStaffFn();
+          if (!s.unlocked) throw new Error('Sessione personale scaduta: inserisci nuovamente il PIN.');
+        }
+        const clean = { ...fiscalCfg, ip: fiscalCfg.ip.trim() };
+        const secure = typeof window !== 'undefined' && window.location.protocol === 'https:';
+        if (runZReport) {
+          await runZReport(clean, secure);
+        } else {
+          await sendFiscalZReport(clean, secure);
+          void trackZFn().catch(() => {});
+        }
+      }
+
+      setStep('Chiusura della cassa in corso…');
+      if (onLockSession) {
+        await onLockSession();
+      } else {
+        await lockFn({ data: gateFlags() });
+      }
+
+      if (onAfterClosed) {
+        await onAfterClosed();
+      } else {
+        await router.invalidate();
+        await router.navigate({ to: '/cassa-banco' });
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Errore durante la chiusura della cassa.');
+      setStep('');
+      setClosing(false);
+    }
+  };
+
+  return (
+    <div className="cash-modal-backdrop" role="dialog" aria-modal="true" aria-label="Chiusura cassa">
+      <section className="cash-modal space-y-4">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-destructive/15 text-destructive">
+              <Lock size={22} />
+            </span>
+            <div>
+              <h2 className="text-xl font-extrabold">Chiusura cassa</h2>
+              <p className="text-sm text-muted-foreground">
+                {fiscalActive ? `Modalità Fiscale attiva (RT ${fiscalCfg.ip.trim()})` : 'Modalità Demo / Prova (non fiscale)'}
+              </p>
+            </div>
+          </div>
+          <Button variant="ghost" size="sm" disabled={closing} onClick={onClose}>Annulla</Button>
+        </div>
+
+        {checking && (
+          <p className="rounded-lg border bg-secondary/50 p-4 text-sm font-semibold">
+            Controllo dei conti aperti in corso…
+          </p>
+        )}
+
+        {!checking && hasOpen && summary && (
+          <div role="alert" className="space-y-3 rounded-xl border-2 border-destructive bg-destructive/10 p-4">
+            <div className="flex items-start gap-2.5">
+              <ShieldAlert size={22} className="mt-0.5 shrink-0 text-destructive" />
+              <div className="space-y-1">
+                <p className="text-base font-extrabold text-destructive">
+                  Impossibile chiudere la cassa: ci sono {summary.totalOpen} {summary.totalOpen === 1 ? 'conto aperto' : 'conti aperti'}
+                </p>
+                <p className="text-sm text-foreground">
+                  Prima di effettuare la chiusura devi saldare o chiudere tutti i conti aperti
+                  {summary.cashTabsCount > 0 && summary.salaTabsCount > 0
+                    ? ` (${summary.cashTabsCount} al banco e ${summary.salaTabsCount} in sala)`
+                    : summary.salaTabsCount > 0
+                      ? ` (${summary.salaTabsCount} in sala)`
+                      : ''}
+                  .
+                </p>
+              </div>
+            </div>
+            {summary.sampleLabels.length > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {summary.sampleLabels.map((lbl, i) => (
+                  <span key={`${lbl}-${i}`} className="rounded-md border bg-card px-2.5 py-1 text-xs font-bold">
+                    {lbl}
+                  </span>
+                ))}
+              </div>
+            )}
+            <div className="flex flex-wrap gap-2 pt-1">
+              <Button asChild>
+                <Link to="/cassa-banco">Vai alla Cassa e chiudi i conti</Link>
+              </Button>
+              <Button variant="outline" onClick={() => void loadStatus()}>
+                <RefreshCw size={15} />Ricontrolla
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {!checking && !hasOpen && summary && (
+          <div className={`space-y-2 rounded-xl border-2 p-4 ${fiscalActive ? 'border-destructive/60 bg-destructive/5' : 'border-accent bg-accent/15'}`}>
+            {fiscalActive ? (
+              <>
+                <p className="flex items-center gap-2 text-base font-extrabold text-destructive">
+                  <FileCheck2 size={20} />Chiusura Fiscale Agenzia delle Entrate (Rapporto Z)
+                </p>
+                <p className="text-sm text-foreground">
+                  Tutti i conti risultano chiusi. Confermando, verrà avviata la chiusura giornaliera sul registratore fiscale RT (<strong>{fiscalCfg.ip.trim()}</strong>) con trasmissione dei corrispettivi all’Agenzia delle Entrate. Al termine la cassa passerà allo stato <strong>«Cassa chiusa»</strong>, pronta per la prossima apertura.
+                </p>
+              </>
+            ) : (
+              <>
+                <p className="flex items-center gap-2 text-base font-extrabold text-foreground">
+                  <AlertTriangle size={20} className="text-destructive" />Chiusura in Modalità Demo (non fiscale)
+                </p>
+                <p className="text-sm text-foreground">
+                  Tutti i conti risultano chiusi. La cassa è in <strong>Modalità Demo</strong>: nessuna chiusura fiscale verrà inviata all’Agenzia delle Entrate. Confermando, la cassa passerà subito allo stato <strong>«Cassa chiusa»</strong>, pronta per essere riaperta.
+                </p>
+              </>
+            )}
+          </div>
+        )}
+
+        {step && <p role="status" className="text-sm font-bold text-primary">{step}</p>}
+        {error && <p role="alert" className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm font-bold text-destructive">{error}</p>}
+
+        <div className="flex flex-wrap justify-end gap-2 pt-2">
+          <Button variant="outline" disabled={closing} onClick={onClose}>Annulla</Button>
+          {!checking && !hasOpen && summary && (
+            <Button variant="destructive" disabled={closing} onClick={() => void confirmClose()}>
+              <Lock size={17} />
+              {closing
+                ? 'Chiusura in corso…'
+                : fiscalActive
+                  ? 'Avvia Chiusura Fiscale e Chiudi cassa'
+                  : 'Chiudi cassa (Modalità Demo)'}
+            </Button>
+          )}
+        </div>
+      </section>
+    </div>
+  );
+}

@@ -47,13 +47,24 @@ describe("Chiusura fiscale giornaliera (Rapporto Z) e modalità prova nel Back O
     );
   });
 
-  it("consente di attivare e disattivare la modalità prova non fiscale salvando subito", () => {
+  it("chiede un avviso di conferma prima di passare alla modalità fiscale e torna subito in demo allo spegnimento", () => {
     render(<Harness initial={{ ...DEFAULT_FISCAL_CONFIG, ip: "192.168.1.253", https: false, auto: false }} verifyStaff={async () => {}} />);
     const toggle = screen.getByRole("checkbox", { name: /Emetti scontrino fiscale al pagamento/i }) as HTMLInputElement;
     expect(toggle.checked).toBe(false);
+
     fireEvent.click(toggle);
+    expect(toggle.checked).toBe(false);
+    expect(screen.getByRole("alertdialog", { name: "Conferma attivazione modalità fiscale" })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Resta in Modalità Demo" }));
+    expect(toggle.checked).toBe(false);
+    expect(JSON.parse(localStorage.getItem(fiscalConfigKey(window.location.pathname)) ?? "{}").auto).not.toBe(true);
+
+    fireEvent.click(toggle);
+    fireEvent.click(screen.getByRole("button", { name: "Attiva Modalità Fiscale" }));
     expect(toggle.checked).toBe(true);
     expect(JSON.parse(localStorage.getItem(fiscalConfigKey(window.location.pathname)) ?? "{}").auto).toBe(true);
+
     fireEvent.click(toggle);
     expect(toggle.checked).toBe(false);
     expect(JSON.parse(localStorage.getItem(fiscalConfigKey(window.location.pathname)) ?? "{}").auto).toBe(false);

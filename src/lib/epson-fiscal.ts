@@ -4,6 +4,8 @@ import { MAIN_VENUE, slugFromPath } from "@/lib/venue";
 // Browser/local network only. Explicit Z report only after user confirmation; no automatic retries.
 export type FiscalConfig = { ip: string; https: boolean; operator: number; department: number; auto: boolean };
 export const DEFAULT_FISCAL_CONFIG: FiscalConfig = { ip: "", https: true, operator: 1, department: 1, auto: false };
+export const FISCAL_CONFIG_EVENT = "fiscal-config-changed";
+export const isFiscalModeActive = (cfg: FiscalConfig) => Boolean(cfg.auto && cfg.ip.trim());
 export type ExtraFiscalPrinter = FiscalConfig & { id: string; name: string };
 export type FiscalAction = "basic-status" | "rt-status" | "test";
 export type FiscalReply = { status: string; info: Record<string, string> };

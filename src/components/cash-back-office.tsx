@@ -1,8 +1,8 @@
-import { useState } from 'react';
-import { Link, useRouter } from '@tanstack/react-router';
+import { useEffect, useState } from 'react';
+import { Link } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useServerFn } from '@tanstack/react-start';
 import {
+  AlertTriangle,
   ArrowLeft,
   Bike,
   Building2,
@@ -24,11 +24,11 @@ import { BackOfficeColors } from '@/components/back-office-colors';
 import { BackOfficeDelivery } from '@/components/back-office-delivery';
 import { BackOfficePrinters } from '@/components/back-office-printers';
 import { CashBookModal } from '@/components/cash-book-modal';
+import { CashCloseModal } from '@/components/cash-close-modal';
 import { CashSoldHistory } from '@/components/cash-sold-history';
 import { CashReorderReport } from '@/components/cash-reorder-report';
 import { loadPrinter, printCashReceipt, resolvePrinters, type CashReceipt } from '@/lib/epson';
-import { lockKitchen } from '@/lib/kitchen.functions';
-import { gateFlags } from '@/lib/gate';
+import { FISCAL_CONFIG_EVENT, fiscalConfigKey, isFiscalModeActive, readFiscalConfig } from '@/lib/epson-fiscal';
 import { companyQuery } from '@/components/company-identity';
 import { bannerQueryOptions } from '@/components/display-banner';
 import { menuQueryOptions } from '@/lib/menu';
@@ -48,16 +48,30 @@ const TABS: { key: TabKey; label: string; icon: typeof Wallet }[] = [
 ];
 
 export function CashBackOffice({ name }: { name: string }) {
-  const router = useRouter();
   const qc = useQueryClient();
-  const lock = useServerFn(lockKitchen);
   const [tab, setTab] = useState<TabKey>('incassi');
   const [notice, setNotice] = useState('');
   const [bookModal, setBookModal] = useState(false);
-  const [locking, setLocking] = useState(false);
+  const [closeModal, setCloseModal] = useState(false);
+  const [demoMode, setDemoMode] = useState(false);
   const { data: menu } = useQuery(menuQueryOptions);
   const { data: company } = useQuery(companyQuery);
   const { data: banner } = useQuery(bannerQueryOptions);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const sync = () => {
+      const cfg = readFiscalConfig(localStorage.getItem(fiscalConfigKey(window.location.pathname)));
+      setDemoMode(!isFiscalModeActive(cfg));
+    };
+    sync();
+    window.addEventListener(FISCAL_CONFIG_EVENT, sync);
+    window.addEventListener('storage', sync);
+    return () => {
+      window.removeEventListener(FISCAL_CONFIG_EVENT, sync);
+      window.removeEventListener('storage', sync);
+    };
+  }, []);
 
   const reprint = async (receipt: CashReceipt) => {
     try {
@@ -88,26 +102,28 @@ export function CashBackOffice({ name }: { name: string }) {
             <Wallet size={18} /><span className="hidden sm:inline">Spesa / Prelievo</span>
           </Button>
           <Button
-            variant="outline"
+            variant="destructive"
             className="cash-command"
-            disabled={locking}
-            onClick={async () => {
-              setLocking(true);
-              try {
-                await lock({ data: gateFlags() });
-                await router.invalidate();
-              } finally {
-                setLocking(false);
-              }
-            }}
+            onClick={() => setCloseModal(true)}
           >
-            <Lock size={18} /><span className="hidden sm:inline">Blocca</span>
+            <Lock size={18} /><span>Chiudi cassa</span>
           </Button>
           <Button asChild variant="outline" className="cash-command">
             <Link to="/cassa-banco"><ArrowLeft size={18} />Torna alla Cassa</Link>
           </Button>
         </div>
       </header>
+      {demoMode && (
+        <div role="status" className="cash-demo-banner print:hidden">
+          <span className="flex items-center gap-2">
+            <AlertTriangle size={16} className="shrink-0 text-destructive" />
+            Modalità Demo (non fiscale): le operazioni non emettono scontrino fiscale.
+          </span>
+          <Button size="sm" variant="outline" onClick={() => setTab('stampanti')}>
+            Vai a Stampanti &amp; Fiscale
+          </Button>
+        </div>
+      )}
 
       <div className="cash-bo-layout">
         <nav aria-label="Sezioni Back Office" className="cash-bo-nav border-r bg-card print:hidden">
@@ -221,6 +237,7 @@ export function CashBackOffice({ name }: { name: string }) {
           }}
         />
       )}
+      {closeModal && <CashCloseModal onClose={() => setCloseModal(false)} />}
     </div>
   );
 }

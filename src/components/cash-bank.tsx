@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
 import { Link, useBlocker } from '@tanstack/react-router';
-import { ChevronLeft, ChevronRight, Settings, Plus, Minus, Trash2, Split, X, Search, Maximize, ReceiptText, FolderOpen, ShoppingBag, Store, Utensils, Wallet, Printer, Monitor, ChefHat, Building2 } from 'lucide-react';
+import { AlertTriangle, ChevronLeft, ChevronRight, Settings, Plus, Minus, Trash2, Split, X, Search, Maximize, ReceiptText, FolderOpen, ShoppingBag, Store, Utensils, Wallet, Printer, Monitor, ChefHat, Building2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { archiveCashTab, cashData, openTotemOrder, payCashTab, saveCashTab, sendCashTabToKitchen } from '@/lib/cash-bank.functions';
 import { cashDirectDeliveryPayload, cashIsTotemTab, cashKitchenButtonLabel, cashLeaveAction, cashLineNotes, cashMethodLabel, cashPayButtonLabel, cashReference, cashTotal, defaultCategoryColor, OFFERS_CATEGORY, pageProducts, splitCashLine, type CashLine, type CashTab } from '@/lib/cash-bank';
@@ -19,7 +19,7 @@ import { customTitleFor } from '@/lib/customer';
 import { isCombo, menuName } from '@/lib/options';
 import { cashQueryOptions } from '@/lib/cash-bank-query';
 import { loadPrinter, printCashReceipt, printTicket, resolvePrinters, type CashReceipt } from '@/lib/epson';
-import { fiscalConfigKey, readFiscalConfig, sendFiscalReceipt } from '@/lib/epson-fiscal';
+import { FISCAL_CONFIG_EVENT, fiscalConfigKey, isFiscalModeActive, readFiscalConfig, sendFiscalReceipt } from '@/lib/epson-fiscal';
 import {
   buildSumupAirLaunchUrl,
   clearPendingSumupAirTx,
@@ -78,11 +78,26 @@ export function CashBank({ name }: { name: string }) {
  const [compose,setCompose] = useState<{category:Category;line:CashLine | null} | null>(null);
  const [dirty, setDirty] = useState(false); const [busy, setBusy] = useState(false); const [message, setMessage] = useState('');
  const [settings, setSettings] = useState(false); const [openTabs, setOpenTabs] = useState(false); const [payScreen, setPayScreen] = useState(false);
+ const [demoMode, setDemoMode] = useState(false);
  const [sumupCfg, setSumupCfg] = useState<SumupAirConfig>(DEFAULT_SUMUP_AIR_CONFIG);
  const [pendingPosTx, setPendingPosTx] = useState<PendingSumupAirTx | null>(null);
  const [posError, setPosError] = useState('');
  const callbackHandledRef = useRef(false);
  const viewport = useRef<HTMLDivElement>(null); const startX = useRef<number | null>(null); const swiped = useRef(false);
+ useEffect(() => {
+   if (typeof window === 'undefined') return;
+   const sync = () => {
+     const cfg = readFiscalConfig(localStorage.getItem(fiscalConfigKey(window.location.pathname)));
+     setDemoMode(!isFiscalModeActive(cfg));
+   };
+   sync();
+   window.addEventListener(FISCAL_CONFIG_EVENT, sync);
+   window.addEventListener('storage', sync);
+   return () => {
+     window.removeEventListener(FISCAL_CONFIG_EVENT, sync);
+     window.removeEventListener('storage', sync);
+   };
+ }, []);
  const draftRef = useRef({ id, revision, label, people, dineOption, lines, dirty, discountType, discountValue, fee });
  draftRef.current = { id, revision, label, people, dineOption, lines, dirty, discountType, discountValue, fee };
  const savingRef = useRef<Promise<boolean> | null>(null);
@@ -589,6 +604,14 @@ export function CashBank({ name }: { name: string }) {
     <Button asChild><Link to="/back-office"><Building2 size={18}/>Back Office</Link></Button>
     <Button variant="outline" onClick={async () => { if (document.fullscreenElement) await document.exitFullscreen(); else await document.documentElement.requestFullscreen().catch(() => setMessage('Schermo intero non disponibile')); }}><Maximize size={18}/>Schermo intero</Button>
   </div>}
+  {demoMode && (
+    <div role="status" className="cash-demo-banner">
+      <span className="flex items-center gap-2">
+        <AlertTriangle size={16} className="shrink-0 text-destructive" />
+        Modalità Demo (non fiscale): gli incassi non emettono scontrino fiscale.
+      </span>
+    </div>
+  )}
   {pendingPosTx && (
     <div role="status" className="flex flex-wrap items-center justify-between gap-3 border-b bg-primary/10 px-4 py-2.5 text-sm">
       <p className="font-semibold">

@@ -33,12 +33,22 @@ export const cashStatus = createServerFn({ method: 'GET' }).handler(async () => 
   const { data } = await db.from('license').select('cash_mode,business_name,status,expires_at,cash_slide_unlock').single();
   const enabled = isCashLicenseEnabled(data);
   const slideUnlock = enabled && Boolean(data?.cash_slide_unlock);
+  let logoUrl = '';
+  if (access.unlocked || slideUnlock) {
+    const { data: banner } = await db.from('kiosk_banner').select('company_logo_path').maybeSingle();
+    const path = banner?.company_logo_path ?? '';
+    if (path) {
+      const { data: signed } = await db.storage.from('menu-photos').createSignedUrl(path, 3600);
+      logoUrl = signed?.signedUrl ?? '';
+    }
+  }
   return {
     unlocked: access.unlocked,
     fullStaff: access.fullStaff,
     enabled,
     name: access.unlocked || slideUnlock ? (data?.business_name ?? '') : '',
     slideUnlock,
+    logoUrl,
   };
 });
 
@@ -753,3 +763,31 @@ export const cashReorderReport = createServerFn({ method: 'GET' })
     ];
     return computeReorderReport(soldLines, products, categories, tabIds.length + standaloneOrders.length);
   });
+
+export type OpenAccountsSummary = {
+  cashTabsCount: number;
+  salaTabsCount: number;
+  totalOpen: number;
+  sampleLabels: string[];
+};
+
+export const openAccountsForClose = createServerFn({ method: 'GET' }).handler(async (): Promise<OpenAccountsSummary> => {
+  const db = await cashDb();
+  const [cashRes, salaRes] = await Promise.all([
+    db.from('cash_tabs').select('id,label,customer_number').is('closed_at', null).order('updated_at', { ascending: false }).limit(200),
+    db.from('restaurant_tabs').select('id,label').is('closed_at', null).order('opened_at', { ascending: true }).limit(200),
+  ]);
+  if (cashRes.error || salaRes.error) throw new Error('Impossibile verificare i conti aperti.');
+  const cashRows = cashRes.data ?? [];
+  const salaRows = salaRes.data ?? [];
+  const sampleLabels = [
+    ...cashRows.slice(0, 5).map(r => (r.label && r.label.trim()) || `Conto #${String(r.customer_number ?? 0).padStart(2, '0')}`),
+    ...salaRows.slice(0, 5).map(r => (/^\d+$/.test(r.label) ? `Tavolo ${r.label}` : r.label)),
+  ].slice(0, 6);
+  return {
+    cashTabsCount: cashRows.length,
+    salaTabsCount: salaRows.length,
+    totalOpen: cashRows.length + salaRows.length,
+    sampleLabels,
+  };
+});

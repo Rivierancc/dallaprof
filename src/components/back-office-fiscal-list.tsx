@@ -3,6 +3,7 @@ import { Cable, CircleCheck, FileCheck2, LoaderCircle, Plus, Printer, Save, Shie
 import { Button } from "@/components/ui/button";
 import {
   DEFAULT_FISCAL_CONFIG,
+  FISCAL_CONFIG_EVENT,
   fiscalConfigKey,
   fiscalExtrasKey,
   sendFiscalCommand,
@@ -32,6 +33,7 @@ function FiscalCard({
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [confirmZ, setConfirmZ] = useState(false);
+  const [confirmFiscalOn, setConfirmFiscalOn] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [status, setStatus] = useState<{ basic: FiscalReply; rt: FiscalReply } | null>(null);
@@ -42,6 +44,7 @@ function FiscalCard({
   const saveNow = (next: FiscalConfig, msg: string) => {
     const clean = { ...next, ip: next.ip.trim() };
     onSave(clean);
+    if (typeof window !== "undefined") window.dispatchEvent(new Event(FISCAL_CONFIG_EVENT));
     setMessage(msg);
     setError("");
   };
@@ -122,16 +125,49 @@ function FiscalCard({
         <input
           type="checkbox"
           checked={cfg.auto}
-          onChange={(e) => saveNow({ ...cfg, auto: e.target.checked }, e.target.checked ? "Emissione scontrino fiscale attivata." : "Scontrino fiscale disattivato (modalità prova).")}
+          onChange={(e) => {
+            if (e.target.checked) {
+              setConfirmFiscalOn(true);
+              setMessage("");
+              setError("");
+            } else {
+              setConfirmFiscalOn(false);
+              saveNow({ ...cfg, auto: false }, "Scontrino fiscale disattivato (modalità demo / prova).");
+            }
+          }}
           className="mt-0.5 size-4 shrink-0"
         />
         <span className="text-sm">
           <strong className="block">Emetti scontrino fiscale al pagamento</strong>
           <span className="text-xs text-muted-foreground">
-            {cfg.auto ? "Modalità operativa: emette lo scontrino fiscale al pagamento." : "Modalità prova (non fiscale): la cassa funziona normalmente senza inviare vendite al registratore."}
+            {cfg.auto ? "Modalità fiscale reale attiva: emette lo scontrino fiscale al pagamento." : "Modalità demo / prova (non fiscale): la cassa funziona normalmente senza inviare vendite al registratore."}
           </span>
         </span>
       </label>
+
+      {confirmFiscalOn && (
+        <div role="alertdialog" aria-label="Conferma attivazione modalità fiscale" className="rounded-lg border-2 border-destructive/60 bg-destructive/5 p-3 space-y-2">
+          <p className="text-sm font-extrabold text-destructive">Attenzione: passaggio alla Modalità Fiscale reale</p>
+          <p className="text-xs text-foreground">
+            Attivando questa opzione ogni pagamento emetterà uno scontrino fiscale reale sul registratore RT e la chiusura cassa trasmetterà i corrispettivi all’Agenzia delle Entrate. Vuoi passare dalla modalità demo alla modalità fiscale?
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              size="sm"
+              variant="destructive"
+              onClick={() => {
+                setConfirmFiscalOn(false);
+                saveNow({ ...cfg, auto: true }, "Modalità fiscale reale attivata: gli incassi emettono scontrino fiscale.");
+              }}
+            >
+              Attiva Modalità Fiscale
+            </Button>
+            <Button size="sm" variant="outline" onClick={() => setConfirmFiscalOn(false)}>
+              Resta in Modalità Demo
+            </Button>
+          </div>
+        </div>
+      )}
 
       <div className="grid gap-3 sm:grid-cols-3">
         <label className="grid gap-1 text-xs font-semibold">
