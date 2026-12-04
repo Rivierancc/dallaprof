@@ -505,6 +505,13 @@
       "when": 1796381394649,
       "tag": "0071_cash_slide_unlock",
       "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1796387211369,
+      "tag": "0072_order_number_three_digits",
+      "breakpoints": true
     }
   ]
 }
