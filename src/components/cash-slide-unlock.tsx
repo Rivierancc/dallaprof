@@ -1,9 +1,7 @@
 import { useRouter } from '@tanstack/react-router';
 import { useServerFn } from '@tanstack/react-start';
-import { ChevronsRight, KeyRound, Lock, LockOpen, Store } from 'lucide-react';
+import { ChevronsRight, Lock, LockOpen, Store } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { PinPad } from '@/components/pin-pad';
-import { Button } from '@/components/ui/button';
 import { unlockCashSlide } from '@/lib/cash-bank.functions';
 import { gateFlags } from '@/lib/gate';
 
@@ -28,20 +26,11 @@ export function CashSlideUnlock({
   const [dragging, setDragging] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [usePin, setUsePin] = useState(false);
   const [full, setFull] = useState(false);
 
   useEffect(() => {
     setFull(localStorage.getItem('staff-fullscreen') === '1');
   }, []);
-
-  if (usePin) {
-    return (
-      <div className="cash-bank">
-        <PinPad title={title} />
-      </div>
-    );
-  }
 
   const toggleFull = () =>
     setFull((f) => {
@@ -193,9 +182,6 @@ export function CashSlideUnlock({
         ⛶ Schermo intero all'accesso (su questo dispositivo)
       </label>
 
-      <Button variant="ghost" className="text-muted-foreground" onClick={() => setUsePin(true)}>
-        <KeyRound size={16} />Accedi con PIN
-      </Button>
     </main>
   );
 }

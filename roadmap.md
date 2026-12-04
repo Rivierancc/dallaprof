@@ -1,4 +1,5 @@
 # Intervento totem
+- [x] Cassa chiusa: sfondo scuro statico, slide senza pillola né accesso PIN; grigio più evidente in Cassa Banco e Back Office, manuale aggiornato; apertura reale verificata nel browser a 817×745, 390×844 e 1280×1800 senza ordini creati o errori. Build OK; 7 controlli passati, 4 controlli accesso preesistenti bloccati dal mock requireCashAccess non aggiornato. Consumo elettrico non misurato sul dispositivo.
 - [x] Presentazione: avviso sulle prove reso più amichevole («💡 Tutto pronto per le prove…») in tutte e 6 le lingue, verificato nel browser in italiano, inglese e arabo; manuale aggiornato.
 - [x] Tablet: «Cameriere 1» automatico all’attivazione Ristorante o Fast Food + Ristorante senza tablet, rinominabile da Admin; attivato solo su Iemme, accesso e blocco Sala verificati senza errori; 18 test automatici e verifiche delle nuove modalità superati.
 - [x] Modalità demo: ordini reali dal totem attivi di default per tutti i locali esistenti e futuri (resta la possibilità di tornare a «Solo simulazione» da Super Admin). Manuale aggiornato.

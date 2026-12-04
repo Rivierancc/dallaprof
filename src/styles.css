@@ -285,12 +285,12 @@ html:has(.presentation-page) { font-size: 16px; }
 /* Cassa Banco: normal touch dimensions, isolated from kiosk and staff zoom. */
 html:has(.cash-bank) { font-size: 16px; }
 .cash-bank {
- --background: #f2f4f5; --foreground: #252c30;
+ --background: #e1e5e7; --foreground: #252c30;
  --card: #ffffff; --card-foreground: #252c30;
  --popover: #ffffff; --popover-foreground: #252c30;
  --primary: #197660; --primary-foreground: #ffffff;
- --secondary: #e8edef; --secondary-foreground: #252c30;
- --muted: #e9edef; --muted-foreground: #626e75;
+ --secondary: #d6dde0; --secondary-foreground: #252c30;
+ --muted: #dce2e5; --muted-foreground: #626e75;
  --accent: #e0eee8; --accent-foreground: #195b49;
  --border: #d8dfe2; --input: #d8dfe2; --ring: #197660;
  --destructive: #be3939; --destructive-foreground: #ffffff;
@@ -353,7 +353,15 @@ html:has(.cash-bank) { font-size: 16px; }
 .cash-bank:has(.cash-demo-banner) .cash-workarea { height: calc(100dvh - 103px); }
 .cash-bank:has(.cash-settings):has(.cash-demo-banner) .cash-workarea { height: calc(100dvh - 159px); }
 .cash-demo-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 20px; border-bottom: 1px solid color-mix(in srgb, var(--accent) 55%, var(--border)); background: color-mix(in srgb, var(--accent) 16%, var(--card)); color: var(--foreground); font-size: 13px; font-weight: 700; }
-.cash-slide-stage { perspective: 900px; }
+.cash-bank.cash-slide-stage {
+ --background: #0b0f12; --foreground: #e3e8eb;
+ --card: #20282d; --card-foreground: #e3e8eb;
+ --secondary: #141b20; --secondary-foreground: #e3e8eb;
+ --muted: #182127; --muted-foreground: #aab6be;
+ --border: #35434c; --input: #35434c;
+ --primary: #23876c; --ring: #23876c;
+ perspective: 900px; color-scheme: dark;
+}
 .cash-slide-lock-badge {
  width: 72px; height: 72px; border-radius: 22px; display: flex; align-items: center; justify-content: center;
  background: linear-gradient(155deg, var(--card) 0%, color-mix(in srgb, var(--secondary) 85%, var(--card)) 100%);
@@ -380,11 +388,6 @@ html:has(.cash-bank) { font-size: 16px; }
  box-shadow: 0 12px 22px -4px color-mix(in srgb, var(--foreground) 34%, transparent), 0 4px 8px -2px color-mix(in srgb, var(--foreground) 24%, transparent), inset 0 3px 5px color-mix(in srgb, var(--card) 48%, transparent), inset 0 -5px 9px color-mix(in srgb, var(--foreground) 28%, transparent);
 }
 .cash-slide-knob-3d:active { cursor: grabbing; }
-.cash-slide-knob-3d::before {
- content: ""; position: absolute; top: 6px; left: 14px; right: 14px; height: 18px; border-radius: 999px;
- background: linear-gradient(180deg, color-mix(in srgb, var(--card) 45%, transparent) 0%, transparent 100%);
- pointer-events: none;
-}
 .cash-slide-target-3d {
  pointer-events: none; position: absolute; right: 7px; top: 7px; z-index: 10; width: 70px; height: 70px; border-radius: 999px;
  display: flex; align-items: center; justify-content: center; overflow: hidden;

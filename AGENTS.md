@@ -41,6 +41,7 @@
 - Multi-venue: every table has `venue_id`; `/<slug>/...` is stripped by the router rewrite (src/lib/venue.ts) and sent as x-venue; server code uses venueAdmin()/scoped(); staff cookies per slug; why: venues never see each other's data.
 - Fast-food customers: `venue_customers` (service-role, unique venue+phone) only via loyalty.functions/venueAdmin(); orders.customer_id linked server-side; why: never recognised across venues.
 - Admin uses StaffOrb selectors; reuse panels to preserve access.
+- Scope closed-till palette overrides to `.cash-bank.cash-slide-stage`; why: opening restores the shared Cash Bank/Back Office palette without changing other staff or customer screens.
 
 - Menu confirmation stays outside the scrolling list; why: extras cannot hide it.
 - Keep the cash category header and return action outside the category scroller; why: delivery identity and navigation must not move while categories scroll.
