@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { assertFiscalIdle, fiscalConfigKey, fiscalEndpoint, fiscalReceiptXml, fiscalXml, parseFiscalReply, readFiscalConfig, sendFiscalCommand, sendFiscalReceipt } from "./epson-fiscal";
+import { assertFiscalIdle, fiscalConfigKey, fiscalEndpoint, fiscalReceiptXml, fiscalXml, fiscalZReportXml, parseFiscalReply, readFiscalConfig, sendFiscalCommand, sendFiscalReceipt, sendFiscalZReport } from "./epson-fiscal";
 
 const config = { ip: "192.168.1.50", https: true, operator: 1, department: 1, auto: false };
 afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); });
@@ -101,5 +101,31 @@ describe("Epson FP-81II RT separata dalla cucina", () => {
     await expect(sendFiscalReceipt(config, order, "card", true)).resolves.toEqual({ status: "0", info: {} });
     expect(request).toHaveBeenCalledTimes(2);
     expect(request).toHaveBeenLastCalledWith(fiscalEndpoint(config, true), expect.objectContaining({ body: fiscalReceiptXml(order, "card", 1, 1) }));
+  });
+  it("genera il comando XML del Rapporto Z e rifiuta operatori non validi", () => {
+    const xml = fiscalZReportXml(1);
+    const doc = new DOMParser().parseFromString(xml, "application/xml");
+    expect(doc.getElementsByTagName("printerFiscalReport")).toHaveLength(1);
+    expect(xml).toContain('<printZReport operator="1" timeout="60000" />');
+    expect(() => fiscalZReportXml(0)).toThrow();
+    expect(() => fiscalZReportXml(13)).toThrow();
+  });
+  it("controlla lo stato libero prima del Rapporto Z, usa timeout lungo e non ritenta", async () => {
+    const request = vi.fn()
+      .mockResolvedValueOnce(new Response('<response success="true"><addInfo><fpStatus>00110</fpStatus></addInfo></response>'))
+      .mockResolvedValueOnce(new Response('<response success="true" status="0" />'));
+    vi.stubGlobal("fetch", request);
+    await expect(sendFiscalZReport(config, true)).resolves.toEqual({ status: "0", info: {} });
+    expect(request).toHaveBeenCalledTimes(2);
+    expect(request).toHaveBeenLastCalledWith(
+      fiscalEndpoint(config, true, 60000),
+      expect.objectContaining({ credentials: "omit", redirect: "error", body: fiscalZReportXml(1) }),
+    );
+  });
+  it("blocca il Rapporto Z se la stampante fiscale è occupata", async () => {
+    const request = vi.fn().mockResolvedValue(new Response('<response success="true"><addInfo><fpStatus>00100</fpStatus></addInfo></response>'));
+    vi.stubGlobal("fetch", request);
+    await expect(sendFiscalZReport(config, true)).rejects.toThrow("Prova bloccata");
+    expect(request).toHaveBeenCalledTimes(1);
   });
 });

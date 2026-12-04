@@ -1,11 +1,12 @@
 import { useRef, useState } from "react";
-import { Cable, CircleCheck, LoaderCircle, Plus, Printer, Save, ShieldAlert, Trash2 } from "lucide-react";
+import { Cable, CircleCheck, FileCheck2, LoaderCircle, Plus, Printer, Save, ShieldAlert, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DEFAULT_FISCAL_CONFIG,
   fiscalConfigKey,
   fiscalExtrasKey,
   sendFiscalCommand,
+  sendFiscalZReport,
   type ExtraFiscalPrinter,
   type FiscalConfig,
   type FiscalReply,
@@ -29,6 +30,7 @@ function FiscalCard({
 }: CardProps) {
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState(false);
+  const [confirmZ, setConfirmZ] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [status, setStatus] = useState<{ basic: FiscalReply; rt: FiscalReply } | null>(null);
@@ -45,7 +47,7 @@ function FiscalCard({
 
   const run = async (printTest: boolean) => {
     if (inFlight.current) return;
-    inFlight.current = true; setBusy(true); setError(""); setMessage(""); setConfirm(false);
+    inFlight.current = true; setBusy(true); setError(""); setMessage(""); setConfirm(false); setConfirmZ(false);
     try {
       await verifyStaff();
       const clean = { ...cfg, ip: cfg.ip.trim() };
@@ -61,6 +63,27 @@ function FiscalCard({
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Errore di collegamento con la stampante fiscale.");
+    } finally { inFlight.current = false; setBusy(false); }
+  };
+
+  const runZReport = async () => {
+    if (inFlight.current) return;
+    inFlight.current = true; setBusy(true); setError(""); setMessage(""); setConfirm(false); setConfirmZ(false);
+    try {
+      await verifyStaff();
+      const clean = { ...cfg, ip: cfg.ip.trim() };
+      const secure = typeof window !== "undefined" && window.location.protocol === "https:";
+      await sendFiscalZReport(clean, secure);
+      setMessage("Chiusura fiscale giornaliera (Rapporto Z) completata e trasmessa all’Agenzia delle Entrate.");
+      try {
+        const basic = await sendFiscalCommand(clean, "basic-status", secure);
+        const rt = await sendFiscalCommand(clean, "rt-status", secure);
+        setStatus({ basic, rt });
+      } catch {
+        // Status refresh is optional right after Z report
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Errore durante la chiusura fiscale giornaliera (Rapporto Z).");
     } finally { inFlight.current = false; setBusy(false); }
   };
 
@@ -103,7 +126,7 @@ function FiscalCard({
         <span className="text-sm">
           <strong className="block">Emetti scontrino fiscale al pagamento</strong>
           <span className="text-xs text-muted-foreground">
-            {cfg.auto ? "Attivo: emette lo scontrino fiscale al pagamento." : "Spento per le prove: nessun comando di vendita inviato."}
+            {cfg.auto ? "Modalità operativa: emette lo scontrino fiscale al pagamento." : "Modalità prova (non fiscale): la cassa funziona normalmente senza inviare vendite al registratore."}
           </span>
         </span>
       </label>
@@ -156,7 +179,7 @@ function FiscalCard({
           <Cable size={15} />Verifica collegamento
         </Button>
         {!confirm ? (
-          <Button size="sm" variant="outline" disabled={busy || !cfg.ip.trim()} onClick={() => { setConfirm(true); setMessage(""); setError(""); }}>
+          <Button size="sm" variant="outline" disabled={busy || !cfg.ip.trim()} onClick={() => { setConfirm(true); setConfirmZ(false); setMessage(""); setError(""); }}>
             <Printer size={15} />Prova non fiscale…
           </Button>
         ) : (
@@ -165,7 +188,29 @@ function FiscalCard({
             <Button size="sm" variant="ghost" onClick={() => setConfirm(false)}>Annulla</Button>
           </>
         )}
+        {!confirmZ && (
+          <Button size="sm" variant="destructive" disabled={busy || !cfg.ip.trim()} onClick={() => { setConfirmZ(true); setConfirm(false); setMessage(""); setError(""); }}>
+            <FileCheck2 size={15} />Chiusura fiscale giornaliera (Rapporto Z)
+          </Button>
+        )}
       </div>
+
+      {confirmZ && (
+        <div role="alertdialog" aria-label="Conferma chiusura fiscale giornaliera" className="rounded-lg border-2 border-destructive/60 bg-destructive/10 p-3 space-y-2">
+          <p className="text-sm font-bold text-destructive">Confermi la Chiusura Fiscale Giornaliera (Rapporto Z)?</p>
+          <p className="text-xs text-foreground">
+            Questa operazione chiude la giornata contabile del registratore Epson, azzera il totale del giorno e trasmette i corrispettivi all’Agenzia delle Entrate. Non può essere annullata.
+          </p>
+          <div className="flex flex-wrap gap-2 pt-1">
+            <Button size="sm" variant="destructive" disabled={busy} onClick={() => void runZReport()}>
+              Conferma Chiusura Z
+            </Button>
+            <Button size="sm" variant="outline" disabled={busy} onClick={() => setConfirmZ(false)}>
+              Annulla
+            </Button>
+          </div>
+        </div>
+      )}
 
       {busy && <p className="flex items-center gap-2 text-xs text-muted-foreground"><LoaderCircle size={14} className="animate-spin" />Attendi la risposta della stampante…</p>}
       {error && <p role="alert" className="text-xs font-semibold text-destructive">{error}</p>}
@@ -256,7 +301,7 @@ export function BackOfficeFiscalList({
 
       <p className="flex items-start gap-2 text-xs text-muted-foreground">
         <ShieldAlert size={15} className="mt-0.5 shrink-0" />
-        <span>Chiusura giornaliera, apertura e riapertura fiscale restano sul registratore o in Cassa Pro. Tieni spento l’interruttore durante le prove.</span>
+        <span>Tieni spento l’interruttore «Emetti scontrino fiscale al pagamento» durante le prove non fiscali. A fine giornata operativa, usa «Chiusura fiscale giornaliera (Rapporto Z)» per chiudere il registratore e trasmettere i corrispettivi all’Agenzia delle Entrate.</span>
       </p>
     </section>
   );

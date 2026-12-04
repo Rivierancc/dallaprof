@@ -1,7 +1,7 @@
 import { MAIN_VENUE, slugFromPath } from "@/lib/venue";
 
 // Epson ePOS Fiscal Print Solution Development Guide Rev U, §§2.2, 5.7, 5.9.16.
-// Browser/local network only. Deliberately no Z reports, resets or automatic retries.
+// Browser/local network only. Explicit Z report only after user confirmation; no automatic retries.
 export type FiscalConfig = { ip: string; https: boolean; operator: number; department: number; auto: boolean };
 export const DEFAULT_FISCAL_CONFIG: FiscalConfig = { ip: "", https: true, operator: 1, department: 1, auto: false };
 export type ExtraFiscalPrinter = FiscalConfig & { id: string; name: string };
@@ -51,7 +51,7 @@ export function readExtraFiscalPrinters(value: string | null): ExtraFiscalPrinte
   } catch { return []; }
 }
 
-export function fiscalEndpoint(config: FiscalConfig, _securePage?: boolean) {
+export function fiscalEndpoint(config: FiscalConfig, _securePage?: boolean, timeoutMs = 10000) {
   const parts = config.ip.trim().split(".");
   if (parts.length !== 4 || parts.some((p) => !/^(0|[1-9]\d{0,2})$/.test(p) || Number(p) > 255)) {
     throw new Error("Inserisci l’indirizzo IP locale della stampante fiscale, senza http o altri testi.");
@@ -62,7 +62,7 @@ export function fiscalEndpoint(config: FiscalConfig, _securePage?: boolean) {
   }
   if (!Number.isInteger(config.operator) || config.operator < 1 || config.operator > 12) throw new Error("L’operatore deve essere tra 1 e 12.");
   if (!Number.isInteger(config.department) || config.department < 1 || config.department > 99) throw new Error("Il reparto IVA deve essere tra 1 e 99.");
-  return `${config.https ? "https" : "http"}://${config.ip.trim()}/cgi-bin/fpmate.cgi?devid=local_printer&timeout=10000`;
+  return `${config.https ? "https" : "http"}://${config.ip.trim()}/cgi-bin/fpmate.cgi?devid=local_printer&timeout=${timeoutMs}`;
 }
 
 const xmlEsc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
@@ -113,6 +113,11 @@ export function fiscalXml(action: FiscalAction, operator: number) {
   return `<?xml version="1.0" encoding="utf-8"?><s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body>${document}</s:Body></s:Envelope>`;
 }
 
+export function fiscalZReportXml(operator: number) {
+  if (!Number.isInteger(operator) || operator < 1 || operator > 12) throw new Error("Operatore non valido");
+  return `<?xml version="1.0" encoding="utf-8"?><s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body><printerFiscalReport><printZReport operator="${operator}" timeout="60000" /></printerFiscalReport></s:Body></s:Envelope>`;
+}
+
 export function parseFiscalReply(text: string): FiscalReply {
   const doc = new DOMParser().parseFromString(text, "application/xml");
   if (doc.getElementsByTagName("parsererror").length) throw new Error("Risposta della stampante non leggibile.");
@@ -151,9 +156,16 @@ export async function sendFiscalReceipt(config: FiscalConfig, order: FiscalOrder
   return postFiscalXml(url, body);
 }
 
-async function postFiscalXml(url: string, body: string): Promise<FiscalReply> {
+export async function sendFiscalZReport(config: FiscalConfig, securePage: boolean): Promise<FiscalReply> {
+  const url = fiscalEndpoint(config, securePage, 60000);
+  const body = fiscalZReportXml(config.operator);
+  assertFiscalIdle(await sendFiscalCommand(config, "basic-status", securePage));
+  return postFiscalXml(url, body, 65000);
+}
+
+async function postFiscalXml(url: string, body: string, timeoutMs = 15000): Promise<FiscalReply> {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 15000);
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const response = await fetch(url, { method: "POST", headers: { "Content-Type": "text/xml; charset=utf-8" }, body, signal: controller.signal, credentials: "omit", redirect: "error" });
     if (!response.ok) throw new Error(`La stampante ha risposto con errore HTTP ${response.status}.`);
