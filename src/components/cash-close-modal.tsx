@@ -125,8 +125,8 @@ export function CashCloseModal({
   };
 
   return (
-    <div className="cash-modal-backdrop" role="dialog" aria-modal="true" aria-label="Chiusura cassa">
-      <section className="cash-modal space-y-4">
+    <div className="cash-modal-backdrop cash-close-backdrop" role="dialog" aria-modal="true" aria-label="Chiusura cassa">
+      <section className="cash-modal cash-close-panel space-y-4 bg-card text-card-foreground">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">
             <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-destructive/15 text-destructive">

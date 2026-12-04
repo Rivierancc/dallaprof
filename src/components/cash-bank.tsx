@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
 import { Link, useBlocker } from '@tanstack/react-router';
-import { AlertTriangle, ChevronLeft, ChevronRight, Settings, Plus, Minus, Trash2, Split, X, Search, Maximize, ReceiptText, FolderOpen, ShoppingBag, Store, Utensils, Wallet, Printer, Monitor, ChefHat, Building2 } from 'lucide-react';
+import { AlertTriangle, ChevronLeft, ChevronRight, Settings, Plus, Minus, Trash2, Split, X, Search, Maximize, ReceiptText, FolderOpen, ShoppingBag, Store, Utensils, Wallet, Printer, Monitor, ChefHat, Building2, Lock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { archiveCashTab, cashData, openTotemOrder, payCashTab, saveCashTab, sendCashTabToKitchen } from '@/lib/cash-bank.functions';
 import { cashDirectDeliveryPayload, cashIsTotemTab, cashKitchenButtonLabel, cashLeaveAction, cashLineNotes, cashMethodLabel, cashPayButtonLabel, cashReference, cashTotal, defaultCategoryColor, OFFERS_CATEGORY, pageProducts, splitCashLine, type CashLine, type CashTab } from '@/lib/cash-bank';
@@ -13,6 +13,7 @@ import { JustEatIcon } from '@/components/justeat-icon';
 import { CashProductDetail } from '@/components/cash-product-detail';
 import { CashComposeDetail } from '@/components/cash-compose-detail';
 import { CashOpenTabs } from '@/components/cash-open-tabs';
+import { CashCloseModal } from '@/components/cash-close-modal';
 import { CashPaymentScreen, type CashPaySubmit } from '@/components/cash-payment-screen';
 import { customIngredients, menuQueryOptions, euro, type CartItem, type Category, type Product } from '@/lib/menu';
 import { customTitleFor } from '@/lib/customer';
@@ -79,6 +80,7 @@ export function CashBank({ name }: { name: string }) {
  const [dirty, setDirty] = useState(false); const [busy, setBusy] = useState(false); const [message, setMessage] = useState('');
  const [settings, setSettings] = useState(false); const [openTabs, setOpenTabs] = useState(false); const [payScreen, setPayScreen] = useState(false);
  const [demoMode, setDemoMode] = useState(false);
+ const [closeModal, setCloseModal] = useState(false);
  const [sumupCfg, setSumupCfg] = useState<SumupAirConfig>(DEFAULT_SUMUP_AIR_CONFIG);
  const [pendingPosTx, setPendingPosTx] = useState<PendingSumupAirTx | null>(null);
  const [posError, setPosError] = useState('');
@@ -602,8 +604,10 @@ export function CashBank({ name }: { name: string }) {
   </header>
   {settings && <div className="cash-settings border-b bg-card">
     <Button asChild><Link to="/back-office"><Building2 size={18}/>Back Office</Link></Button>
+    <Button variant="destructive" disabled={busy} onClick={async () => { const res = await ensureSavedBeforeLeave(); if (res !== 'failed') { setSettings(false); setCloseModal(true); } }}><Lock size={18}/>Chiudi cassa</Button>
     <Button variant="outline" onClick={async () => { if (document.fullscreenElement) await document.exitFullscreen(); else await document.documentElement.requestFullscreen().catch(() => setMessage('Schermo intero non disponibile')); }}><Maximize size={18}/>Schermo intero</Button>
   </div>}
+  {closeModal && <CashCloseModal onClose={() => setCloseModal(false)} />}
   {demoMode && (
     <div role="status" className="cash-demo-banner">
       <span className="flex items-center gap-2">
