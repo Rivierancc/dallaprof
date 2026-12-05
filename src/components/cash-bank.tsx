@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
-import { Link, useBlocker } from '@tanstack/react-router';
-import { Archive, AlertTriangle, BookOpen, ChevronLeft, ChevronRight, Settings, Plus, Minus, Trash2, Split, X, Search, Maximize, ReceiptText, FolderOpen, ShoppingBag, Store, Utensils, Wallet, Printer, Monitor, ChefHat, Building2, Lock } from 'lucide-react';
+import { cashInvoiceSeed, INVOICE_SEED_KEY } from '@/lib/invoices';
+import { browserSlug } from '@/lib/venue';
+import { Link, useBlocker, useNavigate } from '@tanstack/react-router';
+import { Archive, AlertTriangle, BookOpen, ChevronLeft, ChevronRight, Settings, Plus, Minus, Trash2, Split, X, Search, Maximize, ReceiptText, FileText, FolderOpen, ShoppingBag, Store, Utensils, Wallet, Printer, Monitor, ChefHat, Building2, Lock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { archiveCashTab, cashData, deleteCashTab, openTotemOrder, payCashTab, saveCashTab, sendCashTabToKitchen } from '@/lib/cash-bank.functions';
 import { canDeleteCashTab, cashDirectDeliveryPayload, cashIsTotemTab, cashKitchenButtonLabel, cashLeaveAction, cashLineNotes, cashMethodLabel, cashPayButtonLabel, cashReference, cashTotal, defaultCategoryColor, OFFERS_CATEGORY, pageProducts, splitCashLine, type CashLine, type CashTab } from '@/lib/cash-bank';
@@ -43,6 +45,7 @@ import { bannerQueryOptions } from '@/components/display-banner';
 import { CashDeleteSlide } from '@/components/cash-delete-slide';
 
 export function CashBank({ name }: { name: string }) {
+ const navigate = useNavigate();
  const { data: baseMenu } = useSuspenseQuery(menuQueryOptions);
  const { data } = useSuspenseQuery(cashQueryOptions);
  const [channel, setChannel] = useState<CashChannel>('shop');
@@ -665,6 +668,8 @@ const fiscalBanner = pendingFiscal ? (
   {settings && <div className="cash-settings border-b bg-card">
     <Button asChild><Link to="/back-office"><Building2 size={18}/>Back Office</Link></Button>
     <Button asChild variant="outline"><Link to="/manuale" hash="cassa-banco"><BookOpen size={18}/>Istruzioni</Link></Button>
+    {data.channels.invoicesEnabled && <Button asChild variant="outline"><Link to="/fatture"><FileText size={18}/>Riviera Fattura</Link></Button>}
+    {demoMode && <Button asChild variant="outline"><Link to="/presentazione"><BookOpen size={18}/>Presentazione</Link></Button>}
     <Button variant="destructive" disabled={busy} onClick={async () => { const res = await ensureSavedBeforeLeave(); if (res !== 'failed') { setSettings(false); setCloseModal(true); } }}><Lock size={18}/>Chiudi cassa</Button>
     <Button variant="outline" onClick={async () => { if (document.fullscreenElement) await document.exitFullscreen(); else await document.documentElement.requestFullscreen().catch(() => setMessage('Schermo intero non disponibile')); }}><Maximize size={18}/>Schermo intero</Button>
   </div>}
@@ -873,6 +878,11 @@ const fiscalBanner = pendingFiscal ? (
         </div>
        )
        )}
+       {data.channels.invoicesEnabled && !effectiveDelivery && lines.length > 0 && <Button variant="outline" className="mt-3 w-full" disabled={busy} onClick={async () => {
+         if ((dirty || revision === 0) && !(await save())) return;
+         sessionStorage.setItem(INVOICE_SEED_KEY, JSON.stringify({ ...cashInvoiceSeed(lines, total, cashReference(label, customerNumber ?? data.nextNumber)), venue: browserSlug() }));
+         await navigate({ to: '/fatture' });
+       }}><FileText size={18}/>Fattura · prepara bozza</Button>}
        {revision > 0 && <div className="cash-secondary-actions">
          {(effectiveDelivery || unpaid <= 0 || !lines.length) && <Button variant="outline" disabled={busy || dirty} onClick={() => setArchiveConfirm(true)} className="cash-archive-main flex-1"><Archive size={18}/>{unpaid > 0 ? 'Archivia' : 'Chiudi saldato'}</Button>}
         {canDeleteCashTab(paid) && <Button variant="ghost" disabled={busy} onClick={() => setDeleteConfirm(true)} className="cash-delete-btn"><Trash2 size={15}/>Elimina</Button>}

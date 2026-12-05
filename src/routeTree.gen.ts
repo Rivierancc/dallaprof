@@ -17,6 +17,7 @@ import { Route as CercaPiattiRouteImport } from './routes/cerca-piatti'
 import { Route as ClientiRouteImport } from './routes/clienti'
 import { Route as CucinaRouteImport } from './routes/cucina'
 import { Route as DisplayRouteImport } from './routes/display'
+import { Route as FattureRouteImport } from './routes/fatture'
 import { Route as ManualeRouteImport } from './routes/manuale'
 import { Route as MenuRouteImport } from './routes/menu'
 import { Route as MenuDigitaleRouteImport } from './routes/menu-digitale'
@@ -70,6 +71,11 @@ const CucinaRoute = CucinaRouteImport.update({
 const DisplayRoute = DisplayRouteImport.update({
   id: '/display',
   path: '/display',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FattureRoute = FattureRouteImport.update({
+  id: '/fatture',
+  path: '/fatture',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ManualeRoute = ManualeRouteImport.update({
@@ -152,6 +158,7 @@ export interface FileRoutesByFullPath {
   '/clienti': typeof ClientiRoute
   '/cucina': typeof CucinaRoute
   '/display': typeof DisplayRoute
+  '/fatture': typeof FattureRoute
   '/manuale': typeof ManualeRoute
   '/menu': typeof MenuRoute
   '/menu-digitale': typeof MenuDigitaleRoute
@@ -176,6 +183,7 @@ export interface FileRoutesByTo {
   '/clienti': typeof ClientiRoute
   '/cucina': typeof CucinaRoute
   '/display': typeof DisplayRoute
+  '/fatture': typeof FattureRoute
   '/manuale': typeof ManualeRoute
   '/menu': typeof MenuRoute
   '/menu-digitale': typeof MenuDigitaleRoute
@@ -201,6 +209,7 @@ export interface FileRoutesById {
   '/clienti': typeof ClientiRoute
   '/cucina': typeof CucinaRoute
   '/display': typeof DisplayRoute
+  '/fatture': typeof FattureRoute
   '/manuale': typeof ManualeRoute
   '/menu': typeof MenuRoute
   '/menu-digitale': typeof MenuDigitaleRoute
@@ -227,6 +236,7 @@ export interface FileRouteTypes {
     | '/clienti'
     | '/cucina'
     | '/display'
+    | '/fatture'
     | '/manuale'
     | '/menu'
     | '/menu-digitale'
@@ -251,6 +261,7 @@ export interface FileRouteTypes {
     | '/clienti'
     | '/cucina'
     | '/display'
+    | '/fatture'
     | '/manuale'
     | '/menu'
     | '/menu-digitale'
@@ -275,6 +286,7 @@ export interface FileRouteTypes {
     | '/clienti'
     | '/cucina'
     | '/display'
+    | '/fatture'
     | '/manuale'
     | '/menu'
     | '/menu-digitale'
@@ -300,6 +312,7 @@ export interface RootRouteChildren {
   ClientiRoute: typeof ClientiRoute
   CucinaRoute: typeof CucinaRoute
   DisplayRoute: typeof DisplayRoute
+  FattureRoute: typeof FattureRoute
   ManualeRoute: typeof ManualeRoute
   MenuRoute: typeof MenuRoute
   MenuDigitaleRoute: typeof MenuDigitaleRoute
@@ -372,6 +385,13 @@ declare module '@tanstack/react-router' {
       path: '/display'
       fullPath: '/display'
       preLoaderRoute: typeof DisplayRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/fatture': {
+      id: '/fatture'
+      path: '/fatture'
+      fullPath: '/fatture'
+      preLoaderRoute: typeof FattureRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/manuale': {
@@ -484,6 +504,7 @@ const rootRouteChildren: RootRouteChildren = {
   ClientiRoute: ClientiRoute,
   CucinaRoute: CucinaRoute,
   DisplayRoute: DisplayRoute,
+  FattureRoute: FattureRoute,
   ManualeRoute: ManualeRoute,
   MenuRoute: MenuRoute,
   MenuDigitaleRoute: MenuDigitaleRoute,

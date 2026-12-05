@@ -1,3 +1,4 @@
+import { cleanInvoiceMode, type InvoiceMode } from "@/lib/invoices";
 import { queryOptions } from "@tanstack/react-query";
 import { cleanCashMode, type CashMode } from "@/lib/cash-bank";
 
@@ -12,6 +13,7 @@ export type PublicLicense = {
   cash_mode?: CashMode;
   cash_totem_sync?: boolean;
   cash_is_open?: boolean;
+  invoice_mode?: InvoiceMode;
 };
 export const MODES = { fast_food: "🍔 Solo Fast Food", restaurant: "🍽️ Solo Ristorante", both: "🍔+🍽️ Fast Food + Ristorante" } as const;
 export type VenueMode = keyof typeof MODES;
@@ -58,6 +60,7 @@ export function cleanPublicLicense(raw: unknown): PublicLicense {
     cash_mode: cleanCashMode(r.cash_mode),
     cash_totem_sync: Boolean(r.cash_totem_sync),
     cash_is_open: r.cash_is_open !== false,
+    invoice_mode: cleanInvoiceMode(r.invoice_mode),
   };
 }
 

@@ -626,3 +626,32 @@ html:has(.cash-bank) { font-size: 16px; }
  .cash-lines { max-height: 330px; }
  .cash-palette { grid-template-columns: repeat(6,minmax(0,1fr)); }
 }
+
+/* Riviera Fattura: an independent, light document workspace. */
+html:has(.riviera-fattura) { font-size: calc(16px * var(--text-scale, 1)); }
+.riviera-fattura {
+ --radius: 8px;
+ --background: #eef1f1; --foreground: #20332f; --card: #ffffff; --card-foreground: #20332f;
+ --popover: #ffffff; --popover-foreground: #20332f; --primary: #15735e; --primary-foreground: #ffffff;
+ --secondary: #dce5e2; --secondary-foreground: #20332f; --muted: #e5ebe9; --muted-foreground: #596c66;
+ --accent: #edc75b; --accent-foreground: #20332f; --border: #c7d3cf; --input: #c7d3cf; --ring: #15735e;
+ --destructive: #b93240; --destructive-foreground: #ffffff;
+ background: var(--background); color: var(--foreground); font-family: var(--font-sans); letter-spacing: 0;
+}
+.invoice-header { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:20px; padding:20px 32px; border-bottom:1px solid var(--border); background:var(--card); }
+.invoice-mark { display:flex; align-items:center; justify-content:center; width:48px; height:48px; flex-shrink:0; border-radius:8px; background:var(--primary); color:var(--primary-foreground); }
+.invoice-document-row { height:auto; min-height:82px; gap:16px; padding:16px; white-space:normal; }
+.invoice-editor { display:grid; grid-template-columns:minmax(0,1fr) 300px; gap:40px; align-items:start; }
+.invoice-summary { position:sticky; top:20px; border-left:1px solid var(--border); padding-left:24px; }
+.invoice-line { display:grid; grid-template-columns:minmax(0,1fr) 75px 110px 85px 36px; gap:10px; align-items:end; }
+.invoice-paper { padding:36px; background:var(--card); border:1px solid var(--border); }
+.invoice-table { width:100%; border-collapse:collapse; text-align:left; }
+.invoice-table th, .invoice-table td { border-bottom:1px solid var(--border); padding:12px 8px; }
+.invoice-table td:first-child { overflow-wrap:anywhere; }
+@media(max-width:900px) { .invoice-editor { grid-template-columns:minmax(0,1fr); gap:24px; } .invoice-summary { position:static; border-left:0; border-top:1px solid var(--border); padding:24px 0 0; } }
+@media(max-width:600px) { .invoice-header { padding:16px; } .invoice-line { grid-template-columns:1fr 1fr 1fr 36px; } .invoice-line>label:first-child { grid-column:1/-1; } .invoice-paper { padding:20px; } }
+@media print { body:has(.riviera-fattura) .invoice-no-print, body:has(.riviera-fattura) [data-sonner-toaster] { display:none !important; } .riviera-fattura { background:var(--card); } .invoice-paper { border:0; padding:0; } .invoice-table { font-size:12pt; } .invoice-table tr { break-inside:avoid; } }
+
+.riviera-fattura input, .riviera-fattura select { min-height:44px; min-width:0; }
+.riviera-fattura .invoice-header button { min-height:40px; }
+.riviera-fattura h1, .riviera-fattura h2, .riviera-fattura h3 { overflow-wrap:anywhere; letter-spacing:0; }

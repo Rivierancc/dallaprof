@@ -3,6 +3,7 @@ import { slugFromPath, stripSlug } from "@/lib/venue";
 const SAFE_PATH = /^\/[a-zA-Z0-9/_-]{0,119}$/;
 
 const ROUTE_META: Record<string, { shortName: string; bg: string; theme: string }> = {
+  "/fatture": { shortName: "Riviera Fattura", bg: "#eef1f1", theme: "#15735e" },
   "/cassa-banco": { shortName: "Cassa Banco", bg: "#f4f4f5", theme: "#f4f4f5" },
   "/back-office": { shortName: "Back Office", bg: "#f4f4f5", theme: "#f4f4f5" },
   "/report-riordino": { shortName: "Riordino", bg: "#f4f4f5", theme: "#f4f4f5" },

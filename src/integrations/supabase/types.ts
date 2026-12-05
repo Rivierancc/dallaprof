@@ -327,6 +327,90 @@ export type Database = {
           },
         ]
       }
+      invoice_clients: {
+        Row: {
+          id: string
+          profile: NonNullable<Json>
+          tax_key: string
+          updated_at: string
+          venue_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          profile: NonNullable<Json>
+          tax_key: string
+          updated_at?: string
+          venue_id: string
+        }
+        Update: {
+          id?: string
+          profile?: NonNullable<Json>
+          tax_key?: string
+          updated_at?: string
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invoice_clients_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      invoice_documents: {
+        Row: {
+          created_at: string
+          id: string
+          number: number | null
+          payload: NonNullable<Json>
+          revision: number
+          sdi_receipt: string
+          status: string
+          updated_at: string
+          venue_id: string
+          xml: string
+          year: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          number?: number | null
+          payload: NonNullable<Json>
+          revision?: number
+          sdi_receipt?: string
+          status?: string
+          updated_at?: string
+          venue_id: string
+          xml?: string
+          year?: number | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          number?: number | null
+          payload?: NonNullable<Json>
+          revision?: number
+          sdi_receipt?: string
+          status?: string
+          updated_at?: string
+          venue_id?: string
+          xml?: string
+          year?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invoice_documents_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       kiosk_banner: {
         Row: {
           company_description: string
@@ -475,6 +559,8 @@ export type Database = {
           demo: NonNullable<Json>
           expires_at: string | null
           id: number
+          invoice_mode: string
+          invoice_profile: NonNullable<Json>
           master_hash: string | null
           max_tablets: number | null
           mode: string
@@ -508,6 +594,8 @@ export type Database = {
           demo?: NonNullable<Json>
           expires_at?: string | null
           id?: number
+          invoice_mode?: string
+          invoice_profile?: NonNullable<Json>
           master_hash?: string | null
           max_tablets?: number | null
           mode?: string
@@ -540,6 +628,8 @@ export type Database = {
           demo?: NonNullable<Json>
           expires_at?: string | null
           id?: number
+          invoice_mode?: string
+          invoice_profile?: NonNullable<Json>
           master_hash?: string | null
           max_tablets?: number | null
           mode?: string
@@ -1359,6 +1449,16 @@ export type Database = {
           v: string
           void_mode: string
           void_reason: string
+        }
+        Returns: Json
+      }
+      save_invoice_document: {
+        Args: {
+          doc_id: string
+          doc_payload: Json
+          expected_revision: number
+          v: string
+          xml_template?: string
         }
         Returns: Json
       }

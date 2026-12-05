@@ -49,3 +49,8 @@
 - Presentation links to Cash Bank and Back Office follow the venue cash mode; why: demos must never link to disabled modules or enable them implicitly.
 - Super Admin usage telemetry (`venue_usage_hourly`, `src/lib/usage-metrics.*`, `UsageTracker`) records only anonymous technical counters (touches, screen opens/closes, tab open/close counts, Z-report count, last_seen_at) with service-role-only access; why: Super Admin must monitor adoption without storing or exposing monetary or customer data.
 - Cash Bank header commands and receipt column share `--cash-receipt-width`; why: their edges stay aligned at each screen breakpoint without duplicating widths.
+
+- Riviera Fattura uses a venue license gate and staff PIN for every server operation, independent of cash mode; why: standalone invoicing must not require a till or expose customer tax data.
+- Invoice preparation atomically assigns annual RF numbers and stores immutable XML under a license-row lock; why: concurrent workstations and retries must not duplicate numbers.
+- Till-to-invoice handoff copies a draft only and never settles, prints RT, or writes cash revenue; why: invoicing must not silently double fiscal documents or receipts.
+- Keep invoice models browser-safe and query options in a separate module with static server-function imports; why: shared license helpers must not pull RPC implementations into the client graph.

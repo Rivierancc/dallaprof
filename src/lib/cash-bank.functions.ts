@@ -87,7 +87,7 @@ export const cashData = createServerFn({ method: 'GET' }).handler(async () => {
     db.from('cash_delivery_products').select('id,platform,category,name,description,price,position,active,choice_groups').order('position').limit(1000),
     db.from('orders').select('id,order_number,dine_option,total,discount,created_at,items').eq('status', 'awaiting_payment').gte('created_at', totemSince).order('created_at', { ascending: false }).limit(100),
     db.from('menu_categories').select('id,name,custom_title').neq('custom_kind', 'none').limit(200),
-    db.from('license').select('cash_deliveroo_enabled,cash_justeat_enabled,cash_justeat_fee').single(),
+    db.from('license').select('cash_deliveroo_enabled,cash_justeat_enabled,cash_justeat_fee,invoice_mode').single(),
   ]);
   if (tabs.error || products.error || latest.error || delivery.error || totemOrders.error || customCats.error || licRes.error) throw new Error('Impossibile leggere i conti aperti.');
   const openCashTabs: CashTab[] = (tabs.data ?? []).map(t => ({
@@ -111,6 +111,7 @@ export const cashData = createServerFn({ method: 'GET' }).handler(async () => {
   return {
     delivery: (delivery.data ?? []).map(r => ({ ...r, platform: r.platform === 'justeat' ? 'justeat' : 'deliveroo', price: r.price === null ? null : Number(r.price) })) satisfies DeliveryProduct[],
     channels: {
+      invoicesEnabled: licRes.data?.invoice_mode === 'enabled',
       deliverooEnabled: Boolean(licRes.data?.cash_deliveroo_enabled),
       justeatEnabled: Boolean(licRes.data?.cash_justeat_enabled),
       justeatFee: Number(licRes.data?.cash_justeat_fee ?? 0.3),

@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { PasskeyLogin, PasskeyManager } from "@/components/passkey";
 import { SuperManual } from "@/components/super-manual";
 import { createVenue, getLicense, listVenues, masterLogin, requestMasterReset, resetMasterWithCode, getRecoveryEmail, saveRecoveryEmail, resetVenuePin, masterLogout, masterStatus, saveLicense, type LicenseRow } from "@/lib/license.functions";
+import { INVOICE_MODES, cleanInvoiceMode } from "@/lib/invoices";
 import { MAX_TABLETS_CEILING, MODES, PLANS, cleanMaxTablets, cleanMode } from "@/lib/license";
 import { gateFlags } from "@/lib/gate";
 import { Button } from "@/components/ui/button";
@@ -125,10 +126,11 @@ function Venues() {
             )}
           </div>
           <div className="flex flex-wrap gap-2">
-            {PAGES.filter(([p]) => v.cash_mode === "standalone" ? ["/menu", "/admin"].includes(p) : cleanMode(v.mode) !== "restaurant" || (p !== "" && p !== "/display")).map(([p, l]) => <a key={l} href={`/${v.slug}${p}`} target="_blank" rel="noreferrer" className="rounded-lg border px-3 py-1 text-base">{l} ↗</a>)}
-            {v.cash_mode !== "standalone" && cleanMode(v.mode) !== "fast_food" && <a href={`/${v.slug}/sala`} target="_blank" rel="noreferrer" className="rounded-lg border px-3 py-1 text-base">Sala ↗</a>}
-            {v.cash_mode !== "off" && <a href={`/${v.slug}/cassa-banco`} target="_blank" rel="noreferrer" className="rounded-lg border px-3 py-1 text-base">Cassa Banco ↗</a>}
-            <PresentationShare slug={v.slug} />
+            {PAGES.filter(([p]) => v.invoice_mode === "standalone" ? false : v.cash_mode === "standalone" ? ["/menu", "/admin"].includes(p) : cleanMode(v.mode) !== "restaurant" || (p !== "" && p !== "/display")).map(([p, l]) => <a key={l} href={`/${v.slug}${p}`} target="_blank" rel="noreferrer" className="rounded-lg border px-3 py-1 text-base">{l} ↗</a>)}
+            {v.invoice_mode !== "standalone" && v.cash_mode !== "standalone" && cleanMode(v.mode) !== "fast_food" && <a href={`/${v.slug}/sala`} target="_blank" rel="noreferrer" className="rounded-lg border px-3 py-1 text-base">Sala ↗</a>}
+            {v.invoice_mode !== "standalone" && v.cash_mode !== "off" && <a href={`/${v.slug}/cassa-banco`} target="_blank" rel="noreferrer" className="rounded-lg border px-3 py-1 text-base">Cassa Banco ↗</a>}
+            {v.invoice_mode !== "off" && <Button asChild variant="outline" size="sm"><a href={`/${v.slug}/fatture`} target="_blank" rel="noreferrer">Riviera Fattura ↗</a></Button>}
+            {v.invoice_mode !== "standalone" && <PresentationShare slug={v.slug} />}
             <div className="ml-auto flex flex-wrap gap-2">
               <Button size="sm" variant="secondary" onClick={() => setUsageVenue({ id: v.id, name: v.name })}>📊 Attività</Button>
               <Button size="sm" onClick={() => setOpen(v.id)}>Licenza e dati</Button>
@@ -292,6 +294,12 @@ function LicensePanel({ venueId, onBack }: { venueId: string; onBack: () => void
           {Object.entries(CASH_MODES).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
         </select>
       </label>
+      <label className="grid gap-2 text-lg">Riviera Fattura
+        <select aria-label="Abilitazione Riviera Fattura" className={input} value={cleanInvoiceMode(d.invoice_mode)} onChange={e => set("invoice_mode", cleanInvoiceMode(e.target.value))}>
+          {Object.entries(INVOICE_MODES).map(([key,label]) => <option key={key} value={key}>{label}</option>)}
+        </select>
+      </label>
+      <p className="text-sm text-muted-foreground">Spenta: nessun pulsante in cassa. In cassa: sezione dedicata e accesso autonomo. Solo Riviera Fattura: ingresso direttamente nelle fatture, anche senza Cassa Banco. Premi Salva per applicare la scelta.</p>
     </section>
 
     <section className="grid gap-4 rounded-2xl bg-card p-5">

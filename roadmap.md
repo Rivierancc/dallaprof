@@ -97,3 +97,9 @@
 
 - [x] Cassa Banco: Asporto sempre azzurro; Paga dopo, Paga conto e Archivia con icona uguali e affiancati nello spazio attuale. Manuale aggiornato, 30 test superati, verificati conto reale, tre pulsanti 81×78 px su iPad, finestra Archivia e pagina pagamento senza confermare operazioni.
 - [x] Cassa Banco: rotella Back Office in alto a sinistra sopra la fascia dello scontrino fiscale; «Nuovo conto» diventa «Nuovo cliente» in verde chiaro; «Ordini aperti» e «Nuovo cliente» gemelli allineati a destra. Manuale aggiornato e barra provata senza testo tagliato. I tre controlli Cassa e quello Display sono stati riparati con assenso dell’utente; suite completa verde.
+
+# Riviera Fattura
+- [ ] Abilitazione per locale in Super Admin, spenta di default e invisibile in cassa quando spenta.
+- [ ] Interfaccia autonoma Riviera Fattura con dati emittente, clienti, bozze, XML e copia di cortesia.
+- [ ] Apertura della fattura dalla cassa con le righe del conto, senza emissione RT automatica o duplicazione incassi.
+- [ ] Controlli permessi, calcoli e flusso reale; aggiornamento manuale.

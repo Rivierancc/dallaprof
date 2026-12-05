@@ -547,6 +547,20 @@
       "when": 1796410968291,
       "tag": "0077_license_max_tablets",
       "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "7",
+      "when": 1796495804588,
+      "tag": "0078_riviera_invoices",
+      "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "7",
+      "when": 1796496154529,
+      "tag": "0079_invoice_number_start",
+      "breakpoints": true
     }
   ]
 }
