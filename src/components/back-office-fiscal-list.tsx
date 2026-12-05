@@ -3,6 +3,7 @@ import { Cable, CircleCheck, FileCheck2, LoaderCircle, Plus, Printer, Save, Shie
 import { Button } from "@/components/ui/button";
 import {
   DEFAULT_FISCAL_CONFIG,
+  FISCAL_DEPARTMENTS,
   FISCAL_CONFIG_EVENT,
   fiscalConfigKey,
   fiscalExtrasKey,
@@ -199,7 +200,7 @@ function FiscalCard({
             onChange={(e) => edit({ ...cfg, department: Number(e.target.value) })}
             className="rounded-lg border bg-card px-3 py-2 text-sm font-normal"
           >
-            {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => <option key={n} value={n}>Reparto {n}</option>)}
+            {FISCAL_DEPARTMENTS.map((d) => <option key={d.id} value={d.id}>{d.label}</option>)}
           </select>
         </label>
       </div>

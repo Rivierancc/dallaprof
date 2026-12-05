@@ -5,6 +5,18 @@ import { cleanFiscalReference, type FiscalReference } from "@/lib/cash-receipt-v
 // Browser/local network only. Explicit Z report only after user confirmation; no automatic retries.
 export type FiscalConfig = { ip: string; https: boolean; operator: number; department: number; auto: boolean };
 export const DEFAULT_FISCAL_CONFIG: FiscalConfig = { ip: "", https: true, operator: 1, department: 1, auto: false };
+export const FISCAL_DEPARTMENTS: ReadonlyArray<{ id: number; label: string }> = [
+  { id: 1, label: "Reparto 1 · Alimentare / Somministrazione (10%)" },
+  { id: 2, label: "Reparto 2 · Artigianale / Prima necessità (4%)" },
+  { id: 3, label: "Reparto 3 · Rivendita / Commercio / Alcolici (22%)" },
+  { id: 4, label: "Reparto 4 · Alimentare ridotta / Erbe e preparati (5%)" },
+  { id: 5, label: "Reparto 5 · Esente / Fuori campo / Non soggetto (0%)" },
+  { id: 6, label: "Reparto 6 · Gastronomia / Asporto alimentare (10%)" },
+  { id: 7, label: "Reparto 7 · Panetteria / Pasticceria artigianale (4%)" },
+  { id: 8, label: "Reparto 8 · Bibite confezionate / Rivendita bar (22%)" },
+  { id: 9, label: "Reparto 9 · Prodotti agricoli / Km 0 (4%)" },
+  { id: 10, label: "Reparto 10 · Altri articoli / Servizi (22%)" },
+];
 export const FISCAL_CONFIG_EVENT = "fiscal-config-changed";
 export const isFiscalModeActive = (cfg: FiscalConfig) => Boolean(cfg.auto && cfg.ip.trim());
 export type ExtraFiscalPrinter = FiscalConfig & { id: string; name: string };

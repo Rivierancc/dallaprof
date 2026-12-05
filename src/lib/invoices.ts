@@ -38,8 +38,75 @@ export const EMPTY_PARTY: InvoiceParty = {
   sdi: "",
   pec: "",
 };
+export const FISCAL_REGIME_CODES = [
+  "RF01", "RF19", "RF02", "RF04", "RF05", "RF06", "RF07", "RF08", "RF09",
+  "RF10", "RF11", "RF12", "RF13", "RF14", "RF15", "RF16", "RF17", "RF18",
+] as const;
+export type FiscalRegime = (typeof FISCAL_REGIME_CODES)[number];
+export const FISCAL_REGIMES: ReadonlyArray<{ code: FiscalRegime; label: string }> = [
+  { code: "RF01", label: "RF01 · Regime ordinario" },
+  { code: "RF19", label: "RF19 · Regime forfettario (L. 190/2014)" },
+  { code: "RF02", label: "RF02 · Contribuenti minimi (L. 244/2007)" },
+  { code: "RF04", label: "RF04 · Agricoltura, attività connesse e pesca" },
+  { code: "RF05", label: "RF05 · Vendita sali e tabacchi" },
+  { code: "RF06", label: "RF06 · Commercio fiammiferi" },
+  { code: "RF07", label: "RF07 · Editoria" },
+  { code: "RF08", label: "RF08 · Gestione servizi telefonia pubblica" },
+  { code: "RF09", label: "RF09 · Rivendita documenti di trasporto pubblico e sosta" },
+  { code: "RF10", label: "RF10 · Intrattenimenti, giochi e altre attività" },
+  { code: "RF11", label: "RF11 · Agenzie viaggi e turismo" },
+  { code: "RF12", label: "RF12 · Agriturismo" },
+  { code: "RF13", label: "RF13 · Vendite a domicilio" },
+  { code: "RF14", label: "RF14 · Rivendita beni usati, arte, antiquariato" },
+  { code: "RF15", label: "RF15 · Agenzie vendite all’asta (arte/antiquariato)" },
+  { code: "RF16", label: "RF16 · IVA per cassa P.A." },
+  { code: "RF17", label: "RF17 · IVA per cassa (art. 32-bis D.L. 83/2012)" },
+  { code: "RF18", label: "RF18 · Altro" },
+];
+export const VAT_NATURE_CODES = [
+  "N1", "N2.1", "N2.2", "N3.1", "N3.2", "N3.3", "N3.4", "N3.5", "N3.6",
+  "N4", "N5", "N6.1", "N6.2", "N6.3", "N6.4", "N6.5", "N6.6", "N6.7", "N6.8", "N6.9", "N7",
+] as const;
+export type InvoiceVatNatura = (typeof VAT_NATURE_CODES)[number];
+export type VatCompartment = { key: string; vat: 0 | 4 | 5 | 10 | 22; natura?: InvoiceVatNatura; label: string; short: string; ref?: string };
+export const VAT_COMPARTMENTS: readonly VatCompartment[] = [
+  { key: "22", vat: 22, label: "22% · Ordinaria (rivendita, servizi, alcolici)", short: "22%" },
+  { key: "10", vat: 10, label: "10% · Ridotta (ristorazione, alimentare, asporto)", short: "10%" },
+  { key: "5", vat: 5, label: "5% · Ridotta speciale (erbe, alimenti specifici, socio-sanitarie)", short: "5%" },
+  { key: "4", vat: 4, label: "4% · Minima (pane, latte, ortofrutta, artigianale prima necessità)", short: "4%" },
+  { key: "0:N2.2", vat: 0, natura: "N2.2", label: "0% · N2.2 Forfettario / Minimi / Non soggette altri casi", short: "0% (N2.2)", ref: "Operazione non soggetta a IVA (N2.2)" },
+  { key: "0:N1", vat: 0, natura: "N1", label: "0% · N1 Escluse art. 15 (bolli, anticipazioni documentate)", short: "0% (N1)", ref: "Esclusa ex art. 15 DPR 633/72" },
+  { key: "0:N2.1", vat: 0, natura: "N2.1", label: "0% · N2.1 Non soggette (territorialità artt. 7–7-septies)", short: "0% (N2.1)", ref: "Non soggetta artt. 7-7-septies DPR 633/72" },
+  { key: "0:N3.1", vat: 0, natura: "N3.1", label: "0% · N3.1 Non imponibili - esportazioni", short: "0% (N3.1)", ref: "Non imponibile art. 8 DPR 633/72" },
+  { key: "0:N3.2", vat: 0, natura: "N3.2", label: "0% · N3.2 Non imponibili - cessioni intracomunitarie", short: "0% (N3.2)", ref: "Non imponibile art. 41 DL 331/93" },
+  { key: "0:N3.3", vat: 0, natura: "N3.3", label: "0% · N3.3 Non imponibili - cessioni verso San Marino", short: "0% (N3.3)", ref: "Non imponibile art. 71 DPR 633/72" },
+  { key: "0:N3.4", vat: 0, natura: "N3.4", label: "0% · N3.4 Non imponibili - assimilate esportazioni", short: "0% (N3.4)", ref: "Non imponibile art. 8-bis/9 DPR 633/72" },
+  { key: "0:N3.5", vat: 0, natura: "N3.5", label: "0% · N3.5 Non imponibili - dichiarazioni d’intento", short: "0% (N3.5)", ref: "Non imponibile art. 8 c.1 lett. c DPR 633/72" },
+  { key: "0:N3.6", vat: 0, natura: "N3.6", label: "0% · N3.6 Non imponibili - altre (no plafond)", short: "0% (N3.6)", ref: "Operazione non imponibile (N3.6)" },
+  { key: "0:N4", vat: 0, natura: "N4", label: "0% · N4 Esenti (art. 10 DPR 633/72)", short: "0% (N4)", ref: "Esente art. 10 DPR 633/72" },
+  { key: "0:N5", vat: 0, natura: "N5", label: "0% · N5 Regime del margine / IVA non esposta", short: "0% (N5)", ref: "Regime del margine / art. 74-ter DPR 633/72" },
+  { key: "0:N6.1", vat: 0, natura: "N6.1", label: "0% · N6.1 Reverse charge - rottami e recupero", short: "0% (N6.1)", ref: "Inversione contabile art. 74 c.7-8 DPR 633/72" },
+  { key: "0:N6.2", vat: 0, natura: "N6.2", label: "0% · N6.2 Reverse charge - oro e argento", short: "0% (N6.2)", ref: "Inversione contabile art. 17 c.5 DPR 633/72" },
+  { key: "0:N6.3", vat: 0, natura: "N6.3", label: "0% · N6.3 Reverse charge - subappalto edile", short: "0% (N6.3)", ref: "Inversione contabile art. 17 c.6 lett. a DPR 633/72" },
+  { key: "0:N6.4", vat: 0, natura: "N6.4", label: "0% · N6.4 Reverse charge - cessione fabbricati", short: "0% (N6.4)", ref: "Inversione contabile art. 17 c.6 lett. a-bis DPR 633/72" },
+  { key: "0:N6.5", vat: 0, natura: "N6.5", label: "0% · N6.5 Reverse charge - telefoni cellulari", short: "0% (N6.5)", ref: "Inversione contabile art. 17 c.6 lett. b DPR 633/72" },
+  { key: "0:N6.6", vat: 0, natura: "N6.6", label: "0% · N6.6 Reverse charge - prodotti elettronici", short: "0% (N6.6)", ref: "Inversione contabile art. 17 c.6 lett. c DPR 633/72" },
+  { key: "0:N6.7", vat: 0, natura: "N6.7", label: "0% · N6.7 Reverse charge - prestazioni settore edile/pulizie", short: "0% (N6.7)", ref: "Inversione contabile art. 17 c.6 lett. a-ter DPR 633/72" },
+  { key: "0:N6.8", vat: 0, natura: "N6.8", label: "0% · N6.8 Reverse charge - settore energetico", short: "0% (N6.8)", ref: "Inversione contabile art. 17 c.6 lett. d-bis/ter/quater" },
+  { key: "0:N6.9", vat: 0, natura: "N6.9", label: "0% · N6.9 Reverse charge - altri casi", short: "0% (N6.9)", ref: "Inversione contabile (N6.9)" },
+  { key: "0:N7", vat: 0, natura: "N7", label: "0% · N7 IVA assolta in altro Stato UE", short: "0% (N7)", ref: "IVA assolta in altro Stato UE (OSS/IOSS)" },
+];
+export const lineCompartmentKey = (l: Pick<InvoiceLine, "vat" | "natura">) =>
+  l.vat === 0 ? `0:${l.natura ?? "N2.2"}` : String(l.vat);
+export const vatLabelFor = (vat: number, natura?: InvoiceVatNatura) =>
+  natura ? `0% (${natura})` : `${vat}%`;
+export function vatNatureReference(natura: InvoiceVatNatura, regime: FiscalRegime) {
+  if (natura === "N2.2" && regime === "RF19") return "Regime forfettario art. 1 c. 54-89 L. 190/2014";
+  if (natura === "N2.2" && regime === "RF02") return "Regime contribuenti minimi art. 1 c. 96-117 L. 244/2007";
+  return VAT_COMPARTMENTS.find((c) => c.natura === natura)?.ref ?? `Natura ${natura}`;
+}
 export const sellerSchema = partySchema.extend({
-  regime: z.literal("RF01"),
+  regime: z.enum(FISCAL_REGIME_CODES),
   startNumber: z.number().int().min(1).max(999999),
 });
 export type InvoiceSeller = z.infer<typeof sellerSchema>;
@@ -55,7 +122,8 @@ export const lineSchema = z.object({
       "Usa al massimo due decimali nella quantità",
     ),
   price: z.number().nonnegative().max(999999),
-  vat: z.union([z.literal(4), z.literal(5), z.literal(10), z.literal(22)]),
+  vat: z.union([z.literal(0), z.literal(4), z.literal(5), z.literal(10), z.literal(22)]),
+  natura: z.enum(VAT_NATURE_CODES).optional(),
 });
 export type InvoiceLine = z.infer<typeof lineSchema>;
 export const payloadSchema = z.object({
@@ -86,14 +154,23 @@ export function invoiceTotals(payload: Pick<InvoicePayload, "lines" | "pricesInc
     const unit = payload.pricesIncludeVat ? l.price / (1 + l.vat / 100) : l.price;
     return { ...l, unit: Math.round(unit * 1e8) / 1e8, net: cents(unit * l.qty) };
   });
-  const rates = [...new Set(rows.map((l) => l.vat))].sort((a, b) => a - b);
-  const summaries = rates.map((rate) => {
-    const group = rows.filter((l) => l.vat === rate);
+  const keys = [...new Set(rows.map((l) => lineCompartmentKey(l)))].sort((a, b) => {
+    const aRate = Number(a.split(":")[0]);
+    const bRate = Number(b.split(":")[0]);
+    return aRate !== bRate ? aRate - bRate : a.localeCompare(b);
+  });
+  const summaries = keys.map((key) => {
+    const group = rows.filter((l) => lineCompartmentKey(l) === key);
+    const first = group[0];
+    const rate = first?.vat ?? 0;
+    const natura = rate === 0 ? first?.natura : undefined;
     const lineNet = cents(group.reduce((n, l) => n + l.net, 0));
     const gross = cents(group.reduce((n, l) => n + l.price * l.qty, 0));
     const net = payload.pricesIncludeVat ? cents(gross / (1 + rate / 100)) : lineNet;
     return {
+      key,
       rate,
+      ...(natura ? { natura } : {}),
       net,
       rounding: cents(net - lineNet),
       tax: payload.pricesIncludeVat ? cents(gross - net) : cents((net * rate) / 100),
@@ -168,6 +245,10 @@ export function validateInvoiceReady(raw: unknown): InvoicePayload {
     throw new Error("Data fattura fuori dall’intervallo supportato.");
   if (p.lines.some((l) => !l.description))
     throw new Error("Inserisci la descrizione di tutte le righe.");
+  if (p.lines.some((l) => l.vat === 0 && !l.natura))
+    throw new Error("Seleziona la natura IVA per tutte le righe con aliquota 0%.");
+  if (p.lines.some((l) => l.vat > 0 && Boolean(l.natura)))
+    throw new Error("La natura IVA va indicata solo per le righe con aliquota 0%.");
   if (invoiceTotals(p).total <= 0) throw new Error("Il totale deve essere maggiore di zero.");
   return p;
 }
@@ -183,7 +264,8 @@ function partyXml(p: InvoiceParty, seller = false) {
   const tax =
     (p.vat ? `<IdFiscaleIVA><IdPaese>IT</IdPaese>${tag("IdCodice", p.vat)}</IdFiscaleIVA>` : "") +
     (p.taxCode ? tag("CodiceFiscale", p.taxCode) : "");
-  return `<DatiAnagrafici>${tax}<Anagrafica>${tag("Denominazione", p.name)}</Anagrafica>${seller ? "<RegimeFiscale>RF01</RegimeFiscale>" : ""}</DatiAnagrafici><Sede>${tag("Indirizzo", p.address)}${tag("CAP", p.zip)}${tag("Comune", p.city)}${tag("Provincia", p.province)}<Nazione>IT</Nazione></Sede>`;
+  const regime = seller && "regime" in p ? (p as InvoiceSeller).regime : "RF01";
+  return `<DatiAnagrafici>${tax}<Anagrafica>${tag("Denominazione", p.name)}</Anagrafica>${seller ? tag("RegimeFiscale", regime) : ""}</DatiAnagrafici><Sede>${tag("Indirizzo", p.address)}${tag("CAP", p.zip)}${tag("Comune", p.city)}${tag("Provincia", p.province)}<Nazione>IT</Nazione></Sede>`;
 }
 /** XML template: number assignment and storage happen atomically in the database. */
 export function invoiceXml(p: InvoicePayload) {
@@ -193,7 +275,7 @@ export function invoiceXml(p: InvoicePayload) {
     p.payment === "unpaid"
       ? ""
       : `<DatiPagamento><CondizioniPagamento>TP02</CondizioniPagamento><DettaglioPagamento>${tag("ModalitaPagamento", p.payment === "cash" ? "MP01" : p.payment === "card" ? "MP08" : "MP05")}${tag("ImportoPagamento", decimal(t.total))}</DettaglioPagamento></DatiPagamento>`;
-  return `<?xml version="1.0" encoding="UTF-8"?><p:FatturaElettronica xmlns:p="http://ivaservizi.agenziaentrate.gov.it/docs/xsd/fatture/v1.2" versione="FPR12"><FatturaElettronicaHeader><DatiTrasmissione><IdTrasmittente><IdPaese>IT</IdPaese>${tag("IdCodice", p.seller.vat)}</IdTrasmittente><ProgressivoInvio>__RIVIERA_YEAR____RIVIERA_NUMBER__</ProgressivoInvio><FormatoTrasmissione>FPR12</FormatoTrasmissione>${tag("CodiceDestinatario", p.buyer.sdi || "0000000")}${p.buyer.pec && !p.buyer.sdi ? tag("PECDestinatario", p.buyer.pec) : ""}</DatiTrasmissione><CedentePrestatore>${partyXml(p.seller, true)}</CedentePrestatore><CessionarioCommittente>${partyXml(p.buyer)}</CessionarioCommittente></FatturaElettronicaHeader><FatturaElettronicaBody><DatiGenerali><DatiGeneraliDocumento><TipoDocumento>TD01</TipoDocumento><Divisa>EUR</Divisa>${tag("Data", p.date)}<Numero>RF-__RIVIERA_NUMBER__/__RIVIERA_YEAR__</Numero>${tag("ImportoTotaleDocumento", decimal(t.total))}${p.note ? tag("Causale", p.note) : ""}</DatiGeneraliDocumento></DatiGenerali><DatiBeniServizi>${t.rows.map((l, i) => `<DettaglioLinee>${tag("NumeroLinea", i + 1)}${tag("Descrizione", l.description)}${tag("Quantita", l.qty.toFixed(2))}${tag("PrezzoUnitario", l.unit.toFixed(8))}${tag("PrezzoTotale", decimal(l.net))}${tag("AliquotaIVA", decimal(l.vat))}</DettaglioLinee>`).join("")}${t.summaries.map((g) => `<DatiRiepilogo>${tag("AliquotaIVA", decimal(g.rate))}${g.rounding ? tag("Arrotondamento", decimal(g.rounding)) : ""}${tag("ImponibileImporto", decimal(g.net))}${tag("Imposta", decimal(g.tax))}<EsigibilitaIVA>I</EsigibilitaIVA></DatiRiepilogo>`).join("")}</DatiBeniServizi>${payment}</FatturaElettronicaBody></p:FatturaElettronica>`;
+  return `<?xml version="1.0" encoding="UTF-8"?><p:FatturaElettronica xmlns:p="http://ivaservizi.agenziaentrate.gov.it/docs/xsd/fatture/v1.2" versione="FPR12"><FatturaElettronicaHeader><DatiTrasmissione><IdTrasmittente><IdPaese>IT</IdPaese>${tag("IdCodice", p.seller.vat)}</IdTrasmittente><ProgressivoInvio>__RIVIERA_YEAR____RIVIERA_NUMBER__</ProgressivoInvio><FormatoTrasmissione>FPR12</FormatoTrasmissione>${tag("CodiceDestinatario", p.buyer.sdi || "0000000")}${p.buyer.pec && !p.buyer.sdi ? tag("PECDestinatario", p.buyer.pec) : ""}</DatiTrasmissione><CedentePrestatore>${partyXml(p.seller, true)}</CedentePrestatore><CessionarioCommittente>${partyXml(p.buyer)}</CessionarioCommittente></FatturaElettronicaHeader><FatturaElettronicaBody><DatiGenerali><DatiGeneraliDocumento><TipoDocumento>TD01</TipoDocumento><Divisa>EUR</Divisa>${tag("Data", p.date)}<Numero>RF-__RIVIERA_NUMBER__/__RIVIERA_YEAR__</Numero>${tag("ImportoTotaleDocumento", decimal(t.total))}${p.note ? tag("Causale", p.note) : ""}</DatiGeneraliDocumento></DatiGenerali><DatiBeniServizi>${t.rows.map((l, i) => `<DettaglioLinee>${tag("NumeroLinea", i + 1)}${tag("Descrizione", l.description)}${tag("Quantita", l.qty.toFixed(2))}${tag("PrezzoUnitario", l.unit.toFixed(8))}${tag("PrezzoTotale", decimal(l.net))}${tag("AliquotaIVA", decimal(l.vat))}${l.natura ? tag("Natura", l.natura) : ""}</DettaglioLinee>`).join("")}${t.summaries.map((g) => `<DatiRiepilogo>${tag("AliquotaIVA", decimal(g.rate))}${g.natura ? tag("Natura", g.natura) : ""}${g.rounding ? tag("Arrotondamento", decimal(g.rounding)) : ""}${tag("ImponibileImporto", decimal(g.net))}${tag("Imposta", decimal(g.tax))}${g.natura ? tag("RiferimentoNormativo", vatNatureReference(g.natura, p.seller.regime)) : "<EsigibilitaIVA>I</EsigibilitaIVA>"}</DatiRiepilogo>`).join("")}</DatiBeniServizi>${payment}</FatturaElettronicaBody></p:FatturaElettronica>`;
 }
 export const INVOICE_SEED_KEY = "riviera-invoice-draft";
 /** Allocate the net-of-discount cash total to gross lines, without touching the account. */

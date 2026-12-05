@@ -22,11 +22,16 @@ import { Button } from "@/components/ui/button";
 import { StaffChip } from "@/components/staff-nav";
 import { useTextScale, TextScaleToggle } from "@/components/text-scale";
 import {
+  FISCAL_REGIMES,
+  VAT_COMPARTMENTS,
   invoiceTotals,
   EMPTY_PARTY,
   INVOICE_SEED_KEY,
+  lineCompartmentKey,
   lineSchema,
   validateInvoiceReady,
+  vatLabelFor,
+  type FiscalRegime,
   type InvoiceDocument,
   type InvoiceLine,
   type InvoiceParty,
@@ -49,7 +54,10 @@ const STATUS = {
   rejected: "Scartata da SdI",
 } as const;
 const field = "w-full rounded-md border bg-card px-3 py-2.5 text-base text-foreground";
-const blankLine = (): InvoiceLine => ({ description: "", qty: 1, price: 0, vat: 10 });
+const blankLine = (regime: FiscalRegime = "RF01"): InvoiceLine =>
+  regime === "RF19" || regime === "RF02"
+    ? { description: "", qty: 1, price: 0, vat: 0, natura: "N2.2" }
+    : { description: "", qty: 1, price: 0, vat: 10 };
 const dateToday = () =>
   new Intl.DateTimeFormat("en-CA", {
     timeZone: "Europe/Rome",
@@ -167,7 +175,7 @@ function InvoicePreview({ doc }: { doc: InvoiceDocument }) {
                 <td>{l.description}</td>
                 <td>{l.qty}</td>
                 <td>{euro(l.net)}</td>
-                <td>{l.vat}%</td>
+                <td>{vatLabelFor(l.vat, l.natura)}</td>
               </tr>
             ))}
           </tbody>
@@ -179,8 +187,8 @@ function InvoicePreview({ doc }: { doc: InvoiceDocument }) {
           <strong>{euro(t.net)}</strong>
         </div>
         {t.summaries.map((s) => (
-          <div key={s.rate} className="flex justify-between">
-            <span>IVA {s.rate}%</span>
+          <div key={s.key} className="flex justify-between">
+            <span>IVA {vatLabelFor(s.rate, s.natura)}</span>
             <span>{euro(s.tax)}</span>
           </div>
         ))}
@@ -236,7 +244,7 @@ export function InvoiceWorkspace({ name, cashLink }: { name: string; cashLink: b
       seller: data.seller,
       buyer,
       date: dateToday(),
-      lines: [blankLine()],
+      lines: [blankLine(data.seller.regime)],
       pricesIncludeVat: true,
       note: "",
       source: "",
@@ -494,8 +502,19 @@ export function InvoiceWorkspace({ name, cashLink }: { name: string; cashLink: b
             <div className="mt-5 grid gap-4 sm:grid-cols-2">
               <label className="grid gap-1 text-sm font-semibold">
                 Regime fiscale
-                <select className={field} value="RF01" disabled>
-                  <option>RF01 · Regime ordinario</option>
+                <select
+                  aria-label="Regime fiscale"
+                  className={field}
+                  value={selectedProfile.regime}
+                  onChange={(e) =>
+                    setProfile({ ...selectedProfile, regime: e.target.value as FiscalRegime })
+                  }
+                >
+                  {FISCAL_REGIMES.map((r) => (
+                    <option key={r.code} value={r.code}>
+                      {r.label}
+                    </option>
+                  ))}
                 </select>
               </label>
               <label className="grid gap-1 text-sm font-semibold">
@@ -514,8 +533,9 @@ export function InvoiceWorkspace({ name, cashLink }: { name: string; cashLink: b
               </label>
             </div>
             <p className="mt-4 text-sm text-muted-foreground">
-              Fatture ordinarie italiane tra privati, con IVA 4%, 5%, 10% o 22%. Serie separata RF;
-              conferma regime, aliquote e numerazione con il commercialista.
+              Supporta tutti i regimi fiscali italiani (ordinario, forfettario, minimi, regimi
+              speciali) e tutti i comparti IVA (4%, 5%, 10%, 22% e 0% con nature N1–N7). Serie
+              separata RF; conferma regime, aliquote e numerazione con il commercialista.
             </p>
             <Button
               className="mt-6 h-12"
@@ -654,20 +674,28 @@ export function InvoiceWorkspace({ name, cashLink }: { name: string; cashLink: b
                           <select
                             aria-label={`IVA riga ${i + 1}`}
                             className={field}
-                            value={l.vat}
-                            onChange={(e) =>
+                            value={lineCompartmentKey(l)}
+                            onChange={(e) => {
+                              const comp = VAT_COMPARTMENTS.find((c) => c.key === e.target.value);
+                              if (!comp) return;
                               update({
                                 lines: p.lines.map((r, j) =>
                                   j === i
-                                    ? { ...r, vat: Number(e.target.value) as InvoiceLine["vat"] }
+                                    ? {
+                                        description: r.description,
+                                        qty: r.qty,
+                                        price: r.price,
+                                        vat: comp.vat,
+                                        ...(comp.natura ? { natura: comp.natura } : {}),
+                                      }
                                     : r,
                                 ),
-                              })
-                            }
+                              });
+                            }}
                           >
-                            {[4, 5, 10, 22].map((n) => (
-                              <option key={n} value={n}>
-                                {n}%
+                            {VAT_COMPARTMENTS.map((c) => (
+                              <option key={c.key} value={c.key}>
+                                {c.label}
                               </option>
                             ))}
                           </select>
@@ -685,7 +713,7 @@ export function InvoiceWorkspace({ name, cashLink }: { name: string; cashLink: b
                     ))}
                     <Button
                       variant="outline"
-                      onClick={() => update({ lines: [...p.lines, blankLine()] })}
+                      onClick={() => update({ lines: [...p.lines, blankLine(p.seller.regime)] })}
                     >
                       <Plus size={18} />
                       Aggiungi riga
@@ -741,8 +769,8 @@ export function InvoiceWorkspace({ name, cashLink }: { name: string; cashLink: b
                     <strong>{euro(t.net)}</strong>
                   </div>
                   {t.summaries.map((s) => (
-                    <div key={s.rate} className="mt-2 flex justify-between">
-                      <span>IVA {s.rate}%</span>
+                    <div key={s.key} className="mt-2 flex justify-between">
+                      <span>IVA {vatLabelFor(s.rate, s.natura)}</span>
                       <span>{euro(s.tax)}</span>
                     </div>
                   ))}

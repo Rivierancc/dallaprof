@@ -4,9 +4,12 @@ import {
   cleanInvoiceMode,
   invoiceAllowed,
   invoiceTotals,
+  invoiceXml,
   validateInvoiceReady,
   validItalianTaxCode,
   validItalianVat,
+  FISCAL_REGIMES,
+  VAT_COMPARTMENTS,
   EMPTY_PARTY,
   EMPTY_SELLER,
   type InvoicePayload,
@@ -104,5 +107,35 @@ describe("Riviera Fattura", () => {
   });
   it("non accetta una data inesistente", () => {
     expect(() => validateInvoiceReady({ ...payload, date: "2026-02-30" })).toThrow();
+  });
+  it("supporta regime forfettario RF19 con natura N2.2 nell’XML senza EsigibilitaIVA", () => {
+    const forfettario: InvoicePayload = {
+      ...payload,
+      seller: { ...payload.seller, regime: "RF19" },
+      lines: [{ description: "Consulenza", qty: 1, price: 250, vat: 0, natura: "N2.2" }],
+    };
+    const xml = invoiceXml(forfettario);
+    expect(xml).toContain("<RegimeFiscale>RF19</RegimeFiscale>");
+    expect(xml).toContain("<AliquotaIVA>0.00</AliquotaIVA><Natura>N2.2</Natura>");
+    expect(xml).toContain("<RiferimentoNormativo>Regime forfettario art. 1 c. 54-89 L. 190/2014</RiferimentoNormativo>");
+    expect(xml).not.toContain("<EsigibilitaIVA>");
+    expect(invoiceTotals(forfettario)).toMatchObject({ net: 250, tax: 0, total: 250 });
+  });
+  it("separa nel riepilogo due righe a 0% con nature diverse e blocca 0% senza natura", () => {
+    const multi: InvoicePayload = {
+      ...payload,
+      lines: [
+        { description: "Prestazione esente", qty: 1, price: 100, vat: 0, natura: "N4" },
+        { description: "Marca da bollo", qty: 1, price: 2, vat: 0, natura: "N1" },
+      ],
+    };
+    const totals = invoiceTotals(multi);
+    expect(totals.summaries).toHaveLength(2);
+    expect(totals.summaries.map((s) => s.natura)).toEqual(["N1", "N4"]);
+    expect(() =>
+      validateInvoiceReady({ ...payload, lines: [{ description: "X", qty: 1, price: 10, vat: 0 }] }),
+    ).toThrow();
+    expect(FISCAL_REGIMES.length).toBeGreaterThanOrEqual(18);
+    expect(VAT_COMPARTMENTS.some((c) => c.natura === "N6.7")).toBe(true);
   });
 });

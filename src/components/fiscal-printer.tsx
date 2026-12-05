@@ -3,7 +3,7 @@ import { Cable, CircleCheck, LoaderCircle, Printer, Save, ShieldAlert, X } from 
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { StaffChip } from "@/components/staff-nav";
-import { DEFAULT_FISCAL_CONFIG, fiscalConfigKey, fiscalEndpoint, readFiscalConfig, sendFiscalCommand, type FiscalConfig, type FiscalReply } from "@/lib/epson-fiscal";
+import { DEFAULT_FISCAL_CONFIG, FISCAL_DEPARTMENTS, fiscalConfigKey, fiscalEndpoint, readFiscalConfig, sendFiscalCommand, type FiscalConfig, type FiscalReply } from "@/lib/epson-fiscal";
 
 export function FiscalPrinter({
   verifyStaff, onConfigChange, open, onOpenChange, hideTrigger = false,
@@ -106,7 +106,7 @@ export function FiscalPrinter({
             </label>
             <label className="grid gap-2 text-lg font-bold">Reparto IVA Epson
               <select aria-label="Reparto IVA Epson" value={draft.department} onChange={(e) => edit({ ...draft, department: Number(e.target.value) })} className="w-full rounded-md border border-input bg-muted px-3 py-3 font-normal">
-                {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => <option key={n} value={n}>Reparto {n}</option>)}
+                {FISCAL_DEPARTMENTS.map((d) => <option key={d.id} value={d.id}>{d.label}</option>)}
               </select>
             </label>
           </div>

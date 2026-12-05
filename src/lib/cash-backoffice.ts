@@ -47,7 +47,7 @@ export type CashDrawerBalance = {
 };
 
 export const CASH_BOOK_CATEGORIES: Record<CashBookKind, readonly string[]> = {
-  expense: ['Spesa alimentare', 'Fornitori', 'Materiali / Pulizia', 'Manutenzione', 'Altro acquisto'],
+  expense: ['Spesa alimentare', 'Produzione artigianale / Laboratorio', 'Merce da rivendita', 'Fornitori', 'Materiali / Pulizia', 'Manutenzione', 'Altro acquisto'],
   withdrawal: ['Versamento banca', 'Prelievo titolare', 'Cambio moneta', 'Altro prelievo'],
   float: ['Fondo cassa iniziale', 'Rabbocco spiccioli', 'Versamento in cassa'],
 };
