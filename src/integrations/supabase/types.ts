@@ -424,6 +424,7 @@ export type Database = {
           news: NonNullable<Json>
           offers_title: string
           offers_title_tr: NonNullable<Json>
+          reservation_lead_days: number
           restaurant: NonNullable<Json>
           settings: NonNullable<Json>
           updated_at: string
@@ -442,6 +443,7 @@ export type Database = {
           news?: NonNullable<Json>
           offers_title?: string
           offers_title_tr?: NonNullable<Json>
+          reservation_lead_days?: number
           restaurant?: NonNullable<Json>
           settings?: NonNullable<Json>
           updated_at?: string
@@ -459,6 +461,7 @@ export type Database = {
           news?: NonNullable<Json>
           offers_title?: string
           offers_title_tr?: NonNullable<Json>
+          reservation_lead_days?: number
           restaurant?: NonNullable<Json>
           settings?: NonNullable<Json>
           updated_at?: string
@@ -1258,6 +1261,72 @@ export type Database = {
           products?: NonNullable<Json>
         }
         Relationships: []
+      }
+      venue_reservations: {
+        Row: {
+          created_at: string
+          customer_name: string
+          customer_phone: string
+          deposit: number
+          guests: number
+          id: string
+          items: NonNullable<Json>
+          kind: string
+          notes: string
+          remind_mode: string
+          reservation_date: string
+          reservation_time: string
+          status: string
+          total_estimate: number
+          updated_at: string
+          venue_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          customer_name: string
+          customer_phone?: string
+          deposit?: number
+          guests?: number
+          id?: string
+          items?: NonNullable<Json>
+          kind?: string
+          notes?: string
+          remind_mode?: string
+          reservation_date: string
+          reservation_time: string
+          status?: string
+          total_estimate?: number
+          updated_at?: string
+          venue_id: string
+        }
+        Update: {
+          created_at?: string
+          customer_name?: string
+          customer_phone?: string
+          deposit?: number
+          guests?: number
+          id?: string
+          items?: NonNullable<Json>
+          kind?: string
+          notes?: string
+          remind_mode?: string
+          reservation_date?: string
+          reservation_time?: string
+          status?: string
+          total_estimate?: number
+          updated_at?: string
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "venue_reservations_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       venue_sumup: {
         Row: {

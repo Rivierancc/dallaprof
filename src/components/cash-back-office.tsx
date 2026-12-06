@@ -5,14 +5,17 @@ import {
   AlertTriangle,
   ArrowLeft,
   Bike,
+  BookOpen,
   Building2,
   ClipboardList,
   ExternalLink,
+  FileText,
   History,
   KeyRound,
   Lock,
   Package,
   Palette,
+  Presentation,
   Printer,
   UtensilsCrossed,
   Wallet,
@@ -47,7 +50,7 @@ const TABS: { key: TabKey; label: string; icon: typeof Wallet }[] = [
   { key: 'accesso', label: 'Accesso Cassa', icon: KeyRound },
 ];
 
-export function CashBackOffice({ name }: { name: string }) {
+export function CashBackOffice({ name, invoicesEnabled = false }: { name: string; invoicesEnabled?: boolean }) {
   const qc = useQueryClient();
   const [tab, setTab] = useState<TabKey>('incassi');
   const [notice, setNotice] = useState('');
@@ -143,6 +146,18 @@ export function CashBackOffice({ name }: { name: string }) {
               </Button>
             );
           })}
+          <p className="cash-section-label mt-4">STRUMENTI E GUIDE</p>
+          {invoicesEnabled && (
+            <Button asChild variant="ghost" className="cash-category">
+              <Link to="/fatture"><FileText size={20} className="shrink-0" /><span>Riviera Fattura</span></Link>
+            </Button>
+          )}
+          <Button asChild variant="ghost" className="cash-category">
+            <Link to="/manuale" hash="cassa-banco"><BookOpen size={20} className="shrink-0" /><span>Istruzioni</span></Link>
+          </Button>
+          <Button asChild variant="ghost" className="cash-category">
+            <Link to="/presentazione"><Presentation size={20} className="shrink-0" /><span>Presentazione</span></Link>
+          </Button>
         </nav>
 
         <main className="cash-bo-content">

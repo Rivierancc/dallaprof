@@ -4,7 +4,7 @@ import { useServerFn } from '@tanstack/react-start';
 import { cashInvoiceSeed, INVOICE_SEED_KEY } from '@/lib/invoices';
 import { browserSlug } from '@/lib/venue';
 import { Link, useBlocker, useNavigate } from '@tanstack/react-router';
-import { Archive, AlertTriangle, BookOpen, ChevronLeft, ChevronRight, Settings, Plus, Minus, Trash2, Split, X, Search, Maximize, ReceiptText, FileText, FolderOpen, ShoppingBag, Store, Utensils, Wallet, Printer, Monitor, ChefHat, Building2, Lock } from 'lucide-react';
+import { Archive, AlertTriangle, CalendarDays, ChevronLeft, ChevronRight, Settings, Plus, Minus, Trash2, Split, X, Search, Maximize, ReceiptText, FileText, FolderOpen, ShoppingBag, Store, Utensils, Wallet, Printer, Monitor, ChefHat, Building2, Lock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { archiveCashTab, cashData, deleteCashTab, openTotemOrder, payCashTab, saveCashTab, sendCashTabToKitchen } from '@/lib/cash-bank.functions';
 import { canDeleteCashTab, cashDirectDeliveryPayload, cashIsTotemTab, cashKitchenButtonLabel, cashLeaveAction, cashLineNotes, cashMethodLabel, cashPayButtonLabel, cashReference, cashTotal, defaultCategoryColor, OFFERS_CATEGORY, pageProducts, splitCashLine, type CashLine, type CashTab } from '@/lib/cash-bank';
@@ -43,6 +43,9 @@ import { closeTab as closeSalaTabFn, salaState, type OpenTab } from '@/lib/sala.
 import { companyQuery } from '@/components/company-identity';
 import { bannerQueryOptions } from '@/components/display-banner';
 import { CashDeleteSlide } from '@/components/cash-delete-slide';
+import { CashReservationAlert } from '@/components/cash-reservation-alert';
+import { CashReservationsModal } from '@/components/cash-reservations-modal';
+import type { ReservationRecord } from '@/lib/reservations';
 
 export function CashBank({ name }: { name: string }) {
  const navigate = useNavigate();
@@ -91,6 +94,7 @@ const [retryingFiscal, setRetryingFiscal] = useState(false);
  const [settings, setSettings] = useState(false); const [openTabs, setOpenTabs] = useState(false); const [payScreen, setPayScreen] = useState(false);
  const [demoMode, setDemoMode] = useState(false);
  const [closeModal, setCloseModal] = useState(false);
+ const [reservationsModal, setReservationsModal] = useState<{ open: boolean; date?: string }>({ open: false });
  const [sumupCfg, setSumupCfg] = useState<SumupAirConfig>(DEFAULT_SUMUP_AIR_CONFIG);
  const [pendingPosTx, setPendingPosTx] = useState<PendingSumupAirTx | null>(null);
  const [posError, setPosError] = useState('');
@@ -671,7 +675,7 @@ const fiscalBanner = pendingFiscal ? (
  };
  return <div className={`cash-bank bg-background text-foreground${channel === 'deliveroo' ? ' cash-deliveroo' : channel === 'justeat' ? ' cash-justeat' : ''}`}>
   <header className="cash-header border-b bg-card">
-    <div className="flex min-w-0 items-center gap-3"><Button variant="outline" size="icon" aria-label="Back Office e impostazioni" title="Back Office e impostazioni" className="cash-icon" onClick={() => setSettings(!settings)}><Settings size={20}/></Button><Button asChild variant="outline" size="icon" aria-label="Istruzioni Cassa" title="Istruzioni Cassa" className="cash-icon"><Link to="/manuale" hash="cassa-banco"><BookOpen size={20}/></Link></Button><span className="cash-brand-icon">{channel === 'deliveroo' ? <DeliverooIcon size={24}/> : channel === 'justeat' ? <JustEatIcon size={24}/> : <Store size={24}/>}</span><div className="min-w-0"><h1 className="cash-brand-name">{name || 'Cassa'}</h1><p className="text-sm text-muted-foreground">{channel === 'deliveroo' ? 'Deliveroo' : channel === 'justeat' ? 'Just Eat' : 'Cassa'} <span className="ml-2 text-xs">· Incassi e scontrini</span></p></div></div>
+    <div className="flex min-w-0 items-center gap-3"><Button variant="outline" size="icon" aria-label="Back Office e impostazioni" title="Back Office e impostazioni" className="cash-icon" onClick={() => setSettings(!settings)}><Settings size={20}/></Button><span className="cash-brand-icon">{channel === 'deliveroo' ? <DeliverooIcon size={24}/> : channel === 'justeat' ? <JustEatIcon size={24}/> : <Store size={24}/>}</span><div className="min-w-0"><h1 className="cash-brand-name">{name || 'Cassa'}</h1><p className="text-sm text-muted-foreground">{channel === 'deliveroo' ? 'Deliveroo' : channel === 'justeat' ? 'Just Eat' : 'Cassa'} <span className="ml-2 text-xs">· Incassi e scontrini</span></p></div></div>
     <div className="flex items-center gap-2">
       <Button variant="outline" disabled={busy} onClick={() => void openTabsList()} className="cash-command cash-command-orders"><FolderOpen size={22}/><span>Ordini aperti</span><span className="cash-count">{data.tabs.length + salaTabs.length}</span></Button>
       <Button variant="outline" disabled={busy} onClick={() => void requestTab('new')} className="cash-command cash-command-new"><Plus size={22}/><span>Nuovo cliente</span></Button>
@@ -679,13 +683,12 @@ const fiscalBanner = pendingFiscal ? (
   </header>
   {settings && <div className="cash-settings border-b bg-card">
     <Button asChild><Link to="/back-office"><Building2 size={18}/>Back Office</Link></Button>
-    <Button asChild variant="outline"><Link to="/manuale" hash="cassa-banco"><BookOpen size={18}/>Istruzioni</Link></Button>
-    {data.channels.invoicesEnabled && <Button asChild variant="outline"><Link to="/fatture"><FileText size={18}/>Riviera Fattura</Link></Button>}
-    {demoMode && <Button asChild variant="outline"><Link to="/presentazione"><BookOpen size={18}/>Presentazione</Link></Button>}
+    <Button variant="outline" onClick={() => { setSettings(false); setReservationsModal({ open: true }); }}><CalendarDays size={18}/>Prenotazioni</Button>
     <Button variant="destructive" disabled={busy} onClick={async () => { const res = await ensureSavedBeforeLeave(); if (res !== 'failed') { setSettings(false); setCloseModal(true); } }}><Lock size={18}/>Chiudi cassa</Button>
     <Button variant="outline" onClick={async () => { if (document.fullscreenElement) await document.exitFullscreen(); else await document.documentElement.requestFullscreen().catch(() => setMessage('Schermo intero non disponibile')); }}><Maximize size={18}/>Schermo intero</Button>
   </div>}
   {closeModal && <CashCloseModal onClose={() => setCloseModal(false)} />}
+  <CashReservationAlert onOpenCalendar={(dateIso) => setReservationsModal({ open: true, ...(dateIso ? { date: dateIso } : {}) })} />
   {demoMode && (
     <div role="status" className="cash-demo-banner">
       <span className="flex items-center gap-2">
@@ -906,6 +909,42 @@ const fiscalBanner = pendingFiscal ? (
  {deleteConfirm && <div className="cash-modal-backdrop cash-close-backdrop"><section role="dialog" aria-modal="true" aria-label="Elimina conto" className="cash-modal cash-close-panel bg-card"><h2 className="text-xl font-bold">Eliminare definitivamente questo conto?</h2><p className="my-5">Il conto e l’eventuale comanda collegata saranno cancellati definitivamente dal sistema, senza lasciare traccia in Cassa, Cucina o Back Office. L’operazione non può essere annullata.</p><div className="cash-delete-actions"><Button variant="outline" className="cash-delete-back" disabled={busy} onClick={() => setDeleteConfirm(false)}><ChevronLeft size={22}/>Indietro</Button><CashDeleteSlide disabled={busy} onConfirm={() => { void (async () => { setBusy(true); try { await removeTab({ data: { id, revision } }); await qc.invalidateQueries({ queryKey: cashQueryOptions.queryKey }); setDeleteConfirm(false); loadTab('new'); setMessage('Conto eliminato dal sistema.'); } catch (error) { setMessage(error instanceof Error ? error.message : 'Eliminazione non riuscita'); setDeleteConfirm(false); } finally { setBusy(false); } })(); }} /></div></section></div>}
  {detail && <CashProductDetail key={detail.line?.id ?? `${detail.product.id}-${detail.asMenu ? 'm' : 's'}`} product={detail.product} allProducts={allProducts} line={detail.line} ingredients={menu.ingredients} initialAsMenu={Boolean(detail.asMenu)} onClose={()=>setDetail(null)} onConfirm={line=>{if (!detail.line) { const check = canAddProductToChannel(line.productId, lines.map(l => l.productId), deliverooIds, justeatIds); if (!check.ok) { setMessage(check.reason); setDetail(null); return; } } if (deliverooIds.includes(line.productId) || justeatIds.includes(line.productId)) setDineOption('asporto'); update(detail.line ? lines.map(l=>l.id===line.id?line:l) : [...lines,line]);setDetail(null);}}/>}
  {compose && <CashComposeDetail key={compose.line?.id ?? compose.category.id} category={compose.category} line={compose.line} ingredients={menu.ingredients} onClose={()=>setCompose(null)} onConfirm={line=>{if (!compose.line && currentTabChannel !== 'shop') { setMessage(`Non puoi aggiungere prodotti del locale in un conto ${currentTabChannel === 'justeat' ? 'Just Eat' : 'Deliveroo'}.`); setCompose(null); return; } update(compose.line ? lines.map(l=>l.id===line.id?line:l) : [...lines,line]);setCompose(null);}}/>}
+  {reservationsModal.open && (
+    <CashReservationsModal
+      {...(reservationsModal.date ? { initialDate: reservationsModal.date } : {})}
+      menuProducts={baseMenu.products.map((p) => ({ id: p.id, name: p.name, price: p.price }))}
+      onClose={() => setReservationsModal({ open: false })}
+      onOpenInCash={async (res: ReservationRecord) => {
+        const leave = await ensureSavedBeforeLeave();
+        if (leave === 'failed') return;
+        loadTab('new', '', 'shop');
+        setChannel('shop');
+        setCategory(firstCategoryFor('shop'));
+        setLabel(`${res.customer_name} (${res.reservation_time})`);
+        setDineOption('asporto');
+        const matched: CashLine[] = [];
+        const customOnly: string[] = [];
+        for (const it of res.items) {
+          const prod = baseMenu.products.find((p) => p.name.toLocaleLowerCase('it') === it.name.toLocaleLowerCase('it'));
+          if (prod) {
+            matched.push({ id: crypto.randomUUID(), productId: prod.id, name: prod.name, qty: it.qty, unitPrice: prod.price, removed: [], extras: [], choices: [], note: res.notes });
+          } else {
+            customOnly.push(`${it.qty}× ${it.name}`);
+          }
+        }
+        if (matched.length > 0) {
+          setLines(matched);
+          setDirty(true);
+        }
+        setReservationsModal({ open: false });
+        if (customOnly.length > 0) {
+          setMessage(`Prenotazione ${res.customer_name} aperta. Voci fuori menu da inserire: ${customOnly.join(', ')}.`);
+        } else {
+          setMessage(`Prenotazione di ${res.customer_name} caricata in Cassa.`);
+        }
+      }}
+    />
+  )}
   {receiptModal}
  </div>;
 }

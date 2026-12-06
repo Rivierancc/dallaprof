@@ -36,9 +36,10 @@ export const cashStatus = createServerFn({ method: 'GET' }).handler(async () => 
   const { cashAccessStatus } = await import('@/lib/staff.server');
   const access = await cashAccessStatus();
   const db = await (await import('@/lib/venue.server')).venueAdmin();
-  const { data } = await db.from('license').select('cash_mode,business_name,status,expires_at,cash_slide_unlock').single();
+  const { data } = await db.from('license').select('cash_mode,business_name,status,expires_at,cash_slide_unlock,invoice_mode').single();
   const enabled = isCashLicenseEnabled(data);
   const slideUnlock = enabled && Boolean(data?.cash_slide_unlock);
+  const invoicesEnabled = (data?.invoice_mode ?? 'off') !== 'off';
   let logoUrl = '';
   if (access.unlocked || slideUnlock) {
     const { data: banner } = await db.from('kiosk_banner').select('company_logo_path').maybeSingle();
@@ -55,6 +56,7 @@ export const cashStatus = createServerFn({ method: 'GET' }).handler(async () => 
     enabled,
     name: access.unlocked || slideUnlock ? (data?.business_name ?? '') : '',
     slideUnlock,
+    invoicesEnabled,
     logoUrl,
   };
 });
