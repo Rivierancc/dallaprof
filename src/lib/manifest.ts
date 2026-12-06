@@ -1,4 +1,5 @@
-import { slugFromPath, stripSlug } from "@/lib/venue";
+import { stripSlug } from "@/lib/venue";
+import { iconHrefFor } from "@/lib/section-icons";
 
 const SAFE_PATH = /^\/[a-zA-Z0-9/_-]{0,119}$/;
 
@@ -34,13 +35,11 @@ export function manifestHrefFor(startPath: string, venueName?: string): string {
 /** Costruisce il Web App Manifest specifico per la pagina e il locale corrente. */
 export function buildWebManifest(rawStart: string | null | undefined, rawName?: string | null) {
   const startUrl = safeStartPath(rawStart);
-  const slug = slugFromPath(startUrl);
   const routePath = stripSlug(startUrl).path;
   const meta = ROUTE_META[routePath] ?? { shortName: "Riviera Menu", bg: "#2a211a", theme: "#2a211a" };
   const venue = rawName?.replace(/[\r\n<>]/g, "").trim().slice(0, 60) || "";
   const shortName = meta.shortName;
   const name = venue && routePath !== "/" ? `${shortName} · ${venue}` : venue || shortName;
-  const iconHref = slug ? `/api/public/icon?v=${encodeURIComponent(slug)}` : "/api/public/icon";
 
   return {
     id: startUrl,
@@ -52,8 +51,8 @@ export function buildWebManifest(rawStart: string | null | undefined, rawName?: 
     background_color: meta.bg,
     theme_color: meta.theme,
     icons: [
-      { src: iconHref, sizes: "192x192", type: "image/png", purpose: "any" },
-      { src: iconHref, sizes: "512x512", type: "image/png", purpose: "any" },
+      { src: iconHrefFor(startUrl, 192), sizes: "192x192", type: "image/png", purpose: "any" },
+      { src: iconHrefFor(startUrl, 512), sizes: "512x512", type: "image/png", purpose: "any" },
     ],
   };
 }

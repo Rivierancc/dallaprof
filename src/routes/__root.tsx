@@ -19,6 +19,7 @@ import { UsageTracker } from "@/components/usage-tracker";
 import { Toaster } from "@/components/ui/sonner";
 import { licenseQueryOptions } from "@/lib/license";
 import { manifestHrefFor } from "@/lib/manifest";
+import { iconHrefFor } from "@/lib/section-icons";
 import { stripSlug } from "@/lib/venue";
 import { pageSlug } from "@/lib/venue-iso";
 
@@ -125,8 +126,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "stylesheet",
         href: appCss,
       },
-      { rel: "icon", type: "image/png", href: "/api/public/icon" },
-      { rel: "apple-touch-icon", href: "/api/public/icon" },
+      { rel: "icon", type: "image/png", href: iconHrefFor(loaderData?.startUrl ?? "/") },
+      { rel: "apple-touch-icon", sizes: "180x180", href: iconHrefFor(loaderData?.startUrl ?? "/", 180) },
       { rel: "manifest", href: manifestHrefFor(loaderData?.startUrl ?? "/", loaderData?.venueName) },
     ],
   }),
@@ -156,9 +157,8 @@ function RootComponent() {
   const location = useLocation();
   // Icona della scheda e manifest web: allineati al locale e alla pagina aperti.
   useEffect(() => {
-    const seg = window.location.pathname.split("/")[1] ?? "";
-    const href = `/api/public/icon?v=${encodeURIComponent(seg)}`;
     document.querySelectorAll<HTMLLinkElement>('link[rel="icon"],link[rel="apple-touch-icon"]').forEach((l) => {
+      const href = iconHrefFor(window.location.pathname, l.rel === "apple-touch-icon" ? 180 : 64);
       if (l.getAttribute("href") !== href) l.setAttribute("href", href);
     });
     const manifestHref = manifestHrefFor(window.location.pathname, venueName);

@@ -10,14 +10,14 @@ describe("web app manifest per schermata", () => {
     expect(m.short_name).toBe("Cassa Banco");
     expect(m.name).toBe("Cassa Banco · Dalla Prof");
     expect(m.display).toBe("standalone");
-    expect(m.icons[0]?.src).toBe("/api/public/icon");
+    expect(m.icons[0]?.src).toBe("/api/public/icon?v=dallaprof&section=cash&size=192");
   });
 
   it("mantiene la sigla locale per altri locali come /iemme/cassa-banco", () => {
     const m = buildWebManifest("/iemme/cassa-banco", "Iemme System");
     expect(m.start_url).toBe("/iemme/cassa-banco");
     expect(m.short_name).toBe("Cassa Banco");
-    expect(m.icons[0]?.src).toBe("/api/public/icon?v=iemme");
+    expect(m.icons[0]?.src).toBe("/api/public/icon?v=iemme&section=cash&size=192");
   });
 
   it("rifiuta percorsi non validi o esterni e ripiega su /", () => {
