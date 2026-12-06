@@ -79,7 +79,7 @@ function Presentation() {
       </div>
       <p className="mt-3 max-w-2xl text-lg leading-relaxed text-muted-foreground">{t.intro}</p>
       <div className="mt-6 flex flex-wrap gap-3">
-        {presentationTrials(mode, cashMode).map((path) => <Button key={path} asChild><Link to={path}>{path === "/sala" ? t.ctaTablet : path === "/cassa-banco" ? t.ctaCash : t.ctaKiosk}<ArrowRight className="size-4" /></Link></Button>)}
+        {presentationTrials(mode, cashMode).map((path) => <Button key={path} asChild><Link to={path}>{path === "/sala" ? t.ctaTablet : path === "/cassa" ? t.ctaCash : t.ctaKiosk}<ArrowRight className="size-4" /></Link></Button>)}
         {availableGuides(mode).map((guide) => <Button key={guide} asChild variant="outline"><Link to="/manuale" search={{ guida: guide }}>{guide === "restaurant" ? t.manualRestaurant : t.manualFastFood}</Link></Button>)}
       </div>
     </section>

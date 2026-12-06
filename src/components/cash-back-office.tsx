@@ -109,7 +109,7 @@ export function CashBackOffice({ name }: { name: string }) {
             <Lock size={18} /><span>Chiudi cassa</span>
           </Button>
           <Button asChild variant="outline" className="cash-command">
-            <Link to="/cassa-banco"><ArrowLeft size={18} />Torna alla Cassa</Link>
+            <Link to="/cassa"><ArrowLeft size={18} />Torna alla Cassa</Link>
           </Button>
         </div>
       </header>

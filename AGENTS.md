@@ -54,3 +54,5 @@
 - Invoice preparation atomically assigns annual RF numbers and stores immutable XML under a license-row lock; why: concurrent workstations and retries must not duplicate numbers.
 - Till-to-invoice handoff copies a draft only and never settles, prints RT, or writes cash revenue; why: invoicing must not silently double fiscal documents or receipts.
 - Keep invoice models browser-safe and query options in a separate module with static server-function imports; why: shared license helpers must not pull RPC implementations into the client graph.
+
+- `/cassa` is the only till; why: avoid duplicate UI.

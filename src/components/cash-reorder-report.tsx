@@ -80,7 +80,7 @@ export function CashReorderReport({ name, embedded = false }: { name: string; em
       <header className={embedded ? 'cash-bo-card bg-card flex flex-wrap items-center justify-between gap-4 print:hidden' : 'cash-open-header border-b bg-card print:hidden'}>
         {!embedded && (
           <Button asChild variant="outline" className="cash-command">
-            <Link to="/cassa-banco"><ArrowLeft size={20} />Torna alla Cassa Banco</Link>
+            <Link to="/cassa"><ArrowLeft size={20} />Torna alla Cassa Banco</Link>
           </Button>
         )}
         <div className="min-w-0 flex-1">

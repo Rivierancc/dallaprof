@@ -4,7 +4,6 @@ export type PresentationPath =
   | "/"
   | "/menu-digitale"
   | "/cassa"
-  | "/cassa-banco"
   | "/back-office"
   | "/cucina"
   | "/display"
@@ -98,11 +97,10 @@ export const PRESENTATION_COPY: Record<Language, PresentationCopy> = {
     openPage: "Apri {name}", footer: "Software: {software} · Presentazione preparata per {venue}",
     returnLabel: "Torna alla presentazione", languageLabel: "Lingua",
     pages: {
-      "/cassa-banco": { name: "Cassa Banco", description: "Prendi e modifica gli ordini, incassa alla romana o alla genovese, applica sconti e omaggi, oppure invia in cucina con Paga dopo. Deliveroo e Just Eat hanno listini separati." },
+      "/cassa": { name: "Cassa Banco", description: "Prendi e modifica gli ordini, incassa alla romana o alla genovese, applica sconti e omaggi, oppure invia in cucina con Paga dopo. Deliveroo e Just Eat hanno listini separati." },
       "/back-office": { name: "Back Office", description: "Resoconto incassi per metodo, prima nota contanti, ordini chiusi e ristampa, riordino, scorte e collegamento alla Gestione Menu." },
       "/": { name: "Totem ordini", description: "Il cliente sceglie i piatti, personalizza ingredienti ed extra e riceve il numero da presentare alla cassa." },
       "/menu-digitale": { name: "Menu digitale", description: "Categorie, foto e prezzi da consultare sul telefono, anche in più lingue. Non raccoglie ordini." },
-      "/cassa": { name: "Punto cassa", description: "Il personale conferma l’incasso in contanti o con carta e invia gli ordini pagati in cucina. Gestisce anche i conti dei tavoli." },
       "/cucina": { name: "Monitor cucina", description: "Comande aggiornate in tempo reale: piatti da preparare, ingredienti, ordini pronti e consegne." },
       "/display": { name: "Tabellone clienti", description: "Mostra i numeri degli ordini in preparazione e pronti da ritirare, con avvisi sonori." },
       "/sala": { name: "Sala e tavoli", description: "I camerieri aprono i tavoli, aggiungono piatti e inviano le comande in cucina; il conto si chiude in cassa." },
@@ -148,11 +146,10 @@ export const PRESENTATION_COPY: Record<Language, PresentationCopy> = {
     openPage: "Open {name}", footer: "Software: {software} · Presentation prepared for {venue}",
     returnLabel: "Back to presentation", languageLabel: "Language",
     pages: {
-      "/cassa-banco": { name: "Counter Till", description: "Take and edit orders, split bills equally or by items, apply discounts and complimentary items, or send to the kitchen with Pay later. Deliveroo and Just Eat use separate catalogs." },
+      "/cassa": { name: "Counter Till", description: "Take and edit orders, split bills equally or by items, apply discounts and complimentary items, or send to the kitchen with Pay later. Deliveroo and Just Eat use separate catalogs." },
       "/back-office": { name: "Back Office", description: "Income by payment method, cash book, closed bills and receipt reprints, restocking, stock and access to Menu Management." },
       "/": { name: "Order kiosk", description: "Customers pick dishes, customize ingredients and extras, and receive a ticket number to pay at the till." },
       "/menu-digitale": { name: "Digital menu", description: "Categories, photos and prices to browse on any phone in multiple languages. Read-only." },
-      "/cassa": { name: "Till / POS", description: "Staff confirm cash or card payments and release paid orders to the kitchen. Also handles table bills." },
       "/cucina": { name: "Kitchen display", description: "Real-time order queue: dishes to cook, ingredients, ready alerts and deliveries." },
       "/display": { name: "Customer display", description: "Shows order numbers in preparation and ready for pickup, with audio chimes." },
       "/sala": { name: "Dining room", description: "Waiters open tables, add courses and send orders to the kitchen; bills are settled at the till." },
@@ -198,11 +195,10 @@ export const PRESENTATION_COPY: Record<Language, PresentationCopy> = {
     openPage: "Ouvrir {name}", footer: "Logiciel : {software} · Présentation préparée pour {venue}",
     returnLabel: "Retour à la présentation", languageLabel: "Langue",
     pages: {
-      "/cassa-banco": { name: "Caisse comptoir", description: "Prenez et modifiez les commandes, partagez les additions à parts égales ou par article, appliquez remises et articles offerts, ou envoyez en cuisine avec Payer plus tard. Catalogues Deliveroo et Just Eat séparés." },
+      "/cassa": { name: "Caisse comptoir", description: "Prenez et modifiez les commandes, partagez les additions à parts égales ou par article, appliquez remises et articles offerts, ou envoyez en cuisine avec Payer plus tard. Catalogues Deliveroo et Just Eat séparés." },
       "/back-office": { name: "Back Office", description: "Encaissements par moyen de paiement, livre de caisse, additions clôturées et réimpression, réapprovisionnement, stocks et accès à la gestion du menu." },
       "/": { name: "Borne de commande", description: "Le client choisit ses plats, personnalise ingrédients et suppléments, puis reçoit son numéro pour payer en caisse." },
       "/menu-digitale": { name: "Menu numérique", description: "Catégories, photos et prix à consulter sur téléphone en plusieurs langues. Sans prise de commande." },
-      "/cassa": { name: "Caisse", description: "Le personnel confirme le paiement en espèces ou par carte et envoie la commande en cuisine. Gère aussi les additions." },
       "/cucina": { name: "Écran cuisine", description: "Commandes en temps réel : plats à préparer, ingrédients, alertes prêt et remises." },
       "/display": { name: "Écran clients", description: "Affiche les numéros en préparation et prêts à retirer, avec signaux sonores." },
       "/sala": { name: "Salle et tables", description: "Les serveurs ouvrent les tables, ajoutent les plats et envoient en cuisine ; l’addition se règle en caisse." },
@@ -248,11 +244,10 @@ export const PRESENTATION_COPY: Record<Language, PresentationCopy> = {
     openPage: "Abrir {name}", footer: "Software: {software} · Presentación preparada para {venue}",
     returnLabel: "Volver a la presentación", languageLabel: "Idioma",
     pages: {
-      "/cassa-banco": { name: "Caja de mostrador", description: "Toma y modifica pedidos, divide la cuenta a partes iguales o por productos, aplica descuentos y obsequios, o envía a cocina con Pagar después. Deliveroo y Just Eat tienen catálogos separados." },
+      "/cassa": { name: "Caja de mostrador", description: "Toma y modifica pedidos, divide la cuenta a partes iguales o por productos, aplica descuentos y obsequios, o envía a cocina con Pagar después. Deliveroo y Just Eat tienen catálogos separados." },
       "/back-office": { name: "Back Office", description: "Ingresos por forma de pago, libro de caja, cuentas cerradas y reimpresión, reposición, existencias y acceso a la gestión del menú." },
       "/": { name: "Tótem de pedidos", description: "El cliente elige platos, personaliza ingredientes y extras, y recibe el número para pagar en caja." },
       "/menu-digitale": { name: "Menú digital", description: "Categorías, fotos y precios para consultar en el móvil en varios idiomas. Solo consulta." },
-      "/cassa": { name: "Caja", description: "El personal confirma el pago en efectivo o tarjeta y envía los pedidos pagados a cocina. También gestiona mesas." },
       "/cucina": { name: "Monitor cocina", description: "Comandas en tiempo real: platos por preparar, ingredientes, pedidos listos y entregas." },
       "/display": { name: "Pantalla clientes", description: "Muestra los números de pedidos en preparación y listos para recoger, con avisos sonoros." },
       "/sala": { name: "Sala y mesas", description: "Los camareros abren mesas, añaden platos y envían comandas a cocina; la cuenta se cierra en caja." },
@@ -298,11 +293,10 @@ export const PRESENTATION_COPY: Record<Language, PresentationCopy> = {
     openPage: "{name} öffnen", footer: "Software: {software} · Präsentation vorbereitet für {venue}",
     returnLabel: "Zurück zur Präsentation", languageLabel: "Sprache",
     pages: {
-      "/cassa-banco": { name: "Thekenkasse", description: "Bestellungen aufnehmen und ändern, Rechnungen gleichmäßig oder nach Artikeln teilen, Rabatte und Gratisartikel anwenden oder mit Später bezahlen an die Küche senden. Getrennte Kataloge für Deliveroo und Just Eat." },
+      "/cassa": { name: "Thekenkasse", description: "Bestellungen aufnehmen und ändern, Rechnungen gleichmäßig oder nach Artikeln teilen, Rabatte und Gratisartikel anwenden oder mit Später bezahlen an die Küche senden. Getrennte Kataloge für Deliveroo und Just Eat." },
       "/back-office": { name: "Back Office", description: "Einnahmen nach Zahlungsart, Kassenbuch, abgeschlossene Rechnungen und Nachdruck, Nachbestellungen, Bestände und Zugang zur Menüverwaltung." },
       "/": { name: "Bestell-Kiosk", description: "Gäste wählen Gerichte, passen Zutaten und Extras an und erhalten ihre Nummer für die Kasse." },
       "/menu-digitale": { name: "Digitales Menü", description: "Kategorien, Fotos und Preise mehrsprachig auf dem Smartphone ansehen. Keine Bestellfunktion." },
-      "/cassa": { name: "Kasse", description: "Personal bestätigt Bar- oder Kartenzahlung und gibt Bestellungen an die Küche frei. Verwaltet auch Tische." },
       "/cucina": { name: "Küchenmonitor", description: "Echtzeit-Bestellungen: zuzubereitende Gerichte, Zutaten, Fertig-Meldungen und Ausgabe." },
       "/display": { name: "Gästeanzeige", description: "Zeigt Bestellnummern in Zubereitung und abholbereit mit Signalton." },
       "/sala": { name: "Service & Tische", description: "Kellner öffnen Tische, erfassen Bestellungen für die Küche; abgerechnet wird an der Kasse." },
@@ -348,11 +342,10 @@ export const PRESENTATION_COPY: Record<Language, PresentationCopy> = {
     openPage: "افتح {name}", footer: "البرنامج: {software} · عرض مُعدّ لـ {venue}",
     returnLabel: "العودة إلى العرض", languageLabel: "اللغة",
     pages: {
-      "/cassa-banco": { name: "كاشير المنضدة", description: "استقبل الطلبات وعدّلها وقسّم الحساب بالتساوي أو حسب الأصناف وطبّق الخصومات والهدايا أو أرسل الطلب للمطبخ للدفع لاحقاً. قوائم Deliveroo وJust Eat منفصلة." },
+      "/cassa": { name: "كاشير المنضدة", description: "استقبل الطلبات وعدّلها وقسّم الحساب بالتساوي أو حسب الأصناف وطبّق الخصومات والهدايا أو أرسل الطلب للمطبخ للدفع لاحقاً. قوائم Deliveroo وJust Eat منفصلة." },
       "/back-office": { name: "المكتب الخلفي", description: "الإيرادات حسب طريقة الدفع ودفتر النقد والحسابات المغلقة وإعادة الطباعة وإعادة الطلب والمخزون والوصول إلى إدارة القائمة." },
       "/": { name: "كشك الطلبات", description: "يختار العميل الأطباق ويخصّص المكونات والإضافات ويستلم رقماً للدفع عند الصندوق." },
       "/menu-digitale": { name: "القائمة الرقمية", description: "فئات وصور وأسعار للتصفح على الهاتف بعدة لغات دون إرسال طلبات." },
-      "/cassa": { name: "نقطة الصندوق", description: "يؤكد الموظفون الدفع نقداً أو بالبطاقة ويرسلون الطلبات المدفوعة إلى المطبخ، مع إدارة فواتير الطاولات." },
       "/cucina": { name: "شاشة المطبخ", description: "الطلبات لحظياً: الأطباق المطلوب تحضيرها، المكونات، تنبيهات الجاهزية والتسليم." },
       "/display": { name: "شاشة العملاء", description: "تعرض أرقام الطلبات قيد التحضير والجاهزة للاستلام مع تنبيهات صوتية." },
       "/sala": { name: "الصالة والطاولات", description: "يفتح النادل الطاولات ويضيف الأطباق ويرسلها للمطبخ، وتُغلق الفاتورة عند الصندوق." },

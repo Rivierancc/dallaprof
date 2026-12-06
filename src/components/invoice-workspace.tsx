@@ -360,7 +360,7 @@ export function InvoiceWorkspace({ name, cashLink }: { name: string; cashLink: b
           </StaffChip>
           {cashLink && (
             <Button asChild variant="outline">
-              <Link to="/cassa-banco">
+              <Link to="/cassa">
                 <ArrowLeft size={16} />
                 Cassa
               </Link>

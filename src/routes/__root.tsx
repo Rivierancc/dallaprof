@@ -93,8 +93,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     if (license.invoice_mode === "standalone" && !["/fatture", "/superadmin", "/manuale"].includes(path) && !path.startsWith("/api/")) {
       throw redirect({ to: "/fatture" });
     }
-    if (license.cash_mode === "standalone" && !["/fatture", "/cassa-banco", "/back-office", "/report-riordino", "/superadmin", "/menu", "/admin", "/manuale", "/scorte", "/cerca-piatti", "/clienti", "/presentazione"].includes(path) && !path.startsWith("/api/")) {
-      throw redirect({ to: "/cassa-banco" });
+    if (license.cash_mode === "standalone" && !["/fatture", "/cassa", "/cassa-banco", "/back-office", "/report-riordino", "/superadmin", "/menu", "/admin", "/manuale", "/scorte", "/cerca-piatti", "/clienti", "/presentazione"].includes(path) && !path.startsWith("/api/")) {
+      throw redirect({ to: "/cassa" });
     }
     const slug = pageSlug();
     const startUrl = slug ? `/${slug}${path === "/" ? "" : path}` : path;

@@ -75,7 +75,7 @@ function Login({ configured }: { configured: boolean }) {
 }
 
 const STATUS: Record<string, [string, string]> = { active: ["Attivo", "bg-green-600"], demo: ["In prova", "bg-yellow-500"], expired: ["Scaduto", "bg-red-600"] };
-const PAGES: [string, string][] = [["", "Totem"], ["/cucina", "Cucina"], ["/cassa", "Cassa"], ["/display", "Tabellone"], ["/menu", "Menu"], ["/admin", "Admin"]];
+const PAGES: [string, string][] = [["", "Totem"], ["/cucina", "Cucina"], ["/display", "Tabellone"], ["/menu", "Menu"], ["/admin", "Admin"]];
 
 function Venues() {
   const router = useRouter();
@@ -128,7 +128,7 @@ function Venues() {
           <div className="flex flex-wrap gap-2">
             {PAGES.filter(([p]) => v.invoice_mode === "standalone" ? false : v.cash_mode === "standalone" ? ["/menu", "/admin"].includes(p) : cleanMode(v.mode) !== "restaurant" || (p !== "" && p !== "/display")).map(([p, l]) => <a key={l} href={`/${v.slug}${p}`} target="_blank" rel="noreferrer" className="rounded-lg border px-3 py-1 text-base">{l} ↗</a>)}
             {v.invoice_mode !== "standalone" && v.cash_mode !== "standalone" && cleanMode(v.mode) !== "fast_food" && <a href={`/${v.slug}/sala`} target="_blank" rel="noreferrer" className="rounded-lg border px-3 py-1 text-base">Sala ↗</a>}
-            {v.invoice_mode !== "standalone" && v.cash_mode !== "off" && <a href={`/${v.slug}/cassa-banco`} target="_blank" rel="noreferrer" className="rounded-lg border px-3 py-1 text-base">Cassa Banco ↗</a>}
+            {v.invoice_mode !== "standalone" && v.cash_mode !== "off" && <a href={`/${v.slug}/cassa`} target="_blank" rel="noreferrer" className="rounded-lg border px-3 py-1 text-base">Cassa Banco ↗</a>}
             <Button asChild variant="outline" size="sm"><a href={`/${v.slug}/fatture`} target="_blank" rel="noreferrer">Riviera Fattura ↗</a></Button>
             {v.invoice_mode !== "standalone" && <PresentationShare slug={v.slug} />}
             <div className="ml-auto flex flex-wrap gap-2">

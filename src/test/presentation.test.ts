@@ -14,8 +14,8 @@ describe("Presentazione indipendente per locale", () => {
     expect(presentationTrials("both")).toEqual(["/", "/sala"]);
   });
   it("aggiunge Prova Cassa Banco quando la cassa è affiancata e la mostra da sola in modalità autonoma", () => {
-    expect(presentationTrials("both", "alongside")).toEqual(["/", "/sala", "/cassa-banco"]);
-    expect(presentationTrials("fast_food", "standalone")).toEqual(["/cassa-banco"]);
+    expect(presentationTrials("both", "alongside")).toEqual(["/", "/sala", "/cassa"]);
+    expect(presentationTrials("fast_food", "standalone")).toEqual(["/cassa"]);
   });
   it("condivide il locale corrente e non quello principale", () => {
     expect(presentationUrl("https://app.dallaprof.food", "damario")).toBe("https://app.dallaprof.food/damario/presentazione");
@@ -40,22 +40,21 @@ describe("Presentazione indipendente per locale", () => {
   });
   it("non propone Cassa Banco e Back Office quando il modulo è spento", () => {
     const paths = presentationPages("both", "IT", "off").map(page => page.path);
-    expect(paths).not.toContain("/cassa-banco");
+    expect(paths).not.toContain("/cassa");
     expect(paths).not.toContain("/back-office");
-    expect(paths).toContain("/cassa");
   });
   it("propone Cassa Banco e Back Office e nasconde la vecchia Cassa quando il modulo è affiancato", () => {
     const pages = presentationPages("both", "IT", "alongside");
-    expect(pages.find(page => page.path === "/cassa-banco")?.access).toBe("staff");
+    expect(pages.find(page => page.path === "/cassa")?.access).toBe("staff");
     expect(pages.find(page => page.path === "/back-office")?.access).toBe("staff");
-    expect(pages.map(page => page.path)).not.toContain("/cassa");
+    expect(pages.filter(page => page.path === "/cassa")).toHaveLength(1);
   });
   it("propone Cassa Banco e Back Office e nasconde la vecchia Cassa in modalità autonoma", () => {
     for (const { code } of LANGUAGES) {
       const paths = presentationPages("fast_food", code, "standalone").map(page => page.path);
-      expect(paths).toContain("/cassa-banco");
+      expect(paths).toContain("/cassa");
       expect(paths).toContain("/back-office");
-      expect(paths).not.toContain("/cassa");
+      expect(paths.filter(path => path === "/cassa")).toHaveLength(1);
     }
   });
   it("include entrambe le esperienze in Fast Food + Ristorante", () => {
@@ -64,7 +63,7 @@ describe("Presentazione indipendente per locale", () => {
     expect(paths).toContain("/sala");
   });
   it("indica il PIN personale per Cassa e Admin e il PIN del tablet per Sala", () => {
-    const pages = presentationPages("both");
+    const pages = presentationPages("both", "IT", "alongside");
     expect(pages.find((page) => page.path === "/cassa")?.access).toBe("staff");
     expect(pages.find((page) => page.path === "/admin")?.access).toBe("staff");
     expect(pages.find((page) => page.path === "/sala")?.access).toBe("tablet");
@@ -94,7 +93,7 @@ describe("Presentazione indipendente per locale", () => {
       expect(copy.subtitle.trim().length).toBeGreaterThan(0);
       expect(copy.ctaCash.trim().length).toBeGreaterThan(0);
       expect(copy.tourCash.trim().length).toBeGreaterThan(0);
-      expect(pages).toHaveLength(13);
+      expect(pages).toHaveLength(12);
       for (const page of pages) {
         expect(page.name.trim().length).toBeGreaterThan(0);
         expect(page.description.trim().length).toBeGreaterThan(0);

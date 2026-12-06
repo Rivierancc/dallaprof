@@ -10,6 +10,8 @@ import {
 
 describe("usage-metrics", () => {
   it("identifica la postazione dal percorso e ignora superadmin e presentazione", () => {
+    expect(surfaceFromPath("/cassa")).toBe("cassa_banco");
+    expect(surfaceFromPath("/iemme/cassa")).toBe("cassa_banco");
     expect(surfaceFromPath("/cassa-banco")).toBe("cassa_banco");
     expect(surfaceFromPath("/dallaprof/cassa-banco")).toBe("cassa_banco");
     expect(surfaceFromPath("/iemme/")).toBe("totem");

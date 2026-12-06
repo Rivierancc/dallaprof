@@ -9,7 +9,7 @@ const ROUTE_META: Record<string, { shortName: string; bg: string; theme: string 
   "/back-office": { shortName: "Back Office", bg: "#f4f4f5", theme: "#f4f4f5" },
   "/report-riordino": { shortName: "Riordino", bg: "#f4f4f5", theme: "#f4f4f5" },
   "/cucina": { shortName: "Cucina", bg: "#2a211a", theme: "#2a211a" },
-  "/cassa": { shortName: "Cassa", bg: "#2a211a", theme: "#2a211a" },
+  "/cassa": { shortName: "Cassa Banco", bg: "#f4f4f5", theme: "#f4f4f5" },
   "/sala": { shortName: "Sala", bg: "#2a211a", theme: "#2a211a" },
   "/display": { shortName: "Display", bg: "#2a211a", theme: "#2a211a" },
   "/menu": { shortName: "Gestione Menu", bg: "#2a211a", theme: "#2a211a" },

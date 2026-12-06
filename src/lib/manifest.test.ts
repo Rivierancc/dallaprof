@@ -2,6 +2,12 @@ import { describe, expect, it } from "vitest";
 import { buildWebManifest, manifestHrefFor, safeStartPath } from "./manifest";
 
 describe("web app manifest per schermata", () => {
+  it("apre Cassa Banco dal collegamento Cassa mantenendo il locale", () => {
+    const manifest = buildWebManifest("/iemme/cassa", "Iemme System");
+    expect(manifest.start_url).toBe("/iemme/cassa");
+    expect(manifest.id).toBe("/iemme/cassa");
+    expect(manifest.icons[0]?.src).toBe("/api/public/icon?v=iemme&section=cash&size=192");
+  });
   it("imposta start_url su /cassa-banco per la Cassa Banco", () => {
     const m = buildWebManifest("/cassa-banco", "Dalla Prof");
     expect(m.start_url).toBe("/cassa-banco");

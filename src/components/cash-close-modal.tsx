@@ -118,7 +118,7 @@ export function CashCloseModal({
         await onAfterClosed();
       } else {
         await router.invalidate();
-        await router.navigate({ to: '/cassa-banco' });
+        await router.navigate({ to: '/cassa' });
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Errore durante la chiusura della cassa.');
@@ -181,7 +181,7 @@ export function CashCloseModal({
             )}
             <div className="flex flex-wrap gap-2 pt-1">
               <Button asChild>
-                <Link to="/cassa-banco">Vai alla Cassa e chiudi i conti</Link>
+                <Link to="/cassa">Vai alla Cassa e chiudi i conti</Link>
               </Button>
               <Button variant="outline" onClick={() => void loadStatus()}>
                 <RefreshCw size={15} />Ricontrolla

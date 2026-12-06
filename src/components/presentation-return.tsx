@@ -32,7 +32,7 @@ export function PresentationReturnButton() {
     }
   }, [pathname]);
 
-  if (["/fatture", "/cassa-banco"].includes(stripSlug(pathname).path) || license?.invoice_mode === "standalone") return null;
+  if (["/fatture", "/cassa", "/cassa-banco"].includes(stripSlug(pathname).path) || license?.invoice_mode === "standalone") return null;
   if (!mounted || !showPresentationReturn(pathname, license?.state, fromPresentation)) return null;
   const label = presentationCopy(language).returnLabel;
 

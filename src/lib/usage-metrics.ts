@@ -43,7 +43,7 @@ export function surfaceFromPath(pathname: string): UsageSurface | null {
     return null;
   }
   if (clean === "/cassa-banco" || clean.startsWith("/cassa-banco/")) return "cassa_banco";
-  if (clean === "/cassa" || clean.startsWith("/cassa/")) return "cassa";
+  if (clean === "/cassa" || clean.startsWith("/cassa/")) return "cassa_banco";
   if (clean === "/" || clean === "/ordine-confermato" || clean === "/menu-digitale" || clean === "/vetrina") return "totem";
   if (clean === "/cucina" || clean.startsWith("/cucina/")) return "cucina";
   if (clean === "/sala" || clean.startsWith("/sala/")) return "sala";

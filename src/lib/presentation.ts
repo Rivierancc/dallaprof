@@ -19,8 +19,7 @@ export type PresentationPage = {
 const PAGE_META: Omit<PresentationPage, "name" | "description">[] = [
   { path: "/", icon: "🖥️", access: "public", mode: "fast_food" },
   { path: "/menu-digitale", icon: "📱", access: "public" },
-  { path: "/cassa", icon: "💳", access: "staff" },
-  { path: "/cassa-banco", icon: "🧾", access: "staff" },
+  { path: "/cassa", icon: "🧾", access: "staff" },
   { path: "/back-office", icon: "🗂️", access: "staff" },
   { path: "/cucina", icon: "👨‍🍳", access: "staff" },
   { path: "/display", icon: "📺", access: "public", mode: "fast_food" },
@@ -43,16 +42,15 @@ export function presentationPages(mode: VenueMode, language: Language = "IT", ca
   const cashOn = cleanCashMode(cashMode) !== "off";
   return PAGE_META
     .filter((page) => !page.mode || mode === "both" || page.mode === mode)
-    .filter((page) => (page.path !== "/cassa-banco" && page.path !== "/back-office") || cashOn)
-    .filter((page) => page.path !== "/cassa" || !cashOn)
+    .filter((page) => (page.path !== "/cassa" && page.path !== "/back-office") || cashOn)
     .map((page) => ({ ...page, ...localized[page.path] }));
 }
 
-export function presentationTrials(mode: VenueMode, cashMode: CashMode = "off"): ("/" | "/sala" | "/cassa-banco")[] {
+export function presentationTrials(mode: VenueMode, cashMode: CashMode = "off"): ("/" | "/sala" | "/cassa")[] {
   const cash = cleanCashMode(cashMode);
-  if (cash === "standalone") return ["/cassa-banco"];
-  const base: ("/" | "/sala" | "/cassa-banco")[] = availableGuides(mode).map((guide) => guide === "restaurant" ? "/sala" : "/");
-  if (cash !== "off") base.push("/cassa-banco");
+  if (cash === "standalone") return ["/cassa"];
+  const base: ("/" | "/sala" | "/cassa")[] = availableGuides(mode).map((guide) => guide === "restaurant" ? "/sala" : "/");
+  if (cash !== "off") base.push("/cassa");
   return base;
 }
 

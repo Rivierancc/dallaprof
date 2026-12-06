@@ -104,3 +104,7 @@
 - [ ] Interfaccia autonoma Riviera Fattura con dati emittente, clienti, bozze, XML e copia di cortesia.
 - [ ] Apertura della fattura dalla cassa con le righe del conto, senza emissione RT automatica o duplicazione incassi.
 - [ ] Controlli permessi, calcoli e flusso reale; aggiornamento manuale.
+
+# Unificazione Cassa
+- [x] Cassa Banco sostituisce la vecchia schermata su /cassa; /cassa-banco reindirizza mantenendo locale, parametri e ancoraggio, verificato su Dalla Prof e Iemme.
+- [x] Navigazione, presentazione e manuale aggiornati; apertura reale e Ordini aperti provati senza incassi, 43 test superati, build OK. Chiarito che apertura tavoli e vista liberi/occupati restano in Sala.
