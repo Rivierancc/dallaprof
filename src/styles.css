@@ -282,7 +282,7 @@ html:has(.presentation-page) { font-size: 16px; }
   letter-spacing: 0;
 }
 
-/* Cassa Banco: normal touch dimensions, isolated from kiosk and staff zoom. */
+/* Cassa: normal touch dimensions, isolated from kiosk and staff zoom. */
 html:has(.cash-bank) { font-size: 16px; }
 .cash-bank {
  --background: #e1e5e7; --foreground: #252c30;

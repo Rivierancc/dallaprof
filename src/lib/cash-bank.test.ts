@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { canDeleteCashTab, cashDirectDeliveryPayload, cashLeaveAction, cashMethodLabel, cashPaidTotal, cashPayButtonLabel, cashReference, cashTotal, cashUnpaidTotal, cleanCashMode, defaultCategoryColor, OFFERS_CATEGORY, pageProducts, priceCashLines, splitCashLine, unpaidLineIds, validCashColor, type CashLine } from './cash-bank';
 const line: CashLine = { id: 'one', productId: 'p', name: 'Panino', price: 7.1, qty: 3, note: '' };
-describe('Cassa Banco', () => {
+describe('Cassa', () => {
  it('il nome occupa il terzo posto e il conto successivo resta Cliente 4',()=>{expect([cashReference('',1),cashReference('',2),cashReference('Mario',3),cashReference('',4)]).toEqual(['Cliente 1','Cliente 2','Mario','Cliente 4']);});
  it('aggiunge tre piatti uguali con extra e sottrazioni senza scontare gli ingredienti tolti',()=>{const rows=priceCashLines([{...line,price:0.01,extras:['Formaggio'],removed:['Cipolla']}],[{id:'p',name:'Panino',price:7.1,sold_out:false,ingredients:['Cipolla'],extras:[{name:'Formaggio',price:1.5}]}]);expect(rows[0]?.price).toBe(8.6);expect(rows[0]?.removed).toEqual(['Cipolla']);expect(rows[0]?.extras).toEqual(['Formaggio']);expect(cashTotal(rows)).toBe(25.8);});
  it('non accetta extra estranei al prodotto',()=>expect(()=>priceCashLines([{...line,extras:['Extra inventato']}],[{id:'p',name:'Panino',price:7.1,sold_out:false}])).toThrow('Extra'));

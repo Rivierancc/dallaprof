@@ -12,7 +12,7 @@ import { venuePageTitle } from "@/lib/page-title";
 import { availableGuides, selectedGuide } from "@/lib/manual-guides";
 import { cleanCashMode } from "@/lib/cash-bank";
 
-const description = "Scopri Riviera Menu Suite: Totem, tablet camerieri, Cassa Banco e Back Office, con menu condiviso e manuali dedicati alle funzioni del locale.";
+const description = "Scopri Riviera Menu Suite: Totem, tablet camerieri, Cassa e Back Office, con menu condiviso e manuali dedicati alle funzioni del locale.";
 
 export const Route = createFileRoute("/presentazione")({
   loader: async ({ context }) => {

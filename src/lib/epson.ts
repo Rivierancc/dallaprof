@@ -215,7 +215,7 @@ export async function printTotemTicket(cfg: PrinterCfg, o: TotemOrderTicket, men
   return sendEposXml(cfg, totemTicketXml(o, menu, { title: header?.title, logo }));
 }
 
-// Scontrino di banco della Cassa Banco: uno per ogni pagamento, documento non fiscale.
+// Scontrino di banco della Cassa: uno per ogni pagamento, documento non fiscale.
 export type CashReceiptLine = { name: string; qty: number; price: number; notes?: string[] };
 export type CashReceipt = {
   reference: string;

@@ -58,7 +58,7 @@ export function BackOfficeSumupAir() {
             <CreditCard size={20} />POS SumUp Air (iPad)
           </h2>
           <p className="text-sm text-muted-foreground">
-            Quando tocchi «Carta» nella Cassa Banco, apre subito l’app SumUp sull’iPad con l’importo esatto e sveglia il lettore Air via Bluetooth. Al termine torna automaticamente in cassa con l’esito.
+            Quando tocchi «Carta» nella Cassa, apre subito l’app SumUp sull’iPad con l’importo esatto e sveglia il lettore Air via Bluetooth. Al termine torna automaticamente in cassa con l’esito.
           </p>
         </div>
         <span className={`rounded-full px-3 py-1 text-xs font-bold ${ready ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground'}`}>

@@ -13,7 +13,7 @@ const FLOAT_SPEED_X = 44;
 const FLOAT_SPEED_Y = 32;
 const FLOAT_MARGIN = 20;
 
-export function closedTillVenueLabel(venueName?: string, fallback = 'Cassa Banco'): string {
+export function closedTillVenueLabel(venueName?: string, fallback = 'Cassa'): string {
   const clean = (venueName ?? '').trim();
   if (!clean) return fallback;
   const lower = clean.toLowerCase();
@@ -24,7 +24,7 @@ export function closedTillVenueLabel(venueName?: string, fallback = 'Cassa Banco
 }
 
 export function CashSlideUnlock({
-  title = 'Cassa Banco',
+  title = 'Cassa',
   venueName,
   logoUrl,
 }: {
@@ -216,7 +216,7 @@ export function CashSlideUnlock({
         ref={trackRef}
         role="slider"
         tabIndex={0}
-        aria-label="Apertura Cassa Banco: trascina da sinistra verso destra"
+        aria-label="Apertura Cassa: trascina da sinistra verso destra"
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={Math.round(progress * 100)}

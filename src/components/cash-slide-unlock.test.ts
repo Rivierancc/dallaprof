@@ -10,6 +10,6 @@ describe('closedTillVenueLabel', () => {
   it('uses Cassa <venue> for other venues and fallback when empty', () => {
     expect(closedTillVenueLabel('Da Mario')).toBe('Cassa Da Mario');
     expect(closedTillVenueLabel('  Iemme System  ')).toBe('Cassa Iemme System');
-    expect(closedTillVenueLabel('')).toBe('Cassa Banco');
+    expect(closedTillVenueLabel('')).toBe('Cassa');
   });
 });

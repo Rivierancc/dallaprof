@@ -14,7 +14,7 @@ const order: TotemOrderRow = {
   ],
 };
 
-describe('Ordini del Totem in Cassa Banco', () => {
+describe('Ordini del Totem in Cassa', () => {
   it('li riconosce come provenienti dal Totem', () => {
     const tab = cashTotemTab(order);
     expect(cashIsTotemTab(tab)).toBe(true);

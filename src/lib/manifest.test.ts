@@ -2,19 +2,19 @@ import { describe, expect, it } from "vitest";
 import { buildWebManifest, manifestHrefFor, safeStartPath } from "./manifest";
 
 describe("web app manifest per schermata", () => {
-  it("apre Cassa Banco dal collegamento Cassa mantenendo il locale", () => {
+  it("apre Cassa dal collegamento Cassa mantenendo il locale", () => {
     const manifest = buildWebManifest("/iemme/cassa", "Iemme System");
     expect(manifest.start_url).toBe("/iemme/cassa");
     expect(manifest.id).toBe("/iemme/cassa");
     expect(manifest.icons[0]?.src).toBe("/api/public/icon?v=iemme&section=cash&size=192");
   });
-  it("imposta start_url su /cassa-banco per la Cassa Banco", () => {
+  it("imposta start_url su /cassa-banco per la Cassa", () => {
     const m = buildWebManifest("/cassa-banco", "Dalla Prof");
     expect(m.start_url).toBe("/cassa-banco");
     expect(m.id).toBe("/cassa-banco");
     expect(m.scope).toBe("/");
-    expect(m.short_name).toBe("Cassa Banco");
-    expect(m.name).toBe("Cassa Banco · Dalla Prof");
+    expect(m.short_name).toBe("Cassa");
+    expect(m.name).toBe("Cassa · Dalla Prof");
     expect(m.display).toBe("standalone");
     expect(m.icons[0]?.src).toBe("/api/public/icon?v=dallaprof&section=cash&size=192");
   });
@@ -22,7 +22,7 @@ describe("web app manifest per schermata", () => {
   it("mantiene la sigla locale per altri locali come /iemme/cassa-banco", () => {
     const m = buildWebManifest("/iemme/cassa-banco", "Iemme System");
     expect(m.start_url).toBe("/iemme/cassa-banco");
-    expect(m.short_name).toBe("Cassa Banco");
+    expect(m.short_name).toBe("Cassa");
     expect(m.icons[0]?.src).toBe("/api/public/icon?v=iemme&section=cash&size=192");
   });
 

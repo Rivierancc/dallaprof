@@ -13,7 +13,7 @@ vi.mock('@/lib/venue.server', () => ({ venueAdmin: async () => ({ from:mocks.fro
 vi.mock('@/lib/usage-metrics.server', () => ({ bumpVenueUsage: vi.fn(async () => {}) }));
 import { payCashTab, saveCashColor, saveCashTab } from '@/lib/cash-bank.functions';
 import { deliveryData } from '@/lib/deliveroo.functions';
-describe('Accesso Cassa Banco', () => {
+describe('Accesso Cassa', () => {
  beforeEach(() => {
   vi.clearAllMocks(); mocks.mode='alongside'; mocks.requireStaff.mockResolvedValue(undefined);
   mocks.from.mockImplementation((table:string) => {

@@ -128,7 +128,7 @@ function Venues() {
           <div className="flex flex-wrap gap-2">
             {PAGES.filter(([p]) => v.invoice_mode === "standalone" ? false : v.cash_mode === "standalone" ? ["/menu", "/admin"].includes(p) : cleanMode(v.mode) !== "restaurant" || (p !== "" && p !== "/display")).map(([p, l]) => <a key={l} href={`/${v.slug}${p}`} target="_blank" rel="noreferrer" className="rounded-lg border px-3 py-1 text-base">{l} ↗</a>)}
             {v.invoice_mode !== "standalone" && v.cash_mode !== "standalone" && cleanMode(v.mode) !== "fast_food" && <a href={`/${v.slug}/sala`} target="_blank" rel="noreferrer" className="rounded-lg border px-3 py-1 text-base">Sala ↗</a>}
-            {v.invoice_mode !== "standalone" && v.cash_mode !== "off" && <a href={`/${v.slug}/cassa`} target="_blank" rel="noreferrer" className="rounded-lg border px-3 py-1 text-base">Cassa Banco ↗</a>}
+            {v.invoice_mode !== "standalone" && v.cash_mode !== "off" && <a href={`/${v.slug}/cassa`} target="_blank" rel="noreferrer" className="rounded-lg border px-3 py-1 text-base">Cassa ↗</a>}
             <Button asChild variant="outline" size="sm"><a href={`/${v.slug}/fatture`} target="_blank" rel="noreferrer">Riviera Fattura ↗</a></Button>
             {v.invoice_mode !== "standalone" && <PresentationShare slug={v.slug} />}
             <div className="ml-auto flex flex-wrap gap-2">
@@ -289,7 +289,7 @@ function LicensePanel({ venueId, onBack }: { venueId: string; onBack: () => void
         </div>
       )}
       <p className="text-muted-foreground">Superata la data di scadenza il locale passa automaticamente a «Scaduto».</p>
-      <label className="grid gap-2 text-lg">Cassa Banco
+      <label className="grid gap-2 text-lg">Cassa
         <select className={input} value={cleanCashMode(d.cash_mode)} onChange={(e) => set("cash_mode", cleanCashMode(e.target.value))}>
           {Object.entries(CASH_MODES).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
         </select>
@@ -299,7 +299,7 @@ function LicensePanel({ venueId, onBack }: { venueId: string; onBack: () => void
           {Object.entries(INVOICE_MODES).map(([key,label]) => <option key={key} value={key}>{label}</option>)}
         </select>
       </label>
-      <p className="text-sm text-muted-foreground">Spenta: nessun pulsante in cassa. In cassa: sezione dedicata e accesso autonomo. Solo Riviera Fattura: ingresso direttamente nelle fatture, anche senza Cassa Banco. Premi Salva per applicare la scelta.</p>
+      <p className="text-sm text-muted-foreground">Spenta: nessun pulsante in cassa. In cassa: sezione dedicata e accesso autonomo. Solo Riviera Fattura: ingresso direttamente nelle fatture, anche senza Cassa. Premi Salva per applicare la scelta.</p>
     </section>
 
     <section className="grid gap-4 rounded-2xl bg-card p-5">

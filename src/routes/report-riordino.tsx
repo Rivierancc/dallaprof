@@ -23,6 +23,6 @@ export const Route = createFileRoute('/report-riordino')({
 function ReportRiordinoPage() {
   const status = Route.useLoaderData();
   if (!status.unlocked) return <div className="cash-bank"><PinPad title="Report riordino" /></div>;
-  if (!status.enabled) return <main className="cash-bank flex min-h-screen items-center justify-center p-8"><p className="text-xl">Cassa Banco non abilitata per questo locale o licenza scaduta.</p></main>;
+  if (!status.enabled) return <main className="cash-bank flex min-h-screen items-center justify-center p-8"><p className="text-xl">Cassa non abilitata per questo locale o licenza scaduta.</p></main>;
   return <CashReorderReport name={status.name} />;
 }

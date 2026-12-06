@@ -108,3 +108,5 @@
 # Unificazione Cassa
 - [x] Cassa Banco sostituisce la vecchia schermata su /cassa; /cassa-banco reindirizza mantenendo locale, parametri e ancoraggio, verificato su Dalla Prof e Iemme.
 - [x] Navigazione, presentazione e manuale aggiornati; apertura reale e Ordini aperti provati senza incassi, 43 test superati, build OK. Chiarito che apertura tavoli e vista liberi/occupati restano in Sala.
+
+- [x] Nome unico «Cassa»: aggiornati testi, collegamenti, titoli, icone installabili, presentazione nelle sei lingue, messaggi e manuali; funzioni e vecchi indirizzi invariati.

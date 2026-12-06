@@ -64,7 +64,7 @@ export function cleanPublicLicense(raw: unknown): PublicLicense {
   };
 }
 
-/** Il locale dispone di un Totem attivo (non Solo Ristorante e non Solo Cassa Banco). */
+/** Il locale dispone di un Totem attivo (non Solo Ristorante e non Solo Cassa). */
 export function hasVenueTotem(mode: unknown, cashMode: unknown): boolean {
   return (mode === "fast_food" || mode === "both") && cleanCashMode(cashMode) !== "standalone";
 }

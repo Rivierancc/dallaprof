@@ -47,7 +47,7 @@ export async function cashAccessStatus() {
 }
 
 export async function requireCashAccess() {
-  if (!(await cashAccessStatus()).unlocked) throw new Error("Apri la Cassa Banco per continuare");
+  if (!(await cashAccessStatus()).unlocked) throw new Error("Apri la Cassa per continuare");
 }
 
 const equal = (a: string, b: string) => timingSafeEqual(createHash("sha256").update(a).digest(), createHash("sha256").update(b).digest());

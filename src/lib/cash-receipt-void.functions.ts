@@ -9,7 +9,7 @@ const voidAccess = createServerOnlyFn(async () => {
   const db = await venueAdmin();
   const { data, error } = await db.from('license').select('cash_mode,status,expires_at').single();
   if (error || !data || cleanCashMode(data.cash_mode) === 'off') {
-    throw new Error('Cassa Banco non abilitata per questo locale.');
+    throw new Error('Cassa non abilitata per questo locale.');
   }
   if (data.status === 'expired' || (data.expires_at && data.expires_at < new Date().toISOString().slice(0, 10))) {
     throw new Error('Licenza del locale scaduta.');

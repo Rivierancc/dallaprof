@@ -13,7 +13,7 @@ const line = (id: string, name: string, price: number, qty = 1, paid = false): C
   id, productId: `p-${id}`, name, price, qty, note: '', paid,
 });
 
-describe('regole di pagamento, divisioni e sconti Cassa Banco', () => {
+describe('regole di pagamento, divisioni e sconti Cassa', () => {
   it('calcola lo sconto 1 € ogni 10 € solo sugli scaglioni interi da 10 €', () => {
     expect(computePaymentDiscount(9.9, 'ten_for_one').discount).toBe(0);
     expect(computePaymentDiscount(10, 'ten_for_one').discount).toBe(1);

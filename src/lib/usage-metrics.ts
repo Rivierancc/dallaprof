@@ -1,8 +1,8 @@
 import { stripSlug } from "@/lib/venue";
 
 export const USAGE_SURFACES = {
-  cassa_banco: "Cassa Banco",
-  cassa: "Cassa classica",
+  cassa_banco: "Cassa",
+  cassa: "Cassa",
   totem: "Totem",
   cucina: "Cucina",
   sala: "Sala camerieri",

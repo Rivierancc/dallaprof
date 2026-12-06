@@ -110,9 +110,9 @@ export function BackOfficeAccess({ loadSetting, saveSlide, saveTotem, savePin }:
           <KeyRound size={20} />
         </span>
         <div>
-          <h2 className="text-xl font-bold">Accesso alla Cassa Banco</h2>
+          <h2 className="text-xl font-bold">Accesso alla Cassa</h2>
           <p className="text-sm text-muted-foreground">
-            Scegli se aprire la Cassa Banco inserendo il PIN oppure con un semplice scorrimento «Apertura» da sinistra verso destra.
+            Scegli se aprire la Cassa inserendo il PIN oppure con un semplice scorrimento «Apertura» da sinistra verso destra.
           </p>
         </div>
       </div>
@@ -132,7 +132,7 @@ export function BackOfficeAccess({ loadSetting, saveSlide, saveTotem, savePin }:
 
       <div className="space-y-3 rounded-xl border bg-background p-4">
         <div className="space-y-1">
-          <p className="text-base font-bold">Modalità di apertura della Cassa Banco</p>
+          <p className="text-base font-bold">Modalità di apertura della Cassa</p>
           <p className="text-sm text-muted-foreground">
             {isPending && !loaded
               ? 'Caricamento impostazione…'
@@ -141,7 +141,7 @@ export function BackOfficeAccess({ loadSetting, saveSlide, saveTotem, savePin }:
                 : 'Modalità attiva: richiesta del PIN del personale all’apertura.'}
           </p>
         </div>
-        <div className="grid gap-3 sm:grid-cols-2" role="group" aria-label="Modalità di apertura della Cassa Banco">
+        <div className="grid gap-3 sm:grid-cols-2" role="group" aria-label="Modalità di apertura della Cassa">
           <button
             type="button"
             aria-pressed={loaded && enabled}
@@ -231,7 +231,7 @@ export function BackOfficeAccess({ loadSetting, saveSlide, saveTotem, savePin }:
               PIN del personale
             </p>
             <p className="text-sm text-muted-foreground">
-              Il PIN iniziale è <strong>1234</strong> (finché non lo cambi). Vale per Cassa Banco, Back Office, Cucina, Gestione Menu e Admin. Se lo dimentichi, il titolare può reimpostarlo subito da Super Admin.
+              Il PIN iniziale è <strong>1234</strong> (finché non lo cambi). Vale per Cassa, Back Office, Cucina, Gestione Menu e Admin. Se lo dimentichi, il titolare può reimpostarlo subito da Super Admin.
             </p>
           </div>
           <Button type="button" size="sm" variant="outline" onClick={() => setShowPin(v => !v)}>
@@ -285,7 +285,7 @@ export function BackOfficeAccess({ loadSetting, saveSlide, saveTotem, savePin }:
           </p>
           {enabled && (
             <p className="pt-1 font-medium text-foreground">
-              Nota: chiunque apra l’indirizzo della Cassa Banco potrà sbloccarla con lo scorrimento; mantieni questa opzione attiva solo se usi dispositivi riservati al banco.
+              Nota: chiunque apra l’indirizzo della Cassa potrà sbloccarla con lo scorrimento; mantieni questa opzione attiva solo se usi dispositivi riservati al banco.
             </p>
           )}
         </div>

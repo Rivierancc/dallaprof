@@ -69,9 +69,9 @@ export function BackOfficeDelivery() {
   return (
     <div className="space-y-5">
       <div>
-        <h2 className="text-xl font-bold">Canali Delivery in Cassa Banco</h2>
+        <h2 className="text-xl font-bold">Canali Delivery in Cassa</h2>
         <p className="text-sm text-muted-foreground">
-          Attiva o disattiva Deliveroo e Just Eat per questo locale. Quando sono accesi compaiono subito in fondo alle categorie della Cassa Banco con icone, colori e scontrino diretto già predisposti.
+          Attiva o disattiva Deliveroo e Just Eat per questo locale. Quando sono accesi compaiono subito in fondo alle categorie della Cassa con icone, colori e scontrino diretto già predisposti.
         </p>
       </div>
 

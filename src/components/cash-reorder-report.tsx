@@ -80,7 +80,7 @@ export function CashReorderReport({ name, embedded = false }: { name: string; em
       <header className={embedded ? 'cash-bo-card bg-card flex flex-wrap items-center justify-between gap-4 print:hidden' : 'cash-open-header border-b bg-card print:hidden'}>
         {!embedded && (
           <Button asChild variant="outline" className="cash-command">
-            <Link to="/cassa"><ArrowLeft size={20} />Torna alla Cassa Banco</Link>
+            <Link to="/cassa"><ArrowLeft size={20} />Torna alla Cassa</Link>
           </Button>
         )}
         <div className="min-w-0 flex-1">
@@ -88,7 +88,7 @@ export function CashReorderReport({ name, embedded = false }: { name: string; em
             <ClipboardList size={24} />Report riordino materie prime
           </h1>
           <p className="text-sm text-muted-foreground">
-            {name || 'Locale'} · Vendite reali da Cassa Banco, Totem, Deliveroo e Just Eat
+            {name || 'Locale'} · Vendite reali da Cassa, Totem, Deliveroo e Just Eat
           </p>
         </div>
         <Button variant="outline" className="cash-command" onClick={() => window.print()}>

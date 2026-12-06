@@ -39,7 +39,7 @@ export function DeliverooEditor({ onClose }: { onClose: () => void }) {
           <label className="grid gap-1">Nome<input className="rounded border bg-background p-2" value={draft.name} onChange={e => setDraft({ ...draft, name: e.target.value })}/></label>
           <label className="grid gap-1">Ingredienti e descrizione<textarea className="rounded border bg-background p-2" rows={3} value={draft.description} onChange={e => setDraft({ ...draft, description: e.target.value })}/></label>
           <label className="grid gap-1">Prezzo €<input className="rounded border bg-background p-2" type="number" step="0.01" min="0.01" value={draft.price ?? ''} onChange={e => setDraft({ ...draft, price: e.target.value === '' ? null : Number(e.target.value) })}/></label>
-          <label className="flex items-center gap-2"><input type="checkbox" checked={draft.active} onChange={e => setDraft({ ...draft, active: e.target.checked })}/>Disponibile in Cassa Banco</label>
+          <label className="flex items-center gap-2"><input type="checkbox" checked={draft.active} onChange={e => setDraft({ ...draft, active: e.target.checked })}/>Disponibile in Cassa</label>
           <div className="flex gap-3"><Button disabled={busy}><Save/>Salva</Button><Button type="button" variant="outline" disabled={busy} onClick={() => setDraft(null)}>Annulla</Button></div>
         </form> : <><h2 className="font-bold">{r.name}</h2><p className="my-2 text-sm text-muted-foreground">{r.description}</p><p className="font-bold">{r.price === null ? 'Prezzo da confermare' : `€ ${r.price.toFixed(2).replace('.', ',')}`}{!r.active && ' · Non attivo'}</p><Button variant="outline" className="mt-3" onClick={() => setDraft(r)}><ShoppingBag/>Modifica</Button></>}
       </article>)}

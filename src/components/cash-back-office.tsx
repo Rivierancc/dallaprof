@@ -76,7 +76,7 @@ export function CashBackOffice({ name }: { name: string }) {
   const reprint = async (receipt: CashReceipt) => {
     try {
       const shared = resolvePrinters(banner as Record<string, unknown> | undefined, loadPrinter()).totem;
-      await printCashReceipt(shared.ip ? shared : loadPrinter(), receipt, { title: name || 'Cassa Banco', logoUrl: company?.logo });
+      await printCashReceipt(shared.ip ? shared : loadPrinter(), receipt, { title: name || 'Cassa', logoUrl: company?.logo });
       setNotice('Ricevuta inviata alla stampante.');
     } catch {
       setNotice('Stampante non raggiungibile: controlla l’indirizzo in Stampanti & Fiscale.');
@@ -193,7 +193,7 @@ export function CashBackOffice({ name }: { name: string }) {
                 <div>
                   <h2 className="text-xl font-bold">Gestione Menu del Locale</h2>
                   <p className="text-sm text-muted-foreground">
-                    Aggiungi o modifica categorie, piatti, prezzi, ingredienti e foto. Ogni modifica si aggiorna automaticamente su Cassa Banco, Totem e Tablet della sala.
+                    Aggiungi o modifica categorie, piatti, prezzi, ingredienti e foto. Ogni modifica si aggiorna automaticamente su Cassa, Totem e Tablet della sala.
                   </p>
                 </div>
                 <Button asChild className="cash-command">

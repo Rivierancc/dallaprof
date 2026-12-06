@@ -13,7 +13,7 @@ describe("Presentazione indipendente per locale", () => {
   it("offre entrambe le prove nella modalità combinata", () => {
     expect(presentationTrials("both")).toEqual(["/", "/sala"]);
   });
-  it("aggiunge Prova Cassa Banco quando la cassa è affiancata e la mostra da sola in modalità autonoma", () => {
+  it("aggiunge Prova Cassa quando la cassa è affiancata e la mostra da sola in modalità autonoma", () => {
     expect(presentationTrials("both", "alongside")).toEqual(["/", "/sala", "/cassa"]);
     expect(presentationTrials("fast_food", "standalone")).toEqual(["/cassa"]);
   });
@@ -38,18 +38,18 @@ describe("Presentazione indipendente per locale", () => {
     expect(paths).toContain("/");
     expect(paths).not.toContain("/sala");
   });
-  it("non propone Cassa Banco e Back Office quando il modulo è spento", () => {
+  it("non propone Cassa e Back Office quando il modulo è spento", () => {
     const paths = presentationPages("both", "IT", "off").map(page => page.path);
     expect(paths).not.toContain("/cassa");
     expect(paths).not.toContain("/back-office");
   });
-  it("propone Cassa Banco e Back Office e nasconde la vecchia Cassa quando il modulo è affiancato", () => {
+  it("propone Cassa e Back Office e nasconde la vecchia Cassa quando il modulo è affiancato", () => {
     const pages = presentationPages("both", "IT", "alongside");
     expect(pages.find(page => page.path === "/cassa")?.access).toBe("staff");
     expect(pages.find(page => page.path === "/back-office")?.access).toBe("staff");
     expect(pages.filter(page => page.path === "/cassa")).toHaveLength(1);
   });
-  it("propone Cassa Banco e Back Office e nasconde la vecchia Cassa in modalità autonoma", () => {
+  it("propone Cassa e Back Office e nasconde la vecchia Cassa in modalità autonoma", () => {
     for (const { code } of LANGUAGES) {
       const paths = presentationPages("fast_food", code, "standalone").map(page => page.path);
       expect(paths).toContain("/cassa");

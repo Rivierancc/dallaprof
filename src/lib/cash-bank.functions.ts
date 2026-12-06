@@ -16,7 +16,7 @@ const cashDb = createServerOnlyFn(async () => {
   await requireCashAccess();
   const db = await (await import('@/lib/venue.server')).venueAdmin();
   const { data, error } = await db.from('license').select('cash_mode,status,expires_at').single();
-  if (error || !data || cleanCashMode(data.cash_mode) === 'off') throw new Error('Cassa Banco non abilitata per questo locale.');
+  if (error || !data || cleanCashMode(data.cash_mode) === 'off') throw new Error('Cassa non abilitata per questo locale.');
   if (data.status === 'expired' || (data.expires_at && data.expires_at < new Date().toISOString().slice(0, 10))) throw new Error('Licenza del locale scaduta.');
   return db;
 });
@@ -25,7 +25,7 @@ const backOfficeCashDb = createServerOnlyFn(async () => {
   await requireStaff();
   const db = await (await import('@/lib/venue.server')).venueAdmin();
   const { data, error } = await db.from('license').select('cash_mode,status,expires_at').single();
-  if (error || !data || cleanCashMode(data.cash_mode) === 'off') throw new Error('Cassa Banco non abilitata per questo locale.');
+  if (error || !data || cleanCashMode(data.cash_mode) === 'off') throw new Error('Cassa non abilitata per questo locale.');
   if (data.status === 'expired' || (data.expires_at && data.expires_at < new Date().toISOString().slice(0, 10))) throw new Error('Licenza del locale scaduta.');
   return db;
 });

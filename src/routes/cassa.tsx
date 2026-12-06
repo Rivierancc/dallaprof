@@ -14,9 +14,9 @@ export const Route = createFileRoute('/cassa')({
    return status;
  },
  head: ({ matches }) => ({ meta: [
-   { title: venuePageTitle('Cassa Banco', matches) },
-   { name: 'description', content: 'Cassa Banco di Riviera Menu Suite: catalogo touch e gestione dei conti aperti del locale.' },
-   { property: 'og:title', content: venuePageTitle('Cassa Banco', matches) },
+   { title: venuePageTitle('Cassa', matches) },
+   { name: 'description', content: 'Cassa di Riviera Menu Suite: catalogo touch e gestione dei conti aperti del locale.' },
+   { property: 'og:title', content: venuePageTitle('Cassa', matches) },
    { property: 'og:description', content: 'Catalogo touch e conti aperti, con accesso riservato al personale del locale.' },
    { property: 'og:type', content: 'website' }, { name:'twitter:card', content:'summary' }, { name:'robots', content:'noindex' },
  ] }),
@@ -24,8 +24,8 @@ export const Route = createFileRoute('/cassa')({
 });
 function CashPage() {
  const status = Route.useLoaderData();
- if (!status.unlocked && status.slideUnlock) return <CashSlideUnlock title="Cassa Banco" venueName={status.name} logoUrl={status.logoUrl} />;
- if (!status.unlocked) return <div className="cash-bank"><PinPad title="Cassa Banco" openCash /></div>;
- if (!status.enabled) return <main className="cash-bank flex min-h-screen items-center justify-center p-8"><p className="text-xl">Cassa Banco non abilitata per questo locale o licenza scaduta.</p></main>;
+ if (!status.unlocked && status.slideUnlock) return <CashSlideUnlock title="Cassa" venueName={status.name} logoUrl={status.logoUrl} />;
+ if (!status.unlocked) return <div className="cash-bank"><PinPad title="Cassa" openCash /></div>;
+ if (!status.enabled) return <main className="cash-bank flex min-h-screen items-center justify-center p-8"><p className="text-xl">Cassa non abilitata per questo locale o licenza scaduta.</p></main>;
  return <CashBank name={status.name}/>;
 }

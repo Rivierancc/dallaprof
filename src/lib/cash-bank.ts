@@ -1,4 +1,4 @@
-export const CASH_MODES = { off: 'Spenta', alongside: 'Cassa Banco + modalità del locale', standalone: 'Solo Cassa Banco' } as const;
+export const CASH_MODES = { off: 'Spenta', alongside: 'Cassa + modalità del locale', standalone: 'Solo Cassa' } as const;
 export type CashMode = keyof typeof CASH_MODES;
 export const cleanCashMode = (value: unknown): CashMode => value === 'alongside' || value === 'standalone' ? value : 'off';
 import { basePrice, canAddExtra, groupsValid, isCombo, menuName, removableOf, type ChoiceGroup } from './options';
