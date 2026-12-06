@@ -6,6 +6,7 @@ import { getMenu } from "@/lib/menu.functions";
 export type CartItem = {
   id: string;
   productId?: string;
+  categoryId?: string;
   dishId?: string; // panino scelto in alternativa dentro un menu
   name: string;
   price: number;

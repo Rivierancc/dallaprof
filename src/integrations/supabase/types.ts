@@ -1185,12 +1185,14 @@ export type Database = {
           birth_day: number | null
           birth_month: number | null
           birthday_gift: Json | null
+          birthday_verified: boolean
           consent_at: string
           created_at: string
           email: string
           id: string
           name: string
           phone: string
+          pin_hash: string | null
           surname: string
           venue_id: string
         }
@@ -1199,12 +1201,14 @@ export type Database = {
           birth_day?: number | null
           birth_month?: number | null
           birthday_gift?: Json | null
+          birthday_verified?: boolean
           consent_at?: string
           created_at?: string
           email?: string
           id?: string
           name: string
           phone: string
+          pin_hash?: string | null
           surname?: string
           venue_id: string
         }
@@ -1212,12 +1216,14 @@ export type Database = {
           birth_day?: number | null
           birth_month?: number | null
           birthday_gift?: Json | null
+          birthday_verified?: boolean
           consent_at?: string
           created_at?: string
           email?: string
           id?: string
           name?: string
           phone?: string
+          pin_hash?: string | null
           surname?: string
           venue_id?: string
         }

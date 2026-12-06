@@ -190,8 +190,8 @@ export const closeTab = createServerFn({ method: "POST" })
     return { tabId: d.tabId, method: d.method };
   })
   .handler(async ({ data }) => {
-    const { requireCashAccess } = await import("@/lib/staff.server");
-    await requireCashAccess();
+    const { requireManager } = await import("@/lib/staff.server");
+    await requireManager();
     const q = await db();
     const { data: tab } = await q.from("restaurant_tabs").select("*").eq("id", data.tabId).is("closed_at", null).maybeSingle();
     if (!tab) throw new Error("Conto già chiuso");

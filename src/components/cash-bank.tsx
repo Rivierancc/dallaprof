@@ -321,8 +321,9 @@ const payButtonAmount = hasTabDiscount ? unpaidPricing.total : unpaid;
    targetLabel: string,
    targetCustomerNumber: number | null,
    extraPrefix = '',
- ) => {
-   if (busy || !targetRevision || !targetLines.length) return;
+   sumupPos?: { txCode?: string; foreignTxId?: string; expectedAmount?: number },
+ ): Promise<boolean> => {
+   if (busy || !targetRevision || !targetLines.length) return false;
    setBusy(true); setMessage('');
    try {
      const result = await payTab({
@@ -338,6 +339,7 @@ const payButtonAmount = hasTabDiscount ? unpaidPricing.total : unpaid;
          discountValue: payload.discountValue,
          fee: payload.fee,
          note: payload.note,
+         ...(sumupPos ? { sumupPos } : {}),
        },
      });
      setRevision(result.revision);
@@ -412,7 +414,8 @@ const payButtonAmount = hasTabDiscount ? unpaidPricing.total : unpaid;
        setMessage(nextStatus);
      }
      qc.setQueryData(cashQueryOptions.queryKey, await refresh());
-   } catch (error) { setMessage(error instanceof Error ? error.message : 'Pagamento non registrato'); }
+     return true;
+   } catch (error) { setMessage(error instanceof Error ? error.message : 'Pagamento non registrato'); return false; }
    finally { setBusy(false); }
  };
  const launchSumupAir = (payload: CashPaySubmit, amount: number) => {
@@ -449,17 +452,17 @@ const payButtonAmount = hasTabDiscount ? unpaidPricing.total : unpaid;
    window.location.href = launchUrl;
  };
  const completePendingPosTx = async (pending: PendingSumupAirTx, txCode: string | null) => {
-   clearPendingSumupAirTx();
-   setPendingPosTx(null);
    const tab = data.tabs.find(t => t.id === pending.tabId);
    if (!tab) {
+     clearPendingSumupAirTx();
+     setPendingPosTx(null);
      setMessage('Pagamento SumUp approvato, ma il conto risulta già chiuso o non trovato.');
      return;
    }
    loadTab(tab, '');
    const noteParts = [pending.note, txCode ? `SumUp ${txCode}` : 'SumUp Air'].filter(Boolean);
    const targetTotal = cashTotal(tab.items);
-   await executePayment(
+   const ok = await executePayment(
      tab.id,
      tab.revision,
      {
@@ -478,7 +481,16 @@ const payButtonAmount = hasTabDiscount ? unpaidPricing.total : unpaid;
      tab.label,
      tab.customer_number,
      txCode ? `Pagamento SumUp approvato (cod. ${txCode})` : 'Pagamento SumUp approvato',
+     {
+       ...(txCode ? { txCode } : {}),
+       foreignTxId: pending.foreignTxId,
+       expectedAmount: pending.amount,
+     },
    );
+   if (ok) {
+     clearPendingSumupAirTx();
+     setPendingPosTx(null);
+   }
  };
  useEffect(() => {
    setSumupCfg(loadSumupAirConfig());

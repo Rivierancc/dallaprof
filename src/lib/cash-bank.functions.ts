@@ -547,6 +547,7 @@ export const payCashTab = createServerFn({ method: 'POST' })
    discountValue?: number;
    fee?: number;
    note?: string;
+  sumupPos?: { txCode?: string; foreignTxId?: string; expectedAmount?: number };
  }) => {
    if (!/^[a-f0-9-]{36}$/i.test(d.id) || !Number.isInteger(d.revision) || d.revision < 0) throw new Error('Conto non valido.');
    if (!['contanti', 'carta', 'deliveroo', 'justeat'].includes(d.method)) throw new Error('Metodo di pagamento non valido.');
@@ -562,6 +563,16 @@ export const payCashTab = createServerFn({ method: 'POST' })
    if (splitMode !== 'romana' && selections.length === 0) throw new Error('Seleziona almeno un prodotto da incassare.');
    const romanaPeople = splitMode === 'romana' ? Math.max(1, Math.min(99, Math.floor(Number(d.romanaPeople) || 1))) : 1;
    const romanaShares = splitMode === 'romana' ? Math.max(1, Math.min(romanaPeople, Math.floor(Number(d.romanaShares) || 1))) : 1;
+   const rawSumup = d.sumupPos && typeof d.sumupPos === 'object' ? d.sumupPos : undefined;
+   const sumupPos = rawSumup
+     ? {
+         ...(typeof rawSumup.txCode === 'string' && rawSumup.txCode.trim() ? { txCode: rawSumup.txCode.trim().slice(0, 80) } : {}),
+         ...(typeof rawSumup.foreignTxId === 'string' && rawSumup.foreignTxId.trim() ? { foreignTxId: rawSumup.foreignTxId.trim().slice(0, 80) } : {}),
+         ...(Number.isFinite(Number(rawSumup.expectedAmount)) && Number(rawSumup.expectedAmount) > 0
+           ? { expectedAmount: Math.round(Number(rawSumup.expectedAmount) * 100) / 100 }
+           : {}),
+       }
+     : undefined;
    return {
      id: d.id,
      revision: d.revision,
@@ -574,10 +585,20 @@ export const payCashTab = createServerFn({ method: 'POST' })
      discountValue: Math.round(discountValue * 100) / 100,
      fee: Math.round(fee * 100) / 100,
      note: String(d.note ?? '').trim().slice(0, 160),
+     ...(sumupPos ? { sumupPos } : {}),
    };
  })
  .handler(async ({ data }) => {
    const db = await cashDb();
+   if (data.sumupPos) {
+     const { readSumupRow, verifySumupTransaction } = await import('@/lib/sumup.server');
+     const row = await readSumupRow();
+     if (!row?.api_key) {
+       throw new Error('Chiave API SumUp non configurata: impossibile verificare la transazione POS lato server.');
+     }
+     const check = await verifySumupTransaction(row.api_key, data.sumupPos);
+     if (!check.ok) throw new Error(check.error);
+   }
    const { currentVenueId } = await import('@/lib/venue.server');
    const { data: result, error } = await db.rpc('record_cash_payment_v2', {
      p_venue: await currentVenueId(),
@@ -951,6 +972,8 @@ export const completeCashClose = createServerFn({ method: 'POST' })
     partitioned: Boolean(d?.partitioned),
   }))
   .handler(async ({ data }) => {
+    const { requireManager } = await import('@/lib/staff.server');
+    await requireManager();
     const db = await cashDb();
     const { data: lic } = await db.from('license').select('mode,cash_mode').single();
     let orderNumberReset = false;

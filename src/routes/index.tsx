@@ -534,7 +534,7 @@ function TotemMain({ simulate, limit }: { simulate: boolean; limit: number | nul
         <Compose category={compose} lib={lib} onClose={() => setCompose(null)} onAdd={(chosen) => {
           if (!dineOption) return
           const price = compose.custom_price + chosen.reduce((s, g) => s + g.price, 0)
-          setCart((c) => [...c, { id: crypto.randomUUID(), name: customTitleFor(compose, "IT"), price: Math.round(price * 100) / 100, qty: 1, extras: chosen.map((g) => g.name) }])
+          setCart((c) => [...c, { id: crypto.randomUUID(), categoryId: compose.id, name: customTitleFor(compose, "IT"), price: Math.round(price * 100) / 100, qty: 1, extras: chosen.map((g) => g.name) }])
           setCompose(null)
         }} />
       )}

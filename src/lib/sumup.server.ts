@@ -96,3 +96,47 @@ export async function verifySumupKey(apiKey: string): Promise<SumupCheckResult> 
   }
   return { ok: true, ...profile, readers };
 }
+
+export type SumupTxVerifyResult =
+  | { ok: true; txCode: string | null; amount: number }
+  | { ok: false; error: string };
+
+/** Verifica lato server su API SumUp che una transazione carta risulti effettivamente SUCCESSFUL. */
+export async function verifySumupTransaction(
+  apiKey: string,
+  params: { txCode?: string | undefined; foreignTxId?: string | undefined; expectedAmount?: number | undefined },
+): Promise<SumupTxVerifyResult> {
+  const txCode = params.txCode?.trim() || "";
+  const foreignTxId = params.foreignTxId?.trim() || "";
+  if (!txCode && !foreignTxId) {
+    return { ok: false, error: "Identificativo transazione SumUp mancante." };
+  }
+  const query = txCode
+    ? `transaction_code=${encodeURIComponent(txCode)}`
+    : `foreign_transaction_id=${encodeURIComponent(foreignTxId)}`;
+  let res: Response;
+  try {
+    res = await sumupGet(`/v0.1/me/transactions?${query}`, apiKey);
+  } catch {
+    return { ok: false, error: "Impossibile verificare il pagamento su SumUp in questo momento." };
+  }
+  if (res.status < 200 || res.status >= 300) {
+    return { ok: false, error: "Pagamento SumUp non verificato dal circuito POS." };
+  }
+  let body: unknown;
+  try {
+    body = await res.json();
+  } catch {
+    return { ok: false, error: "Risposta non valida dal server SumUp." };
+  }
+  const row = (body && typeof body === "object" ? body : null) as Record<string, unknown> | null;
+  const status = String(row?.["status"] ?? "").toUpperCase();
+  const amount = Number(row?.["amount"] ?? NaN);
+  if (status !== "SUCCESSFUL" || !Number.isFinite(amount)) {
+    return { ok: false, error: "La transazione SumUp non risulta confermata come pagata." };
+  }
+  if (params.expectedAmount !== undefined && Math.abs(amount - params.expectedAmount) > 0.01) {
+    return { ok: false, error: "L'importo confermato da SumUp non corrisponde al conto." };
+  }
+  return { ok: true, txCode: typeof row?.["transaction_code"] === "string" ? row["transaction_code"] : (txCode || null), amount };
+}

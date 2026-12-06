@@ -4,6 +4,7 @@ import { cleanMaxTablets, cleanMode, tabletLimitError } from "@/lib/license";
 
 const db = createServerOnlyFn(async () => (await import("@/lib/venue.server")).venueAdmin());
 const staffOnly = createServerOnlyFn(async () => { const { requireStaff } = await import("@/lib/staff.server"); await requireStaff(); });
+const managerOnly = createServerOnlyFn(async () => { const { requireManager } = await import("@/lib/staff.server"); await requireManager(); });
 const hash = createServerOnlyFn(async (pin: string) => (await import("@/lib/staff.server")).hashPin(pin));
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const txt = (v: unknown, n = 40) => String(v ?? "").trim().replace(/\s+/g, " ").slice(0, n);
@@ -45,7 +46,7 @@ export const addTablet = createServerFn({ method: "POST" })
     return { label, waiter: txt(d?.waiter), pin: d.pin };
   })
   .handler(async ({ data }) => {
-    await staffOnly();
+    await managerOnly();
     const q = await db();
     const [{ data: lic }, { count }] = await Promise.all([
       q.from("license").select("max_tablets").maybeSingle(),
@@ -67,7 +68,7 @@ export const updateTablet = createServerFn({ method: "POST" })
     return { id: d.id, label, waiter: txt(d.waiter), pin: d.pin || "", fullscreen: d.fullscreen === true };
   })
   .handler(async ({ data }) => {
-    await staffOnly();
+    await managerOnly();
     const patch: { label: string; waiter: string; fullscreen: boolean; pin_hash?: string } = { label: data.label, waiter: data.waiter, fullscreen: data.fullscreen };
     if (data.pin) patch.pin_hash = await hash(data.pin);
     const { error } = await (await db()).from("restaurant_tablets").update(patch as never).eq("id", data.id);
@@ -78,7 +79,7 @@ export const updateTablet = createServerFn({ method: "POST" })
 export const deleteTablet = createServerFn({ method: "POST" })
   .inputValidator((d: { id: string }) => { if (!UUID.test(String(d?.id))) throw new Error("Tablet non valido"); return { id: d.id }; })
   .handler(async ({ data }) => {
-    await staffOnly();
+    await managerOnly();
     const { error } = await (await db()).from("restaurant_tablets").delete().eq("id", data.id);
     if (error) throw new Error(error.message);
     return { ok: true as const };

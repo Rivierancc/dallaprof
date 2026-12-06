@@ -421,12 +421,12 @@ function ForgotMaster() {
   };
   return <section className="grid gap-3 rounded-xl bg-card p-4 text-lg">
     {!sent ? <>
-      <p>Inserisci la tua email di recupero: se corrisponde, ti mandiamo un codice di 6 cifre.</p>
+      <p>Inserisci la tua email di recupero: se corrisponde, ti mandiamo un codice di sblocco.</p>
       <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" placeholder="tua@email.it" aria-label="Email di recupero" className="h-14 rounded-2xl bg-background px-4 text-xl" />
       <Button onClick={() => void request()}>✉️ Invia codice</Button>
     </> : <>
       <p>Se l'email corrisponde a quella di recupero, il codice è stato inviato (vale 15 minuti).</p>
-      <input value={code} onChange={(e) => setCode(e.target.value)} inputMode="numeric" maxLength={6} placeholder="Codice a 6 cifre" aria-label="Codice" className="h-14 rounded-2xl bg-background px-4 text-2xl tracking-widest" />
+      <input value={code} onChange={(e) => setCode(e.target.value)} maxLength={48} placeholder="Incolla il codice ricevuto via email" aria-label="Codice" className="h-14 rounded-2xl bg-background px-4 font-mono text-lg tracking-wider" />
       <PwInput value={pw} onChange={setPw} placeholder="Nuova password (min. 8)" auto="new-password" />
       <PwInput value={pw2} onChange={setPw2} placeholder="Ripeti la nuova password" auto="new-password" />
       <Button onClick={() => void confirmReset()}>Imposta nuova password</Button>

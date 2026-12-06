@@ -4,6 +4,7 @@ import { birthdayNear, cleanCustomerEdit, cleanLoyalty, favourites, normalizePho
 // Ogni query passa da venueAdmin(): i clienti di un locale non sono mai visibili negli altri.
 const db = createServerOnlyFn(async () => (await import("@/lib/venue.server")).venueAdmin());
 const staffOnly = createServerOnlyFn(async () => { const { requireStaff } = await import("@/lib/staff.server"); await requireStaff(); });
+const managerOnly = createServerOnlyFn(async () => { const { requireManager } = await import("@/lib/staff.server"); await requireManager(); });
 const kioskMemberSessionConfig = createServerOnlyFn(async (flags: { secure?: boolean; partitioned?: boolean } = {}) => {
   const { staffSessionConfig } = await import("@/lib/staff.server");
   const { currentSlug } = await import("@/lib/venue.server");
@@ -37,7 +38,7 @@ const giftYear = () => new Date().getFullYear();
 /** Anno in cui il cliente ha già usato lo sconto compleanno (salvato accanto al regalo). */
 const discYear = (v: unknown) => Number((v as { disc_year?: unknown } | null)?.disc_year) || 0;
 async function profile(
-  c: { id: string; name: string; birth_day: number | null; birth_month: number | null; birthday_gift?: unknown; created_at?: string },
+  c: { id: string; name: string; birth_day: number | null; birth_month: number | null; birthday_gift?: unknown; birthday_verified?: boolean; created_at?: string },
   includePrivateHistory = false,
 ): Promise<Found> {
   const rules = cleanLoyalty((await (await db()).from("kiosk_banner").select("loyalty").maybeSingle()).data?.loyalty);
@@ -45,17 +46,18 @@ async function profile(
   // Benvenuto una sola volta: basta un qualsiasi ordine già collegato (anche non ancora pagato).
   const near = birthdayNear(c.birth_day, c.birth_month, rules.birthday_days);
   const { count } = await (await db()).from("orders").select("id", { count: "exact", head: true }).eq("customer_id", c.id);
-  // Lo sconto compleanno vale solo per clienti già verificati con almeno un ordine pagato precedente.
+  // Lo sconto compleanno vale solo per clienti con data di nascita verificata dal personale e almeno un ordine pagato precedente.
   const hasPaidHistory = (orders ?? []).length > 0;
-  const canBirthday = hasPaidHistory && near && discYear(c.birthday_gift) !== giftYear();
+  const verifiedBirthday = c.birthday_verified === true;
+  const canBirthday = verifiedBirthday && hasPaidHistory && near && discYear(c.birthday_gift) !== giftYear();
   return {
     id: c.id,
     firstName: includePrivateHistory ? (c.name.trim().split(/\s+/)[0] ?? "") : "",
     favourites: includePrivateHistory ? favourites(orders ?? []) : [],
     firstOrder: !count,
     birthday: canBirthday,
-    greet: hasPaidHistory && (birthdayNear(c.birth_day, c.birth_month, 0) || canBirthday),
-    gifts: hasPaidHistory ? giftsFor(c, rules.birthday_days) : [],
+    greet: verifiedBirthday && hasPaidHistory && (birthdayNear(c.birth_day, c.birth_month, 0) || canBirthday),
+    gifts: verifiedBirthday && hasPaidHistory ? giftsFor(c, rules.birthday_days) : [],
     lastOrder: includePrivateHistory ? lastOrderOf(orders?.[0]?.items) : [],
   };
 }
@@ -79,19 +81,24 @@ const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,24}$/i;
 const cleanEmail = (v: unknown) => String(v ?? "").trim().toLowerCase().slice(0, 254);
 /** Chi si iscrive solo con l'email ha un cellulare segnaposto unico, mai mostrato né cercato. */
 const mailKey = (e: string) => `mail:${e}`;
-const COLS = "id, name, birth_day, birth_month, birthday_gift";
+const COLS = "id, name, birth_day, birth_month, birthday_gift, birthday_verified, pin_hash";
+const CUSTOMER_PIN_RE = /^\d{4,6}$/;
 
-/** Il totem riconosce il cliente dal cellulare o dall'email, solo dentro questo locale. */
+/** Il totem riconosce il cliente dal cellulare/email + PIN personale (o tramite sessione staff). */
 export const findCustomer = createServerFn({ method: "POST" })
-  .inputValidator((d: { phone?: string; email?: string; secure?: boolean; partitioned?: boolean }) => ({
+  .inputValidator((d: { phone?: string; email?: string; pin?: string; secure?: boolean; partitioned?: boolean }) => ({
     phone: normalizePhone(d?.phone ?? ""),
     email: cleanEmail(d?.email),
+    pin: String(d?.pin ?? "").replace(/\D/g, "").slice(0, 6),
     secure: !!d?.secure,
     partitioned: !!d?.partitioned,
   }))
   .handler(async ({ data }) => {
+    const { staffStatus, verifyHash } = await import("@/lib/staff.server");
+    const isStaff = (await staffStatus()).unlocked;
+    if (!isStaff && !CUSTOMER_PIN_RE.test(data.pin)) return null;
     const q = await db();
-    let c: { id: string; name: string; birth_day: number | null; birth_month: number | null; birthday_gift: unknown } | null = null;
+    let c: { id: string; name: string; birth_day: number | null; birth_month: number | null; birthday_gift: unknown; birthday_verified: boolean; pin_hash: string | null } | null = null;
     if (EMAIL.test(data.email)) {
       const res = await q.from("venue_customers").select(COLS).ilike("email", data.email).maybeSingle();
       c = res.data;
@@ -100,41 +107,56 @@ export const findCustomer = createServerFn({ method: "POST" })
       c = res.data;
     }
     if (!c) return null;
+    if (!isStaff) {
+      if (!c.pin_hash || !(await verifyHash(data.pin, c.pin_hash))) return null;
+    }
     const { useSession } = await import("@tanstack/react-start/server");
     const s = await useSession<{ memberId?: string }>(await kioskMemberSessionConfig(data));
     await s.update({ memberId: c.id });
-    const { staffStatus } = await import("@/lib/staff.server");
-    const isStaff = (await staffStatus()).unlocked;
-    return profile(c, isStaff);
+    return profile(c, true);
   });
 
 export const registerCustomer = createServerFn({ method: "POST" })
-  .inputValidator((d: { phone?: string; email?: string; name: string; surname?: string; day?: unknown; month?: unknown; consent: boolean; secure?: boolean; partitioned?: boolean }) => {
+  .inputValidator((d: { phone?: string; email?: string; pin?: string; name: string; surname?: string; day?: unknown; month?: unknown; consent: boolean; secure?: boolean; partitioned?: boolean }) => {
     const rawPhone = normalizePhone(d?.phone ?? "");
     const email = cleanEmail(d?.email);
+    const pin = String(d?.pin ?? "").replace(/\D/g, "").slice(0, 6);
     const name = String(d?.name ?? "").trim().replace(/\s+/g, " ").slice(0, 60);
     const surname = String(d?.surname ?? "").trim().replace(/\s+/g, " ").slice(0, 60);
     if (rawPhone && !validPhone(rawPhone)) throw new Error("Numero di cellulare non valido");
     if (email && !EMAIL.test(email)) throw new Error("Email non valida");
     if (!rawPhone) throw new Error("Serve il numero di cellulare");
+    if (!CUSTOMER_PIN_RE.test(pin)) throw new Error("Scegli un PIN personale di 4 cifre");
     if (name.length < 2) throw new Error("Scrivi il tuo nome");
     if (d?.consent !== true) throw new Error("Serve il consenso privacy");
     const b = d.day || d.month ? validBirthday(d.day, d.month) : null;
     if ((d.day || d.month) && !b) throw new Error("Data di nascita non valida");
-    return { phone: rawPhone, email, name, surname, b, secure: !!d?.secure, partitioned: !!d?.partitioned };
+    return { phone: rawPhone, email, pin, name, surname, b, secure: !!d?.secure, partitioned: !!d?.partitioned };
   })
   .handler(async ({ data }) => {
+    const GENERIC_ERR = "Impossibile completare l'iscrizione. Se sei già iscritto, accedi con il tuo PIN.";
     const q = await db();
-    if (data.phone) {
-      const { data: e } = await q.from("venue_customers").select("id").eq("phone", data.phone).maybeSingle();
-      if (e) throw new Error("Questo numero è già registrato: accedi dalla schermata precedente");
-    }
     if (data.email) {
       const { data: e } = await q.from("venue_customers").select("id").ilike("email", data.email).maybeSingle();
-      if (e) throw new Error("Questa email è già registrata: accedi dalla schermata precedente");
+      if (e) throw new Error(GENERIC_ERR);
     }
-    const { data: c, error } = await q.from("venue_customers").insert({ phone: data.phone || mailKey(data.email), email: data.email, name: data.name, surname: data.surname, birth_day: data.b?.day ?? null, birth_month: data.b?.month ?? null } as never).select(COLS).single();
-    if (error || !c) throw new Error("Registrazione non riuscita");
+    const { hashPin } = await import("@/lib/staff.server");
+    const pinHash = await hashPin(data.pin);
+    const { data: c, error } = await q
+      .from("venue_customers")
+      .insert({
+        phone: data.phone || mailKey(data.email),
+        email: data.email,
+        name: data.name,
+        surname: data.surname,
+        birth_day: data.b?.day ?? null,
+        birth_month: data.b?.month ?? null,
+        birthday_verified: false,
+        pin_hash: pinHash,
+      } as never)
+      .select(COLS)
+      .single();
+    if (error || !c) throw new Error(GENERIC_ERR);
     const { useSession } = await import("@tanstack/react-start/server");
     const s = await useSession<{ memberId?: string }>(await kioskMemberSessionConfig(data));
     await s.update({ memberId: c.id });
@@ -159,14 +181,15 @@ export const linkOrderCustomer = createServerFn({ method: "POST" })
       }
     }
     const q = await db();
-    const { data: c } = await q.from("venue_customers").select("id, birth_day, birth_month, birthday_gift").eq("id", data.customerId).maybeSingle();
+    const { data: c } = await q.from("venue_customers").select("id, birth_day, birth_month, birthday_gift, birthday_verified").eq("id", data.customerId).maybeSingle();
     if (!c) return { ok: false };
     const { data: linked } = await q.from("orders").update({ customer_id: c.id }).eq("id", data.orderId).is("customer_id", null).eq("status", "awaiting_payment").gte("created_at", new Date(Date.now() - 10 * 60_000).toISOString()).select("items, discount");
     const g = cleanGift(c.birthday_gift);
-    const usedGift = (linked ?? []).some((o) => (Array.isArray(o.items) ? o.items : []).some((i) => (i as { gift?: unknown }).gift === true));
+    const verifiedBirthday = c.birthday_verified === true;
+    const usedGift = verifiedBirthday && (linked ?? []).some((o) => (Array.isArray(o.items) ? o.items : []).some((i) => (i as { gift?: unknown }).gift === true));
     const rules = cleanLoyalty((await q.from("kiosk_banner").select("loyalty").maybeSingle()).data?.loyalty);
     // Nel periodo del compleanno lo sconto è sempre quello di compleanno: un ordine scontato lo consuma per quest'anno.
-    const usedDisc = rules.birthday_pct > 0 && discYear(c.birthday_gift) !== giftYear() && birthdayNear(c.birth_day, c.birth_month, rules.birthday_days) && (linked ?? []).some((o) => Number(o.discount) > 0);
+    const usedDisc = verifiedBirthday && rules.birthday_pct > 0 && discYear(c.birthday_gift) !== giftYear() && birthdayNear(c.birth_day, c.birth_month, rules.birthday_days) && (linked ?? []).some((o) => Number(o.discount) > 0);
     if ((g && usedGift) || usedDisc) {
       const raw = (c.birthday_gift && typeof c.birthday_gift === "object" ? c.birthday_gift : {}) as Record<string, unknown>;
       await q.from("venue_customers").update({ birthday_gift: { ...raw, ...(g ? { ...g, used: g.used || usedGift } : { ids: [] }), ...(usedDisc ? { disc_year: giftYear() } : {}) } as never }).eq("id", c.id);
@@ -230,6 +253,7 @@ export const updateCustomer = createServerFn({ method: "POST" })
       email: data.email,
       birth_day: data.birth_day,
       birth_month: data.birth_month,
+      birthday_verified: Boolean(data.birth_day && data.birth_month),
     }).eq("id", data.id);
     if (error) throw new Error(error.code === "23505" ? "Cellulare o email già usati da un altro cliente" : error.message);
     return { ok: true as const };
@@ -258,7 +282,7 @@ export const sendCustomerEmails = createServerFn({ method: "POST" })
     subject: String(d.subject ?? "").trim().slice(0, 200), text: String(d.text ?? "").slice(0, 5000),
   }))
   .handler(async ({ data }) => {
-    await staffOnly();
+    await managerOnly();
     if (!data.subject) throw new Error("Scrivi l'oggetto");
     if (!data.text.trim()) throw new Error("Scrivi il messaggio");
     const { data: cs } = await (await db()).from("venue_customers").select("name, email").in("id", data.ids);

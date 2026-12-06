@@ -346,36 +346,75 @@ export const saveRecoveryEmail = createServerFn({ method: "POST" })
     await (await admin()).from("license").update({ recovery_email: data.email }).eq("id", 1);
     return { ok: true };
   });
+const MAX_RESET_ATTEMPTS = 5;
+const normalizeResetCode = (raw: string) => String(raw ?? "").toUpperCase().replace(/[^0-9A-F]/g, "").slice(0, 32);
+const formatResetCode = (hex: string) => hex.match(/.{1,4}/g)?.join("-") ?? hex;
+
 export const requestMasterReset = createServerFn({ method: "POST" })
   .inputValidator((d: { email: string }) => ({ email: String(d?.email ?? "").trim().toLowerCase().slice(0, 200) }))
   .handler(async ({ data: input }) => {
     if (!validMail(input.email)) return { ok: false as const, reason: "Inserisci un indirizzo email valido" };
     const db = await admin();
-    const { data } = await db.from("license").select("recovery_email, reset_expires").eq("id", 1).maybeSingle();
-    const to = (data?.recovery_email ?? "").trim().toLowerCase();
-    // Non rivelare se l'email corrisponde o quale sia quella salvata.
-    if (!validMail(to) || to !== input.email) {
+    const { hashPin } = await import("@/lib/staff.server");
+    const rawBytes = crypto.getRandomValues(new Uint8Array(16));
+    const codeHex = Array.from(rawBytes, (b) => b.toString(16).padStart(2, "0")).join("").toUpperCase();
+    const displayCode = formatResetCode(codeHex);
+    const nextExpires = new Date(Date.now() + 15 * 60_000).toISOString();
+    // Al massimo un codice ogni 2 minuti, senza leggere mai recovery_email lato server.
+    const cooldownCutoff = new Date(Date.now() + 13 * 60_000).toISOString();
+    const resetHash = `0:${await hashPin(codeHex)}`;
+    const { data: updated } = await db
+      .from("license")
+      .update({ reset_hash: resetHash, reset_expires: nextExpires })
+      .eq("id", 1)
+      .ilike("recovery_email", input.email)
+      .or(`reset_expires.is.null,reset_expires.lt.${cooldownCutoff}`)
+      .select("id")
+      .maybeSingle();
+    if (!updated) {
       return { ok: true as const, reason: "" };
     }
-    // Al massimo un codice ogni 2 minuti.
-    if (data?.reset_expires && new Date(data.reset_expires).getTime() - 13 * 60_000 > Date.now()) return { ok: true as const, reason: "" };
-    const { hashPin } = await import("@/lib/staff.server");
-    const n = crypto.getRandomValues(new Uint32Array(1))[0]! % 1_000_000;
-    const code = String(n).padStart(6, "0");
-    await db.from("license").update({ reset_hash: await hashPin(code), reset_expires: new Date(Date.now() + 15 * 60_000).toISOString() }).eq("id", 1);
     const { sendEmails } = await import("@/lib/email.server");
-    await sendEmails([{ to, subject: "Codice di sblocco Super Admin", text: `Il tuo codice è ${code}. Vale 15 minuti.`, html: `<p>Il tuo codice per reimpostare la password Super Admin è:</p><p style="font-size:32px;font-weight:bold;letter-spacing:6px">${code}</p><p>Vale 15 minuti. Se non l'hai chiesto tu, ignora questa email.</p>` }]);
+    await sendEmails([{
+      to: input.email,
+      subject: "Codice di sblocco Super Admin",
+      text: `Il tuo codice di sblocco è ${displayCode}. Vale 15 minuti.`,
+      html: `<p>Il tuo codice per reimpostare la password Super Admin è:</p><p style="font-size:22px;font-weight:bold;letter-spacing:2px;font-family:monospace">${displayCode}</p><p>Copia e incolla il codice. Vale 15 minuti (massimo ${MAX_RESET_ATTEMPTS} tentativi). Se non l'hai chiesto tu, ignora questa email.</p>`,
+    }]);
     return { ok: true as const, reason: "" };
   });
 export const resetMasterWithCode = createServerFn({ method: "POST" })
-  .inputValidator((d: { code: string; newPassword: string } & Flags) => ({ code: String(d.code ?? "").replace(/\D/g, "").slice(0, 6), newPassword: String(d.newPassword ?? "").slice(0, 100), secure: !!d.secure, partitioned: !!d.partitioned }))
+  .inputValidator((d: { code: string; newPassword: string } & Flags) => ({
+    code: normalizeResetCode(d.code),
+    newPassword: String(d.newPassword ?? "").slice(0, 100),
+    secure: !!d.secure,
+    partitioned: !!d.partitioned,
+  }))
   .handler(async ({ data }) => {
     const db = await admin();
     const { data: row } = await db.from("license").select("reset_hash, reset_expires").eq("id", 1).maybeSingle();
-    if (!row?.reset_hash || !row.reset_expires || new Date(row.reset_expires).getTime() < Date.now()) return { ok: false as const, reason: "Codice scaduto: richiedine uno nuovo" };
-    const { hashPin } = await import("@/lib/staff.server");
-    const [salt] = row.reset_hash.split(":");
-    if ((await hashPin(data.code, salt)) !== row.reset_hash) {
+    if (!row?.reset_hash || !row.reset_expires || new Date(row.reset_expires).getTime() < Date.now()) {
+      return { ok: false as const, reason: "Codice scaduto: richiedine uno nuovo" };
+    }
+    const parts = row.reset_hash.split(":");
+    if (parts.length !== 3) {
+      await db.from("license").update({ reset_hash: null, reset_expires: null }).eq("id", 1);
+      return { ok: false as const, reason: "Codice non più valido: richiedine uno nuovo" };
+    }
+    const attempts = Math.max(0, Number(parts[0]) || 0);
+    const storedHash = `${parts[1]}:${parts[2]}`;
+    if (attempts >= MAX_RESET_ATTEMPTS) {
+      await db.from("license").update({ reset_hash: null, reset_expires: null }).eq("id", 1);
+      return { ok: false as const, reason: "Troppi tentativi errati: richiedi un nuovo codice" };
+    }
+    const { hashPin, verifyHash } = await import("@/lib/staff.server");
+    if (data.code.length !== 32 || !(await verifyHash(data.code, storedHash))) {
+      const nextAttempts = attempts + 1;
+      if (nextAttempts >= MAX_RESET_ATTEMPTS) {
+        await db.from("license").update({ reset_hash: null, reset_expires: null }).eq("id", 1);
+        return { ok: false as const, reason: "Troppi tentativi errati: richiedi un nuovo codice" };
+      }
+      await db.from("license").update({ reset_hash: `${nextAttempts}:${storedHash}` }).eq("id", 1);
       return { ok: false as const, reason: "Codice errato" };
     }
     if (data.newPassword.length < 8) return { ok: false as const, reason: "La password deve avere almeno 8 caratteri" };

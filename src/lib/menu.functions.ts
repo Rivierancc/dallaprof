@@ -150,11 +150,17 @@ export const getMenu = createServerFn({ method: "GET" }).handler(async (): Promi
       .select("id, category_id, name, price, image_path, position, sold_out, description, description_en, description_fr, description_es, description_de, description_ar, ingredients, extras, is_featured, badge_on, badge_text, badge_blink, max_extras, choice_groups, combo_items, combo_price, combo_offer, combo_name, combo_alts, combo_groups, combo_extras, suggest, recipe_on, recipe, food_tags, cash_color")
       .eq("active", true)
       .order("position", { ascending: true }),
-    db.from("menu_ingredients")
-      .select("id, name, name_en, name_fr, name_es, name_de, name_ar, kind, grp, price, available, position, allergens, frozen, stock_mode, stock_qty, stock_min, stock_state")
-      .order("kind", { ascending: true })
-      .order("position", { ascending: true })
-      .order("name", { ascending: true }),
+    isStaff
+      ? db.from("menu_ingredients")
+          .select("id, name, name_en, name_fr, name_es, name_de, name_ar, kind, grp, price, available, position, allergens, frozen, stock_mode, stock_qty, stock_min, stock_state")
+          .order("kind", { ascending: true })
+          .order("position", { ascending: true })
+          .order("name", { ascending: true })
+      : db.from("menu_ingredients")
+          .select("id, name, name_en, name_fr, name_es, name_de, name_ar, kind, grp, price, available, position, allergens, frozen")
+          .order("kind", { ascending: true })
+          .order("position", { ascending: true })
+          .order("name", { ascending: true }),
     db.from("kiosk_banner").select("offers_title, offers_title_tr").maybeSingle(),
   ]);
   if (g.error) throw new Error(g.error.message);
@@ -184,26 +190,29 @@ export const getMenu = createServerFn({ method: "GET" }).handler(async (): Promi
       strip: Number(r.strip) || 0,
       cash_color: r.cash_color ?? "",
     })),
-    ingredients: (g.data ?? []).map((r) => ({
-      id: r.id,
-      name: r.name,
-      name_en: r.name_en ?? "",
-      name_fr: r.name_fr ?? "",
-      name_es: r.name_es ?? "",
-      name_de: r.name_de ?? "",
-      name_ar: r.name_ar ?? "",
-      kind: r.kind === "dolce" ? "dolce" : "salato",
-      group: r.grp ?? "",
-      price: Number(r.price) || 0,
-      available: !!r.available,
-      position: r.position,
-      allergens: cleanAllergens(r.allergens),
-      frozen: !!r.frozen,
-      stock_mode: r.stock_mode === "pezzi" ? "pezzi" : "vista",
-      stock_qty: Number(r.stock_qty) || 0,
-      stock_min: Number(r.stock_min) || 0,
-      stock_state: r.stock_state === "low" || r.stock_state === "out" ? r.stock_state : "ok",
-    })),
+    ingredients: (g.data ?? []).map((raw) => {
+      const r = raw as unknown as Record<string, unknown>;
+      return {
+        id: String(r["id"] ?? ""),
+        name: String(r["name"] ?? ""),
+        name_en: String(r["name_en"] ?? ""),
+        name_fr: String(r["name_fr"] ?? ""),
+        name_es: String(r["name_es"] ?? ""),
+        name_de: String(r["name_de"] ?? ""),
+        name_ar: String(r["name_ar"] ?? ""),
+        kind: r["kind"] === "dolce" ? "dolce" : "salato",
+        group: String(r["grp"] ?? ""),
+        price: Number(r["price"]) || 0,
+        available: !!r["available"],
+        position: Number(r["position"]) || 0,
+        allergens: cleanAllergens(r["allergens"]),
+        frozen: !!r["frozen"],
+        stock_mode: isStaff && r["stock_mode"] === "pezzi" ? "pezzi" : "vista",
+        stock_qty: isStaff ? Number(r["stock_qty"]) || 0 : 0,
+        stock_min: isStaff ? Number(r["stock_min"]) || 0 : 0,
+        stock_state: isStaff && (r["stock_state"] === "low" || r["stock_state"] === "out") ? r["stock_state"] : "ok",
+      };
+    }),
     products: (p.data ?? []).map((r) => ({
       id: r.id,
       category_id: r.category_id,
@@ -546,22 +555,52 @@ export const deleteProduct = createServerFn({ method: "POST" })
     return { ok: true as const };
   });
 
+function detectImageType(bytes: Uint8Array): { ext: string; mime: string } | null {
+  if (bytes.length < 12) return null;
+  // JPEG: FF D8 FF
+  if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return { ext: "jpg", mime: "image/jpeg" };
+  // PNG: 89 50 4E 47 0D 0A 1A 0A
+  if (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47 && bytes[4] === 0x0d && bytes[5] === 0x0a && bytes[6] === 0x1a && bytes[7] === 0x0a) {
+    return { ext: "png", mime: "image/png" };
+  }
+  // WebP: RIFF....WEBP
+  if (bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46 && bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50) {
+    return { ext: "webp", mime: "image/webp" };
+  }
+  // GIF: GIF87a / GIF89a
+  if (bytes[0] === 0x47 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x38 && (bytes[4] === 0x37 || bytes[4] === 0x39) && bytes[5] === 0x61) {
+    return { ext: "gif", mime: "image/gif" };
+  }
+  return null;
+}
+
 export const uploadMenuPhoto = createServerFn({ method: "POST" })
   .inputValidator((d: { file: string }) => {
     const file = String(d.file ?? "");
-    if (!file.startsWith("data:image/") || file.length > MAX_FILE_CHARS) throw new Error("Foto non valida o troppo grande");
+    if (!/^data:image\/(jpeg|jpg|png|webp|gif);base64,/i.test(file) || file.length > MAX_FILE_CHARS) {
+      throw new Error("Foto non valida o troppo grande");
+    }
     return { file };
   })
   .handler(async ({ data }) => {
     await staffOnly();
-    const b64 = data.file.slice(data.file.indexOf(",") + 1);
-    const bin = atob(b64);
+    const comma = data.file.indexOf(",");
+    if (comma < 0) throw new Error("Foto non valida");
+    let bin: string;
+    try {
+      bin = atob(data.file.slice(comma + 1));
+    } catch {
+      throw new Error("Foto non valida");
+    }
+    if (!bin.length || bin.length > 4_500_000) throw new Error("Foto non valida o troppo grande");
     const bytes = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-    const path = `p-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}.jpg`;
+    const detected = detectImageType(bytes);
+    if (!detected) throw new Error("Formato immagine non supportato (usa JPG, PNG o WebP)");
+    const path = `p-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}.${detected.ext}`;
     const supabase = await admin();
     const { error } = await supabase.storage.from(BUCKET).upload(path, bytes, {
-      contentType: "image/jpeg",
+      contentType: detected.mime,
       upsert: true,
     });
     if (error) throw new Error(error.message);
@@ -637,10 +676,8 @@ export const createKioskOrder = createServerFn({ method: "POST" })
     if (!["qui", "asporto"].includes(d?.dine_option)) throw new Error("Modalità di consumo non valida");
     const items = Array.isArray(d?.items) ? d.items.slice(0, 80) : [];
     if (!items.length) throw new Error("Carrello vuoto");
-    const total = Math.round(Math.max(0, Number(d?.total) || 0) * 100) / 100;
-    const discount = Math.round(Math.max(0, Math.min(1000, Number(d?.discount) || 0)) * 100) / 100;
     const payment_method = d?.payment_method === "card" ? "card" : "cash";
-    return { dine_option: d.dine_option, items, total, discount, payment_method, secure: !!d?.secure, partitioned: !!d?.partitioned };
+    return { dine_option: d.dine_option, items, payment_method, secure: !!d?.secure, partitioned: !!d?.partitioned };
   })
   .handler(async ({ data }) => {
     const db = await admin();
@@ -648,20 +685,70 @@ export const createKioskOrder = createServerFn({ method: "POST" })
     const venueId = await currentVenueId();
     const { data: allowed } = await db.rpc("license_allows_orders_v", { v: venueId });
     if (!allowed) throw new Error("Ordini non abilitati per questo locale");
+
+    const [{ data: prods }, { data: cats }, { data: ings }, { data: bannerRow }] = await Promise.all([
+      db.from("menu_products").select("id, name, price, sold_out, extras, choice_groups, combo_items, combo_price, combo_name, combo_alts, combo_groups, combo_extras, suggest").eq("active", true),
+      db.from("menu_categories").select("id, name, custom_kind, custom_price, custom_title, custom_excluded").eq("active", true),
+      db.from("menu_ingredients").select("id, name, kind, price, available"),
+      db.from("kiosk_banner").select("loyalty").maybeSingle(),
+    ]);
+
+    const { cleanLoyalty, birthdayNear, PAID_STATUSES } = await import("@/lib/loyalty");
+    const loyalty = cleanLoyalty(bannerRow?.loyalty);
+
+    const { useSession } = await import("@tanstack/react-start/server");
+    const { staffSessionConfig } = await import("@/lib/staff.server");
+    const { currentSlug } = await import("@/lib/venue.server");
+    const ms = await useSession<{ memberId?: string }>({ ...staffSessionConfig(), name: `kiosk-member-${currentSlug()}`, maxAge: 60 * 30 });
+
+    let memberPricing: import("@/lib/kiosk-pricing").PricingMember | null = null;
+    if (ms.data.memberId && loyalty.on) {
+      const { data: cust } = await db
+        .from("venue_customers")
+        .select("id, birth_day, birth_month, birthday_gift, birthday_verified")
+        .eq("id", ms.data.memberId)
+        .maybeSingle();
+      if (cust) {
+        const [{ data: paidOrders }, { count: anyOrders }] = await Promise.all([
+          db.from("orders").select("id").eq("customer_id", cust.id).in("status", PAID_STATUSES).limit(1),
+          db.from("orders").select("id", { count: "exact", head: true }).eq("customer_id", cust.id),
+        ]);
+        const hasPaidHistory = (paidOrders ?? []).length > 0;
+        const near = birthdayNear(cust.birth_day, cust.birth_month, loyalty.birthday_days);
+        const year = new Date().getFullYear();
+        const rawGift = cust.birthday_gift as { year?: unknown; ids?: unknown; used?: unknown; disc_year?: unknown } | null;
+        const verified = Boolean(cust.birthday_verified);
+        const canBirthday = verified && hasPaidHistory && near && Number(rawGift?.disc_year || 0) !== year;
+        const allowedGiftIds = verified && hasPaidHistory && near && rawGift && rawGift.used !== true && Number(rawGift.year) === year && Array.isArray(rawGift.ids)
+          ? rawGift.ids.filter((x): x is string => typeof x === "string")
+          : [];
+        memberPricing = { firstOrder: !anyOrders, birthday: canBirthday, allowedGiftIds };
+      }
+    }
+
+    const { priceKioskOrder } = await import("@/lib/kiosk-pricing");
+    const priced = priceKioskOrder({
+      rawItems: data.items,
+      products: (prods ?? []).map((p) => ({ ...p, price: Number(p.price) || 0 })),
+      categories: (cats ?? []).map((c) => ({ ...c, custom_price: Number(c.custom_price) || 0 })),
+      ingredients: (ings ?? []).map((g) => ({ ...g, price: Number(g.price) || 0 })),
+      loyalty,
+      member: memberPricing,
+    });
+
     const newId = crypto.randomUUID();
     const { error } = await db.from("orders").insert({
       id: newId,
       dine_option: data.dine_option,
-      items: data.items as never,
-      total: data.total,
-      discount: data.discount,
+      items: priced.items as never,
+      total: priced.total,
+      discount: priced.discount,
       payment_method: data.payment_method,
       status: "awaiting_payment",
       paid_at: null,
       customer_id: null,
     } as never);
     if (error) throw new Error("Impossibile inviare l'ordine");
-    const { useSession } = await import("@tanstack/react-start/server");
     const s = await useSession<{ orderId?: string }>(await kioskOrderSessionConfig(data));
     await s.update({ orderId: newId });
     return { id: newId };
