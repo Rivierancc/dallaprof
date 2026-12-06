@@ -129,7 +129,7 @@ function Venues() {
             {PAGES.filter(([p]) => v.invoice_mode === "standalone" ? false : v.cash_mode === "standalone" ? ["/menu", "/admin"].includes(p) : cleanMode(v.mode) !== "restaurant" || (p !== "" && p !== "/display")).map(([p, l]) => <a key={l} href={`/${v.slug}${p}`} target="_blank" rel="noreferrer" className="rounded-lg border px-3 py-1 text-base">{l} ↗</a>)}
             {v.invoice_mode !== "standalone" && v.cash_mode !== "standalone" && cleanMode(v.mode) !== "fast_food" && <a href={`/${v.slug}/sala`} target="_blank" rel="noreferrer" className="rounded-lg border px-3 py-1 text-base">Sala ↗</a>}
             {v.invoice_mode !== "standalone" && v.cash_mode !== "off" && <a href={`/${v.slug}/cassa-banco`} target="_blank" rel="noreferrer" className="rounded-lg border px-3 py-1 text-base">Cassa Banco ↗</a>}
-            {v.invoice_mode !== "off" && <Button asChild variant="outline" size="sm"><a href={`/${v.slug}/fatture`} target="_blank" rel="noreferrer">Riviera Fattura ↗</a></Button>}
+            <Button asChild variant="outline" size="sm"><a href={`/${v.slug}/fatture`} target="_blank" rel="noreferrer">Riviera Fattura ↗</a></Button>
             {v.invoice_mode !== "standalone" && <PresentationShare slug={v.slug} />}
             <div className="ml-auto flex flex-wrap gap-2">
               <Button size="sm" variant="secondary" onClick={() => setUsageVenue({ id: v.id, name: v.name })}>📊 Attività</Button>
