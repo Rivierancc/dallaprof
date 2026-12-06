@@ -20,12 +20,13 @@ type TimeSelectProps = {
   onChange: (value: string) => void;
   label?: string;
   disabled?: boolean;
+  allMinutes?: boolean;
 };
 
 /** Selettore orario touch-friendly con due tendine grandi (Ore e Minuti). */
-export function TimeSelect({ value, onChange, label, disabled }: TimeSelectProps) {
+export function TimeSelect({ value, onChange, label, disabled, allMinutes = false }: TimeSelectProps) {
   const { hour, minute } = parseTimeParts(value);
-  const minutes = minuteOptionsFor(minute);
+  const minutes = allMinutes ? Array.from({ length: 60 }, (_, i) => String(i).padStart(2, '0')) : minuteOptionsFor(minute);
   const selectClass = "min-h-11 rounded-xl border border-border bg-background px-3 py-2 text-lg font-medium text-foreground";
 
   return (

@@ -4,7 +4,9 @@ import { useServerFn } from '@tanstack/react-start';
 import { AlertTriangle, Check, Pencil, Plus, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { productExpiryQuery } from '@/lib/product-expiry-query';
+import { expiryNotificationsQuery, productExpiryQuery } from '@/lib/product-expiry-query';
+import { ExpiryNotificationSettingsPanel } from './expiry-notification-settings';
+import { ExpiryWhatsApp } from './expiry-whatsapp';
 import { saveProductExpiry } from '@/lib/product-expiry.functions';
 import { expiryAlert, expiryLabel, type ProductExpiry } from '@/lib/product-expiry';
 import { toIsoDate } from '@/lib/reservations';
@@ -14,6 +16,7 @@ const blank = (): Draft => ({ product_name: '', batch: '', quantity: '', expiry_
 
 export function BackOfficeExpiries() {
   const { data: rows = [], isPending, error } = useQuery(productExpiryQuery);
+  const { data: contacts } = useQuery(expiryNotificationsQuery);
   const qc = useQueryClient();
   const save = useServerFn(saveProductExpiry);
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -41,6 +44,8 @@ export function BackOfficeExpiries() {
     </div>
     {notice && <p role="status" className="rounded-md border bg-card p-3">{notice}</p>}
     {error && <p role="alert" className="text-destructive">Scadenziario non disponibile. Riprova.</p>}
+    <ExpiryNotificationSettingsPanel />
+    <ExpiryWhatsApp settings={contacts} rows={rows} today={today} />
     {draft && <form className="space-y-4 border-y py-5" onSubmit={event => { event.preventDefault(); void submit(draft); }}>
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="space-y-2 font-semibold">Prodotto<Input required maxLength={120} value={draft.product_name} onChange={e => setDraft({ ...draft, product_name: e.target.value })} /></label>

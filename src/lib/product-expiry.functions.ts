@@ -1,6 +1,7 @@
 import { createServerFn, createServerOnlyFn } from '@tanstack/react-start';
 import { cleanCashMode } from './cash-bank';
 import { productExpirySchema, type ProductExpiry } from './product-expiry';
+import { cleanExpiryNotifications, EXPIRY_SETTINGS_KEY, expiryNotificationSchema, settingsObject, type ExpiryNotificationSettings } from './expiry-notifications';
 
 const expiryDb = createServerOnlyFn(async (write: boolean) => {
   const { requireManager, staffStatus, managerStatus } = await import('@/lib/staff.server');
@@ -19,6 +20,23 @@ export const listProductExpiries = createServerFn({ method: 'GET' }).handler(asy
   if (error) throw new Error('Impossibile caricare lo scadenziario.');
   return (data ?? []).map(row => ({ ...row, status: row.status === 'used' || row.status === 'discarded' ? row.status : 'active' }));
 });
+
+export const getExpiryNotifications = createServerFn({ method: 'GET' }).handler(async () => {
+  const db = await expiryDb(false);
+  if (!db) return null;
+  const { data, error } = await db.from('kiosk_banner').select('settings').single();
+  if (error) throw new Error('Impostazioni avvisi non disponibili.');
+  return cleanExpiryNotifications(settingsObject(data?.settings)[EXPIRY_SETTINGS_KEY]);
+});
+
+export const saveExpiryNotifications = createServerFn({ method: 'POST' })
+  .inputValidator((input: ExpiryNotificationSettings) => expiryNotificationSchema.parse(input))
+  .handler(async ({ data }) => {
+    await expiryDb(true);
+    const { writeBannerSettings } = await import('./banner-settings.server');
+    await writeBannerSettings(data, true);
+    return { ok: true };
+  });
 
 export const saveProductExpiry = createServerFn({ method: 'POST' })
   .inputValidator((input: Omit<ProductExpiry, 'id'> & { id?: string }) => productExpirySchema.parse(input))

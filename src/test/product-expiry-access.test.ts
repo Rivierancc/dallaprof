@@ -10,7 +10,7 @@ vi.mock('@tanstack/react-start', () => ({
 }));
 vi.mock('@/lib/staff.server', () => ({ staffStatus: mocks.staff, managerStatus: mocks.manager, requireManager: mocks.requireManager }));
 vi.mock('@/lib/venue.server', () => ({ venueAdmin: async () => ({ from: mocks.from }), currentVenueId: async () => '11111111-1111-4111-8111-111111111111' }));
-import { listProductExpiries, saveProductExpiry } from '@/lib/product-expiry.functions';
+import { getExpiryNotifications, saveExpiryNotifications, listProductExpiries, saveProductExpiry } from '@/lib/product-expiry.functions';
 const fields = { product_name: 'Latte', batch: 'L1', quantity: '2 litri', expiry_date: '2026-12-10', notes: '', status: 'active' as const };
 describe('expiry access', () => {
   beforeEach(() => {
@@ -29,4 +29,6 @@ describe('expiry access', () => {
   it('rejects edits without owner authorization', async () => { mocks.requireManager.mockRejectedValue(new Error('codice Titolare')); await expect(saveProductExpiry({ data: fields })).rejects.toThrow('Titolare'); expect(mocks.insert).not.toHaveBeenCalled(); });
   it('assigns the current venue on insert', async () => { await saveProductExpiry({ data: fields }); expect(mocks.insert).toHaveBeenCalledWith(expect.objectContaining({ venue_id: '11111111-1111-4111-8111-111111111111', product_name: 'Latte' })); });
   it('rejects writes when cash is disabled', async () => { mocks.mode = 'off'; await expect(saveProductExpiry({ data: fields })).rejects.toThrow('non abilitata'); expect(mocks.insert).not.toHaveBeenCalled(); });
+  it('does not expose notification contacts without access', async () => { expect(await getExpiryNotifications()).toBeNull(); expect(mocks.from).not.toHaveBeenCalled(); });
+  it('requires owner access before notification changes', async () => { mocks.requireManager.mockRejectedValue(new Error('codice Titolare')); await expect(saveExpiryNotifications({ data: { email: 'test@example.com', phone1: '', phone2: '', time: '07:30' } })).rejects.toThrow('Titolare'); expect(mocks.from).not.toHaveBeenCalled(); });
 });

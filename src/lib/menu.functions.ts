@@ -1019,7 +1019,8 @@ export const uploadCompanyLogo = createServerFn({ method: "POST" })
 export const getBanner = createServerFn({ method: "GET" }).handler(async (): Promise<Record<string, string | number | boolean>> => {
   const { data, error } = await (await publishable()).from("kiosk_banner").select("settings").maybeSingle();
   if (error) throw new Error(error.message);
-  return (data?.settings ?? {}) as Record<string, string | number | boolean>;
+  const { publicBannerSettings } = await import('./expiry-notifications');
+  return publicBannerSettings(data?.settings) as Record<string, string | number | boolean>;
 });
 
 export const saveBanner = createServerFn({ method: "POST" })
@@ -1029,8 +1030,8 @@ export const saveBanner = createServerFn({ method: "POST" })
   })
   .handler(async ({ data }) => {
     await staffOnly();
-    const { error } = await (await admin()).from("kiosk_banner").upsert({ settings: data.settings as never, updated_at: new Date().toISOString() });
-    if (error) throw new Error(error.message);
+    const { writeBannerSettings } = await import('./banner-settings.server');
+    await writeBannerSettings(data.settings);
     return { ok: true };
   });
 

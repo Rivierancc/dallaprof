@@ -1,7 +1,9 @@
 # Intervento totem
 - [x] Scadenziario prodotti nel Back Office: lotti, quantità, date, note e archivio; avvisi a −3/−2/−1 giorni e pericolo alla scadenza, indipendenti dall’apertura fiscale ma con accesso valido. 25 test superati, schema verificato e build OK.
 - [ ] Scadenziario: prova di salvataggio e rilettura nel vero Back Office sbloccato; manca il codice Titolare nel browser di prova (il PIN staff non lo sostituisce).
-- [ ] Avvisi automatici WhatsApp ad app chiusa o dopo uscita dalla Cassa: collegamento WhatsApp Business non autorizzato; servono collegamento, destinatario e modello approvato, poi invio programmato e conferme di consegna persistenti.
+- [x] WhatsApp scadenziario semi-automatico: messaggi precompilati separati per i due destinatari, contatti per locale nel Back Office e pulsanti nell’avviso Cassa; sostituisce l’invio WhatsApp automatico rifiutato.
+- [x] Contatti scadenziario e orario 07:30 configurabile a qualsiasi minuto; Dalla Prof precompilata, altri locali senza destinatari.
+- [ ] Email scadenziario automatica anche ad app chiusa: manca configurazione del dominio mittente; dopo la verifica, completare modello email e pianificazione protetta con invio giornaliero senza duplicati.
 - [x] Installazione dedicata: otto postazioni con conferma dispositivo, icona e istruzioni secondo il browser; Copia link/WhatsApp/Apri in Super Admin. Verificati percorsi reali su computer e telefono, istruzioni iPad, 25 test e assenza di errori; nessuna modalità offline o blocco dei ruoli aggiunto.
 - [ ] Installazione: verificare l’aggiunta reale alla Home dopo pubblicazione e il pannello nel Super Admin sbloccato; servono dispositivi reali e accesso Master (la sessione automatica non concede accesso Master).
 - [x] Promemoria finale: discutere dopo il calendario per prenotazioni di tavoli e prodotti, senza realizzarlo in questo intervento.

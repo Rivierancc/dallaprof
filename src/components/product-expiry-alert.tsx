@@ -3,7 +3,8 @@ import { Link } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { AlertOctagon, AlertTriangle, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { productExpiryQuery } from '@/lib/product-expiry-query';
+import { expiryNotificationsQuery, productExpiryQuery } from '@/lib/product-expiry-query';
+import { ExpiryWhatsApp } from './expiry-whatsapp';
 import { expiryAlert, expiryAlertKey, expiryLabel } from '@/lib/product-expiry';
 import { toIsoDate } from '@/lib/reservations';
 import { browserSlug } from '@/lib/venue';
@@ -13,6 +14,7 @@ export function ProductExpiryAlert() {
   const { data: access, isFetching: checkingAccess, error: accessError } = useQuery({ queryKey: ['expiry-alert-access'], queryFn: () => cashStatus(), staleTime: 0, refetchInterval: 60000 });
   const allowed = Boolean(access?.enabled && (access.unlocked || access.manager));
   const { data: rows = [] } = useQuery({ ...productExpiryQuery, enabled: allowed });
+  const { data: contacts } = useQuery({ ...expiryNotificationsQuery, enabled: allowed });
   const [today, setToday] = useState('');
   const [dismissed, setDismissed] = useState<string[]>([]);
   useEffect(() => {
@@ -44,6 +46,7 @@ export function ProductExpiryAlert() {
     <ul className="my-3 divide-y">
       {due.map(row => <li key={row.id} className="py-2 break-words"><strong>{row.product_name}</strong>{row.batch && ` · Lotto ${row.batch}`}<p className={`font-semibold ${expiryAlert(row, today) === 'danger' ? 'text-destructive' : ''}`}>{expiryLabel(row.expiry_date, today)}{row.quantity && ` · ${row.quantity}`}</p></li>)}
     </ul>
-    <Button asChild variant="outline"><Link to="/back-office" search={{ expiries: true }}>Apri scadenziario</Link></Button>
+    <div className="space-y-2"><ExpiryWhatsApp settings={contacts} rows={due} today={today} />
+    <Button asChild variant="outline"><Link to="/back-office" search={{ expiries: true }}>Apri scadenziario</Link></Button></div>
   </aside>;
 }
