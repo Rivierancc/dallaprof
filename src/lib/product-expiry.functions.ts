@@ -1,7 +1,8 @@
 import { createServerFn, createServerOnlyFn } from '@tanstack/react-start';
 import { cleanCashMode } from './cash-bank';
 import { productExpirySchema, type ProductExpiry } from './product-expiry';
-import { cleanExpiryNotifications, EXPIRY_SETTINGS_KEY, expiryNotificationSchema, settingsObject, type ExpiryNotificationSettings } from './expiry-notifications';
+import { buildExpiryEmail, cleanExpiryNotifications, EXPIRY_SETTINGS_KEY, expiryNotificationSchema, readLastExpiryEmailDate, romeNow, settingsObject, type ExpiryNotificationSettings } from './expiry-notifications';
+import { MAIN_VENUE } from './venue';
 
 const expiryDb = createServerOnlyFn(async (write: boolean) => {
   const { requireManager, staffStatus, managerStatus } = await import('@/lib/staff.server');
@@ -26,7 +27,12 @@ export const getExpiryNotifications = createServerFn({ method: 'GET' }).handler(
   if (!db) return null;
   const { data, error } = await db.from('kiosk_banner').select('settings').single();
   if (error) throw new Error('Impostazioni avvisi non disponibili.');
-  return cleanExpiryNotifications(settingsObject(data?.settings)[EXPIRY_SETTINGS_KEY]);
+  const { currentSlug } = await import('@/lib/venue.server');
+  return {
+    ...cleanExpiryNotifications(settingsObject(data?.settings)[EXPIRY_SETTINGS_KEY]),
+    emailEnabled: currentSlug() === MAIN_VENUE,
+    lastSentDate: readLastExpiryEmailDate(data?.settings),
+  };
 });
 
 export const saveExpiryNotifications = createServerFn({ method: 'POST' })
@@ -37,6 +43,26 @@ export const saveExpiryNotifications = createServerFn({ method: 'POST' })
     await writeBannerSettings(data, true);
     return { ok: true };
   });
+
+export const sendTestExpiryEmail = createServerFn({ method: 'POST' }).handler(async () => {
+  const db = await expiryDb(true);
+  if (!db) throw new Error('Accesso non autorizzato.');
+  const { currentSlug, venueBySlug } = await import('@/lib/venue.server');
+  if (currentSlug() !== MAIN_VENUE) throw new Error('Invio email automatico attivo solo per Dalla Prof.');
+  const { data: banner, error: bErr } = await db.from('kiosk_banner').select('settings').single();
+  if (bErr) throw new Error('Impostazioni avvisi non disponibili.');
+  const notif = cleanExpiryNotifications(settingsObject(banner?.settings)[EXPIRY_SETTINGS_KEY]);
+  if (!notif.email) throw new Error('Inserisci e salva prima un indirizzo email.');
+  const { data: rows, error: rErr } = await db.from('venue_product_expiries').select('id,product_name,batch,quantity,expiry_date,notes,status').eq('status', 'active').order('expiry_date').limit(1000);
+  if (rErr) throw new Error('Impossibile leggere lo scadenziario.');
+  const list: ProductExpiry[] = (rows ?? []).map(row => ({ ...row, status: 'active' }));
+  const venue = await venueBySlug(MAIN_VENUE);
+  const { today } = romeNow();
+  const mail = buildExpiryEmail(list, today, venue.name, true)!;
+  const { sendEmails } = await import('@/lib/email.server');
+  await sendEmails([{ to: notif.email, subject: mail.subject, text: mail.text, html: mail.html }]);
+  return { ok: true as const, to: notif.email, dueCount: mail.dueCount };
+});
 
 export const saveProductExpiry = createServerFn({ method: 'POST' })
   .inputValidator((input: Omit<ProductExpiry, 'id'> & { id?: string }) => productExpirySchema.parse(input))

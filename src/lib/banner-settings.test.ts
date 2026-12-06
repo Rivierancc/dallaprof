@@ -14,6 +14,11 @@ describe('private notification settings writes', () => {
     await writeBannerSettings({ text: 'changed', productExpiryNotifications: { email: 'injected@example.com' } });
     expect(mocks.update).toHaveBeenCalledWith(expect.objectContaining({ settings: { text: 'changed', productExpiryNotifications: { email: 'private@example.com' } } }));
   });
+  it('preserves last email send state when saving public settings', async () => {
+    mocks.read.mockResolvedValueOnce({ data: { settings: { text: 'original', productExpiryNotifications: { email: 'private@example.com' }, productExpiryEmailState: { lastSentDate: '2026-12-07' } } }, error: null });
+    await writeBannerSettings({ text: 'changed' });
+    expect(mocks.update).toHaveBeenCalledWith(expect.objectContaining({ settings: { text: 'changed', productExpiryNotifications: { email: 'private@example.com' }, productExpiryEmailState: { lastSentDate: '2026-12-07' } } }));
+  });
   it('preserves the presentation when saving contacts', async () => {
     await writeBannerSettings({ email: 'owner@example.com', time: '07:30' }, true);
     expect(mocks.update).toHaveBeenCalledWith(expect.objectContaining({ settings: { text: 'original', productExpiryNotifications: { email: 'owner@example.com', time: '07:30' } } }));
