@@ -17,6 +17,7 @@ import { CASH_MODES, cleanCashMode } from "@/lib/cash-bank";
 import { SuperAdminUsagePanel } from "@/components/superadmin-usage";
 import { getVenuesUsageOverview } from "@/lib/usage-metrics.functions";
 import { formatLastSeen } from "@/lib/usage-metrics";
+import { DeviceInstallShare } from "@/components/device-install-share";
 
 export const Route = createFileRoute("/superadmin")({
   loader: () => masterStatus(),
@@ -136,6 +137,7 @@ function Venues() {
               <Button size="sm" onClick={() => setOpen(v.id)}>Licenza e dati</Button>
             </div>
           </div>
+          <DeviceInstallShare venue={v} />
         </div>); })}
     </div>}
   </main></div>;

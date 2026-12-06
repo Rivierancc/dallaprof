@@ -4,6 +4,7 @@ import { iconHrefFor } from "@/lib/section-icons";
 const SAFE_PATH = /^\/[a-zA-Z0-9/_-]{0,119}$/;
 
 const ROUTE_META: Record<string, { shortName: string; bg: string; theme: string }> = {
+  "/": { shortName: "Totem", bg: "#2a211a", theme: "#2a211a" },
   "/fatture": { shortName: "Riviera Fattura", bg: "#eef1f1", theme: "#15735e" },
   "/cassa-banco": { shortName: "Cassa", bg: "#f4f4f5", theme: "#f4f4f5" },
   "/back-office": { shortName: "Back Office", bg: "#f4f4f5", theme: "#f4f4f5" },
@@ -39,7 +40,7 @@ export function buildWebManifest(rawStart: string | null | undefined, rawName?: 
   const meta = ROUTE_META[routePath] ?? { shortName: "Riviera Menu", bg: "#2a211a", theme: "#2a211a" };
   const venue = rawName?.replace(/[\r\n<>]/g, "").trim().slice(0, 60) || "";
   const shortName = meta.shortName;
-  const name = venue && routePath !== "/" ? `${shortName} · ${venue}` : venue || shortName;
+  const name = venue ? `${shortName} · ${venue}` : shortName;
 
   return {
     id: startUrl,

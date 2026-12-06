@@ -28,6 +28,7 @@ import { Route as ScorteRouteImport } from './routes/scorte'
 import { Route as SuperadminRouteImport } from './routes/superadmin'
 import { Route as VetrinaRouteImport } from './routes/vetrina'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
+import { Route as InstallaRoleRouteImport } from './routes/installa.$role'
 import { Route as OrdineConfermatoIndexRouteImport } from './routes/ordine-confermato.index'
 import { Route as OrdineConfermatoIdRouteImport } from './routes/ordine-confermato.$id'
 import { Route as ApiPublicIconRouteImport } from './routes/api/public/icon'
@@ -128,6 +129,11 @@ const AdminIndexRoute = AdminIndexRouteImport.update({
   path: '/admin/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const InstallaRoleRoute = InstallaRoleRouteImport.update({
+  id: '/installa/$role',
+  path: '/installa/$role',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const OrdineConfermatoIndexRoute = OrdineConfermatoIndexRouteImport.update({
   id: '/ordine-confermato/',
   path: '/ordine-confermato/',
@@ -168,6 +174,7 @@ export interface FileRoutesByFullPath {
   '/scorte': typeof ScorteRoute
   '/superadmin': typeof SuperadminRoute
   '/vetrina': typeof VetrinaRoute
+  '/installa/$role': typeof InstallaRoleRoute
   '/ordine-confermato/$id': typeof OrdineConfermatoIdRoute
   '/admin/': typeof AdminIndexRoute
   '/ordine-confermato/': typeof OrdineConfermatoIndexRoute
@@ -193,6 +200,7 @@ export interface FileRoutesByTo {
   '/scorte': typeof ScorteRoute
   '/superadmin': typeof SuperadminRoute
   '/vetrina': typeof VetrinaRoute
+  '/installa/$role': typeof InstallaRoleRoute
   '/ordine-confermato/$id': typeof OrdineConfermatoIdRoute
   '/admin': typeof AdminIndexRoute
   '/ordine-confermato': typeof OrdineConfermatoIndexRoute
@@ -219,6 +227,7 @@ export interface FileRoutesById {
   '/scorte': typeof ScorteRoute
   '/superadmin': typeof SuperadminRoute
   '/vetrina': typeof VetrinaRoute
+  '/installa/$role': typeof InstallaRoleRoute
   '/ordine-confermato/$id': typeof OrdineConfermatoIdRoute
   '/admin/': typeof AdminIndexRoute
   '/ordine-confermato/': typeof OrdineConfermatoIndexRoute
@@ -246,6 +255,7 @@ export interface FileRouteTypes {
     | '/scorte'
     | '/superadmin'
     | '/vetrina'
+    | '/installa/$role'
     | '/ordine-confermato/$id'
     | '/admin/'
     | '/ordine-confermato/'
@@ -271,6 +281,7 @@ export interface FileRouteTypes {
     | '/scorte'
     | '/superadmin'
     | '/vetrina'
+    | '/installa/$role'
     | '/ordine-confermato/$id'
     | '/admin'
     | '/ordine-confermato'
@@ -296,6 +307,7 @@ export interface FileRouteTypes {
     | '/scorte'
     | '/superadmin'
     | '/vetrina'
+    | '/installa/$role'
     | '/ordine-confermato/$id'
     | '/admin/'
     | '/ordine-confermato/'
@@ -322,6 +334,7 @@ export interface RootRouteChildren {
   ScorteRoute: typeof ScorteRoute
   SuperadminRoute: typeof SuperadminRoute
   VetrinaRoute: typeof VetrinaRoute
+  InstallaRoleRoute: typeof InstallaRoleRoute
   OrdineConfermatoIdRoute: typeof OrdineConfermatoIdRoute
   AdminIndexRoute: typeof AdminIndexRoute
   OrdineConfermatoIndexRoute: typeof OrdineConfermatoIndexRoute
@@ -464,6 +477,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/installa/$role': {
+      id: '/installa/$role'
+      path: '/installa/$role'
+      fullPath: '/installa/$role'
+      preLoaderRoute: typeof InstallaRoleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/ordine-confermato/': {
       id: '/ordine-confermato/'
       path: '/ordine-confermato'
@@ -514,6 +534,7 @@ const rootRouteChildren: RootRouteChildren = {
   ScorteRoute: ScorteRoute,
   SuperadminRoute: SuperadminRoute,
   VetrinaRoute: VetrinaRoute,
+  InstallaRoleRoute: InstallaRoleRoute,
   OrdineConfermatoIdRoute: OrdineConfermatoIdRoute,
   AdminIndexRoute: AdminIndexRoute,
   OrdineConfermatoIndexRoute: OrdineConfermatoIndexRoute,

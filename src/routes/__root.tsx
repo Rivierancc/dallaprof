@@ -22,6 +22,7 @@ import { manifestHrefFor } from "@/lib/manifest";
 import { iconHrefFor } from "@/lib/section-icons";
 import { stripSlug } from "@/lib/venue";
 import { pageSlug } from "@/lib/venue-iso";
+import { deviceTarget } from "@/lib/device-install";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -90,15 +91,15 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   loader: async ({ context, location }) => {
     const license = await context.queryClient.ensureQueryData(licenseQueryOptions);
     const path = stripSlug(location.pathname).path;
-    if (license.invoice_mode === "standalone" && !["/fatture", "/superadmin", "/manuale"].includes(path) && !path.startsWith("/api/")) {
+    if (license.invoice_mode === "standalone" && !["/fatture", "/superadmin", "/manuale"].includes(path) && !path.startsWith("/api/") && !path.startsWith("/installa/")) {
       throw redirect({ to: "/fatture" });
     }
-    if (license.cash_mode === "standalone" && !["/fatture", "/cassa", "/cassa-banco", "/back-office", "/report-riordino", "/superadmin", "/menu", "/admin", "/manuale", "/scorte", "/cerca-piatti", "/clienti", "/presentazione"].includes(path) && !path.startsWith("/api/")) {
+    if (license.cash_mode === "standalone" && !["/fatture", "/cassa", "/cassa-banco", "/back-office", "/report-riordino", "/superadmin", "/menu", "/admin", "/manuale", "/scorte", "/cerca-piatti", "/clienti", "/presentazione"].includes(path) && !path.startsWith("/api/") && !path.startsWith("/installa/")) {
       throw redirect({ to: "/cassa" });
     }
     const slug = pageSlug();
     const startUrl = slug ? `/${slug}${path === "/" ? "" : path}` : path;
-    return { venueName: license.business_name, startUrl };
+    return { venueName: license.business_name, startUrl: deviceTarget(startUrl) };
   },
   head: ({ loaderData }) => ({
     meta: [
@@ -157,11 +158,12 @@ function RootComponent() {
   const location = useLocation();
   // Icona della scheda e manifest web: allineati al locale e alla pagina aperti.
   useEffect(() => {
+    const target = deviceTarget(window.location.pathname);
     document.querySelectorAll<HTMLLinkElement>('link[rel="icon"],link[rel="apple-touch-icon"]').forEach((l) => {
-      const href = iconHrefFor(window.location.pathname, l.rel === "apple-touch-icon" ? 180 : 64);
+      const href = iconHrefFor(target, l.rel === "apple-touch-icon" ? 180 : 64);
       if (l.getAttribute("href") !== href) l.setAttribute("href", href);
     });
-    const manifestHref = manifestHrefFor(window.location.pathname, venueName);
+    const manifestHref = manifestHrefFor(target, venueName);
     const manifestLink = document.querySelector<HTMLLinkElement>('link[rel="manifest"]');
     if (manifestLink && manifestLink.getAttribute("href") !== manifestHref) {
       manifestLink.setAttribute("href", manifestHref);
@@ -171,7 +173,7 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <CustomerProvider><Outlet /><ThemeLayer /><NewsTicker fixed /><PresentationReturnButton /><UsageTracker /></CustomerProvider>
+      <CustomerProvider><Outlet />{!location.pathname.startsWith("/installa/") && <><ThemeLayer /><NewsTicker fixed /><PresentationReturnButton /><UsageTracker /></>}</CustomerProvider>
       <Toaster position="top-center" richColors />
     </QueryClientProvider>
   );
