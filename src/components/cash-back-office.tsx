@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlertTriangle,
   ArrowLeft,
+  Banknote,
   Bike,
   BookOpen,
   Building2,
@@ -37,10 +38,12 @@ import { bannerQueryOptions } from '@/components/display-banner';
 import { menuQueryOptions } from '@/lib/menu';
 import { BackOfficeExpiries } from '@/components/back-office-expiries';
 
-type TabKey = 'incassi' | 'venduti' | 'riordino' | 'scadenze' | 'scorte' | 'menu' | 'colori' | 'delivery' | 'stampanti' | 'accesso';
+type TabKey = 'quadratura' | 'prima-nota' | 'resoconto' | 'venduti' | 'riordino' | 'scadenze' | 'scorte' | 'menu' | 'colori' | 'delivery' | 'stampanti' | 'accesso';
 
 const TABS: { key: TabKey; label: string; icon: typeof Wallet }[] = [
-  { key: 'incassi', label: 'Incassi & Prima Nota', icon: Wallet },
+  { key: 'quadratura', label: 'Quadratura cassetto', icon: Wallet },
+  { key: 'prima-nota', label: 'Prima Nota', icon: FileText },
+  { key: 'resoconto', label: 'Resoconto', icon: Banknote },
   { key: 'venduti', label: 'Ordini chiusi', icon: History },
   { key: 'riordino', label: 'Riordino materie prime', icon: ClipboardList },
   { key: 'scorte', label: 'Scorte & Giacenze', icon: Package },
@@ -54,7 +57,7 @@ const TABS: { key: TabKey; label: string; icon: typeof Wallet }[] = [
 
 export function CashBackOffice({ name, invoicesEnabled = false, showExpiries = false }: { name: string; invoicesEnabled?: boolean; showExpiries?: boolean }) {
   const qc = useQueryClient();
-  const [tab, setTab] = useState<TabKey>(showExpiries ? 'scadenze' : 'incassi');
+  const [tab, setTab] = useState<TabKey | null>(showExpiries ? 'scadenze' : null);
   const [notice, setNotice] = useState('');
   const [bookModal, setBookModal] = useState(false);
   const [closeModal, setCloseModal] = useState(false);
@@ -102,18 +105,18 @@ export function CashBackOffice({ name, invoicesEnabled = false, showExpiries = f
             <p className="text-sm text-muted-foreground">Back Office · Incassi, Prima Nota e gestione locale</p>
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button variant="outline" className="cash-command" onClick={() => setBookModal(true)}>
-            <Wallet size={18} /><span className="hidden sm:inline">Spesa / Prelievo</span>
+        <div className="cash-bo-header-actions">
+          <Button variant="outline" className="cash-bo-command" onClick={() => setBookModal(true)}>
+            <Wallet size={18} /><span>Spesa / Prelievo</span>
           </Button>
           <Button
             variant="destructive"
-            className="cash-command"
+            className="cash-bo-command"
             onClick={() => setCloseModal(true)}
           >
             <Lock size={18} /><span>Chiudi cassa</span>
           </Button>
-          <Button asChild variant="outline" className="cash-command">
+          <Button asChild variant="outline" className="cash-bo-command">
             <Link to="/cassa"><ArrowLeft size={18} />Torna alla Cassa</Link>
           </Button>
         </div>
@@ -131,16 +134,16 @@ export function CashBackOffice({ name, invoicesEnabled = false, showExpiries = f
       )}
 
       <div className="cash-bo-layout">
-        <nav aria-label="Sezioni Back Office" className="cash-bo-nav border-r bg-card print:hidden">
+        {tab === null && <nav aria-label="Sezioni Back Office" className="cash-bo-nav print:hidden">
           <p className="cash-section-label">BACK OFFICE</p>
           {TABS.map(item => {
             const Icon = item.icon;
             return (
               <Button
                 key={item.key}
-                variant="ghost"
+                variant="outline"
                 aria-pressed={tab === item.key}
-                className="cash-category"
+                className="cash-bo-tile"
                 onClick={() => { setTab(item.key); setNotice(''); }}
               >
                 <Icon size={20} className="shrink-0" />
@@ -150,19 +153,25 @@ export function CashBackOffice({ name, invoicesEnabled = false, showExpiries = f
           })}
           <p className="cash-section-label mt-4">STRUMENTI E GUIDE</p>
           {invoicesEnabled && (
-            <Button asChild variant="ghost" className="cash-category">
+            <Button asChild variant="outline" className="cash-bo-tile">
               <Link to="/fatture"><FileText size={20} className="shrink-0" /><span>Riviera Fattura</span></Link>
             </Button>
           )}
-          <Button asChild variant="ghost" className="cash-category">
+          <Button asChild variant="outline" className="cash-bo-tile">
             <Link to="/manuale" hash="cassa-banco"><BookOpen size={20} className="shrink-0" /><span>Istruzioni</span></Link>
           </Button>
-          <Button asChild variant="ghost" className="cash-category">
+          <Button asChild variant="outline" className="cash-bo-tile">
             <Link to="/presentazione"><Presentation size={20} className="shrink-0" /><span>Presentazione</span></Link>
           </Button>
-        </nav>
+        </nav>}
 
-        <main className="cash-bo-content">
+        {tab !== null && <main className="cash-bo-content">
+          <div className="mb-6 flex flex-wrap items-center gap-3 print:hidden">
+            <Button variant="outline" className="cash-bo-command w-auto" onClick={() => { setTab(null); setNotice(''); }}>
+              <ArrowLeft size={18} />Back Office
+            </Button>
+            <h2 className="min-w-0 text-xl font-bold">{TABS.find(item => item.key === tab)?.label}</h2>
+          </div>
           {notice && (
             <div className="mb-4 flex items-center justify-between gap-3 rounded-lg border bg-card px-4 py-3 text-sm font-semibold">
               <span>{notice}</span>
@@ -170,11 +179,11 @@ export function CashBackOffice({ name, invoicesEnabled = false, showExpiries = f
             </div>
           )}
 
-          {tab === 'incassi' && <BackOfficeBook />}
+          {(tab === 'quadratura' || tab === 'prima-nota' || tab === 'resoconto') && <BackOfficeBook key={tab} section={tab} />}
           {tab === 'scadenze' && <BackOfficeExpiries />}
 
           {tab === 'venduti' && (
-            <CashSoldHistory embedded onClose={() => setTab('incassi')} onReprint={reprint} />
+            <CashSoldHistory embedded onClose={() => setTab(null)} onReprint={reprint} />
           )}
 
           {tab === 'riordino' && <CashReorderReport embedded name={name} />}
@@ -188,7 +197,7 @@ export function CashBackOffice({ name, invoicesEnabled = false, showExpiries = f
                     Controlla la disponibilità degli ingredienti, le soglie minime di riordino, gli allergeni e i prodotti surgelati.
                   </p>
                 </div>
-                <Button asChild className="cash-command">
+                <Button asChild className="cash-bo-command">
                   <Link to="/scorte"><Package size={18} />Apri Scorte e Giacenze<ExternalLink size={16} /></Link>
                 </Button>
               </div>
@@ -214,7 +223,7 @@ export function CashBackOffice({ name, invoicesEnabled = false, showExpiries = f
                     Aggiungi o modifica categorie, piatti, prezzi, ingredienti e foto. Ogni modifica si aggiorna automaticamente su Cassa, Totem e Tablet della sala.
                   </p>
                 </div>
-                <Button asChild className="cash-command">
+                <Button asChild className="cash-bo-command">
                   <Link to="/menu"><UtensilsCrossed size={18} />Apri Gestione Menu<ExternalLink size={16} /></Link>
                 </Button>
               </div>
@@ -244,7 +253,7 @@ export function CashBackOffice({ name, invoicesEnabled = false, showExpiries = f
           {tab === 'stampanti' && <BackOfficePrinters menu={menu} />}
 
           {tab === 'accesso' && <BackOfficeAccess />}
-        </main>
+        </main>}
       </div>
       {bookModal && (
         <CashBookModal

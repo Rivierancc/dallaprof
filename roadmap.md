@@ -122,3 +122,6 @@
 - [x] Navigazione, presentazione e manuale aggiornati; apertura reale e Ordini aperti provati senza incassi, 43 test superati, build OK. Chiarito che apertura tavoli e vista liberi/occupati restano in Sala.
 
 - [x] Nome unico «Cassa»: aggiornati testi, collegamenti, titoli, icone installabili, presentazione nelle sei lingue, messaggi e manuali; funzioni e vecchi indirizzi invariati.
+
+# Pulsanti Back Office
+- [x] Pulsanti uniformi e allineati su computer e telefono; Quadratura cassetto, Prima Nota e Resoconto in schermate dedicate con ritorno. Verificati i sei percorsi con accesso personale, senza errori; 7 test superati.

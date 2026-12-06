@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
-import { ArrowDownCircle, ArrowUpCircle, Ban, Banknote, ChevronDown, ChevronUp, CreditCard, FileText, Plus, Printer, Trash2, Wallet } from 'lucide-react';
+import { ArrowDownCircle, ArrowUpCircle, Ban, Banknote, CreditCard, Plus, Printer, Trash2, Wallet } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DeliverooIcon } from '@/components/deliveroo-icon';
 import { JustEatIcon } from '@/components/justeat-icon';
@@ -33,7 +33,9 @@ function rangeForPreset(preset: Exclude<Preset, 'custom'>): { from: string; to: 
   return { from: ymdOf(first), to: today };
 }
 
-export function BackOfficeBook() {
+export type BackOfficeBookSection = 'quadratura' | 'prima-nota' | 'resoconto';
+
+export function BackOfficeBook({ section }: { section: BackOfficeBookSection }) {
   const qc = useQueryClient();
   const removeEntry = useServerFn(deleteCashBookEntry);
   const initial = rangeForPreset('today');
@@ -43,10 +45,9 @@ export function BackOfficeBook() {
   const [modalKind, setModalKind] = useState<CashBookKind | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [showDrawer, setShowDrawer] = useState(false);
-  const [showBook, setShowBook] = useState(false);
-  const [showRevenue, setShowRevenue] = useState(false);
-  const hasOpenSection = showDrawer || showBook || showRevenue;
+  const showDrawer = section === 'quadratura';
+  const showBook = section === 'prima-nota';
+  const showRevenue = section === 'resoconto';
 
   const applyPreset = (next: Exclude<Preset, 'custom'>) => {
     const r = rangeForPreset(next);
@@ -82,18 +83,7 @@ export function BackOfficeBook() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap gap-3 print:hidden">
-        <Button variant={showDrawer ? 'default' : 'outline'} aria-expanded={showDrawer} aria-controls="back-office-drawer" onClick={() => setShowDrawer(value => !value)}>
-          <Wallet size={18} />Quadratura cassetto{showDrawer ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-        </Button>
-        <Button variant={showBook ? 'default' : 'outline'} aria-expanded={showBook} aria-controls="back-office-book" onClick={() => setShowBook(value => !value)}>
-          <FileText size={18} />Prima Nota{showBook ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-        </Button>
-        <Button variant={showRevenue ? 'default' : 'outline'} aria-expanded={showRevenue} aria-controls="back-office-revenue" onClick={() => setShowRevenue(value => !value)}>
-          <Banknote size={18} />Resoconto{showRevenue ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-        </Button>
-      </div>
-      {hasOpenSection && <div className="cash-bo-card bg-card print:hidden">
+      <div className="cash-bo-card bg-card print:hidden">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
             <Button size="sm" variant={preset === 'today' ? 'default' : 'outline'} onClick={() => applyPreset('today')}>Oggi</Button>
@@ -107,9 +97,9 @@ export function BackOfficeBook() {
             <Button size="sm" variant="outline" onClick={() => window.print()}><Printer size={16} />Stampa</Button>
           </div>
         </div>
-      </div>}
+      </div>
 
-      {hasOpenSection && (isLoading ? (
+      {isLoading ? (
         <p className="py-12 text-center text-muted-foreground">Caricamento resoconto incassi…</p>
       ) : error || !rev || !drawer ? (
         <p className="py-12 text-center text-destructive">Impossibile caricare il resoconto.</p>
@@ -255,7 +245,7 @@ export function BackOfficeBook() {
             </section>
           )}
         </>
-      ))}
+      )}
 
       {modalKind && (
         <CashBookModal
