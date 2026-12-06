@@ -31,6 +31,7 @@ export type PresentationCopy = {
   ctaCash: string;
   manualFastFood: string;
   manualRestaurant: string;
+  manualCash: string;
   configFor: string;
   fallbackVenue: string;
   eyebrowDemo: string;
@@ -79,6 +80,7 @@ export const PRESENTATION_COPY: Record<Language, PresentationCopy> = {
     ctaCash: "Prova Cassa",
     manualFastFood: "Manuale Fast Food",
     manualRestaurant: "Manuale Ristorante",
+    manualCash: "Manuale Cassa",
     configFor: "Configurazione per {venue}", fallbackVenue: "questo locale",
     eyebrowDemo: "Ambiente dimostrativo", eyebrowLive: "Presentazione del gestionale",
     subtitle: "Piattaforma gestionale per la ristorazione", preparedFor: "Presentazione preparata per",
@@ -128,6 +130,7 @@ export const PRESENTATION_COPY: Record<Language, PresentationCopy> = {
     ctaCash: "Try Till",
     manualFastFood: "Fast Food manual",
     manualRestaurant: "Restaurant manual",
+    manualCash: "Till manual",
     configFor: "Setup for {venue}", fallbackVenue: "this venue",
     eyebrowDemo: "Demo environment", eyebrowLive: "Software overview",
     subtitle: "Restaurant management platform", preparedFor: "Presentation prepared for",
@@ -177,6 +180,7 @@ export const PRESENTATION_COPY: Record<Language, PresentationCopy> = {
     ctaCash: "Essayer la Caisse",
     manualFastFood: "Manuel Fast Food",
     manualRestaurant: "Manuel Restaurant",
+    manualCash: "Manuel Caisse",
     configFor: "Configuration pour {venue}", fallbackVenue: "cet établissement",
     eyebrowDemo: "Environnement de démonstration", eyebrowLive: "Présentation du logiciel",
     subtitle: "Plateforme de gestion pour la restauration", preparedFor: "Présentation préparée pour",
@@ -226,6 +230,7 @@ export const PRESENTATION_COPY: Record<Language, PresentationCopy> = {
     ctaCash: "Probar Caja",
     manualFastFood: "Manual Fast Food",
     manualRestaurant: "Manual Restaurante",
+    manualCash: "Manual Caja",
     configFor: "Configuración para {venue}", fallbackVenue: "este local",
     eyebrowDemo: "Entorno de demostración", eyebrowLive: "Presentación del software",
     subtitle: "Plataforma de gestión para restauración", preparedFor: "Presentación preparada para",
@@ -275,6 +280,7 @@ export const PRESENTATION_COPY: Record<Language, PresentationCopy> = {
     ctaCash: "Kasse testen",
     manualFastFood: "Fast-Food-Handbuch",
     manualRestaurant: "Restaurant-Handbuch",
+    manualCash: "Kassenhandbuch",
     configFor: "Konfiguration für {venue}", fallbackVenue: "dieses Lokal",
     eyebrowDemo: "Demo-Umgebung", eyebrowLive: "Software-Präsentation",
     subtitle: "Management-Plattform für die Gastronomie", preparedFor: "Präsentation vorbereitet für",
@@ -324,6 +330,7 @@ export const PRESENTATION_COPY: Record<Language, PresentationCopy> = {
     ctaCash: "جرّب الصندوق",
     manualFastFood: "دليل الوجبات السريعة",
     manualRestaurant: "دليل المطعم",
+    manualCash: "دليل الصندوق",
     configFor: "إعداد مخصّص لـ {venue}", fallbackVenue: "هذا المطعم",
     eyebrowDemo: "بيئة تجريبية", eyebrowLive: "عرض البرنامج",
     subtitle: "منصة متكاملة لإدارة المطاعم", preparedFor: "عرض مُعدّ خصيصاً لـ",

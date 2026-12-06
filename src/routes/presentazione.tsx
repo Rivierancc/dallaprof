@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { ArrowUpRight, LockKeyhole, ArrowRight } from "lucide-react";
+import { ArrowUpRight, LockKeyhole, ArrowRight, BookOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { companyQuery } from "@/components/company-identity";
 import { useCustomer } from "@/lib/customer-context";
@@ -81,6 +81,7 @@ function Presentation() {
       <div className="mt-6 flex flex-wrap gap-3">
         {presentationTrials(mode, cashMode).map((path) => <Button key={path} asChild><Link to={path}>{path === "/sala" ? t.ctaTablet : path === "/cassa" ? t.ctaCash : t.ctaKiosk}<ArrowRight className="size-4" /></Link></Button>)}
         {availableGuides(mode).map((guide) => <Button key={guide} asChild variant="outline"><Link to="/manuale" search={{ guida: guide }}>{guide === "restaurant" ? t.manualRestaurant : t.manualFastFood}</Link></Button>)}
+        {cashMode !== "off" && <Button asChild variant="outline"><Link to="/manuale" search={{ guida: selectedGuide(mode) }} hash="cassa-banco"><BookOpen className="size-4" />{t.manualCash}</Link></Button>}
       </div>
     </section>
     <section className="border-t border-border">
@@ -117,6 +118,7 @@ function Presentation() {
           <h3 className="text-lg font-bold">{page.name}</h3>
           <p className="mb-5 mt-2 text-base leading-relaxed text-muted-foreground">{page.description}</p>
           <Button asChild variant="outline" className="mt-auto justify-between"><Link to={page.path} search={page.path === "/manuale" ? { guida: selectedGuide(mode) } : {}}>{t.openPage.replace("{name}", page.name)}<ArrowUpRight className="size-4 shrink-0" /></Link></Button>
+          {page.path === "/manuale" && cashMode !== "off" && <Button asChild variant="outline" className="mt-3 justify-between"><Link to="/manuale" search={{ guida: selectedGuide(mode) }} hash="cassa-banco">{t.manualCash}<BookOpen className="size-4 shrink-0" /></Link></Button>}
         </article>)}
       </div>
     </section>
