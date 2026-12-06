@@ -41,7 +41,7 @@ function FatturePage() {
   if (!status.unlocked)
     return (
       <div className="riviera-fattura">
-        <PinPad title="Riviera Fattura — Titolare" mode="manager" />
+        <PinPad title="Riviera Fattura" mode="manager" />
       </div>
     );
   return <InvoiceWorkspace name={status.name} cashLink={status.cashLink} />;

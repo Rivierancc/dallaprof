@@ -64,7 +64,10 @@ export async function managerStatus() {
   if (await isMasterUnlocked()) return { unlocked: true, configured: true };
   const credentials = await staffCredentials();
   const hasManagerPin = Boolean(credentials?.manager_pin_hash);
-  if (!hasManagerPin) return { unlocked: false, configured: false };
+  if (!hasManagerPin) {
+    const staff = await staffStatus();
+    return { unlocked: staff.unlocked, configured: false };
+  }
   const session = await useSession<ManagerSession>(managerSessionConfig());
   if (!session.data.unlocked) return { unlocked: false, configured: true };
   return {
@@ -79,7 +82,7 @@ export async function requireManager() {
     throw new Error(
       st.configured
         ? "Inserisci il codice Titolare per questa operazione"
-        : "Codice Titolare non configurato: impostalo dal Super Admin o accedi come Super Admin",
+        : "Inserisci il PIN del personale per questa operazione",
     );
   }
 }
@@ -115,6 +118,6 @@ export async function matchesStaffPin(pin: string, credentials: Awaited<ReturnTy
 }
 
 export async function matchesManagerPin(pin: string, credentials: Awaited<ReturnType<typeof staffCredentials>>) {
-  if (!credentials?.manager_pin_hash) return false;
+  if (!credentials?.manager_pin_hash) return matchesStaffPin(pin, credentials);
   return verifyHash(pin, credentials.manager_pin_hash);
 }

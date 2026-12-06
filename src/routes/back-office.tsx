@@ -24,7 +24,7 @@ export const Route = createFileRoute('/back-office')({
 function BackOfficePage() {
   const status = Route.useLoaderData();
   const { expiries } = Route.useSearch();
-  if (!status.manager) return <div className="cash-bank"><PinPad title="Back Office — Titolare" mode="manager" /></div>;
+  if (!status.manager) return <div className="cash-bank"><PinPad title="Back Office" mode="manager" /></div>;
   if (!status.enabled) return <main className="cash-bank flex min-h-screen items-center justify-center p-8"><p className="text-xl">Cassa non abilitata per questo locale o licenza scaduta.</p></main>;
   return <CashBackOffice key={expiries ? 'scadenze' : 'incassi'} name={status.name} invoicesEnabled={status.invoicesEnabled} showExpiries={Boolean(expiries)} />;
 }
