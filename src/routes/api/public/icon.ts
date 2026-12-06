@@ -1,6 +1,4 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { createClient } from "@supabase/supabase-js";
-import type { Database } from "@/integrations/supabase/types";
 import { MAIN_VENUE, slugFromPath, validSlug } from "@/lib/venue";
 import { safeIconSection } from "@/lib/section-icons";
 
@@ -11,18 +9,6 @@ export const Route = createFileRoute("/api/public/icon")({
   server: {
     handlers: {
       GET: async ({ request }) => {
-        const key = process.env["SUPABASE_PUBLISHABLE_KEY"]!;
-        const db = createClient<Database>(process.env["SUPABASE_URL"]!, key, {
-          auth: { persistSession: false },
-          global: {
-            fetch: (input, init) => {
-              const h = new Headers(init?.headers);
-              if (key.startsWith("sb_") && h.get("Authorization") === `Bearer ${key}`) h.delete("Authorization");
-              h.set("apikey", key);
-              return fetch(input, { ...init, headers: h });
-            },
-          },
-        });
         const url = new URL(request.url);
         const section = safeIconSection(url.searchParams.get("section"));
         const rawSize = Number(url.searchParams.get("size"));
@@ -33,16 +19,16 @@ export const Route = createFileRoute("/api/public/icon")({
         }
         if (url.searchParams.has("v") && !validSlug(seg)) return new Response("Locale non valido", { status: 400 });
         const slug = slugFromPath("/" + seg) ?? MAIN_VENUE;
-        const { data: venueId } = await db.rpc("public_venue_id", { p_slug: slug });
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const { data: venueId } = await supabaseAdmin.rpc("public_venue_id", { p_slug: slug });
         if (!venueId) return new Response("Locale non trovato", { status: 404 });
-        const { data } = await db.from("kiosk_banner").select("company_logo_path").eq("venue_id", venueId).maybeSingle();
+        const { data } = await supabaseAdmin.from("kiosk_banner").select("company_logo_path").eq("venue_id", venueId).maybeSingle();
         const path = data?.company_logo_path ?? "";
         const { renderSectionIcon } = await import("@/lib/section-icon-image");
         const headers = { "Content-Type": "image/png", "Cache-Control": "public, max-age=300", "X-Content-Type-Options": "nosniff" };
         if (!/^logo-[a-z0-9-]+\.png$/.test(path)) {
           return Response.redirect(new URL(`/icons/${section}-${size}.png`, request.url).toString(), 302);
         }
-        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const { data: file, error } = await supabaseAdmin.storage.from("menu-photos").download(path);
         if (error || !file) return new Response("Icona non trovata", { status: 404 });
         try {
