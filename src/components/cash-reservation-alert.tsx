@@ -10,12 +10,12 @@ import {
   type SnoozePreset,
 } from '@/lib/reservations';
 import { reservationsRangeQueryOptions } from '@/lib/reservations-query';
-import { venueSlugFromPath } from '@/lib/venue';
+import { browserSlug } from '@/lib/venue';
 
 type SnoozeState = { untilMs?: number; dismissed?: boolean };
 
 function storageKey(todayIso: string): string {
-  const slug = typeof window !== 'undefined' ? venueSlugFromPath(window.location.pathname) : '';
+  const slug = typeof window !== 'undefined' ? browserSlug() : '';
   return `cash-res-snooze:${slug || 'default'}:${todayIso}`;
 }
 

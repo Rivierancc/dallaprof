@@ -123,6 +123,7 @@ export const saveReservation = createServerFn({ method: 'POST' })
   })
   .handler(async ({ data }) => {
     const db = await reservationDb();
+    const { currentVenueId } = await import('@/lib/venue.server');
     const payload = {
       kind: data.kind,
       reservation_date: data.reservation_date,
@@ -130,7 +131,7 @@ export const saveReservation = createServerFn({ method: 'POST' })
       customer_name: data.customer_name,
       customer_phone: data.customer_phone,
       guests: data.guests,
-      items: data.items as unknown as Json,
+      items: data.items as unknown as NonNullable<Json>,
       deposit: data.deposit,
       total_estimate: data.total_estimate,
       notes: data.notes,
@@ -150,7 +151,7 @@ export const saveReservation = createServerFn({ method: 'POST' })
     }
     const { data: inserted, error } = await db
       .from('venue_reservations')
-      .insert(payload)
+      .insert({ ...payload, venue_id: await currentVenueId() })
       .select('id,kind,reservation_date,reservation_time,customer_name,customer_phone,guests,items,deposit,total_estimate,notes,remind_mode,status')
       .single();
     if (error || !inserted) throw new Error('Impossibile salvare la prenotazione.');

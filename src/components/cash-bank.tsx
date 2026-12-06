@@ -927,7 +927,7 @@ const fiscalBanner = pendingFiscal ? (
         for (const it of res.items) {
           const prod = baseMenu.products.find((p) => p.name.toLocaleLowerCase('it') === it.name.toLocaleLowerCase('it'));
           if (prod) {
-            matched.push({ id: crypto.randomUUID(), productId: prod.id, name: prod.name, qty: it.qty, unitPrice: prod.price, removed: [], extras: [], choices: [], note: res.notes });
+            matched.push({ id: crypto.randomUUID(), productId: prod.id, name: prod.name, price: prod.price, qty: it.qty, note: res.notes });
           } else {
             customOnly.push(`${it.qty}× ${it.name}`);
           }
