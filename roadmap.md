@@ -1,4 +1,5 @@
 # Intervento totem
+- [x] Back Office: Quadratura cassetto, Prima Nota e Resoconto inizialmente nascosti sotto tre pulsanti indipendenti; manuale aggiornato, 4 test contabili superati e apertura/chiusura provata con dati simulati. La verifica completa con sessione personale resta bloccata dal PIN non disponibile.
 - [x] Scadenziario prodotti nel Back Office: lotti, quantità, date, note e archivio; avvisi a −3/−2/−1 giorni e pericolo alla scadenza, indipendenti dall’apertura fiscale ma con accesso valido. 25 test superati, schema verificato e build OK.
 - [ ] Scadenziario: prova di salvataggio e rilettura nel vero Back Office sbloccato; manca il codice Titolare nel browser di prova (il PIN staff non lo sostituisce).
 - [x] WhatsApp scadenziario semi-automatico: messaggi precompilati separati per i due destinatari, contatti per locale nel Back Office e pulsanti nell’avviso Cassa; sostituisce l’invio WhatsApp automatico rifiutato.

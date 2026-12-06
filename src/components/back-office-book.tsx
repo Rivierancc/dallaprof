@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
-import { ArrowDownCircle, ArrowUpCircle, Ban, Banknote, CreditCard, Plus, Printer, Trash2, Wallet } from 'lucide-react';
+import { ArrowDownCircle, ArrowUpCircle, Ban, Banknote, ChevronDown, ChevronUp, CreditCard, FileText, Plus, Printer, Trash2, Wallet } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DeliverooIcon } from '@/components/deliveroo-icon';
 import { JustEatIcon } from '@/components/justeat-icon';
@@ -43,6 +43,10 @@ export function BackOfficeBook() {
   const [modalKind, setModalKind] = useState<CashBookKind | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [showDrawer, setShowDrawer] = useState(false);
+  const [showBook, setShowBook] = useState(false);
+  const [showRevenue, setShowRevenue] = useState(false);
+  const hasOpenSection = showDrawer || showBook || showRevenue;
 
   const applyPreset = (next: Exclude<Preset, 'custom'>) => {
     const r = rangeForPreset(next);
@@ -78,7 +82,18 @@ export function BackOfficeBook() {
 
   return (
     <div className="space-y-6">
-      <div className="cash-bo-card bg-card print:hidden">
+      <div className="flex flex-wrap gap-3 print:hidden">
+        <Button variant={showDrawer ? 'default' : 'outline'} aria-expanded={showDrawer} aria-controls="back-office-drawer" onClick={() => setShowDrawer(value => !value)}>
+          <Wallet size={18} />Quadratura cassetto{showDrawer ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+        </Button>
+        <Button variant={showBook ? 'default' : 'outline'} aria-expanded={showBook} aria-controls="back-office-book" onClick={() => setShowBook(value => !value)}>
+          <FileText size={18} />Prima Nota{showBook ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+        </Button>
+        <Button variant={showRevenue ? 'default' : 'outline'} aria-expanded={showRevenue} aria-controls="back-office-revenue" onClick={() => setShowRevenue(value => !value)}>
+          <Banknote size={18} />Resoconto{showRevenue ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+        </Button>
+      </div>
+      {hasOpenSection && <div className="cash-bo-card bg-card print:hidden">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
             <Button size="sm" variant={preset === 'today' ? 'default' : 'outline'} onClick={() => applyPreset('today')}>Oggi</Button>
@@ -92,15 +107,15 @@ export function BackOfficeBook() {
             <Button size="sm" variant="outline" onClick={() => window.print()}><Printer size={16} />Stampa</Button>
           </div>
         </div>
-      </div>
+      </div>}
 
-      {isLoading ? (
+      {hasOpenSection && (isLoading ? (
         <p className="py-12 text-center text-muted-foreground">Caricamento resoconto incassi…</p>
       ) : error || !rev || !drawer ? (
         <p className="py-12 text-center text-destructive">Impossibile caricare il resoconto.</p>
       ) : (
         <>
-          <section className="space-y-3">
+          {showRevenue && <section id="back-office-revenue" className="space-y-3">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h2 className="text-xl font-bold">Resoconto incassi del periodo</h2>
               <p className="text-lg font-extrabold text-primary">
@@ -132,9 +147,9 @@ export function BackOfficeBook() {
                 <span className="text-xs opacity-80">{rev.justeatCount} ordini</span>
               </article>
             </div>
-          </section>
+          </section>}
 
-          <section className="cash-bo-card bg-card space-y-4">
+          {showDrawer && <section id="back-office-drawer" className="cash-bo-card bg-card space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="flex items-center gap-2 text-xl font-bold"><Wallet size={20} className="text-primary" />Quadratura cassetto contanti</h2>
@@ -151,9 +166,9 @@ export function BackOfficeBook() {
               <div><span className="block text-muted-foreground">Acquisti in contanti</span><strong className="text-base text-destructive">− {euro(drawer.expenses)}</strong></div>
               <div><span className="block text-muted-foreground">Prelievi di cassa</span><strong className="text-base text-destructive">− {euro(drawer.withdrawals)}</strong></div>
             </div>
-          </section>
+          </section>}
 
-          <section className="cash-bo-card bg-card space-y-4">
+          {showBook && <section id="back-office-book" className="cash-bo-card bg-card space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="text-xl font-bold">Prima Nota Cassa (Cash Book)</h2>
@@ -213,9 +228,9 @@ export function BackOfficeBook() {
                 })}
               </div>
             )}
-          </section>
+          </section>}
 
-          {voidEntries.length > 0 && (
+          {showRevenue && voidEntries.length > 0 && (
             <section className="cash-bo-card bg-card space-y-3">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h2 className="flex items-center gap-2 text-xl font-bold text-destructive">
@@ -240,7 +255,7 @@ export function BackOfficeBook() {
             </section>
           )}
         </>
-      )}
+      ))}
 
       {modalKind && (
         <CashBookModal
