@@ -1,6 +1,6 @@
 import { createServerFn, createServerOnlyFn } from '@tanstack/react-start';
 import { cleanCashMode } from './cash-bank';
-import { productExpirySchema, type ProductExpiry } from './product-expiry';
+import { cleanAlertLeadDays, productExpirySchema, type ProductExpiry } from './product-expiry';
 import { buildExpiryEmail, cleanExpiryNotifications, EXPIRY_SETTINGS_KEY, expiryNotificationSchema, readLastExpiryEmailDate, romeNow, settingsObject, type ExpiryNotificationSettings } from './expiry-notifications';
 import { MAIN_VENUE } from './venue';
 
@@ -17,9 +17,9 @@ const expiryDb = createServerOnlyFn(async (write: boolean) => {
 export const listProductExpiries = createServerFn({ method: 'GET' }).handler(async (): Promise<ProductExpiry[]> => {
   const db = await expiryDb(false);
   if (!db) return [];
-  const { data, error } = await db.from('venue_product_expiries').select('id,product_name,batch,quantity,expiry_date,notes,status').order('expiry_date').limit(1000);
+  const { data, error } = await db.from('venue_product_expiries').select('id,product_name,batch,quantity,expiry_date,alert_lead_days,notes,status').order('expiry_date').limit(1000);
   if (error) throw new Error('Impossibile caricare lo scadenziario.');
-  return (data ?? []).map(row => ({ ...row, status: row.status === 'used' || row.status === 'discarded' ? row.status : 'active' }));
+  return (data ?? []).map(row => ({ ...row, alert_lead_days: cleanAlertLeadDays(row.alert_lead_days), status: row.status === 'used' || row.status === 'discarded' ? row.status : 'active' }));
 });
 
 export const getExpiryNotifications = createServerFn({ method: 'GET' }).handler(async () => {
@@ -53,9 +53,9 @@ export const sendTestExpiryEmail = createServerFn({ method: 'POST' }).handler(as
   if (bErr) throw new Error('Impostazioni avvisi non disponibili.');
   const notif = cleanExpiryNotifications(settingsObject(banner?.settings)[EXPIRY_SETTINGS_KEY]);
   if (!notif.email) throw new Error('Inserisci e salva prima un indirizzo email.');
-  const { data: rows, error: rErr } = await db.from('venue_product_expiries').select('id,product_name,batch,quantity,expiry_date,notes,status').eq('status', 'active').order('expiry_date').limit(1000);
+  const { data: rows, error: rErr } = await db.from('venue_product_expiries').select('id,product_name,batch,quantity,expiry_date,alert_lead_days,notes,status').eq('status', 'active').order('expiry_date').limit(1000);
   if (rErr) throw new Error('Impossibile leggere lo scadenziario.');
-  const list: ProductExpiry[] = (rows ?? []).map(row => ({ ...row, status: 'active' }));
+  const list: ProductExpiry[] = (rows ?? []).map(row => ({ ...row, alert_lead_days: cleanAlertLeadDays(row.alert_lead_days), status: 'active' }));
   const venue = await venueBySlug(MAIN_VENUE);
   const { today } = romeNow();
   const mail = buildExpiryEmail(list, today, venue.name, true)!;
@@ -65,7 +65,7 @@ export const sendTestExpiryEmail = createServerFn({ method: 'POST' }).handler(as
 });
 
 export const saveProductExpiry = createServerFn({ method: 'POST' })
-  .inputValidator((input: Omit<ProductExpiry, 'id'> & { id?: string }) => productExpirySchema.parse(input))
+  .inputValidator((input: Omit<ProductExpiry, 'id' | 'alert_lead_days'> & { id?: string; alert_lead_days?: number }) => productExpirySchema.parse(input))
   .handler(async ({ data }) => {
     const db = await expiryDb(true);
     if (!db) throw new Error('Accesso non autorizzato.');

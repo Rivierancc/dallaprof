@@ -1,13 +1,23 @@
 import { z } from 'zod';
 
+export const DEFAULT_EXPIRY_ALERT_DAYS = 3;
+export const MIN_EXPIRY_ALERT_DAYS = 1;
+export const MAX_EXPIRY_ALERT_DAYS = 365;
+
 export interface ProductExpiry {
   id: string;
   product_name: string;
   batch: string;
   quantity: string;
   expiry_date: string;
+  alert_lead_days: number;
   notes: string;
   status: 'active' | 'used' | 'discarded';
+}
+
+export function cleanAlertLeadDays(value: unknown): number {
+  const n = typeof value === 'number' ? value : Number(value);
+  return Number.isInteger(n) && n >= MIN_EXPIRY_ALERT_DAYS && n <= MAX_EXPIRY_ALERT_DAYS ? n : DEFAULT_EXPIRY_ALERT_DAYS;
 }
 
 export function validExpiryDate(value: string): boolean {
@@ -22,6 +32,7 @@ export const productExpirySchema = z.object({
   batch: z.string().trim().max(120),
   quantity: z.string().trim().max(80),
   expiry_date: z.string().refine(validExpiryDate, 'Data di scadenza non valida'),
+  alert_lead_days: z.number().int('Inserisci un numero intero di giorni').min(MIN_EXPIRY_ALERT_DAYS, 'Inserisci almeno 1 giorno di anticipo').max(MAX_EXPIRY_ALERT_DAYS, 'Massimo 365 giorni di anticipo').default(DEFAULT_EXPIRY_ALERT_DAYS),
   notes: z.string().trim().max(500),
   status: z.enum(['active', 'used', 'discarded']),
 });
@@ -34,7 +45,7 @@ export function expiryAlert(item: ProductExpiry, today: string): 'warning' | 'da
   if (item.status !== 'active') return null;
   const days = expiryDays(item.expiry_date, today);
   if (days <= 0) return 'danger';
-  return days <= 3 ? 'warning' : null;
+  return days <= cleanAlertLeadDays(item.alert_lead_days) ? 'warning' : null;
 }
 
 export function expiryLabel(date: string, today: string): string {

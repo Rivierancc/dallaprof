@@ -589,6 +589,13 @@
       "when": 1796594677936,
       "tag": "0083_product_expiry_batches",
       "breakpoints": true
+    },
+    {
+      "idx": 84,
+      "version": "7",
+      "when": 1796597856221,
+      "tag": "0084_product_expiry_alert_lead_days",
+      "breakpoints": true
     }
   ]
 }

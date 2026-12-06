@@ -48,14 +48,14 @@ export function buildExpiryEmail(rows: ProductExpiry[], today: string, venueName
     : `${isTest ? '[PROVA] ' : ''}${danger.length ? '⚠️ ' : ''}Scadenziario ${venueName}: ${danger.length ? `${danger.length} urgenti` : ''}${danger.length && warning.length ? ' e ' : ''}${warning.length ? `${warning.length} in arrivo` : ''}`;
   const textParts = [
     isTest ? `Email di prova dello scadenziario di ${venueName} (${today}).` : `Riepilogo scadenziario prodotti di ${venueName} (${today}).`,
-    ...(!due.length ? ['', 'Nessun prodotto in scadenza nei prossimi 3 giorni.'] : []),
+    ...(!due.length ? ['', 'Nessun prodotto in allerta scadenza oggi.'] : []),
     ...(danger.length ? ['', 'ATTENZIONE · Scadono oggi o scaduti:', ...danger.map(r => `- ${line(r)}`)] : []),
-    ...(warning.length ? ['', 'In scadenza nei prossimi 3 giorni:', ...warning.map(r => `- ${line(r)}`)] : []),
+    ...(warning.length ? ['', 'Prossimi alla scadenza:', ...warning.map(r => `- ${line(r)}`)] : []),
   ];
   const section = (title: string, color: string, items: ProductExpiry[]) => items.length
     ? `<h2 style="margin:20px 0 8px;font-size:16px;color:${color}">${escHtml(title)}</h2><ul style="margin:0;padding-left:20px">${items.map(r => `<li style="margin:6px 0">${escHtml(line(r))}</li>`).join('')}</ul>`
     : '';
-  const html = `<div style="font-family:sans-serif;font-size:15px;line-height:1.5;color:#111"><h1 style="margin:0 0 8px;font-size:20px">${escHtml(isTest ? `Prova scadenziario · ${venueName}` : `Scadenziario prodotti · ${venueName}`)}</h1><p style="margin:0 0 12px;color:#555">Data di riferimento: ${escHtml(today)}</p>${!due.length ? '<p>Nessun prodotto in scadenza nei prossimi 3 giorni. L’invio automatico è configurato correttamente.</p>' : ''}${section('ATTENZIONE · Scadono oggi o scaduti', '#b91c1c', danger)}${section('In scadenza nei prossimi 3 giorni', '#b45309', warning)}</div>`;
+  const html = `<div style="font-family:sans-serif;font-size:15px;line-height:1.5;color:#111"><h1 style="margin:0 0 8px;font-size:20px">${escHtml(isTest ? `Prova scadenziario · ${venueName}` : `Scadenziario prodotti · ${venueName}`)}</h1><p style="margin:0 0 12px;color:#555">Data di riferimento: ${escHtml(today)}</p>${!due.length ? '<p>Nessun prodotto in allerta scadenza oggi. L’invio automatico è configurato correttamente.</p>' : ''}${section('ATTENZIONE · Scadono oggi o scaduti', '#b91c1c', danger)}${section('Prossimi alla scadenza', '#b45309', warning)}</div>`;
   return { subject, text: textParts.join('\n'), html, dueCount: due.length };
 }
 export function expiryWhatsAppLink(phoneNumber: string, rows: ProductExpiry[], today: string): string | null {

@@ -1264,6 +1264,7 @@ export type Database = {
       }
       venue_product_expiries: {
         Row: {
+          alert_lead_days: number
           batch: string
           created_at: string
           expiry_date: string
@@ -1277,6 +1278,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          alert_lead_days?: number
           batch?: string
           created_at?: string
           expiry_date: string
@@ -1289,6 +1291,7 @@ export type Database = {
           venue_id: string
         }
         Update: {
+          alert_lead_days?: number
           batch?: string
           created_at?: string
           expiry_date?: string

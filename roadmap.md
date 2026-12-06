@@ -4,6 +4,7 @@
 - [x] WhatsApp scadenziario semi-automatico: messaggi precompilati separati per i due destinatari, contatti per locale nel Back Office e pulsanti nell’avviso Cassa; sostituisce l’invio WhatsApp automatico rifiutato.
 - [x] Contatti scadenziario e orario 07:30 configurabile a qualsiasi minuto; Dalla Prof precompilata, altri locali senza destinatari.
 - [x] Email scadenziario automatica solo per Dalla Prof da info@dallaprof.food verso dallaprof2024@gmail.com: controllo programmato ogni ora al minuto 30 (centra le 07:30 ora italiana in ora solare e legale), invio una volta al giorno senza duplicati anche ad app chiusa, pulsante di prova nel Back Office, manuale e test aggiornati.
+- [x] Giorni di anticipo allerta configurabili per singolo prodotto nello scadenziario (predefinito 3, intervallo 1–365), sincronizzati su avvisi a video, WhatsApp ed email automatica; prodotti esistenti impostati a 3 giorni.
 - [x] Installazione dedicata: otto postazioni con conferma dispositivo, icona e istruzioni secondo il browser; Copia link/WhatsApp/Apri in Super Admin. Verificati percorsi reali su computer e telefono, istruzioni iPad, 25 test e assenza di errori; nessuna modalità offline o blocco dei ruoli aggiunto.
 - [ ] Installazione: verificare l’aggiunta reale alla Home dopo pubblicazione e il pannello nel Super Admin sbloccato; servono dispositivi reali e accesso Master (la sessione automatica non concede accesso Master).
 - [x] Promemoria finale: discutere dopo il calendario per prenotazioni di tavoli e prodotti, senza realizzarlo in questo intervento.
