@@ -1262,6 +1262,54 @@ export type Database = {
         }
         Relationships: []
       }
+      venue_product_expiries: {
+        Row: {
+          batch: string
+          created_at: string
+          expiry_date: string
+          id: string
+          notes: string
+          product_name: string
+          quantity: string
+          status: string
+          updated_at: string
+          venue_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          batch?: string
+          created_at?: string
+          expiry_date: string
+          id?: string
+          notes?: string
+          product_name: string
+          quantity?: string
+          status?: string
+          updated_at?: string
+          venue_id: string
+        }
+        Update: {
+          batch?: string
+          created_at?: string
+          expiry_date?: string
+          id?: string
+          notes?: string
+          product_name?: string
+          quantity?: string
+          status?: string
+          updated_at?: string
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "venue_product_expiries_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       venue_reservations: {
         Row: {
           created_at: string

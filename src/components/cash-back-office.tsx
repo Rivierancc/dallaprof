@@ -35,14 +35,16 @@ import { FISCAL_CONFIG_EVENT, fiscalConfigKey, isFiscalModeActive, readFiscalCon
 import { companyQuery } from '@/components/company-identity';
 import { bannerQueryOptions } from '@/components/display-banner';
 import { menuQueryOptions } from '@/lib/menu';
+import { BackOfficeExpiries } from '@/components/back-office-expiries';
 
-type TabKey = 'incassi' | 'venduti' | 'riordino' | 'scorte' | 'menu' | 'colori' | 'delivery' | 'stampanti' | 'accesso';
+type TabKey = 'incassi' | 'venduti' | 'riordino' | 'scadenze' | 'scorte' | 'menu' | 'colori' | 'delivery' | 'stampanti' | 'accesso';
 
 const TABS: { key: TabKey; label: string; icon: typeof Wallet }[] = [
   { key: 'incassi', label: 'Incassi & Prima Nota', icon: Wallet },
   { key: 'venduti', label: 'Ordini chiusi', icon: History },
   { key: 'riordino', label: 'Riordino materie prime', icon: ClipboardList },
   { key: 'scorte', label: 'Scorte & Giacenze', icon: Package },
+  { key: 'scadenze', label: 'Scadenziario prodotti', icon: AlertTriangle },
   { key: 'menu', label: 'Gestione Menu', icon: UtensilsCrossed },
   { key: 'colori', label: 'Colori tessere', icon: Palette },
   { key: 'delivery', label: 'Canali Delivery', icon: Bike },
@@ -50,9 +52,9 @@ const TABS: { key: TabKey; label: string; icon: typeof Wallet }[] = [
   { key: 'accesso', label: 'Accesso Cassa', icon: KeyRound },
 ];
 
-export function CashBackOffice({ name, invoicesEnabled = false }: { name: string; invoicesEnabled?: boolean }) {
+export function CashBackOffice({ name, invoicesEnabled = false, showExpiries = false }: { name: string; invoicesEnabled?: boolean; showExpiries?: boolean }) {
   const qc = useQueryClient();
-  const [tab, setTab] = useState<TabKey>('incassi');
+  const [tab, setTab] = useState<TabKey>(showExpiries ? 'scadenze' : 'incassi');
   const [notice, setNotice] = useState('');
   const [bookModal, setBookModal] = useState(false);
   const [closeModal, setCloseModal] = useState(false);
@@ -169,6 +171,7 @@ export function CashBackOffice({ name, invoicesEnabled = false }: { name: string
           )}
 
           {tab === 'incassi' && <BackOfficeBook />}
+          {tab === 'scadenze' && <BackOfficeExpiries />}
 
           {tab === 'venduti' && (
             <CashSoldHistory embedded onClose={() => setTab('incassi')} onReprint={reprint} />

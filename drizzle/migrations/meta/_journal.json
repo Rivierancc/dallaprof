@@ -582,6 +582,13 @@
       "when": 1796593427642,
       "tag": "0082_add_venue_reservations",
       "breakpoints": true
+    },
+    {
+      "idx": 83,
+      "version": "7",
+      "when": 1796594677936,
+      "tag": "0083_product_expiry_batches",
+      "breakpoints": true
     }
   ]
 }

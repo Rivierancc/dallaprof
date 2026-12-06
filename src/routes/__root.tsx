@@ -23,6 +23,7 @@ import { iconHrefFor } from "@/lib/section-icons";
 import { stripSlug } from "@/lib/venue";
 import { pageSlug } from "@/lib/venue-iso";
 import { deviceTarget } from "@/lib/device-install";
+import { ProductExpiryAlert } from "@/components/product-expiry-alert";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -175,6 +176,7 @@ function RootComponent() {
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <CustomerProvider><Outlet />{!location.pathname.startsWith("/installa/") && <><ThemeLayer /><NewsTicker fixed /><PresentationReturnButton /><UsageTracker /></>}</CustomerProvider>
       <Toaster position="top-center" richColors />
+      {["/cassa", "/back-office"].includes(stripSlug(location.pathname).path) && <ProductExpiryAlert key={location.pathname} />}
     </QueryClientProvider>
   );
 }

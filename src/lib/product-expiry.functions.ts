@@ -1,0 +1,39 @@
+import { createServerFn, createServerOnlyFn } from '@tanstack/react-start';
+import { cleanCashMode } from './cash-bank';
+import { productExpirySchema, type ProductExpiry } from './product-expiry';
+
+const expiryDb = createServerOnlyFn(async (write: boolean) => {
+  const { requireManager, staffStatus, managerStatus } = await import('@/lib/staff.server');
+  if (write) await requireManager();
+  else if (!(await staffStatus()).unlocked && !(await managerStatus()).unlocked) return null;
+  const db = await (await import('@/lib/venue.server')).venueAdmin();
+  const { data, error } = await db.from('license').select('cash_mode,status,expires_at').single();
+  if (error || !data || cleanCashMode(data.cash_mode) === 'off' || data.status === 'expired' || (data.expires_at && data.expires_at < new Date().toISOString().slice(0, 10))) throw new Error('Cassa non abilitata o licenza scaduta.');
+  return db;
+});
+
+export const listProductExpiries = createServerFn({ method: 'GET' }).handler(async (): Promise<ProductExpiry[]> => {
+  const db = await expiryDb(false);
+  if (!db) return [];
+  const { data, error } = await db.from('venue_product_expiries').select('id,product_name,batch,quantity,expiry_date,notes,status').order('expiry_date').limit(1000);
+  if (error) throw new Error('Impossibile caricare lo scadenziario.');
+  return (data ?? []).map(row => ({ ...row, status: row.status === 'used' || row.status === 'discarded' ? row.status : 'active' }));
+});
+
+export const saveProductExpiry = createServerFn({ method: 'POST' })
+  .inputValidator((input: Omit<ProductExpiry, 'id'> & { id?: string }) => productExpirySchema.parse(input))
+  .handler(async ({ data }) => {
+    const db = await expiryDb(true);
+    if (!db) throw new Error('Accesso non autorizzato.');
+    const { id, ...fields } = data;
+    const payload = { ...fields, updated_at: new Date().toISOString() };
+    if (id) {
+      const { error } = await db.from('venue_product_expiries').update(payload).eq('id', id).select('id').single();
+      if (error) throw new Error('Impossibile aggiornare la scadenza.');
+    } else {
+      const { currentVenueId } = await import('@/lib/venue.server');
+      const { error } = await db.from('venue_product_expiries').insert({ ...payload, venue_id: await currentVenueId() });
+      if (error) throw new Error('Impossibile salvare la scadenza.');
+    }
+    return { ok: true };
+  });
