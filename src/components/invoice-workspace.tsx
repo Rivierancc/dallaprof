@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useBlocker } from "@tanstack/react-router";
+import { useBlocker } from "@tanstack/react-router";
 import { invoiceQueryOptions } from "@/lib/invoices-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { StaffChip } from "@/components/staff-nav";
+import { CashReturnLinks } from "@/components/cash-return-links";
 import { useTextScale, TextScaleToggle } from "@/components/text-scale";
 import {
   FISCAL_REGIMES,
@@ -358,14 +359,7 @@ export function InvoiceWorkspace({ name, cashLink }: { name: string; cashLink: b
             <Settings size={16} />
             Dati fiscali
           </StaffChip>
-          {cashLink && (
-            <Button asChild variant="outline">
-              <Link to="/cassa">
-                <ArrowLeft size={16} />
-                Cassa
-              </Link>
-            </Button>
-          )}
+          <CashReturnLinks enabled={cashLink} />
         </nav>
       </header>
       <main className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-8">

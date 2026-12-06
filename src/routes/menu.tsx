@@ -44,6 +44,7 @@ import { Fold } from "@/components/fold";
 import { ComboOffersPanel } from "@/components/combo-offers-panel";
 import { MenuSettingsMenu } from "@/components/menu-settings-menu";
 import { StaffChip, staffChipBase, staffChipClass } from "@/components/staff-nav";
+import { CashReturnLinks } from "@/components/cash-return-links";
 import { useTextScale } from "@/components/text-scale";
 import { TEXT_SCALES, nextTextScaleIndex } from "@/lib/text-scale";
 
@@ -472,6 +473,8 @@ function MenuEditor() {
             </p>
           </div>
         </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <CashReturnLinks />
         <MenuSettingsMenu>
           <StaffChip onClick={() => setDeliveryOpen(true)}>🛍️ Listino Deliveroo</StaffChip>
           <div className="grid gap-2 border-b border-border pb-2">
@@ -490,6 +493,7 @@ function MenuEditor() {
             <StaffChip onClick={logout} aria-label="Esci">🚪 Esci</StaffChip>
           </div>
         </MenuSettingsMenu>
+        </div>
       </header>
 
       {view === "focus" && active ? (

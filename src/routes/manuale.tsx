@@ -2,6 +2,7 @@ import { venuePageTitle } from "@/lib/page-title";
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
+import { CashReturnLinks } from "@/components/cash-return-links";
 import { MANUAL_UPDATED, manualAsText, searchManual } from "@/lib/manual";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { venueModeQuery } from "@/lib/venue-mode";
@@ -40,6 +41,7 @@ function Manuale() {
   return <main className="mx-auto min-h-screen max-w-5xl p-6 print:p-0">
     <header className="mb-6 flex flex-wrap items-center gap-4 print:hidden">
       <h1 className="mr-auto font-display text-5xl text-accent sm:text-6xl">{title}</h1>
+      <CashReturnLinks />
       <Button asChild variant="secondary"><Link to="/admin">Admin</Link></Button>
       <Button asChild variant="secondary"><Link to="/menu">Gestione menu</Link></Button>
     </header>

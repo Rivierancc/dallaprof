@@ -117,6 +117,7 @@
 - [ ] Controlli permessi, calcoli e flusso reale; aggiornamento manuale.
 
 # Unificazione Cassa
+- [x] Collegamenti diretti Back Office e Cassa in Scorte, Gestione menu, Manuale, Riviera Fattura e Presentazione, rispettando le abilitazioni del locale.
 - [x] Cassa Banco sostituisce la vecchia schermata su /cassa; /cassa-banco reindirizza mantenendo locale, parametri e ancoraggio, verificato su Dalla Prof e Iemme.
 - [x] Navigazione, presentazione e manuale aggiornati; apertura reale e Ordini aperti provati senza incassi, 43 test superati, build OK. Chiarito che apertura tavoli e vista liberi/occupati restano in Sala.
 

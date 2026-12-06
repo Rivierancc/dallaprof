@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { kitchenStatus } from "@/lib/kitchen.functions";
 import { PinPad } from "@/components/pin-pad";
 import { staffChipClass } from "@/components/staff-nav";
+import { CashReturnLinks } from "@/components/cash-return-links";
 import { venuePageTitle } from "@/lib/page-title";
 import { menuQueryOptions } from "@/lib/menu";
 import { deleteIngredientSafe, saveIngredient, saveIngredientInfo, type MenuIngredient, type MenuProduct } from "@/lib/menu.functions";
@@ -80,6 +81,7 @@ function Scorte() {
   return <main className="mx-auto min-h-screen max-w-6xl p-6">
     <header className="mb-4 flex flex-wrap items-center gap-3">
       <h1 className="mr-auto font-display text-6xl text-accent">📦 Scorte e allergeni</h1>
+      <CashReturnLinks />
       <Link to="/menu" className={staffChipClass}>🍔 Gestione menu</Link>
       <Link to="/cerca-piatti" className={staffChipClass}>🔍 Cerca piatti</Link>
       <Link to="/cucina" className={staffChipClass}>🍳 Cucina</Link>

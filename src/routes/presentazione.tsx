@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { ArrowUpRight, LockKeyhole, ArrowRight, BookOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { CashReturnLinks } from "@/components/cash-return-links";
 import { companyQuery } from "@/components/company-identity";
 import { useCustomer } from "@/lib/customer-context";
 import { isRtl, LANGUAGES } from "@/lib/customer";
@@ -50,6 +51,7 @@ function Presentation() {
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-6 py-5">
         <span className="font-bold">{SOFTWARE_NAME}</span>
         <div className="flex flex-wrap items-center gap-3">
+          <CashReturnLinks enabled={cashMode !== "off"} />
           <span className="text-sm text-muted-foreground">{t.configFor.replace("{venue}", venue)}</span>
           <div className="flex flex-wrap items-center gap-1" role="group" aria-label={t.languageLabel}>
             {LANGUAGES.map((l) => (

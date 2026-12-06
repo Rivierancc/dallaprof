@@ -5,10 +5,13 @@ export type ManualMode = "fast_food" | "restaurant" | "both";
 export type ManualEntry = { only?: "fast_food" | "restaurant"; title: string; where: string; steps: string[]; tips?: string[] };
 export type ManualSection = { only?: "fast_food" | "restaurant"; id: string; title: string; entries: ManualEntry[] };
 
-export const MANUAL_UPDATED = "7 dicembre 2026 (Quadratura cassetto, Prima Nota e Resoconto sotto tre pulsanti separati)"
+export const MANUAL_UPDATED = "7 dicembre 2026 (Collegamenti di ritorno al Back Office e alla Cassa)"
 // 16/11: bandierine e icone del totem disegnate, visibili anche su Windows 7.
 
 export const MANUAL: ManualSection[] = [
+  { id: "ritorno-back-office", title: "Ritorno al Back Office", entries: [
+    { title: "Tornare dalle sezioni collegate", where: "Scorte, Gestione menu, Istruzioni, Riviera Fattura e Presentazione", steps: ["Usa il pulsante «Back Office» in alto per rientrare direttamente nella gestione del locale.", "Il pulsante «Cassa» riporta alla schermata di vendita.", "I collegamenti compaiono solo nei locali con la Cassa abilitata; Riviera Fattura autonoma resta indipendente."], tips: ["In Gestione menu i due pulsanti sono visibili in cima, accanto alla rotella, senza aprire le impostazioni."] },
+  ] },
   { id: "avvisi-scadenze", title: "Contatti degli avvisi scadenziario", entries: [
     { title: "WhatsApp e email automatica", where: "Back Office → Scadenziario prodotti → Contatti e orario degli avvisi", steps: ["Inserisci email e fino a due numeri WhatsApp e salva. I contatti sono riservati al personale del locale; il codice Titolare è necessario per cambiarli.", "L’orario iniziale è 07:30, ora italiana. Puoi scegliere qualsiasi ora e minuto nelle due tendine.", "Per Dalla Prof l’email automatica parte da info@dallaprof.food una volta al giorno dopo l’orario impostato, anche a cassa e app chiuse, solo se ci sono prodotti entrati nella finestra di anticipo impostata per ciascuno (3 giorni predefiniti) o già scaduti.", "Con il pulsante «Invia email di prova ora» puoi verificare subito la ricezione nella tua casella di posta.", "I pulsanti WhatsApp aprono un messaggio già scritto per un destinatario alla volta: conferma l’invio dentro WhatsApp. Sono disponibili nello scadenziario e nell’avviso Cassa quando ci sono lotti da segnalare."], tips: ["L’invio email automatico è attivo solo per Dalla Prof e non modifica l’indirizzo di recupero password Super Admin. Negli altri locali restano disponibili gli avvisi a schermo e WhatsApp."] },
   ] },
