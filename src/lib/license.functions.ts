@@ -45,15 +45,10 @@ export const masterLogin = createServerFn({ method: "POST" })
     secure: !!d.secure, partitioned: !!d.partitioned,
   }))
   .handler(async ({ data }) => {
-    const { hashPin, staffStatus } = await import("@/lib/staff.server");
+    const { hashPin } = await import("@/lib/staff.server");
     let hash = await masterHash();
     if (!hash) {
-      // Prima configurazione: serve essere già entrati col PIN del personale.
-      if (!(await staffStatus()).unlocked) return { ok: false as const, reason: "Prima entra in Admin con il PIN del personale" };
-      if (data.newPassword.length < 8) return { ok: false as const, reason: "La password deve avere almeno 8 caratteri" };
-      hash = await hashPin(data.newPassword);
-      const { error } = await (await admin()).from("license").update({ master_hash: hash }).eq("id", 1);
-      if (error) throw new Error(error.message);
+      return { ok: false as const, reason: "Password Master non inizializzata sul server" };
     } else {
       const [salt] = hash.split(":");
       if ((await hashPin(data.password, salt)) !== hash) return { ok: false as const, reason: "Password errata" };
@@ -212,6 +207,22 @@ export const resetVenuePin = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+export const resetVenueManagerPin = createServerFn({ method: "POST" })
+  .inputValidator((d: { venueId: string; pin: string }) => {
+    const pin = String(d.pin ?? "");
+    if (!/^[0-9]{4,12}$/.test(pin)) throw new Error("Il codice Titolare deve avere da 4 a 12 cifre");
+    return { venueId: String(d.venueId), pin };
+  })
+  .handler(async ({ data }) => {
+    await requireMaster();
+    const { hashPin } = await import("@/lib/staff.server");
+    const db = await admin();
+    const row = { manager_pin_hash: await hashPin(data.pin), manager_version: crypto.randomUUID(), updated_at: new Date().toISOString() };
+    const up = await db.from("staff_credentials").update(row).eq("venue_id", data.venueId).select("id");
+    if (up.error || !up.data?.length) throw new Error("Codice Titolare non salvato");
+    return { ok: true };
+  });
+
 export const getSuperManual = createServerFn({ method: "GET" }).handler(async () => {
   await requireMaster();
   return (await import("@/lib/superadmin-manual.server")).superManual();
@@ -335,22 +346,27 @@ export const saveRecoveryEmail = createServerFn({ method: "POST" })
     await (await admin()).from("license").update({ recovery_email: data.email }).eq("id", 1);
     return { ok: true };
   });
-export const requestMasterReset = createServerFn({ method: "POST" }).handler(async () => {
-  const db = await admin();
-  const { data } = await db.from("license").select("recovery_email, reset_expires").eq("id", 1).maybeSingle();
-  const to = data?.recovery_email ?? "";
-  if (!validMail(to)) return { ok: false as const, reason: "Nessuna email di recupero impostata" };
-  // Al massimo un codice ogni 2 minuti.
-  if (data?.reset_expires && new Date(data.reset_expires).getTime() - 13 * 60_000 > Date.now()) return { ok: true as const, reason: "" };
-  const { hashPin } = await import("@/lib/staff.server");
-  const n = crypto.getRandomValues(new Uint32Array(1))[0]! % 1_000_000;
-  const code = String(n).padStart(6, "0");
-  await db.from("license").update({ reset_hash: await hashPin(code), reset_expires: new Date(Date.now() + 15 * 60_000).toISOString() }).eq("id", 1);
-  const { sendEmails } = await import("@/lib/email.server");
-  await sendEmails([{ to, subject: "Codice di sblocco Super Admin", text: `Il tuo codice è ${code}. Vale 15 minuti.`, html: `<p>Il tuo codice per reimpostare la password Super Admin è:</p><p style="font-size:32px;font-weight:bold;letter-spacing:6px">${code}</p><p>Vale 15 minuti. Se non l'hai chiesto tu, ignora questa email.</p>` }]);
-  const [u, dom] = to.split("@");
-  return { ok: true as const, reason: `${u!.slice(0, 2)}•••@${dom}` };
-});
+export const requestMasterReset = createServerFn({ method: "POST" })
+  .inputValidator((d: { email: string }) => ({ email: String(d?.email ?? "").trim().toLowerCase().slice(0, 200) }))
+  .handler(async ({ data: input }) => {
+    if (!validMail(input.email)) return { ok: false as const, reason: "Inserisci un indirizzo email valido" };
+    const db = await admin();
+    const { data } = await db.from("license").select("recovery_email, reset_expires").eq("id", 1).maybeSingle();
+    const to = (data?.recovery_email ?? "").trim().toLowerCase();
+    // Non rivelare se l'email corrisponde o quale sia quella salvata.
+    if (!validMail(to) || to !== input.email) {
+      return { ok: true as const, reason: "" };
+    }
+    // Al massimo un codice ogni 2 minuti.
+    if (data?.reset_expires && new Date(data.reset_expires).getTime() - 13 * 60_000 > Date.now()) return { ok: true as const, reason: "" };
+    const { hashPin } = await import("@/lib/staff.server");
+    const n = crypto.getRandomValues(new Uint32Array(1))[0]! % 1_000_000;
+    const code = String(n).padStart(6, "0");
+    await db.from("license").update({ reset_hash: await hashPin(code), reset_expires: new Date(Date.now() + 15 * 60_000).toISOString() }).eq("id", 1);
+    const { sendEmails } = await import("@/lib/email.server");
+    await sendEmails([{ to, subject: "Codice di sblocco Super Admin", text: `Il tuo codice è ${code}. Vale 15 minuti.`, html: `<p>Il tuo codice per reimpostare la password Super Admin è:</p><p style="font-size:32px;font-weight:bold;letter-spacing:6px">${code}</p><p>Vale 15 minuti. Se non l'hai chiesto tu, ignora questa email.</p>` }]);
+    return { ok: true as const, reason: "" };
+  });
 export const resetMasterWithCode = createServerFn({ method: "POST" })
   .inputValidator((d: { code: string; newPassword: string } & Flags) => ({ code: String(d.code ?? "").replace(/\D/g, "").slice(0, 6), newPassword: String(d.newPassword ?? "").slice(0, 100), secure: !!d.secure, partitioned: !!d.partitioned }))
   .handler(async ({ data }) => {
@@ -360,8 +376,7 @@ export const resetMasterWithCode = createServerFn({ method: "POST" })
     const { hashPin } = await import("@/lib/staff.server");
     const [salt] = row.reset_hash.split(":");
     if ((await hashPin(data.code, salt)) !== row.reset_hash) {
-      await db.from("license").update({ reset_hash: null, reset_expires: null }).eq("id", 1);
-      return { ok: false as const, reason: "Codice errato: richiedine uno nuovo" };
+      return { ok: false as const, reason: "Codice errato" };
     }
     if (data.newPassword.length < 8) return { ok: false as const, reason: "La password deve avere almeno 8 caratteri" };
     const hash = await hashPin(data.newPassword);

@@ -10,6 +10,7 @@ const txt = (v: unknown, n = 40) => String(v ?? "").trim().replace(/\s+/g, " ").
 
 /** Impostazioni ristorante + modalità decisa dal Super Admin (sola lettura per il locale). */
 export const getRestaurant = createServerFn({ method: "GET" }).handler(async () => {
+  await staffOnly();
   const q = await db();
   const [{ data: b }, { data: l }] = await Promise.all([
     q.from("kiosk_banner").select("restaurant").maybeSingle(),

@@ -1144,6 +1144,8 @@ export type Database = {
       staff_credentials: {
         Row: {
           id: number
+          manager_pin_hash: string | null
+          manager_version: string
           pin_hash: string
           updated_at: string
           venue_id: string
@@ -1152,6 +1154,8 @@ export type Database = {
         ComputedFields: never
         Insert: {
           id?: number
+          manager_pin_hash?: string | null
+          manager_version?: string
           pin_hash: string
           updated_at?: string
           venue_id?: string
@@ -1159,6 +1163,8 @@ export type Database = {
         }
         Update: {
           id?: number
+          manager_pin_hash?: string | null
+          manager_version?: string
           pin_hash?: string
           updated_at?: string
           venue_id?: string

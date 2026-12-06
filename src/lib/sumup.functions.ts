@@ -55,12 +55,12 @@ export const getSumupStatus = createServerFn({ method: "GET" }).handler(async ()
 export const unlockSumupOwner = createServerFn({ method: "POST" })
   .inputValidator((data: { password: string; secure?: boolean; partitioned?: boolean }) => data)
   .handler(async ({ data }): Promise<SumupGateResult> => {
-    const { requireStaff, verifyHash } = await import("@/lib/staff.server");
-    await requireStaff();
-    const { readSumupRow, sumupOwnerSessionConfig } = await import("@/lib/sumup.server");
+    const { requireManager, verifyHash } = await import("@/lib/staff.server");
+    await requireManager();
+    const { readSumupRow, sumupOwnerGate, sumupOwnerSessionConfig } = await import("@/lib/sumup.server");
     const row = await readSumupRow();
     if (!row?.owner_password_hash) {
-      return { ok: true, status: toStatus(row, { hasPassword: false, unlocked: true }) };
+      return { ok: true, status: toStatus(row, await sumupOwnerGate(row)) };
     }
     if (!(await verifyHash(data.password.trim(), row.owner_password_hash))) {
       return { ok: false, error: "Password del titolare non corretta." };
@@ -82,7 +82,7 @@ export const lockSumupOwner = createServerFn({ method: "POST" })
     await session.clear();
     const row = await readSumupRow();
     const hasPassword = !!row?.owner_password_hash;
-    return toStatus(row, { hasPassword, unlocked: !hasPassword });
+    return toStatus(row, { hasPassword, unlocked: false });
   });
 
 export const setSumupOwnerPassword = createServerFn({ method: "POST" })
@@ -90,8 +90,8 @@ export const setSumupOwnerPassword = createServerFn({ method: "POST" })
     (data: { current?: string; next: string; confirmation: string; secure?: boolean; partitioned?: boolean }) => data,
   )
   .handler(async ({ data }): Promise<SumupGateResult> => {
-    const { requireStaff, hashPin, verifyHash } = await import("@/lib/staff.server");
-    await requireStaff();
+    const { requireManager, hashPin, verifyHash } = await import("@/lib/staff.server");
+    await requireManager();
     const { readSumupRow, SUMUP_SELECT, sumupOwnerSessionConfig } = await import("@/lib/sumup.server");
     const row = await readSumupRow();
     let nextPassword: string;

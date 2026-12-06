@@ -26,6 +26,15 @@ export const recordUsagePing = createServerFn({ method: "POST" })
   })
   .handler(async ({ data }) => {
     if (data.touches + data.appOpens + data.appCloses === 0) return { ok: true };
+    const { staffStatus, staffSessionConfig } = await import("@/lib/staff.server");
+    let authorized = (await staffStatus()).unlocked;
+    if (!authorized) {
+      const { useSession } = await import("@tanstack/react-start/server");
+      const { currentSlug } = await import("@/lib/venue.server");
+      const ts = await useSession<{ id?: string }>({ ...staffSessionConfig(), name: `sala-tablet-${currentSlug()}` });
+      authorized = Boolean(ts.data.id);
+    }
+    if (!authorized) return { ok: true };
     const { currentVenueId } = await import("@/lib/venue.server");
     const { bumpVenueUsage } = await import("@/lib/usage-metrics.server");
     await bumpVenueUsage(await currentVenueId(), data.surface, {

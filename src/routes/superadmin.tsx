@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { PasskeyLogin, PasskeyManager } from "@/components/passkey";
 import { SuperManual } from "@/components/super-manual";
-import { createVenue, getLicense, listVenues, masterLogin, requestMasterReset, resetMasterWithCode, getRecoveryEmail, saveRecoveryEmail, resetVenuePin, masterLogout, masterStatus, saveLicense, type LicenseRow } from "@/lib/license.functions";
+import { createVenue, getLicense, listVenues, masterLogin, requestMasterReset, resetMasterWithCode, getRecoveryEmail, saveRecoveryEmail, resetVenuePin, resetVenueManagerPin, masterLogout, masterStatus, saveLicense, type LicenseRow } from "@/lib/license.functions";
 import { INVOICE_MODES, cleanInvoiceMode } from "@/lib/invoices";
 import { MAX_TABLETS_CEILING, MODES, PLANS, cleanMaxTablets, cleanMode } from "@/lib/license";
 import { gateFlags } from "@/lib/gate";
@@ -373,18 +373,32 @@ function MasterPassword({ onBack }: { onBack: () => void }) {
 function PinReset({ venueId }: { venueId: string }) {
   const router = useRouter();
   const reset = useServerFn(resetVenuePin);
+  const resetMgr = useServerFn(resetVenueManagerPin);
   const [pin, setPin] = useState(""); const [show, setShow] = useState(false);
+  const [mgrPin, setMgrPin] = useState("");
   const [msg, setMsg] = useState(""); const [busy, setBusy] = useState(false);
-  return <div className="flex flex-wrap items-center gap-2">
-    <input aria-label="Nuovo PIN del personale" type={show ? "text" : "password"} inputMode="numeric" maxLength={12} placeholder="Nuovo PIN"
-      value={pin} onChange={(e) => { setPin(e.target.value.replace(/\D/g, "")); setMsg(""); }} className={`${input} w-40`} />
-    <button type="button" aria-label="Mostra o nascondi PIN" onClick={() => setShow(!show)} className="text-2xl">👁️</button>
-    <Button size="sm" disabled={busy || pin.length < 4} onClick={async () => {
-      setBusy(true); setMsg("");
-      try { await reset({ data: { venueId, pin } }); setPin(""); setMsg("✅ PIN reimpostato"); }
-      catch (e) { if (isExpired(e)) { await router.invalidate(); return; } setMsg(`⚠️ ${e instanceof Error ? e.message : "Errore"}`); }
-      finally { setBusy(false); }
-    }}>Reimposta PIN</Button>
+  return <div className="grid gap-3">
+    <div className="flex flex-wrap items-center gap-2">
+      <input aria-label="Nuovo PIN del personale" type={show ? "text" : "password"} inputMode="numeric" maxLength={12} placeholder="Nuovo PIN staff"
+        value={pin} onChange={(e) => { setPin(e.target.value.replace(/\D/g, "")); setMsg(""); }} className={`${input} w-44`} />
+      <button type="button" aria-label="Mostra o nascondi PIN" onClick={() => setShow(!show)} className="text-2xl">👁️</button>
+      <Button size="sm" disabled={busy || pin.length < 4} onClick={async () => {
+        setBusy(true); setMsg("");
+        try { await reset({ data: { venueId, pin } }); setPin(""); setMsg("✅ PIN personale reimpostato"); }
+        catch (e) { if (isExpired(e)) { await router.invalidate(); return; } setMsg(`⚠️ ${e instanceof Error ? e.message : "Errore"}`); }
+        finally { setBusy(false); }
+      }}>Reimposta PIN staff</Button>
+    </div>
+    <div className="flex flex-wrap items-center gap-2">
+      <input aria-label="Nuovo codice Titolare" type={show ? "text" : "password"} inputMode="numeric" maxLength={12} placeholder="Codice Titolare"
+        value={mgrPin} onChange={(e) => { setMgrPin(e.target.value.replace(/\D/g, "")); setMsg(""); }} className={`${input} w-44`} />
+      <Button size="sm" variant="secondary" disabled={busy || mgrPin.length < 4} onClick={async () => {
+        setBusy(true); setMsg("");
+        try { await resetMgr({ data: { venueId, pin: mgrPin } }); setMgrPin(""); setMsg("✅ Codice Titolare impostato"); }
+        catch (e) { if (isExpired(e)) { await router.invalidate(); return; } setMsg(`⚠️ ${e instanceof Error ? e.message : "Errore"}`); }
+        finally { setBusy(false); }
+      }}>Imposta codice Titolare</Button>
+    </div>
     {msg && <span className="text-lg">{msg}</span>}
   </div>;
 }
@@ -392,11 +406,13 @@ function PinReset({ venueId }: { venueId: string }) {
 function ForgotMaster() {
   const router = useRouter();
   const ask = useServerFn(requestMasterReset); const reset = useServerFn(resetMasterWithCode);
-  const [sent, setSent] = useState(""); const [code, setCode] = useState(""); const [pw, setPw] = useState(""); const [pw2, setPw2] = useState(""); const [msg, setMsg] = useState("");
+  const [email, setEmail] = useState("");
+  const [sent, setSent] = useState(false); const [code, setCode] = useState(""); const [pw, setPw] = useState(""); const [pw2, setPw2] = useState(""); const [msg, setMsg] = useState("");
   const request = async () => {
+    if (!email.trim()) return setMsg("⚠️ Inserisci la tua email di recupero");
     setMsg("Invio…");
-    const r = await ask().catch((e) => ({ ok: false as const, reason: e instanceof Error ? e.message : "Errore" }));
-    if (r.ok) { setSent(r.reason || "la tua email"); setMsg(""); } else setMsg("⚠️ " + r.reason);
+    const r = await ask({ data: { email: email.trim() } }).catch((e) => ({ ok: false as const, reason: e instanceof Error ? e.message : "Errore" }));
+    if (r.ok) { setSent(true); setMsg(""); } else setMsg("⚠️ " + r.reason);
   };
   const confirmReset = async () => {
     const c = pwCheck(pw, pw2); if (c) return setMsg("⚠️ " + c);
@@ -404,8 +420,12 @@ function ForgotMaster() {
     if (r.ok) router.invalidate(); else setMsg("⚠️ " + r.reason);
   };
   return <section className="grid gap-3 rounded-xl bg-card p-4 text-lg">
-    {!sent ? <><p>Ti mandiamo un codice di 6 cifre all'email di recupero.</p><Button onClick={() => void request()}>✉️ Invia codice</Button></> : <>
-      <p>Codice inviato a <b>{sent}</b>. Vale 15 minuti.</p>
+    {!sent ? <>
+      <p>Inserisci la tua email di recupero: se corrisponde, ti mandiamo un codice di 6 cifre.</p>
+      <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" placeholder="tua@email.it" aria-label="Email di recupero" className="h-14 rounded-2xl bg-background px-4 text-xl" />
+      <Button onClick={() => void request()}>✉️ Invia codice</Button>
+    </> : <>
+      <p>Se l'email corrisponde a quella di recupero, il codice è stato inviato (vale 15 minuti).</p>
       <input value={code} onChange={(e) => setCode(e.target.value)} inputMode="numeric" maxLength={6} placeholder="Codice a 6 cifre" aria-label="Codice" className="h-14 rounded-2xl bg-background px-4 text-2xl tracking-widest" />
       <PwInput value={pw} onChange={setPw} placeholder="Nuova password (min. 8)" auto="new-password" />
       <PwInput value={pw2} onChange={setPw2} placeholder="Ripeti la nuova password" auto="new-password" />

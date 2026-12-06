@@ -1,6 +1,6 @@
 import { useSession } from "@tanstack/react-start/server";
 import { validStaffVersion } from "@/lib/access";
-import { requireStaff, staffSessionConfig, type GateFlags, type StaffSession } from "@/lib/staff.server";
+import { managerStatus, requireManager, requireStaff, staffSessionConfig, type GateFlags, type StaffSession } from "@/lib/staff.server";
 import { parseSumupProfile, parseSumupReaders, type SumupCheckResult, type SumupReader } from "@/lib/sumup";
 import { currentSlug, venueAdmin } from "@/lib/venue.server";
 
@@ -31,7 +31,10 @@ export async function readSumupRow(): Promise<SumupRow | null> {
 }
 
 export async function sumupOwnerGate(row: SumupRow | null): Promise<{ hasPassword: boolean; unlocked: boolean }> {
-  if (!row?.owner_password_hash) return { hasPassword: false, unlocked: true };
+  if (!row?.owner_password_hash) {
+    const mgr = await managerStatus();
+    return { hasPassword: false, unlocked: mgr.unlocked };
+  }
   const session = await useSession<StaffSession>(sumupOwnerSessionConfig());
   return {
     hasPassword: true,
@@ -40,7 +43,7 @@ export async function sumupOwnerGate(row: SumupRow | null): Promise<{ hasPasswor
 }
 
 export async function requireSumupOwner(): Promise<SumupRow | null> {
-  await requireStaff();
+  await requireManager();
   const row = await readSumupRow();
   const gate = await sumupOwnerGate(row);
   if (!gate.unlocked) throw new Error("Inserisci la password del titolare per accedere a SumUp");

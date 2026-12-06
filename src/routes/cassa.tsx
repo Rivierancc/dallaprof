@@ -24,7 +24,6 @@ export const Route = createFileRoute('/cassa')({
 });
 function CashPage() {
  const status = Route.useLoaderData();
- if (!status.unlocked && status.slideUnlock) return <CashSlideUnlock title="Cassa" venueName={status.name} logoUrl={status.logoUrl} />;
  if (!status.unlocked) return <div className="cash-bank"><PinPad title="Cassa" openCash /></div>;
  if (!status.enabled) return <main className="cash-bank flex min-h-screen items-center justify-center p-8"><p className="text-xl">Cassa non abilitata per questo locale o licenza scaduta.</p></main>;
  return <CashBank name={status.name}/>;

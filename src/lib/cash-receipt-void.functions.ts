@@ -3,8 +3,8 @@ import { cleanCashMode } from '@/lib/cash-bank';
 import { cleanVoidRequest, receiptVoidFromRow, type ReceiptVoid, type VoidRequest } from '@/lib/cash-receipt-void';
 
 const voidAccess = createServerOnlyFn(async () => {
-  const { requireStaff } = await import('@/lib/staff.server');
-  await requireStaff();
+  const { requireManager } = await import('@/lib/staff.server');
+  await requireManager();
   const { venueAdmin, currentVenueId } = await import('@/lib/venue.server');
   const db = await venueAdmin();
   const { data, error } = await db.from('license').select('cash_mode,status,expires_at').single();
@@ -16,7 +16,7 @@ const voidAccess = createServerOnlyFn(async () => {
   }
   const venueId = await currentVenueId();
   const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
-  return { venueId, admin: supabaseAdmin };
+  return { venueId, admin: supabaseAdmin, licenseStatus: data.status };
 });
 
 export type PrepareReceiptVoidResult = {
@@ -27,12 +27,16 @@ export type PrepareReceiptVoidResult = {
 export const prepareReceiptVoid = createServerFn({ method: 'POST' })
   .inputValidator((input: VoidRequest) => cleanVoidRequest(input))
   .handler(async ({ data }): Promise<PrepareReceiptVoidResult> => {
-    const { venueId, admin } = await voidAccess();
+    const { venueId, admin, licenseStatus } = await voidAccess();
+    const effectiveMode = licenseStatus === 'demo' ? data.mode : 'fiscal';
+    if (effectiveMode === 'fiscal' && !data.reference) {
+      throw new Error('Per la modalità fiscale servono tutti i riferimenti dello scontrino originale.');
+    }
     const { data: reserved, error } = await admin.rpc('reserve_cash_receipt_void', {
       v: venueId,
       target_id: data.id,
       target_kind: data.kind,
-      void_mode: data.mode,
+      void_mode: effectiveMode,
       fiscal_reference: data.reference ?? null,
       void_reason: data.reason,
       refund_verified: data.refundVerified,
@@ -68,7 +72,7 @@ export const confirmReceiptVoid = createServerFn({ method: 'POST' })
       throw new Error('Identificativo annullo non valido.');
     }
     const evidence = String(input?.evidence ?? '').trim().slice(0, 240);
-    if (evidence.length < 3) throw new Error('Conferma documento di annullo mancante.');
+    if (evidence.length < 8) throw new Error('Conferma documento di annullo mancante o incompleta.');
     return { voidId: input.voidId, evidence };
   })
   .handler(async ({ data }): Promise<ReceiptVoid> => {

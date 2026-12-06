@@ -45,7 +45,7 @@ function Sala() {
   const Lang = <button onClick={() => setLang(lang === "IT" ? "EN" : "IT")} className="tap rounded-full bg-muted px-3 py-1 text-sm font-bold">{lang === "IT" ? "🇮🇹 IT" : "🇬🇧 EN"}</button>;
   if (!s.on) return <main className="grid min-h-screen place-items-center p-6 text-center text-2xl">{t.off}</main>;
   if (!s.me) return <Login tablets={s.tablets} t={t} lang={Lang} />;
-  return <Floor me={s.me} tables={s.settings.tables} required={s.settings.table_required} t={t} lang={lang} langBtn={Lang} />;
+  return <Floor me={s.me} tables={s.settings?.tables ?? []} required={s.settings?.table_required ?? false} t={t} lang={lang} langBtn={Lang} />;
 }
 
 function FullBtn() {
@@ -66,11 +66,13 @@ function Login({ tablets, t, lang }: { tablets: { id: string; label: string; wai
     const next = (pin + k).slice(0, 4);
     setPin(next);
     if (next.length === 4 && id) {
-      // Schermo intero va chiesto subito, dentro il tocco; se il PIN è errato si esce.
-      const wantFull = tablets.find((x) => x.id === id)?.fullscreen && document.fullscreenEnabled && !document.fullscreenElement;
-      if (wantFull) void document.documentElement.requestFullscreen().catch(() => {});
-      const r = await login({ data: { id, pin: next, ...gateFlags() } }).catch(() => ({ ok: false }));
-      if (r.ok) router.invalidate(); else { setErr(true); setPin(""); if (wantFull && document.fullscreenElement) void document.exitFullscreen().catch(() => {}); }
+      const r = await login({ data: { id, pin: next, ...gateFlags() } }).catch(() => ({ ok: false as const, fullscreen: false }));
+      if (r.ok) {
+        if (r.fullscreen && document.fullscreenEnabled && !document.fullscreenElement) {
+          void document.documentElement.requestFullscreen().catch(() => {});
+        }
+        router.invalidate();
+      } else { setErr(true); setPin(""); }
     }
   };
   return (

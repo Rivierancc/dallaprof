@@ -1,7 +1,7 @@
 import { invoiceAllowed } from "@/lib/invoices";
 export async function invoiceDb() {
-  const { requireStaff } = await import("@/lib/staff.server");
-  await requireStaff();
+  const { requireManager } = await import("@/lib/staff.server");
+  await requireManager();
   const { venueAdmin } = await import("@/lib/venue.server");
   const db = await venueAdmin();
   const { data, error } = await db

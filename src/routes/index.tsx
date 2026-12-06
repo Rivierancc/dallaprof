@@ -5,7 +5,8 @@ import { venuePageTitle } from "@/lib/page-title";
 import { useRestaurantOnly } from "@/lib/venue-mode";
 import { Link as SalaLink } from "@tanstack/react-router";
 import { ThemeGreeting } from "@/components/theme-layer"
-import { browserVenueId } from "@/lib/venue-client"
+import { gateFlags } from "@/lib/gate"
+import { createKioskOrder } from "@/lib/menu.functions"
 import { CompanyIdentity } from "@/components/company-identity"
 import { BannerView, useBanner, bannerQueryOptions } from "@/components/display-banner"
 import { ALLERGENS, ALLERGENS_TITLE, FROZEN_TEXT, dishInfo, infoFlags } from "@/lib/allergens"
@@ -17,7 +18,6 @@ import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { menuQueryOptions, type Category, type CartItem, type CartEdit, type Product, type Ingredient, euro, ingredientLabel, ingredientOff, customIngredients } from "@/lib/menu"
 import { useQuery } from "@tanstack/react-query"
 import { isTotemPausedByCash, licenseQueryOptions, realOrders } from "@/lib/license"
-import { supabase } from "@/integrations/supabase/client"
 import { useCustomer } from "@/lib/customer-context"
 import { Button } from "@/components/ui/button"
 import { basePrice, canAddExtra, groupsValid, isCombo, menuName, removableOf, suggestPrice } from "@/lib/options"
@@ -200,10 +200,7 @@ function TotemMain({ simulate, limit }: { simulate: boolean; limit: number | nul
       setOrderError("")
       const payload = { ...orderPayload(dineOption, priced, method), total: toPay, discount: disc.amount }
       if (simulate) return null
-      const newId = crypto.randomUUID()
-      const { error } = await supabase.from("orders").insert({ ...payload, id: newId, venue_id: await browserVenueId() })
-      if (error) throw error
-      const order = { id: newId }
+      const order = await createKioskOrder({ data: { ...payload, ...gateFlags() } })
       if (member) await linkOrderCustomer({ data: { orderId: order.id, customerId: member.id } }).catch(() => undefined)
       return order
     },

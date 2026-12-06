@@ -12,8 +12,8 @@ const cleanTabDiscountType = (v: unknown): CashDiscountType =>
   v === 'ten_for_one' || v === 'percent' || v === 'amount' ? v : 'none';
 
 const cashDb = createServerOnlyFn(async () => {
-  const { requireCashAccess } = await import('@/lib/staff.server');
-  await requireCashAccess();
+  const { requireStaff } = await import('@/lib/staff.server');
+  await requireStaff();
   const db = await (await import('@/lib/venue.server')).venueAdmin();
   const { data, error } = await db.from('license').select('cash_mode,status,expires_at').single();
   if (error || !data || cleanCashMode(data.cash_mode) === 'off') throw new Error('Cassa non abilitata per questo locale.');
@@ -21,8 +21,8 @@ const cashDb = createServerOnlyFn(async () => {
   return db;
 });
 const backOfficeCashDb = createServerOnlyFn(async () => {
-  const { requireStaff } = await import('@/lib/staff.server');
-  await requireStaff();
+  const { requireManager } = await import('@/lib/staff.server');
+  await requireManager();
   const db = await (await import('@/lib/venue.server')).venueAdmin();
   const { data, error } = await db.from('license').select('cash_mode,status,expires_at').single();
   if (error || !data || cleanCashMode(data.cash_mode) === 'off') throw new Error('Cassa non abilitata per questo locale.');
@@ -51,6 +51,7 @@ export const cashStatus = createServerFn({ method: 'GET' }).handler(async () => 
   return {
     unlocked: access.unlocked,
     fullStaff: access.fullStaff,
+    manager: access.manager,
     enabled,
     name: access.unlocked || slideUnlock ? (data?.business_name ?? '') : '',
     slideUnlock,
@@ -63,17 +64,14 @@ export const unlockCashSlide = createServerFn({ method: 'POST' })
     secure: !!d?.secure,
     partitioned: !!d?.partitioned,
   }))
-  .handler(async ({ data }) => {
+  .handler(async () => {
+    const { requireStaff } = await import('@/lib/staff.server');
+    await requireStaff();
     const db = await (await import('@/lib/venue.server')).venueAdmin();
     const { data: lic } = await db.from('license').select('cash_mode,status,expires_at,cash_slide_unlock').single();
     if (!isCashLicenseEnabled(lic) || !lic?.cash_slide_unlock) {
       return { ok: false as const, error: 'Apertura con scorrimento non attiva per questo locale.' };
     }
-    const { useSession } = await import('@tanstack/react-start/server');
-    const { staffCredentials, staffSessionConfig } = await import('@/lib/staff.server');
-    const credentials = await staffCredentials();
-    const s = await useSession<{ unlocked?: boolean; cashOnly?: boolean; version?: string }>(staffSessionConfig(data));
-    await s.update({ unlocked: false, cashOnly: true, version: credentials?.version ?? 'initial' });
     await db.from('license').update({ cash_is_open: true });
     return { ok: true as const };
   });

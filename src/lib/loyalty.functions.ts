@@ -4,6 +4,16 @@ import { birthdayNear, cleanCustomerEdit, cleanLoyalty, favourites, normalizePho
 // Ogni query passa da venueAdmin(): i clienti di un locale non sono mai visibili negli altri.
 const db = createServerOnlyFn(async () => (await import("@/lib/venue.server")).venueAdmin());
 const staffOnly = createServerOnlyFn(async () => { const { requireStaff } = await import("@/lib/staff.server"); await requireStaff(); });
+const kioskMemberSessionConfig = createServerOnlyFn(async (flags: { secure?: boolean; partitioned?: boolean } = {}) => {
+  const { staffSessionConfig } = await import("@/lib/staff.server");
+  const { currentSlug } = await import("@/lib/venue.server");
+  return { ...staffSessionConfig(flags), name: `kiosk-member-${currentSlug()}`, maxAge: 60 * 30 };
+});
+const kioskOrderSessionConfig = createServerOnlyFn(async () => {
+  const { staffSessionConfig } = await import("@/lib/staff.server");
+  const { currentSlug } = await import("@/lib/venue.server");
+  return { ...staffSessionConfig(), name: `kiosk-order-${currentSlug()}`, maxAge: 60 * 60 * 2 };
+});
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export const getLoyalty = createServerFn({ method: "GET" }).handler(async () => {
@@ -26,13 +36,28 @@ const cleanGift = (v: unknown): Gift | null => { const o = v as Partial<Gift> | 
 const giftYear = () => new Date().getFullYear();
 /** Anno in cui il cliente ha già usato lo sconto compleanno (salvato accanto al regalo). */
 const discYear = (v: unknown) => Number((v as { disc_year?: unknown } | null)?.disc_year) || 0;
-async function profile(c: { id: string; name: string; birth_day: number | null; birth_month: number | null; birthday_gift?: unknown }): Promise<Found> {
+async function profile(
+  c: { id: string; name: string; birth_day: number | null; birth_month: number | null; birthday_gift?: unknown; created_at?: string },
+  includePrivateHistory = false,
+): Promise<Found> {
   const rules = cleanLoyalty((await (await db()).from("kiosk_banner").select("loyalty").maybeSingle()).data?.loyalty);
   const { data: orders } = await (await db()).from("orders").select("items").eq("customer_id", c.id).in("status", PAID_STATUSES).order("created_at", { ascending: false }).limit(50);
   // Benvenuto una sola volta: basta un qualsiasi ordine già collegato (anche non ancora pagato).
   const near = birthdayNear(c.birth_day, c.birth_month, rules.birthday_days);
   const { count } = await (await db()).from("orders").select("id", { count: "exact", head: true }).eq("customer_id", c.id);
-  return { id: c.id, firstName: c.name.trim().split(/\s+/)[0] ?? "", favourites: favourites(orders ?? []), firstOrder: !count, birthday: near && discYear(c.birthday_gift) !== giftYear(), greet: birthdayNear(c.birth_day, c.birth_month, 0) || (near && discYear(c.birthday_gift) !== giftYear()), gifts: giftsFor(c, rules.birthday_days), lastOrder: lastOrderOf(orders?.[0]?.items) };
+  // Lo sconto compleanno vale solo per clienti già verificati con almeno un ordine pagato precedente.
+  const hasPaidHistory = (orders ?? []).length > 0;
+  const canBirthday = hasPaidHistory && near && discYear(c.birthday_gift) !== giftYear();
+  return {
+    id: c.id,
+    firstName: includePrivateHistory ? (c.name.trim().split(/\s+/)[0] ?? "") : "",
+    favourites: includePrivateHistory ? favourites(orders ?? []) : [],
+    firstOrder: !count,
+    birthday: canBirthday,
+    greet: hasPaidHistory && (birthdayNear(c.birth_day, c.birth_month, 0) || canBirthday),
+    gifts: hasPaidHistory ? giftsFor(c, rules.birthday_days) : [],
+    lastOrder: includePrivateHistory ? lastOrderOf(orders?.[0]?.items) : [],
+  };
 }
 /** Ultimo ordine pagato, voce per voce con scelte, aggiunte ed esclusioni (bevande comprese). */
 function lastOrderOf(items: unknown) {
@@ -58,20 +83,33 @@ const COLS = "id, name, birth_day, birth_month, birthday_gift";
 
 /** Il totem riconosce il cliente dal cellulare o dall'email, solo dentro questo locale. */
 export const findCustomer = createServerFn({ method: "POST" })
-  .inputValidator((d: { phone?: string; email?: string }) => ({ phone: normalizePhone(d?.phone ?? ""), email: cleanEmail(d?.email) }))
+  .inputValidator((d: { phone?: string; email?: string; secure?: boolean; partitioned?: boolean }) => ({
+    phone: normalizePhone(d?.phone ?? ""),
+    email: cleanEmail(d?.email),
+    secure: !!d?.secure,
+    partitioned: !!d?.partitioned,
+  }))
   .handler(async ({ data }) => {
     const q = await db();
+    let c: { id: string; name: string; birth_day: number | null; birth_month: number | null; birthday_gift: unknown } | null = null;
     if (EMAIL.test(data.email)) {
-      const { data: c } = await q.from("venue_customers").select(COLS).ilike("email", data.email).maybeSingle();
-      return c ? profile(c) : null;
+      const res = await q.from("venue_customers").select(COLS).ilike("email", data.email).maybeSingle();
+      c = res.data;
+    } else if (validPhone(data.phone)) {
+      const res = await q.from("venue_customers").select(COLS).eq("phone", data.phone).maybeSingle();
+      c = res.data;
     }
-    if (!validPhone(data.phone)) return null;
-    const { data: c } = await q.from("venue_customers").select(COLS).eq("phone", data.phone).maybeSingle();
-    return c ? profile(c) : null;
+    if (!c) return null;
+    const { useSession } = await import("@tanstack/react-start/server");
+    const s = await useSession<{ memberId?: string }>(await kioskMemberSessionConfig(data));
+    await s.update({ memberId: c.id });
+    const { staffStatus } = await import("@/lib/staff.server");
+    const isStaff = (await staffStatus()).unlocked;
+    return profile(c, isStaff);
   });
 
 export const registerCustomer = createServerFn({ method: "POST" })
-  .inputValidator((d: { phone?: string; email?: string; name: string; surname?: string; day?: unknown; month?: unknown; consent: boolean }) => {
+  .inputValidator((d: { phone?: string; email?: string; name: string; surname?: string; day?: unknown; month?: unknown; consent: boolean; secure?: boolean; partitioned?: boolean }) => {
     const rawPhone = normalizePhone(d?.phone ?? "");
     const email = cleanEmail(d?.email);
     const name = String(d?.name ?? "").trim().replace(/\s+/g, " ").slice(0, 60);
@@ -83,15 +121,24 @@ export const registerCustomer = createServerFn({ method: "POST" })
     if (d?.consent !== true) throw new Error("Serve il consenso privacy");
     const b = d.day || d.month ? validBirthday(d.day, d.month) : null;
     if ((d.day || d.month) && !b) throw new Error("Data di nascita non valida");
-    return { phone: rawPhone, email, name, surname, b };
+    return { phone: rawPhone, email, name, surname, b, secure: !!d?.secure, partitioned: !!d?.partitioned };
   })
   .handler(async ({ data }) => {
     const q = await db();
-    if (data.phone) { const { data: e } = await q.from("venue_customers").select(COLS).eq("phone", data.phone).maybeSingle(); if (e) return profile(e); }
-    if (data.email) { const { data: e } = await q.from("venue_customers").select(COLS).ilike("email", data.email).maybeSingle(); if (e) return profile(e); }
+    if (data.phone) {
+      const { data: e } = await q.from("venue_customers").select("id").eq("phone", data.phone).maybeSingle();
+      if (e) throw new Error("Questo numero è già registrato: accedi dalla schermata precedente");
+    }
+    if (data.email) {
+      const { data: e } = await q.from("venue_customers").select("id").ilike("email", data.email).maybeSingle();
+      if (e) throw new Error("Questa email è già registrata: accedi dalla schermata precedente");
+    }
     const { data: c, error } = await q.from("venue_customers").insert({ phone: data.phone || mailKey(data.email), email: data.email, name: data.name, surname: data.surname, birth_day: data.b?.day ?? null, birth_month: data.b?.month ?? null } as never).select(COLS).single();
     if (error || !c) throw new Error("Registrazione non riuscita");
-    return profile(c);
+    const { useSession } = await import("@tanstack/react-start/server");
+    const s = await useSession<{ memberId?: string }>(await kioskMemberSessionConfig(data));
+    await s.update({ memberId: c.id });
+    return profile(c, false);
   });
 
 /** Collega al cliente l'ordine appena creato dal totem (solo se nuovo e non ancora pagato). */
@@ -101,6 +148,16 @@ export const linkOrderCustomer = createServerFn({ method: "POST" })
     return d;
   })
   .handler(async ({ data }) => {
+    const { staffStatus } = await import("@/lib/staff.server");
+    const isStaff = (await staffStatus()).unlocked;
+    if (!isStaff) {
+      const { useSession } = await import("@tanstack/react-start/server");
+      const os = await useSession<{ orderId?: string }>(await kioskOrderSessionConfig());
+      const ms = await useSession<{ memberId?: string }>(await kioskMemberSessionConfig());
+      if (os.data.orderId !== data.orderId || ms.data.memberId !== data.customerId) {
+        throw new Error("Sessione ordine non valida");
+      }
+    }
     const q = await db();
     const { data: c } = await q.from("venue_customers").select("id, birth_day, birth_month, birthday_gift").eq("id", data.customerId).maybeSingle();
     if (!c) return { ok: false };

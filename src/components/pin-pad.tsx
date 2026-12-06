@@ -1,12 +1,15 @@
 import { useRouter } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
-import { unlockKitchen } from "@/lib/kitchen.functions";
+import { unlockKitchen, unlockManager } from "@/lib/kitchen.functions";
 import { gateFlags } from "@/lib/gate";
 
-export function PinPad({ title = "Accesso personale", openCash = false }: { title?: string; openCash?: boolean }) {
+export function PinPad({ title = "Accesso personale", openCash = false, mode = "staff" }: { title?: string; openCash?: boolean; mode?: "staff" | "manager" }) {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const unlock = useServerFn(unlockKitchen);
+  const unlockMgr = useServerFn(unlockManager);
   const [pin, setPin] = useState("");
   const [error, setError] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -20,9 +23,14 @@ export function PinPad({ title = "Accesso personale", openCash = false }: { titl
     const wantFull = full && document.fullscreenEnabled && !document.fullscreenElement;
     if (wantFull) void document.documentElement.requestFullscreen().catch(() => {});
     setBusy(true);
-    const r = await unlock({ data: { pin, openCash, ...gateFlags() } }).catch(() => ({ ok: false }));
+    const r = mode === "manager"
+      ? await unlockMgr({ data: { pin, ...gateFlags() } }).catch(() => ({ ok: false }))
+      : await unlock({ data: { pin, openCash, ...gateFlags() } }).catch(() => ({ ok: false }));
     setBusy(false);
-    if (r.ok) router.invalidate();
+    if (r.ok) {
+      void queryClient.invalidateQueries({ queryKey: ["menu"] });
+      router.invalidate();
+    }
     else {
       setError(true);
       setPin("");

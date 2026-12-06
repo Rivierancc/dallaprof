@@ -1,5 +1,4 @@
 import { createServerFn, createServerOnlyFn } from "@tanstack/react-start";
-import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { cleanNews, NEWS_SOURCES, type NewsSettings } from "@/lib/news";
 import { cleanCompanyStyle, type CompanyStyle } from "@/lib/company-style";
@@ -19,21 +18,13 @@ const staffOnly = async () => {
 
 const admin = createServerOnlyFn(async () => (await import("@/lib/venue.server")).venueAdmin());
 
-// Public read-only client: the menu is shown to anyone at the totem.
-const publishable = createServerOnlyFn(async () => {
-  const { scoped, currentVenueId } = await import("@/lib/venue.server");
-  const key = process.env["SUPABASE_PUBLISHABLE_KEY"]!;
-  return scoped(createClient<Database>(process.env["SUPABASE_URL"]!, key, {
-    auth: { persistSession: false },
-    global: {
-      fetch: (input, init) => {
-        const h = new Headers(init?.headers);
-        if (key.startsWith("sb_") && h.get("Authorization") === `Bearer ${key}`) h.delete("Authorization");
-        h.set("apikey", key);
-        return fetch(input, { ...init, headers: h });
-      },
-    },
-  }), await currentVenueId());
+// Server-side venue-scoped reader (direct browser/anon SELECT on menu/banner tables is disabled).
+const publishable = admin;
+
+const kioskOrderSessionConfig = createServerOnlyFn(async (flags: { secure?: boolean; partitioned?: boolean } = {}) => {
+  const { staffSessionConfig } = await import("@/lib/staff.server");
+  const { currentSlug } = await import("@/lib/venue.server");
+  return { ...staffSessionConfig(flags), name: `kiosk-order-${currentSlug()}`, maxAge: 60 * 60 * 2 };
 });
 
 const sign = async (paths: string[]) => {
@@ -147,7 +138,9 @@ const cleanExtras = (v: unknown): MenuExtra[] =>
 export type MenuData = { categories: MenuCategory[]; products: MenuProduct[]; ingredients: MenuIngredient[]; offersTitle: string; offersTitleTr: Translations };
 
 export const getMenu = createServerFn({ method: "GET" }).handler(async (): Promise<MenuData> => {
-  const db = (await publishable());
+  const db = await publishable();
+  const { staffStatus } = await import("@/lib/staff.server");
+  const isStaff = (await staffStatus()).unlocked;
   const [c, p, g, b] = await Promise.all([
     db.from("menu_categories")
       .select("id, slug, name, image_path, position, custom_kind, custom_price, custom_title, custom_title_en, custom_title_fr, custom_title_es, custom_title_de, custom_title_ar, custom_excluded, name_tr, strip, cash_color")
@@ -242,8 +235,8 @@ export const getMenu = createServerFn({ method: "GET" }).handler(async (): Promi
       combo_groups: cleanGroups(r.combo_groups),
       combo_extras: cleanExtras(r.combo_extras),
       suggest: cleanSuggest(r.suggest),
-      recipe_on: r.recipe_on !== false,
-      recipe: r.recipe ?? "",
+      recipe_on: isStaff ? r.recipe_on !== false : false,
+      recipe: isStaff ? (r.recipe ?? "") : "",
       food_tags: (Array.isArray(r.food_tags) ? r.food_tags : []).filter((x): x is string => typeof x === "string"),
       cash_color: r.cash_color ?? "",
     })),
@@ -639,12 +632,54 @@ export const saveLanguages = createServerFn({ method: "POST" })
     return { ok: true as const };
   });
 
+export const createKioskOrder = createServerFn({ method: "POST" })
+  .inputValidator((d: { dine_option: string; items: unknown[]; total: number; discount: number; payment_method?: string; secure?: boolean; partitioned?: boolean }) => {
+    if (!["qui", "asporto"].includes(d?.dine_option)) throw new Error("Modalità di consumo non valida");
+    const items = Array.isArray(d?.items) ? d.items.slice(0, 80) : [];
+    if (!items.length) throw new Error("Carrello vuoto");
+    const total = Math.round(Math.max(0, Number(d?.total) || 0) * 100) / 100;
+    const discount = Math.round(Math.max(0, Math.min(1000, Number(d?.discount) || 0)) * 100) / 100;
+    const payment_method = d?.payment_method === "card" ? "card" : "cash";
+    return { dine_option: d.dine_option, items, total, discount, payment_method, secure: !!d?.secure, partitioned: !!d?.partitioned };
+  })
+  .handler(async ({ data }) => {
+    const db = await admin();
+    const { currentVenueId } = await import("@/lib/venue.server");
+    const venueId = await currentVenueId();
+    const { data: allowed } = await db.rpc("license_allows_orders_v", { v: venueId });
+    if (!allowed) throw new Error("Ordini non abilitati per questo locale");
+    const newId = crypto.randomUUID();
+    const { error } = await db.from("orders").insert({
+      id: newId,
+      dine_option: data.dine_option,
+      items: data.items as never,
+      total: data.total,
+      discount: data.discount,
+      payment_method: data.payment_method,
+      status: "awaiting_payment",
+      paid_at: null,
+      customer_id: null,
+    } as never);
+    if (error) throw new Error("Impossibile inviare l'ordine");
+    const { useSession } = await import("@tanstack/react-start/server");
+    const s = await useSession<{ orderId?: string }>(await kioskOrderSessionConfig(data));
+    await s.update({ orderId: newId });
+    return { id: newId };
+  });
+
 export const getCustomerOrder = createServerFn({ method: "GET" })
   .inputValidator((d: { id: string }) => {
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(d.id)) throw new Error("Ordine non valido");
     return { id: d.id };
   })
   .handler(async ({ data }) => {
+    const { staffStatus } = await import("@/lib/staff.server");
+    const isStaff = (await staffStatus()).unlocked;
+    if (!isStaff) {
+      const { useSession } = await import("@tanstack/react-start/server");
+      const s = await useSession<{ orderId?: string }>(await kioskOrderSessionConfig());
+      if (s.data.orderId !== data.id) return null;
+    }
     const { data: order, error } = await (await admin())
       .from("orders")
       .select("id, order_number, status, paid_at, total, dine_option, items, created_at, payment_method, discount")

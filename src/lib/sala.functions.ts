@@ -47,8 +47,20 @@ const restaurantOn = createServerOnlyFn(async () => {
 
 export const salaStatus = createServerFn({ method: "GET" }).handler(async () => {
   const r = await restaurantOn();
+  const me = await currentTablet();
+  const { staffStatus } = await import("@/lib/staff.server");
+  const isStaff = (await staffStatus()).unlocked;
   const { data } = await (await db()).from("restaurant_tablets").select("id, label, waiter, fullscreen").order("position").order("created_at");
-  return { ...r, tablets: data ?? [], me: await currentTablet() };
+  if (me || isStaff) {
+    return { ...r, tablets: data ?? [], me };
+  }
+  return {
+    mode: r.mode,
+    on: r.on,
+    settings: null,
+    tablets: (data ?? []).map((t) => ({ id: t.id, label: t.label, waiter: "", fullscreen: false })),
+    me: null,
+  };
 });
 
 export const salaLogin = createServerFn({ method: "POST" })
@@ -58,12 +70,12 @@ export const salaLogin = createServerFn({ method: "POST" })
   })
   .handler(async ({ data }) => {
     const { hashPin } = await import("@/lib/staff.server");
-    const { data: t } = await (await db()).from("restaurant_tablets").select("id, pin_hash").eq("id", data.id).maybeSingle();
+    const { data: t } = await (await db()).from("restaurant_tablets").select("id, pin_hash, fullscreen").eq("id", data.id).maybeSingle();
     const salt = t?.pin_hash?.split(":")[0];
-    if (!t || !salt || (await hashPin(data.pin, salt)) !== t.pin_hash) return { ok: false as const };
+    if (!t || !salt || (await hashPin(data.pin, salt)) !== t.pin_hash) return { ok: false as const, fullscreen: false };
     const s = await useSession<TabletSession>(await sessionCfg(data));
     await s.update({ id: t.id });
-    return { ok: true as const };
+    return { ok: true as const, fullscreen: Boolean(t.fullscreen) };
   });
 
 export const salaLogout = createServerFn({ method: "POST" })

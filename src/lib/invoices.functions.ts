@@ -11,7 +11,7 @@ import {
 } from "@/lib/invoices";
 export const invoiceStatus = createServerFn({ method: "GET" }).handler(async () => {
   const { venueAdmin } = await import("@/lib/venue.server");
-  const { staffStatus } = await import("@/lib/staff.server");
+  const { managerStatus } = await import("@/lib/staff.server");
   const { data } = await (
     await venueAdmin()
   )
@@ -27,7 +27,7 @@ export const invoiceStatus = createServerFn({ method: "GET" }).handler(async () 
       new Date().toISOString().slice(0, 10),
     ),
   );
-  const unlocked = enabled && (await staffStatus()).unlocked;
+  const unlocked = enabled && (await managerStatus()).unlocked;
   return {
     enabled,
     unlocked,

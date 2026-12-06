@@ -12,7 +12,11 @@ const bday = (c: CustomerRow) => (c.birth_day && c.birth_month ? `${c.birth_day}
 const day = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("it-IT") : "—");
 
 function csv(rows: CustomerRow[]) {
-  const q = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const safe = (v: unknown) => {
+    const s = String(v ?? "");
+    return /^[=+\-@\t\r]/.test(s.trimStart()) ? `'${s}` : s;
+  };
+  const q = (v: unknown) => `"${safe(v).replace(/"/g, '""')}"`;
   const lines = [["Nome", "Cognome", "Cellulare", "Email", "Compleanno", "Iscritto il", "Ordini", "Spesa totale", "Ultimo ordine", "Piatti preferiti"].join(";"),
     ...rows.map((c) => [c.name, c.surname, c.phone, c.email, bday(c), day(c.created_at), c.orders, c.spent.toFixed(2).replace(".", ","), day(c.last), c.top.map((t) => `${t.name} (${t.qty})`).join(", ")].map(q).join(";"))];
   const url = URL.createObjectURL(new Blob(["\ufeff" + lines.join("\n")], { type: "text/csv;charset=utf-8" }));

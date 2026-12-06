@@ -18,10 +18,28 @@ export const saveDeliveryProduct = createServerFn({ method: 'POST' })
     if (!/^[a-f0-9-]{36}$/i.test(d.id) || !d.name.trim() || !d.category.trim()) throw new Error('Prodotto non valido.');
     if (d.price !== null && (!Number.isFinite(d.price) || d.price <= 0 || d.price > 9999)) throw new Error('Inserisci un prezzo maggiore di zero.');
     if (d.active && d.price === null) throw new Error('Inserisci il prezzo prima di attivare il prodotto.');
-    return { ...d, name: d.name.trim().slice(0,200), category: d.category.trim().slice(0,80), description: d.description.trim().slice(0,2000), price: d.price === null ? null : Math.round(d.price * 100) / 100 };
+    return {
+      id: d.id,
+      name: d.name.trim().slice(0, 200),
+      category: d.category.trim().slice(0, 80),
+      description: d.description.trim().slice(0, 2000),
+      price: d.price === null ? null : Math.round(d.price * 100) / 100,
+      active: Boolean(d.active),
+    };
   }).handler(async ({ data }) => {
     const db = await deliveryDb();
-    const { data: row, error } = await db.from('cash_delivery_products').update(data).eq('id', data.id).select('id').maybeSingle();
+    const { data: row, error } = await db
+      .from('cash_delivery_products')
+      .update({
+        name: data.name,
+        category: data.category,
+        description: data.description,
+        price: data.price,
+        active: data.active,
+      })
+      .eq('id', data.id)
+      .select('id')
+      .maybeSingle();
     if (error || !row) throw new Error('Prodotto Deliveroo non salvato.');
     return { ok: true };
   });

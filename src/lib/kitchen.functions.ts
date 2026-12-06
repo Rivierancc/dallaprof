@@ -1,12 +1,33 @@
 import { createServerFn } from "@tanstack/react-start";
 import { useSession } from "@tanstack/react-start/server";
-import type { PaymentMethod } from "@/lib/customer";
 import { validatePinChange } from "@/lib/access";
 
 export const kitchenStatus = createServerFn({ method: "GET" }).handler(async () => {
   const { staffStatus } = await import("@/lib/staff.server");
   return staffStatus();
 });
+
+export const managerGateStatus = createServerFn({ method: "GET" }).handler(async () => {
+  const { managerStatus } = await import("@/lib/staff.server");
+  return managerStatus();
+});
+
+export const unlockManager = createServerFn({ method: "POST" })
+  .inputValidator((d: { pin: string; secure?: boolean; partitioned?: boolean }) => ({
+    pin: String(d.pin).slice(0, 20),
+    secure: !!d.secure,
+    partitioned: !!d.partitioned,
+  }))
+  .handler(async ({ data }) => {
+    const { staffCredentials, matchesManagerPin, managerSessionConfig, staffSessionConfig } = await import("@/lib/staff.server");
+    const credentials = await staffCredentials();
+    if (!(await matchesManagerPin(data.pin, credentials))) return { ok: false as const };
+    const ms = await useSession<{ unlocked?: boolean; version?: string }>(managerSessionConfig(data));
+    await ms.update({ unlocked: true, version: credentials?.manager_version ?? "initial" });
+    const ss = await useSession<{ unlocked?: boolean; cashOnly?: boolean; version?: string }>(staffSessionConfig(data));
+    await ss.update({ unlocked: true, cashOnly: false, version: credentials?.version ?? "initial" });
+    return { ok: true as const };
+  });
 
 export const unlockKitchen = createServerFn({ method: "POST" })
   .inputValidator((d: { pin: string; secure?: boolean; partitioned?: boolean; openCash?: boolean }) => ({
@@ -34,9 +55,11 @@ export const lockKitchen = createServerFn({ method: "POST" })
     partitioned: !!d.partitioned,
   }))
   .handler(async ({ data }) => {
-    const { staffSessionConfig } = await import("@/lib/staff.server");
+    const { staffSessionConfig, managerSessionConfig } = await import("@/lib/staff.server");
     const s = await useSession(staffSessionConfig(data));
     await s.clear();
+    const m = await useSession(managerSessionConfig(data));
+    await m.clear();
     return { ok: true as const };
   });
 
@@ -54,37 +77,14 @@ export const setOrderStatus = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-// Cassa: solo dopo il pagamento SumUp l'ordine passa in cucina.
-export const settleOrder = createServerFn({ method: "POST" })
-  .inputValidator((d: { id: string; paid: boolean; method?: PaymentMethod }) => {
-    if (d.method && !["cash", "card"].includes(d.method)) throw new Error("Pagamento non valido");
-    return { id: String(d.id), paid: !!d.paid, method: d.method ?? "card" };
-  })
-  .handler(async ({ data }) => {
-    const { requireStaff } = await import("@/lib/staff.server");
-    await requireStaff();
-    const supabaseAdmin = await (await import("@/lib/venue.server")).venueAdmin();
-    const patch = data.paid
-      ? { status: "preparing", paid_at: new Date().toISOString(), payment_method: data.method }
-      : { status: "cancelled" };
-    const { data: rows, error } = await supabaseAdmin
-      .from("orders")
-      .update(patch)
-      .eq("id", data.id)
-      .eq("status", "awaiting_payment")
-      .select("*");
-    if (error) throw new Error(error.message);
-    return { ok: true, order: rows?.[0] ?? null };
-  });
-
 export const changeStaffPin = createServerFn({ method: "POST" })
   .inputValidator((data: { current: string; next: string; confirmation: string; secure?: boolean; partitioned?: boolean }) => {
     validatePinChange(data.current, data.next, data.confirmation);
     return { current: data.current, next: data.next, secure: !!data.secure, partitioned: !!data.partitioned };
   })
   .handler(async ({ data }) => {
-    const { requireStaff, staffCredentials, matchesStaffPin, hashPin, staffSessionConfig } = await import("@/lib/staff.server");
-    await requireStaff();
+    const { requireManager, staffCredentials, matchesStaffPin, hashPin, staffSessionConfig } = await import("@/lib/staff.server");
+    await requireManager();
     const credentials = await staffCredentials();
     if (!await matchesStaffPin(data.current, credentials)) throw new Error("PIN attuale errato");
     const supabaseAdmin = await (await import("@/lib/venue.server")).venueAdmin();

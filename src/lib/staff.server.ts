@@ -1,11 +1,13 @@
 import { useSession } from "@tanstack/react-start/server";
 import { createHash, timingSafeEqual } from "node:crypto";
-import { validCashSlideVersion, validStaffVersion } from "@/lib/access";
+import { validStaffVersion } from "@/lib/access";
 import { currentSlug } from "@/lib/venue.server";
 import { MAIN_VENUE } from "@/lib/venue";
 
 export type GateFlags = { secure?: boolean; partitioned?: boolean };
 export type StaffSession = { unlocked?: boolean; cashOnly?: boolean; version?: string };
+export type ManagerSession = { unlocked?: boolean; version?: string };
+
 export function staffSessionConfig(flags: GateFlags = {}) {
   const password = process.env["SESSION_SECRET"];
   if (!password) throw new Error("Accesso personale non configurato");
@@ -15,16 +17,41 @@ export function staffSessionConfig(flags: GateFlags = {}) {
       ...(partitioned ? { partitioned: true } : {}), path: "/" } };
 }
 
+export function managerSessionConfig(flags: GateFlags = {}) {
+  const base = staffSessionConfig(flags);
+  return { ...base, name: `manager-gate-${currentSlug()}`, maxAge: 60 * 60 * 4 };
+}
+
 export async function staffCredentials() {
   const { venueAdmin } = await import("@/lib/venue.server");
-  const { data, error } = await (await venueAdmin()).from("staff_credentials").select("pin_hash,version").maybeSingle();
+  const { data, error } = await (await venueAdmin())
+    .from("staff_credentials")
+    .select("pin_hash,version,manager_pin_hash,manager_version")
+    .maybeSingle();
   if (error) throw new Error("Impossibile verificare il PIN del personale");
   return data;
 }
 
+export async function isMasterUnlocked(): Promise<boolean> {
+  try {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data } = await supabaseAdmin.from("license").select("master_hash").eq("id", 1).maybeSingle();
+    const hash = data?.master_hash ?? null;
+    if (!hash) return false;
+    const base = staffSessionConfig();
+    const s = await useSession<{ master?: string }>({ ...base, name: "master-gate", maxAge: 60 * 60 * 4 });
+    return s.data.master === hash.slice(-16);
+  } catch {
+    return false;
+  }
+}
+
 export async function staffStatus() {
   const session = await useSession<StaffSession>(staffSessionConfig());
-  if (!session.data.unlocked) return { unlocked: false };
+  if (!session.data.unlocked) {
+    if (await isMasterUnlocked()) return { unlocked: true };
+    return { unlocked: false };
+  }
   const credentials = await staffCredentials();
   return { unlocked: validStaffVersion(session.data, credentials?.version ?? "initial") };
 }
@@ -33,21 +60,38 @@ export async function requireStaff() {
   if (!(await staffStatus()).unlocked) throw new Error("Inserisci il PIN del personale");
 }
 
-export async function cashAccessStatus() {
-  const session = await useSession<StaffSession>(staffSessionConfig());
-  if (!session.data.unlocked && !session.data.cashOnly) return { unlocked: false, fullStaff: false };
+export async function managerStatus() {
+  if (await isMasterUnlocked()) return { unlocked: true, configured: true };
   const credentials = await staffCredentials();
-  const version = credentials?.version ?? "initial";
-  if (validStaffVersion(session.data, version)) return { unlocked: true, fullStaff: true };
-  if (!session.data.cashOnly) return { unlocked: false, fullStaff: false };
-  const { venueAdmin } = await import("@/lib/venue.server");
-  const { data } = await (await venueAdmin()).from("license").select("cash_slide_unlock").single();
-  const ok = validCashSlideVersion(session.data, version, Boolean(data?.cash_slide_unlock));
-  return { unlocked: ok, fullStaff: false };
+  const hasManagerPin = Boolean(credentials?.manager_pin_hash);
+  if (!hasManagerPin) return { unlocked: false, configured: false };
+  const session = await useSession<ManagerSession>(managerSessionConfig());
+  if (!session.data.unlocked) return { unlocked: false, configured: true };
+  return {
+    unlocked: validStaffVersion(session.data, credentials?.manager_version ?? "initial"),
+    configured: true,
+  };
+}
+
+export async function requireManager() {
+  const st = await managerStatus();
+  if (!st.unlocked) {
+    throw new Error(
+      st.configured
+        ? "Inserisci il codice Titolare per questa operazione"
+        : "Codice Titolare non configurato: impostalo dal Super Admin o accedi come Super Admin",
+    );
+  }
+}
+
+export async function cashAccessStatus() {
+  const st = await staffStatus();
+  const mgr = await managerStatus();
+  return { unlocked: st.unlocked, fullStaff: st.unlocked, manager: mgr.unlocked };
 }
 
 export async function requireCashAccess() {
-  if (!(await cashAccessStatus()).unlocked) throw new Error("Apri la Cassa per continuare");
+  if (!(await staffStatus()).unlocked) throw new Error("Inserisci il PIN del personale per usare la Cassa");
 }
 
 const equal = (a: string, b: string) => timingSafeEqual(createHash("sha256").update(a).digest(), createHash("sha256").update(b).digest());
@@ -68,4 +112,9 @@ export async function matchesStaffPin(pin: string, credentials: Awaited<ReturnTy
   const initial = process.env["KITCHEN_PIN"];
   if (!initial) throw new Error("PIN non configurato");
   return equal(pin, initial);
+}
+
+export async function matchesManagerPin(pin: string, credentials: Awaited<ReturnType<typeof staffCredentials>>) {
+  if (!credentials?.manager_pin_hash) return false;
+  return verifyHash(pin, credentials.manager_pin_hash);
 }

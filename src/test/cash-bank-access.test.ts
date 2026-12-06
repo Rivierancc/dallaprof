@@ -8,7 +8,7 @@ vi.mock('@tanstack/react-start', () => ({
   return builder;
  }
 }));
-vi.mock('@/lib/staff.server', () => ({ requireStaff:mocks.requireStaff, requireCashAccess:mocks.requireStaff }));
+vi.mock('@/lib/staff.server', () => ({ requireStaff:mocks.requireStaff, requireCashAccess:mocks.requireStaff, requireManager:mocks.requireStaff }));
 vi.mock('@/lib/venue.server', () => ({ venueAdmin: async () => ({ from:mocks.from, rpc:mocks.rpc }), currentVenueId: async () => '00000000-0000-0000-0000-000000000001' }));
 vi.mock('@/lib/usage-metrics.server', () => ({ bumpVenueUsage: vi.fn(async () => {}) }));
 import { payCashTab, saveCashColor, saveCashTab } from '@/lib/cash-bank.functions';

@@ -5,6 +5,7 @@ import { NameKeyboard } from "@/components/name-keyboard";
 import { findCustomer, registerCustomer } from "@/lib/loyalty.functions";
 import { normalizePhone, validPhone } from "@/lib/loyalty";
 import type { Language } from "@/lib/customer";
+import { gateFlags } from "@/lib/gate";
 
 export type Member = Awaited<ReturnType<typeof findCustomer>> & {};
 
@@ -37,12 +38,12 @@ export function LoyaltyDialog({ language, onClose, onMember }: { language: Langu
   const ok = byEmail ? okMail : validPhone(normalizePhone(phone));
   const lookup = async () => {
     setBusy(true); setErr("");
-    try { const m = await findCustomer({ data: byEmail ? { email } : { phone } }); if (m) onMember(m); else setStep("join"); }
+    try { const m = await findCustomer({ data: { ...(byEmail ? { email } : { phone }), ...gateFlags() } }); if (m) onMember(m); else setStep("join"); }
     catch { setErr("⚠️"); } finally { setBusy(false); }
   };
   const join = async () => {
     setBusy(true); setErr("");
-    try { onMember(await registerCustomer({ data: { phone: byEmail ? "" : phone, email, name, surname, day: day ? Number(day) : undefined, month: month ? Number(month) : undefined, consent } })); }
+    try { onMember(await registerCustomer({ data: { phone: byEmail ? "" : phone, email, name, surname, day: day ? Number(day) : undefined, month: month ? Number(month) : undefined, consent, ...gateFlags() } })); }
     catch (e) { setErr(e instanceof Error ? e.message : "⚠️"); } finally { setBusy(false); }
   };
   const key = (k: string) => setPhone((p) => (k === "⌫" ? p.slice(0, -1) : p.length < 13 ? p + k : p));

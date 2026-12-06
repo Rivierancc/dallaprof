@@ -16,8 +16,8 @@ import { cleanCashMode } from '@/lib/cash-bank';
 import { hasVenueTotem } from '@/lib/license';
 
 const backOfficeDb = createServerOnlyFn(async () => {
-  const { requireStaff } = await import('@/lib/staff.server');
-  await requireStaff();
+  const { requireManager } = await import('@/lib/staff.server');
+  await requireManager();
   const db = await (await import('@/lib/venue.server')).venueAdmin();
   const { data, error } = await db.from('license').select('cash_mode,status,expires_at').single();
   if (error || !data || cleanCashMode(data.cash_mode) === 'off') {
