@@ -31,6 +31,8 @@ import {
   lineCompartmentKey,
   lineSchema,
   validateInvoiceReady,
+  validItalianTaxCode,
+  validItalianVat,
   vatLabelFor,
   type FiscalRegime,
   type InvoiceDocument,
@@ -84,11 +86,19 @@ function PartyFields({
   onChange: (p: InvoiceParty) => void;
   seller?: boolean;
 }) {
-  const f = (key: keyof InvoiceParty, label: string, uppercase = false) => (
+  const f = (key: keyof InvoiceParty, label: string, uppercase = false) => {
+    const taxField = key === "vat" || key === "taxCode";
+    const entered = value[key].trim();
+    const valid = key === "vat" ? validItalianVat(entered) : validItalianTaxCode(entered);
+    const indicator = taxField && entered.length > 0;
+    const status = valid ? "Controllo formale superato" : "Incompleto o non valido";
+    return (
     <label className="grid gap-1 text-sm font-semibold" key={key}>
       {label}
+      <span className="relative block">
       <input
-        className={field}
+        className={field + (taxField ? " pr-12" : "")}
+        aria-invalid={indicator && !valid}
         value={value[key]}
         maxLength={
           key === "name"
@@ -111,8 +121,24 @@ function PartyFields({
           onChange({ ...value, [key]: uppercase ? e.target.value.toUpperCase() : e.target.value })
         }
       />
+      {taxField && (
+        <span
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+          className={"pointer-events-none absolute right-3 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center " + (valid ? "text-success" : "text-destructive")}
+          title={indicator ? `${status}. Non verifica esistenza o intestatario presso l’Agenzia delle Entrate.` : undefined}
+        >
+          {indicator && <>
+            {valid ? <Check size={22} aria-hidden="true" /> : <X size={22} aria-hidden="true" />}
+            <span className="sr-only">{label}: {status}</span>
+          </>}
+        </span>
+      )}
+      </span>
     </label>
-  );
+    );
+  };
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       {f("name", "Denominazione / Ragione sociale *")}
