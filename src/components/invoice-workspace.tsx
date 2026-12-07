@@ -7,7 +7,6 @@ import {
   ArrowLeft,
   Check,
   Download,
-  ExternalLink,
   FileText,
   Plus,
   Printer,
@@ -21,6 +20,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { StaffChip } from "@/components/staff-nav";
 import { CashReturnLinks } from "@/components/cash-return-links";
+import { InvoiceSdiHelp } from "@/components/invoice-sdi-help";
 import { useTextScale, TextScaleToggle } from "@/components/text-scale";
 import {
   FISCAL_REGIMES,
@@ -284,6 +284,7 @@ export function InvoiceWorkspace({ name, cashLink }: { name: string; cashLink: b
     setDirty(false);
     setMessage("");
     setReceipt(d.sdi_receipt);
+    setOutcome(d.status === "rejected" ? "rejected" : "submitted");
   };
   const start = (buyer = EMPTY_PARTY) => {
     if (!leave()) return;
@@ -835,17 +836,8 @@ export function InvoiceWorkspace({ name, cashLink }: { name: string; cashLink: b
                     <Printer size={18} />
                     Copia di cortesia
                   </Button>
-                  <Button asChild variant="outline">
-                    <a
-                      href="https://ivaservizi.agenziaentrate.gov.it/portale/"
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      <ExternalLink size={18} />
-                      Fatture e Corrispettivi
-                    </a>
-                  </Button>
                 </div>
+                <InvoiceSdiHelp key={doc.id} doc={doc} />
                 <InvoicePreview doc={doc} />
                 <section className="invoice-no-print mt-8 max-w-2xl border-t pt-6">
                   <h3 className="mb-4 font-display text-3xl">Esito dal portale SdI</h3>

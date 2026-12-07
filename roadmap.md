@@ -125,3 +125,7 @@
 
 # Pulsanti Back Office
 - [x] Pulsanti uniformi e allineati su computer e telefono; Quadratura cassetto, Prima Nota e Resoconto in schermate dedicate con ritorno. Verificati i sei percorsi con accesso personale, senza errori; 7 test superati.
+
+# Guida verifica fatture
+- [ ] Nuvoletta dettagliata, collegamento al portale ufficiale con SPID e copia estremi; nessun invio o esito automatico, controlli esistenti invariati.
+- [ ] Manuale aggiornato e verifica su computer e telefono.

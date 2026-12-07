@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({ staff: vi.fn(), db: vi.fn(), single: vi.fn() }));
-vi.mock("@/lib/staff.server", () => ({ requireStaff: mocks.staff }));
+vi.mock("@/lib/staff.server", () => ({ requireManager: mocks.staff }));
 vi.mock("@/lib/venue.server", () => ({ venueAdmin: mocks.db }));
 import { invoiceDb } from "./invoices.server";
 beforeEach(() => {
