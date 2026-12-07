@@ -80,19 +80,22 @@ export const unlockCashSlide = createServerFn({ method: 'POST' })
 export const cashData = createServerFn({ method: 'GET' }).handler(async () => {
   const db = await cashDb();
   const totemSince = new Date(Date.now() - OPEN_TOTEM_WINDOW_MS).toISOString();
-  const [tabs, products, latest, delivery, totemOrders, customCats, licRes] = await Promise.all([
-    db.from('cash_tabs').select('id,order_id,source,kitchen_sent_at,kitchen_order_number,label,dine_option,items,total,revision,updated_at,people,customer_number,discount_type,discount_value,fee,paid_partial').is('closed_at', null).order('updated_at', { ascending: false }).limit(200),
+  const [tabs, products, latest, delivery, totemOrders, customCats, licRes, invClientsRes] = await Promise.all([
+    db.from('cash_tabs').select('id,order_id,source,kitchen_sent_at,kitchen_order_number,label,dine_option,items,total,revision,updated_at,people,customer_number,discount_type,discount_value,fee,paid_partial,invoice_client_id').is('closed_at', null).order('updated_at', { ascending: false }).limit(200),
     db.from('menu_products').select('id,cash_color').order('position').limit(1000),
     db.from('cash_tabs').select('customer_number').order('customer_number', {ascending:false}).limit(1),
     db.from('cash_delivery_products').select('id,platform,category,name,description,price,position,active,choice_groups').order('position').limit(1000),
     db.from('orders').select('id,order_number,dine_option,total,discount,created_at,items').eq('status', 'awaiting_payment').gte('created_at', totemSince).order('created_at', { ascending: false }).limit(100),
     db.from('menu_categories').select('id,name,custom_title').neq('custom_kind', 'none').limit(200),
     db.from('license').select('cash_deliveroo_enabled,cash_justeat_enabled,cash_justeat_fee,invoice_mode').single(),
+    db.from('invoice_clients').select('id,profile').order('updated_at', { ascending: false }).limit(200),
   ]);
-  if (tabs.error || products.error || latest.error || delivery.error || totemOrders.error || customCats.error || licRes.error) throw new Error('Impossibile leggere i conti aperti.');
+  if (tabs.error || products.error || latest.error || delivery.error || totemOrders.error || customCats.error || licRes.error || invClientsRes.error) throw new Error('Impossibile leggere i conti aperti.');
+  const invoicesEnabled = licRes.data?.invoice_mode === 'enabled';
   const openCashTabs: CashTab[] = (tabs.data ?? []).map(t => ({
     ...t,
     order_id: t.order_id ?? null,
+    invoice_client_id: t.invoice_client_id ?? null,
     source: t.source === 'totem' ? 'totem' : 'banco',
     kitchen_sent_at: t.kitchen_sent_at ?? null,
     kitchen_order_number: t.kitchen_order_number != null ? Number(t.kitchen_order_number) : null,
@@ -111,11 +114,19 @@ export const cashData = createServerFn({ method: 'GET' }).handler(async () => {
   return {
     delivery: (delivery.data ?? []).map(r => ({ ...r, platform: r.platform === 'justeat' ? 'justeat' : 'deliveroo', price: r.price === null ? null : Number(r.price) })) satisfies DeliveryProduct[],
     channels: {
-      invoicesEnabled: licRes.data?.invoice_mode === 'enabled',
+      invoicesEnabled,
       deliverooEnabled: Boolean(licRes.data?.cash_deliveroo_enabled),
       justeatEnabled: Boolean(licRes.data?.cash_justeat_enabled),
       justeatFee: Number(licRes.data?.cash_justeat_fee ?? 0.3),
     },
+    invoiceClients: invoicesEnabled
+      ? (invClientsRes.data ?? [])
+          .map(c => {
+            const p = (c.profile && typeof c.profile === 'object' ? c.profile : {}) as { name?: unknown; city?: unknown };
+            return { id: c.id, name: String(p.name ?? '').trim(), city: String(p.city ?? '').trim() };
+          })
+          .filter(c => c.name.length > 0)
+      : [],
     nextNumber: Number(latest.data?.[0]?.customer_number ?? 0)+1,
     tabs: [...openCashTabs, ...totemTabs].sort((a, b) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime()),
     colors: Object.fromEntries((products.data ?? []).map(p => [p.id, p.cash_color])) as Record<string, string>,
@@ -215,9 +226,10 @@ export const openTotemOrder = createServerFn({ method: 'POST' })
     };
 });
 export const saveCashTab = createServerFn({ method: 'POST' })
- .inputValidator((d: { id: string; revision: number; label: string; dineOption: string; items: CashLine[]; people?: number | null; discountType?: CashDiscountType; discountValue?: number; fee?: number }) => {
+ .inputValidator((d: { id: string; revision: number; label: string; dineOption: string; items: CashLine[]; people?: number | null; discountType?: CashDiscountType; discountValue?: number; fee?: number; invoiceClientId?: string | null }) => {
    if (!/^[a-f0-9-]{36}$/i.test(d.id) || !Number.isInteger(d.revision) || d.revision < 0 || !['qui','asporto'].includes(d.dineOption)) throw new Error('Conto non valido.');
    if (d.people != null && (!Number.isInteger(d.people) || d.people < 1)) throw new Error('Numero di persone non valido.');
+   if (d.invoiceClientId != null && !/^[a-f0-9-]{36}$/i.test(d.invoiceClientId)) throw new Error('Cliente non valido.');
   const discountType: CashDiscountType = cleanTabDiscountType(d.discountType);
    const discountValue = Number(d.discountValue ?? 0);
    const fee = Number(d.fee ?? 0);
@@ -273,7 +285,11 @@ export const saveCashTab = createServerFn({ method: 'POST' })
    const effectiveFee = isJustEat ? data.fee : 0;
   const computedTotals = computeCashTotals(cashTotal(items), effectiveDiscountType, effectiveDiscountValue, effectiveFee);
   const computedTotal = computedTotals.total;
-   const row = { label, ...(data.people !== undefined ? {people:data.people} : {}), dine_option: (deliverooCount > 0 || isJustEat) ? 'asporto' : data.dineOption, items, discount_type: effectiveDiscountType, discount_value: effectiveDiscountValue, fee: effectiveFee, total: computedTotal, updated_at: new Date().toISOString(), revision: data.revision + 1 };
+   if (data.invoiceClientId) {
+     const cl = await db.from('invoice_clients').select('id').eq('id', data.invoiceClientId).maybeSingle();
+     if (cl.error || !cl.data) throw new Error('Cliente non trovato in archivio.');
+   }
+   const row = { label, ...(data.people !== undefined ? {people:data.people} : {}), ...(data.invoiceClientId !== undefined ? { invoice_client_id: data.invoiceClientId } : {}), dine_option: (deliverooCount > 0 || isJustEat) ? 'asporto' : data.dineOption, items, discount_type: effectiveDiscountType, discount_value: effectiveDiscountValue, fee: effectiveFee, total: computedTotal, updated_at: new Date().toISOString(), revision: data.revision + 1 };
    const { currentVenueId } = await import('@/lib/venue.server');
   const vid = await currentVenueId();
    const result = data.revision === 0

@@ -252,6 +252,7 @@ export type Database = {
           discount_value: number
           fee: number
           id: string
+          invoice_client_id: string | null
           items: NonNullable<Json>
           kitchen_order_number: number | null
           kitchen_sent_at: string | null
@@ -275,6 +276,7 @@ export type Database = {
           discount_value?: number
           fee?: number
           id?: string
+          invoice_client_id?: string | null
           items?: NonNullable<Json>
           kitchen_order_number?: number | null
           kitchen_sent_at?: string | null
@@ -297,6 +299,7 @@ export type Database = {
           discount_value?: number
           fee?: number
           id?: string
+          invoice_client_id?: string | null
           items?: NonNullable<Json>
           kitchen_order_number?: number | null
           kitchen_sent_at?: string | null
@@ -311,6 +314,13 @@ export type Database = {
           venue_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "cash_tabs_invoice_client_id_fkey"
+            columns: ["invoice_client_id"]
+            isOneToOne: false
+            referencedRelation: "invoice_clients"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "cash_tabs_order_id_fkey"
             columns: ["order_id"]

@@ -8,8 +8,10 @@ import {
   Check,
   Download,
   FileText,
+  Pencil,
   Plus,
   Printer,
+  ReceiptText,
   Save,
   Search,
   Settings,
@@ -20,9 +22,11 @@ import {
 import { Button } from "@/components/ui/button";
 import { StaffChip } from "@/components/staff-nav";
 import { CashReturnLinks } from "@/components/cash-return-links";
+import { InvoiceCashPicker } from "@/components/invoice-cash-picker";
 import { InvoiceSdiHelp } from "@/components/invoice-sdi-help";
 import { useTextScale, TextScaleToggle } from "@/components/text-scale";
 import {
+  cashInvoiceSeed,
   FISCAL_REGIMES,
   VAT_COMPARTMENTS,
   invoiceTotals,
@@ -35,6 +39,7 @@ import {
   validItalianVat,
   vatLabelFor,
   type FiscalRegime,
+  type InvoiceCashOrder,
   type InvoiceDocument,
   type InvoiceLine,
   type InvoiceParty,
@@ -44,6 +49,7 @@ import {
 import {
   deleteInvoiceDraft,
   saveInvoice,
+  saveInvoiceClient,
   saveInvoiceProfile,
   updateInvoiceDelivery,
 } from "@/lib/invoices.functions";
@@ -237,12 +243,19 @@ export function InvoiceWorkspace({ name, cashLink }: { name: string; cashLink: b
   const { data } = useSuspenseQuery(invoiceQueryOptions);
   const qc = useQueryClient();
   const save = useServerFn(saveInvoice),
+    saveClient = useServerFn(saveInvoiceClient),
     saveProfile = useServerFn(saveInvoiceProfile),
     remove = useServerFn(deleteInvoiceDraft),
     delivery = useServerFn(updateInvoiceDelivery);
   const [tab, setTab] = useState<"archive" | "clients" | "settings">("archive");
   const [doc, setDoc] = useState<InvoiceDocument | null>(null);
   const [profile, setProfile] = useState<InvoiceSeller | null>(null);
+  const [editingClient, setEditingClient] = useState<{ id?: string; profile: InvoiceParty } | null>(null);
+  const [cashPicker, setCashPicker] = useState<
+    | null
+    | { mode: "new"; clientId: string; clientProfile: InvoiceParty }
+    | { mode: "draft" }
+  >(null);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [dirty, setDirty] = useState(false);
@@ -285,10 +298,18 @@ export function InvoiceWorkspace({ name, cashLink }: { name: string; cashLink: b
     if (!raw) return;
     sessionStorage.removeItem(INVOICE_SEED_KEY);
     try {
-      const seed = JSON.parse(raw) as { lines: unknown; source: string; venue: string | null };
+      const seed = JSON.parse(raw) as {
+        lines: unknown;
+        source: string;
+        venue: string | null;
+        invoiceClientId?: string | null;
+      };
       const parsed = lineSchema.array().min(1).max(200).safeParse(seed.lines);
       if (parsed.success && seed.venue === browserSlug()) {
-        const draft = fresh();
+        const matchedClient = seed.invoiceClientId
+          ? data.clients.find((c) => c.id === seed.invoiceClientId)?.profile
+          : undefined;
+        const draft = fresh(matchedClient ?? EMPTY_PARTY);
         setDoc({
           ...draft,
           payload: {
@@ -317,6 +338,45 @@ export function InvoiceWorkspace({ name, cashLink }: { name: string; cashLink: b
     setDoc(fresh(buyer));
     setDirty(true);
     setMessage("");
+  };
+  const applyCashOrder = (order: InvoiceCashOrder) => {
+    const sourceLabel = order.label || `Cliente ${order.customerNumber}`;
+    const seed = cashInvoiceSeed(order.items, order.total, sourceLabel);
+    const vatForRegime: InvoiceLine[] =
+      data.seller.regime === "RF19" || data.seller.regime === "RF02"
+        ? seed.lines.map((l) => ({ ...l, vat: 0 as const, natura: "N2.2" as const }))
+        : seed.lines;
+    if (cashPicker?.mode === "new") {
+      if (!leave()) return;
+      const draft = fresh(cashPicker.clientProfile);
+      setDoc({
+        ...draft,
+        payload: {
+          ...draft.payload,
+          lines: vatForRegime,
+          pricesIncludeVat: true,
+          source: seed.source,
+        },
+      });
+      setDirty(true);
+      setMessage(`Acquisti importati da Cassa (${sourceLabel}).`);
+    } else if (doc && doc.status === "draft") {
+      const linkedClient =
+        !doc.payload.buyer.name && order.invoiceClientId
+          ? data.clients.find((c) => c.id === order.invoiceClientId)?.profile
+          : undefined;
+      const existingNonEmpty = doc.payload.lines.filter((l) => l.description.trim() || l.price > 0);
+      update({
+        ...(linkedClient ? { buyer: linkedClient } : {}),
+        lines: existingNonEmpty.length ? [...existingNonEmpty, ...vatForRegime] : vatForRegime,
+        pricesIncludeVat: true,
+        source: doc.payload.source
+          ? `${doc.payload.source}, ${seed.source}`.slice(0, 150)
+          : seed.source,
+      });
+      setMessage(`Acquisti importati da Cassa (${sourceLabel}).`);
+    }
+    setCashPicker(null);
   };
   const go = (next: typeof tab) => {
     if (!leave()) return;
@@ -487,7 +547,59 @@ export function InvoiceWorkspace({ name, cashLink }: { name: string; cashLink: b
         )}
         {!doc && tab === "clients" && (
           <>
-            <h2 className="mb-7 font-display text-4xl">Clienti</h2>
+            <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
+              <h2 className="font-display text-4xl">Clienti</h2>
+              <Button
+                onClick={() => {
+                  setMessage("");
+                  setEditingClient({ profile: { ...EMPTY_PARTY } });
+                }}
+              >
+                <Plus size={18} />
+                Nuova anagrafica
+              </Button>
+            </div>
+            {editingClient && (
+              <section className="mb-7 max-w-3xl rounded-md border bg-card p-6">
+                <h3 className="mb-5 font-display text-3xl">
+                  {editingClient.id ? "Modifica anagrafica cliente" : "Nuova anagrafica cliente"}
+                </h3>
+                <PartyFields
+                  value={editingClient.profile}
+                  onChange={(next) => setEditingClient({ ...editingClient, profile: next })}
+                />
+                <div className="mt-5 flex flex-wrap gap-3">
+                  <Button
+                    disabled={busy}
+                    onClick={async () => {
+                      setBusy(true);
+                      setMessage("");
+                      try {
+                        await saveClient({
+                          data: {
+                            ...(editingClient.id ? { id: editingClient.id } : {}),
+                            profile: editingClient.profile,
+                          },
+                        });
+                        await qc.invalidateQueries({ queryKey: ["invoices"] });
+                        setEditingClient(null);
+                        setMessage("Anagrafica cliente salvata.");
+                      } catch (e) {
+                        setMessage(e instanceof Error ? e.message : "Salvataggio non riuscito.");
+                      } finally {
+                        setBusy(false);
+                      }
+                    }}
+                  >
+                    <Save size={18} />
+                    Salva anagrafica
+                  </Button>
+                  <Button variant="outline" disabled={busy} onClick={() => setEditingClient(null)}>
+                    Annulla
+                  </Button>
+                </div>
+              </section>
+            )}
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {data.clients.map((c) => (
                 <section key={c.id} className="rounded-md border bg-card p-5">
@@ -497,10 +609,39 @@ export function InvoiceWorkspace({ name, cashLink }: { name: string; cashLink: b
                     {c.profile.vat || c.profile.taxCode}
                   </p>
                   <p className="mb-4 text-sm">{c.profile.city}</p>
-                  <Button variant="outline" onClick={() => start(c.profile)}>
-                    <Plus size={16} />
-                    Nuova fattura
-                  </Button>
+                  <div className="flex flex-wrap gap-2">
+                    <Button variant="outline" size="sm" onClick={() => start(c.profile)}>
+                      <Plus size={16} />
+                      Nuova fattura
+                    </Button>
+                    {cashLink && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() =>
+                          setCashPicker({
+                            mode: "new",
+                            clientId: c.id,
+                            clientProfile: c.profile,
+                          })
+                        }
+                      >
+                        <ReceiptText size={16} />
+                        Importa da Cassa
+                      </Button>
+                    )}
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        setMessage("");
+                        setEditingClient({ id: c.id, profile: { ...c.profile } });
+                      }}
+                    >
+                      <Pencil size={15} />
+                      Modifica
+                    </Button>
+                  </div>
                 </section>
               ))}
             </div>
@@ -626,15 +767,26 @@ export function InvoiceWorkspace({ name, cashLink }: { name: string; cashLink: b
                   <section className="py-7">
                     <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
                       <h3 className="font-display text-3xl">Beni e servizi</h3>
-                      <select
-                        aria-label="Prezzi fattura"
-                        className={field + " sm:w-auto"}
-                        value={p.pricesIncludeVat ? "gross" : "net"}
-                        onChange={(e) => update({ pricesIncludeVat: e.target.value === "gross" })}
-                      >
-                        <option value="gross">Prezzi IVA inclusa</option>
-                        <option value="net">Prezzi IVA esclusa</option>
-                      </select>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {cashLink && (
+                          <Button
+                            variant="outline"
+                            onClick={() => setCashPicker({ mode: "draft" })}
+                          >
+                            <ReceiptText size={17} />
+                            Importa da Cassa
+                          </Button>
+                        )}
+                        <select
+                          aria-label="Prezzi fattura"
+                          className={field + " sm:w-auto"}
+                          value={p.pricesIncludeVat ? "gross" : "net"}
+                          onChange={(e) => update({ pricesIncludeVat: e.target.value === "gross" })}
+                        >
+                          <option value="gross">Prezzi IVA inclusa</option>
+                          <option value="net">Prezzi IVA esclusa</option>
+                        </select>
+                      </div>
                     </div>
                     {p.lines.map((l, i) => (
                       <div key={i} className="invoice-line mb-4 border-b pb-4">
@@ -986,6 +1138,28 @@ export function InvoiceWorkspace({ name, cashLink }: { name: string; cashLink: b
             </div>
           </section>
         </div>
+      )}
+      {cashPicker && (
+        <InvoiceCashPicker
+          client={
+            cashPicker.mode === "new"
+              ? { id: cashPicker.clientId, name: cashPicker.clientProfile.name }
+              : doc
+                ? {
+                    id: data.clients.find(
+                      (c) =>
+                        (doc.payload.buyer.vat && c.profile.vat === doc.payload.buyer.vat) ||
+                        (doc.payload.buyer.taxCode &&
+                          c.profile.taxCode === doc.payload.buyer.taxCode) ||
+                        (doc.payload.buyer.name && c.profile.name === doc.payload.buyer.name),
+                    )?.id ?? null,
+                    name: doc.payload.buyer.name,
+                  }
+                : null
+          }
+          onPick={applyCashOrder}
+          onClose={() => setCashPicker(null)}
+        />
       )}
     </div>
   );

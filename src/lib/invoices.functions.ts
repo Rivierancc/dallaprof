@@ -1,12 +1,16 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import {
+  clientTaxKey,
   EMPTY_SELLER,
   invoiceAllowed,
   invoiceXml,
   payloadSchema,
+  partySchema,
   sellerSchema,
+  validateInvoiceClientDraft,
   validateInvoiceParty,
+  type InvoiceCashOrder,
   type InvoiceDocument,
 } from "@/lib/invoices";
 export const invoiceStatus = createServerFn({ method: "GET" }).handler(async () => {
@@ -69,6 +73,87 @@ export const saveInvoiceProfile = createServerFn({ method: "POST" })
     if (error) throw new Error("Dati fiscali non salvati.");
     return { ok: true };
   });
+export const saveInvoiceClient = createServerFn({ method: "POST" })
+  .inputValidator((v: unknown) =>
+    z.object({ id: z.string().uuid().optional(), profile: partySchema }).parse(v),
+  )
+  .handler(async ({ data }) => {
+    const { db } = await (await import("@/lib/invoices.server")).invoiceDb();
+    const { currentVenueId } = await import("@/lib/venue.server");
+    const profile = {
+      ...data.profile,
+      vat: data.profile.vat.trim(),
+      taxCode: data.profile.taxCode.trim().toUpperCase(),
+      province: data.profile.province.trim().toUpperCase(),
+      sdi: data.profile.sdi.trim().toUpperCase(),
+      pec: data.profile.pec.trim(),
+    };
+    validateInvoiceClientDraft(profile);
+    const id = data.id ?? crypto.randomUUID();
+    const taxKey = clientTaxKey(profile, id);
+    const dup = await db
+      .from("invoice_clients")
+      .select("id")
+      .eq("tax_key", taxKey)
+      .maybeSingle();
+    if (dup.error) throw new Error("Impossibile verificare l’anagrafica.");
+    if (dup.data && dup.data.id !== id) {
+      throw new Error("Esiste già un cliente in archivio con questa Partita IVA o Codice Fiscale.");
+    }
+    const now = new Date().toISOString();
+    if (data.id) {
+      const { data: updated, error } = await db
+        .from("invoice_clients")
+        .update({ tax_key: taxKey, profile, updated_at: now })
+        .eq("id", data.id)
+        .select("id,profile")
+        .maybeSingle();
+      if (error || !updated) throw new Error("Anagrafica cliente non aggiornata.");
+      return { id: updated.id, profile: partySchema.parse(updated.profile) };
+    }
+    const { data: inserted, error } = await db
+      .from("invoice_clients")
+      .insert({ id, venue_id: await currentVenueId(), tax_key: taxKey, profile, updated_at: now })
+      .select("id,profile")
+      .single();
+    if (error || !inserted) throw new Error("Anagrafica cliente non salvata.");
+    return { id: inserted.id, profile: partySchema.parse(inserted.profile) };
+  });
+export const listInvoiceCashOrders = createServerFn({ method: "GET" }).handler(
+  async (): Promise<InvoiceCashOrder[]> => {
+    const { db, license } = await (await import("@/lib/invoices.server")).invoiceDb();
+    if (license.invoice_mode !== "enabled" || license.cash_mode === "off") return [];
+    const { data, error } = await db
+      .from("cash_tabs")
+      .select("id,label,customer_number,invoice_client_id,closed_at,updated_at,total,items")
+      .order("updated_at", { ascending: false })
+      .limit(100);
+    if (error) throw new Error("Impossibile leggere le commesse della Cassa.");
+    return (data ?? [])
+      .map((r) => {
+        const rawItems: unknown[] = Array.isArray(r.items) ? r.items : [];
+        const items = rawItems
+          .filter((i): i is Record<string, unknown> => Boolean(i && typeof i === "object" && !Array.isArray(i)))
+          .map((i) => ({
+            name: String(i["name"] ?? "").trim(),
+            qty: Number(i["qty"] ?? 0),
+            price: Number(i["price"] ?? 0),
+          }))
+          .filter((i) => i.name && i.qty > 0 && Number.isFinite(i.price));
+        return {
+          id: r.id,
+          label: String(r.label ?? "").trim(),
+          customerNumber: Number(r.customer_number ?? 0),
+          invoiceClientId: r.invoice_client_id ?? null,
+          closedAt: r.closed_at ?? null,
+          updatedAt: r.updated_at,
+          total: Number(r.total ?? 0),
+          items,
+        };
+      })
+      .filter((o) => o.items.length > 0);
+  },
+);
 export const saveInvoice = createServerFn({ method: "POST" })
   .inputValidator((v: unknown) =>
     z

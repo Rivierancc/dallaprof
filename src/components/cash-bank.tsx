@@ -81,6 +81,7 @@ const [retryingFiscal, setRetryingFiscal] = useState(false);
  const [lines, setLines] = useState<CashLine[]>([]); const [id, setId] = useState(''); const [revision, setRevision] = useState(0);
  const [label, setLabel] = useState(''); const [dineOption, setDineOption] = useState('qui');
  const [people,setPeople] = useState<number | null>(null); const [customerNumber,setCustomerNumber] = useState<number | null>(null);
+ const [invoiceClientId, setInvoiceClientId] = useState<string | null>(null);
  const [isTotemTab, setIsTotemTab] = useState(false);
  const [kitchenSentAt, setKitchenSentAt] = useState<string | null>(null);
  const [kitchenOrderNumber, setKitchenOrderNumber] = useState<number | null>(null);
@@ -114,8 +115,8 @@ const [retryingFiscal, setRetryingFiscal] = useState(false);
      window.removeEventListener('storage', sync);
    };
  }, []);
- const draftRef = useRef({ id, revision, label, people, dineOption, lines, dirty, discountType, discountValue, fee });
- draftRef.current = { id, revision, label, people, dineOption, lines, dirty, discountType, discountValue, fee };
+ const draftRef = useRef({ id, revision, label, people, invoiceClientId, dineOption, lines, dirty, discountType, discountValue, fee });
+ draftRef.current = { id, revision, label, people, invoiceClientId, dineOption, lines, dirty, discountType, discountValue, fee };
  const savingRef = useRef<Promise<boolean> | null>(null);
  useEffect(() => {
    const element = viewport.current;
@@ -170,12 +171,12 @@ const payButtonAmount = hasTabDiscount ? unpaidPricing.total : unpaid;
  const firstCategoryFor = (ch: CashChannel) => ch === 'deliveroo' ? deliverooMenu.categories[0]?.id ?? '' : ch === 'justeat' ? justeatMenu.categories[0]?.id ?? '' : baseMenu.categories[0]?.id ?? '';
  const loadTab = (tab: CashTab | 'new', nextMessage = '', nextChannel: CashChannel = channel) => {
    if (tab === 'new') {
-     setId(''); setRevision(0); setLabel(''); setPeople(null); setCustomerNumber(null); setIsTotemTab(false); setKitchenSentAt(null); setKitchenOrderNumber(null); setLines([]);
+     setId(''); setRevision(0); setLabel(''); setPeople(null); setCustomerNumber(null); setInvoiceClientId(null); setIsTotemTab(false); setKitchenSentAt(null); setKitchenOrderNumber(null); setLines([]);
      setDineOption(deliveryDineOption(nextChannel !== 'shop', 'qui'));
      setDiscountType('none'); setDiscountValue(0); setFee(nextChannel === 'justeat' ? defaultJustEatFee : 0); setPaidPartial(0);
    } else {
      const tabCh = tabChannel(tab.items, deliverooIds, justeatIds);
-     setId(tab.id); setRevision(tab.revision); setLabel(tab.label); setPeople(tab.people); setCustomerNumber(tab.customer_number); setIsTotemTab(cashIsTotemTab(tab)); setKitchenSentAt(tab.kitchen_sent_at ?? null); setKitchenOrderNumber(tab.kitchen_order_number ?? null); setLines(tab.items);
+     setId(tab.id); setRevision(tab.revision); setLabel(tab.label); setPeople(tab.people); setCustomerNumber(tab.customer_number); setInvoiceClientId(tab.invoice_client_id ?? null); setIsTotemTab(cashIsTotemTab(tab)); setKitchenSentAt(tab.kitchen_sent_at ?? null); setKitchenOrderNumber(tab.kitchen_order_number ?? null); setLines(tab.items);
      setDineOption(deliveryDineOption(tabCh !== 'shop', tab.dine_option));
      setDiscountType(tab.discount_type ?? 'none'); setDiscountValue(Number(tab.discount_value ?? 0));
      setFee(tabCh === 'justeat' ? Number(tab.fee ?? defaultJustEatFee) : 0);
@@ -193,7 +194,7 @@ const payButtonAmount = hasTabDiscount ? unpaidPricing.total : unpaid;
    setId(newId); setBusy(true); setMessage('');
    const run = (async () => {
      try {
-       const result = await saveTab({ data: { id: newId, revision: current.revision, label: current.label, people: current.people, dineOption: current.dineOption, items: current.lines, discountType: current.discountType, discountValue: current.discountValue, fee: current.fee } });
+       const result = await saveTab({ data: { id: newId, revision: current.revision, label: current.label, people: current.people, invoiceClientId: current.invoiceClientId, dineOption: current.dineOption, items: current.lines, discountType: current.discountType, discountValue: current.discountValue, fee: current.fee } });
        draftRef.current = { ...draftRef.current, revision: result.revision, label: result.label, dirty: false };
        setRevision(result.revision); setLabel(result.label); setCustomerNumber(result.customerNumber); setDirty(false); setMessage(savedText);
        qc.setQueryData(cashQueryOptions.queryKey, await refresh());
@@ -784,6 +785,31 @@ const fiscalBanner = pendingFiscal ? (
     <aside className="cash-receipt border-l bg-card" aria-label="Conto">
       <div className="cash-receipt-heading"><ReceiptText size={20}/><strong>{revision ? 'Conto aperto' : 'Nuovo conto'}</strong>{isTotemTab && <span className="cash-totem-tag"><Monitor size={14}/>Totem {formatOrderNumber(customerNumber)}</span>}{kitchenSentAt && <span className="cash-kitchen-tag cash-kitchen-sent"><ChefHat size={13}/>In cucina{kitchenOrderNumber != null ? ` #${formatOrderNumber(kitchenOrderNumber)}` : ''}</span>}<span className="ml-auto text-sm text-muted-foreground">{lines.reduce((n,l) => n+l.qty,0)} pezzi</span></div>
       <div className="cash-reference-fields"><label><span>Riferimento</span><input aria-label="Nome del conto" className="cash-label-input" placeholder={cashReference('',customerNumber ?? data.nextNumber)} value={label} maxLength={80} onChange={e => { setLabel(e.target.value); setDirty(true); }}/></label><label><span>Persone</span><input aria-label="Numero di persone" className="cash-label-input" type="number" min={1} placeholder="—" value={people ?? ''} onChange={e=>{const n=e.target.value===''?null:Number(e.target.value);if(n===null||(Number.isInteger(n)&&n>0)){setPeople(n);setDirty(true);}}}/></label></div>
+     {data.channels.invoicesEnabled && !effectiveDelivery && (data.invoiceClients?.length ?? 0) > 0 && (
+       <label className="mt-2 grid gap-1 text-xs font-semibold text-muted-foreground">
+         <span>Cliente fattura / commessa</span>
+         <select
+           aria-label="Cliente fattura"
+           className="cash-label-input"
+           value={invoiceClientId ?? ''}
+           onChange={e => {
+             const nextId = e.target.value || null;
+             const prevName = data.invoiceClients.find(c => c.id === invoiceClientId)?.name ?? '';
+             const nextClient = data.invoiceClients.find(c => c.id === nextId);
+             setInvoiceClientId(nextId);
+             if (nextClient && (!label.trim() || label.trim() === prevName)) {
+               setLabel(nextClient.name.slice(0, 80));
+             }
+             setDirty(true);
+           }}
+         >
+           <option value="">Nessuno (nome libero)</option>
+           {data.invoiceClients.map(c => (
+             <option key={c.id} value={c.id}>{c.city ? `${c.name} · ${c.city}` : c.name}</option>
+           ))}
+         </select>
+       </label>
+     )}
      <div className="cash-dine-selector">{effectiveDelivery
        ? <Button variant="default" disabled className="cash-dine-locked">{effectiveChannel === 'justeat' ? <JustEatIcon size={16}/> : <DeliverooIcon size={16}/>}Asporto · Esclusivo {effectiveChannel === 'justeat' ? 'Just Eat' : 'Deliveroo'}</Button>
        : [['qui','Qui'],['asporto','Asporto']].map(([value,text]) => {
@@ -895,7 +921,7 @@ const fiscalBanner = pendingFiscal ? (
        )}
        {data.channels.invoicesEnabled && !effectiveDelivery && lines.length > 0 && <Button variant="outline" className="mt-3 w-full" disabled={busy} onClick={async () => {
          if ((dirty || revision === 0) && !(await save())) return;
-         sessionStorage.setItem(INVOICE_SEED_KEY, JSON.stringify({ ...cashInvoiceSeed(lines, total, cashReference(label, customerNumber ?? data.nextNumber)), venue: browserSlug() }));
+         sessionStorage.setItem(INVOICE_SEED_KEY, JSON.stringify({ ...cashInvoiceSeed(lines, total, cashReference(label, customerNumber ?? data.nextNumber)), invoiceClientId, venue: browserSlug() }));
          await navigate({ to: '/fatture' });
        }}><FileText size={18}/>Fattura · prepara bozza</Button>}
        {revision > 0 && <div className="cash-secondary-actions">

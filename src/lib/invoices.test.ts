@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
   cashInvoiceSeed,
+  clientTaxKey,
   cleanInvoiceMode,
   invoiceAllowed,
   invoiceTotals,
   invoiceXml,
+  rankCashOrdersForClient,
+  validateInvoiceClientDraft,
   validateInvoiceReady,
   validItalianTaxCode,
   validItalianVat,
@@ -12,6 +15,7 @@ import {
   VAT_COMPARTMENTS,
   EMPTY_PARTY,
   EMPTY_SELLER,
+  type InvoiceCashOrder,
   type InvoicePayload,
 } from "./invoices";
 import { cleanPublicLicense } from "./license";
@@ -137,5 +141,59 @@ describe("Riviera Fattura", () => {
     ).toThrow();
     expect(FISCAL_REGIMES.length).toBeGreaterThanOrEqual(18);
     expect(VAT_COMPARTMENTS.some((c) => c.natura === "N6.7")).toBe(true);
+  });
+  it("valida un’anagrafica cliente manuale e genera la chiave fiscale coerente", () => {
+    expect(() => validateInvoiceClientDraft({ ...EMPTY_PARTY })).toThrow("denominazione");
+    expect(() =>
+      validateInvoiceClientDraft({ ...EMPTY_PARTY, name: "Ditta Rossi", vat: "01234567890" }),
+    ).toThrow("Partita IVA");
+    expect(() =>
+      validateInvoiceClientDraft({ ...EMPTY_PARTY, name: "Ditta Rossi", vat: "01234567897" }),
+    ).not.toThrow();
+    expect(clientTaxKey({ vat: "01234567897", taxCode: "" }, "abc")).toBe("01234567897");
+    expect(clientTaxKey({ vat: "", taxCode: "rssmra80a01h501u" }, "abc")).toBe("RSSMRA80A01H501U");
+    expect(clientTaxKey({ vat: "", taxCode: "" }, "abc")).toBe("id:abc");
+  });
+  it("ordina per prime le commesse collegate al cliente sia per ID che per nome libero", () => {
+    const orders: InvoiceCashOrder[] = [
+      {
+        id: "1",
+        label: "Altro Tavolo",
+        customerNumber: 10,
+        invoiceClientId: null,
+        closedAt: null,
+        updatedAt: "2026-12-07T09:00:00.000Z",
+        total: 15,
+        items: [{ name: "Panino", qty: 1, price: 15 }],
+      },
+      {
+        id: "2",
+        label: "Commessa Rossi Srl - cantiere",
+        customerNumber: 11,
+        invoiceClientId: null,
+        closedAt: "2026-12-07T08:00:00.000Z",
+        updatedAt: "2026-12-07T08:00:00.000Z",
+        total: 40,
+        items: [{ name: "Pranzo", qty: 4, price: 10 }],
+      },
+      {
+        id: "3",
+        label: "Commessa 99",
+        customerNumber: 12,
+        invoiceClientId: "client-rossi",
+        closedAt: null,
+        updatedAt: "2026-12-07T08:30:00.000Z",
+        total: 25,
+        items: [{ name: "Acqua", qty: 5, price: 5 }],
+      },
+    ];
+    const ranked = rankCashOrdersForClient(orders, { id: "client-rossi", name: "Rossi Srl" });
+    expect(ranked.map((r) => [r.order.id, r.matched])).toEqual([
+      ["3", true],
+      ["2", true],
+      ["1", false],
+    ]);
+    const searched = rankCashOrdersForClient(orders, null, "cantiere");
+    expect(searched.map((r) => r.order.id)).toEqual(["2"]);
   });
 });

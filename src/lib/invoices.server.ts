@@ -6,7 +6,7 @@ export async function invoiceDb() {
   const db = await venueAdmin();
   const { data, error } = await db
     .from("license")
-    .select("invoice_mode,status,expires_at,invoice_profile")
+    .select("invoice_mode,cash_mode,status,expires_at,invoice_profile")
     .single();
   if (
     error ||

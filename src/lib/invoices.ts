@@ -226,6 +226,19 @@ export function validateInvoiceParty(p: InvoiceParty, seller = false) {
     throw new Error("Il codice destinatario deve avere 7 caratteri (clienti privati).");
   if (p.pec && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p.pec)) throw new Error("PEC non valida.");
 }
+export function validateInvoiceClientDraft(p: InvoiceParty) {
+  if (!p.name.trim()) throw new Error("Inserisci la denominazione o il nome del cliente.");
+  if (p.vat && !validItalianVat(p.vat)) throw new Error("Partita IVA italiana non valida.");
+  if (p.taxCode && !validItalianTaxCode(p.taxCode)) throw new Error("Codice fiscale non valido.");
+  if (p.zip && !/^\d{5}$/.test(p.zip)) throw new Error("Il CAP deve avere 5 cifre.");
+  if (p.province && !/^[A-Z]{2}$/.test(p.province))
+    throw new Error("La provincia deve avere 2 lettere (es. SV).");
+  if (p.sdi && !/^[A-Z0-9]{7}$/.test(p.sdi))
+    throw new Error("Il codice destinatario deve avere 7 caratteri.");
+  if (p.pec && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p.pec)) throw new Error("PEC non valida.");
+}
+export const clientTaxKey = (p: Pick<InvoiceParty, "vat" | "taxCode">, fallbackId: string) =>
+  p.vat.trim() || p.taxCode.trim().toUpperCase() || `id:${fallbackId}`;
 export function validateInvoiceReady(raw: unknown): InvoicePayload {
   const parsed = payloadSchema.safeParse(raw);
   if (!parsed.success)
@@ -278,6 +291,47 @@ export function invoiceXml(p: InvoicePayload) {
   return `<?xml version="1.0" encoding="UTF-8"?><p:FatturaElettronica xmlns:p="http://ivaservizi.agenziaentrate.gov.it/docs/xsd/fatture/v1.2" versione="FPR12"><FatturaElettronicaHeader><DatiTrasmissione><IdTrasmittente><IdPaese>IT</IdPaese>${tag("IdCodice", p.seller.vat)}</IdTrasmittente><ProgressivoInvio>__RIVIERA_YEAR____RIVIERA_NUMBER__</ProgressivoInvio><FormatoTrasmissione>FPR12</FormatoTrasmissione>${tag("CodiceDestinatario", p.buyer.sdi || "0000000")}${p.buyer.pec && !p.buyer.sdi ? tag("PECDestinatario", p.buyer.pec) : ""}</DatiTrasmissione><CedentePrestatore>${partyXml(p.seller, true)}</CedentePrestatore><CessionarioCommittente>${partyXml(p.buyer)}</CessionarioCommittente></FatturaElettronicaHeader><FatturaElettronicaBody><DatiGenerali><DatiGeneraliDocumento><TipoDocumento>TD01</TipoDocumento><Divisa>EUR</Divisa>${tag("Data", p.date)}<Numero>RF-__RIVIERA_NUMBER__/__RIVIERA_YEAR__</Numero>${tag("ImportoTotaleDocumento", decimal(t.total))}${p.note ? tag("Causale", p.note) : ""}</DatiGeneraliDocumento></DatiGenerali><DatiBeniServizi>${t.rows.map((l, i) => `<DettaglioLinee>${tag("NumeroLinea", i + 1)}${tag("Descrizione", l.description)}${tag("Quantita", l.qty.toFixed(2))}${tag("PrezzoUnitario", l.unit.toFixed(8))}${tag("PrezzoTotale", decimal(l.net))}${tag("AliquotaIVA", decimal(l.vat))}${l.natura ? tag("Natura", l.natura) : ""}</DettaglioLinee>`).join("")}${t.summaries.map((g) => `<DatiRiepilogo>${tag("AliquotaIVA", decimal(g.rate))}${g.natura ? tag("Natura", g.natura) : ""}${g.rounding ? tag("Arrotondamento", decimal(g.rounding)) : ""}${tag("ImponibileImporto", decimal(g.net))}${tag("Imposta", decimal(g.tax))}${g.natura ? tag("RiferimentoNormativo", vatNatureReference(g.natura, p.seller.regime)) : "<EsigibilitaIVA>I</EsigibilitaIVA>"}</DatiRiepilogo>`).join("")}</DatiBeniServizi>${payment}</FatturaElettronicaBody></p:FatturaElettronica>`;
 }
 export const INVOICE_SEED_KEY = "riviera-invoice-draft";
+export type InvoiceCashOrder = {
+  id: string;
+  label: string;
+  customerNumber: number;
+  invoiceClientId: string | null;
+  closedAt: string | null;
+  updatedAt: string;
+  total: number;
+  items: { name: string; qty: number; price: number }[];
+};
+export function rankCashOrdersForClient(
+  orders: InvoiceCashOrder[],
+  client?: { id?: string | null; name?: string | null } | null,
+  query = "",
+) {
+  const q = query.trim().toLowerCase();
+  const cName = (client?.name ?? "").trim().toLowerCase();
+  return orders
+    .filter((o) => {
+      if (!q) return true;
+      return (
+        o.label.toLowerCase().includes(q) ||
+        String(o.customerNumber).includes(q) ||
+        o.items.some((i) => i.name.toLowerCase().includes(q))
+      );
+    })
+    .map((order) => ({
+      order,
+      matched: Boolean(
+        (client?.id && order.invoiceClientId === client.id) ||
+          (cName.length >= 2 && order.label.toLowerCase().includes(cName)),
+      ),
+    }))
+    .sort((a, b) => {
+      if (a.matched !== b.matched) return a.matched ? -1 : 1;
+      const aOpen = !a.order.closedAt;
+      const bOpen = !b.order.closedAt;
+      if (aOpen !== bOpen) return aOpen ? -1 : 1;
+      return new Date(b.order.updatedAt).getTime() - new Date(a.order.updatedAt).getTime();
+    });
+}
 /** Allocate the net-of-discount cash total to gross lines, without touching the account. */
 export function cashInvoiceSeed(
   lines: { name: string; qty: number; price: number }[],
