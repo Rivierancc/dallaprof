@@ -463,7 +463,9 @@ html:has(.cash-bank) { font-size: 16px; }
 .cash-dot { width: 8px; height: 8px; background: var(--border); border-radius: 50%; }
 .cash-dot.active { width: 10px; height: 10px; background: var(--primary); }
 .cash-receipt { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
-.cash-receipt-heading { display: flex; align-items: center; gap: 10px; padding: 22px 20px 12px; }
+.cash-receipt-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 14px 20px 8px; flex-shrink: 0; }
+.cash-receipt-heading > svg { flex-shrink: 0; }
+.cash-receipt-count { flex-basis: 100%; }
 .cash-label-input { margin: 0 20px 12px; background: var(--background); border: 1px solid var(--border); border-radius: 6px; padding: 10px; font-size: 14px; min-width: 0; }
 .cash-reference-fields { display:grid; grid-template-columns:minmax(0,1fr) 78px; gap:8px; padding:0 20px 12px; }
 .cash-reference-fields label { min-width:0; display:grid; gap:5px; font-size:12px; font-weight:700; color:var(--muted-foreground); }
@@ -486,15 +488,24 @@ html:has(.cash-bank) { font-size: 16px; }
 .cash-detail-qty { width:48px; text-align:center; background:var(--background); border:1px solid var(--border); border-radius:6px; height:44px; }
 .cash-dine-selector { display: flex; padding: 0 20px 16px; gap: 8px; }
 .cash-dine-selector button { flex: 1; height: 40px; }
-.cash-lines { flex: 1; overflow-y: auto; min-height: 0; padding: 0 20px; }
+.cash-receipt-scroll { display: flex; flex-direction: column; flex: 1; min-height: 96px; overflow: hidden; }
+.cash-lines { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+.cash-lines-viewport { width: 100%; height: 100%; overscroll-behavior: contain; }
+.cash-lines-content { padding: 0 24px 0 20px; }
+.cash-lines-scrollbar { display: flex; width: 12px; padding: 2px; background: var(--muted); touch-action: none; user-select: none; }
+.cash-lines-thumb { flex: 1; position: relative; min-height: 32px; border-radius: 4px; background: var(--primary); }
+.cash-scroll-cue { height: 44px; flex-shrink: 0; border-top: 1px solid var(--border); }
+.cash-bank .cash-scroll-next { width: 100%; height: 44px; justify-content: space-between; padding: 4px 14px; color: var(--primary); background: var(--accent); white-space: normal; font-weight: 700; }
+.cash-scroll-next span { min-width: 0; overflow-wrap: anywhere; }
+.cash-scroll-next svg { flex-shrink: 0; }
 .cash-empty { display: flex; height: 100%; min-height: 140px; align-items: center; justify-content: center; flex-direction: column; gap: 14px; color: var(--muted-foreground); }
-.cash-line { padding: 14px 0; font-size: 15px; }
+.cash-line { padding: 8px 0; font-size: 15px; }
 .cash-line strong { overflow-wrap: anywhere; }
-.cash-line-controls { display: flex; align-items: center; gap: 5px; margin-top: 10px; }
+.cash-line-controls { display: flex; align-items: center; gap: 5px; margin-top: 6px; }
 .cash-line-controls > span:first-child { margin-right: auto; }
 .cash-line-controls button { width: 30px; height: 30px; padding: 0; flex-shrink: 0; }
 .cash-qty { min-width: 20px; text-align: center; font-weight: 800; }
-.cash-note { font-size: 13px; margin-top: 8px; width: 100%; padding: 5px; background: var(--background); border-radius: 4px; }
+.cash-note { font-size: 13px; margin-top: 4px; width: 100%; padding: 5px; background: var(--background); border-radius: 4px; }
 .cash-total { flex-shrink: 0; padding: 14px 18px; display: flex; flex-direction: column; gap: 10px; background: var(--card); }
 .cash-total-value { font-size: 28px; font-weight: 800; line-height: 1.1; }
 .cash-save { width: 100%; height: 48px; font-size: 16px; }
@@ -609,7 +620,7 @@ html:has(.cash-bank) { font-size: 16px; }
  .cash-pagination { gap: 8px; }
  .cash-receipt-heading { padding: 12px 14px 8px; }
  .cash-reference-fields { padding: 0 14px 8px; }
- .cash-lines { padding-inline: 14px; }
+ .cash-lines-content { padding-inline: 14px 22px; }
  .cash-label-input { margin-inline: 14px; }
  .cash-dine-selector { padding: 0 14px 10px; }
  .cash-total { padding: 10px 14px; gap: 8px; }
@@ -634,7 +645,7 @@ html:has(.cash-bank) { font-size: 16px; }
  .cash-category-count { display: none; }
  .cash-product-viewport { min-height: 292px; height: 292px; flex: none; }
  .cash-receipt { border-top: 1px solid var(--border); border-left: 0; min-height: 350px; }
- .cash-lines { max-height: 330px; }
+ .cash-receipt-scroll { flex: none; height: 330px; }
  .cash-palette { grid-template-columns: repeat(6,minmax(0,1fr)); }
 }
 

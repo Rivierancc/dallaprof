@@ -45,6 +45,7 @@ import { bannerQueryOptions } from '@/components/display-banner';
 import { CashDeleteSlide } from '@/components/cash-delete-slide';
 import { CashReservationAlert } from '@/components/cash-reservation-alert';
 import { CashReservationsModal } from '@/components/cash-reservations-modal';
+import { CashReceiptScroll } from '@/components/cash-receipt-scroll';
 import type { ReservationRecord } from '@/lib/reservations';
 
 export function CashBank({ name }: { name: string }) {
@@ -783,7 +784,7 @@ const fiscalBanner = pendingFiscal ? (
      </footer>
     </main>
     <aside className="cash-receipt border-l bg-card" aria-label="Conto">
-      <div className="cash-receipt-heading"><ReceiptText size={20}/><strong>{revision ? 'Conto aperto' : 'Nuovo conto'}</strong>{isTotemTab && <span className="cash-totem-tag"><Monitor size={14}/>Totem {formatOrderNumber(customerNumber)}</span>}{kitchenSentAt && <span className="cash-kitchen-tag cash-kitchen-sent"><ChefHat size={13}/>In cucina{kitchenOrderNumber != null ? ` #${formatOrderNumber(kitchenOrderNumber)}` : ''}</span>}<span className="ml-auto text-sm text-muted-foreground">{lines.reduce((n,l) => n+l.qty,0)} pezzi</span></div>
+      <div className="cash-receipt-heading"><ReceiptText size={20}/><strong>{revision ? 'Conto aperto' : 'Nuovo conto'}</strong>{isTotemTab && <span className="cash-totem-tag"><Monitor size={14}/>Totem {formatOrderNumber(customerNumber)}</span>}{kitchenSentAt && <span className="cash-kitchen-tag cash-kitchen-sent"><ChefHat size={13}/>In cucina{kitchenOrderNumber != null ? ` #${formatOrderNumber(kitchenOrderNumber)}` : ''}</span>}<span className="cash-receipt-count text-sm text-muted-foreground">{lines.length} prodotti · {lines.reduce((n,l) => n+l.qty,0)} pezzi</span></div>
       <div className="cash-reference-fields"><label><span>Riferimento</span><input aria-label="Nome del conto" className="cash-label-input" placeholder={cashReference('',customerNumber ?? data.nextNumber)} value={label} maxLength={80} onChange={e => { setLabel(e.target.value); setDirty(true); }}/></label><label><span>Persone</span><input aria-label="Numero di persone" className="cash-label-input" type="number" min={1} placeholder="—" value={people ?? ''} onChange={e=>{const n=e.target.value===''?null:Number(e.target.value);if(n===null||(Number.isInteger(n)&&n>0)){setPeople(n);setDirty(true);}}}/></label></div>
      {data.channels.invoicesEnabled && !effectiveDelivery && (data.invoiceClients?.length ?? 0) > 0 && (
        <label className="mt-2 grid gap-1 text-xs font-semibold text-muted-foreground">
@@ -818,7 +819,7 @@ const fiscalBanner = pendingFiscal ? (
          const asportoClass = isAsporto ? (selected ? 'cash-dine-asporto cash-dine-asporto-active' : 'cash-dine-asporto') : undefined;
          return <Button key={value} aria-pressed={selected} variant={isAsporto ? 'outline' : selected ? 'default' : 'outline'} className={asportoClass} onClick={() => { if(value) setDineOption(value); setDirty(true); }}><ShoppingBag size={16}/>{text}</Button>;
        })}</div>
-      <div className="cash-lines">
+      <CashReceiptScroll accountId={id}>
        {!lines.length && <div className="cash-empty"><ReceiptText size={42}/><p>Conto vuoto</p></div>}
        {lines.map(l => <div key={l.id} className={`cash-line border-b${l.paid ? ' cash-line-paid' : ''}`}>{l.paid ? <div className="cash-paid-row"><strong className="min-w-0 flex-1">{l.qty} × {l.name}</strong><span className="cash-paid-tag">{l.free ? 'OMAGGIO' : 'PAGATO'}</span><strong className="whitespace-nowrap">{euro(l.price * l.qty)}</strong></div> : <>
         <Button variant="ghost" className="cash-line-edit" aria-label={`Modifica ${l.name}`} onClick={()=>{
@@ -845,7 +846,7 @@ const fiscalBanner = pendingFiscal ? (
         </div>
         <input className="cash-note" aria-label={`Nota ${l.name}`} value={l.note} placeholder="Nota…" maxLength={300} onChange={e => update(lines.map(row => row.id === l.id ? { ...row, note:e.target.value } : row))}/>
        </>}</div>)}
-      </div>
+      </CashReceiptScroll>
       <footer className="cash-total border-t">
        {isJustEatTab && <div className="cash-justeat-pricing">
          <div className="cash-justeat-row">

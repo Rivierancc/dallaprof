@@ -1,4 +1,5 @@
 # Intervento totem
+- [x] Conto Cassa: barra sempre visibile, freccia con prodotti ancora sotto, righe compatte e conteggio. Provato conto salvato con accesso personale a 816×745, 390×844 e 1280×900: freccia scorre e scompare in fondo, conto riaperto dalla prima riga, pagamento visibile e nessuno scorrimento orizzontale o errore; 38 test superati, nessun incasso o prodotto modificato.
 - [x] Back Office: Quadratura cassetto, Prima Nota e Resoconto inizialmente nascosti sotto tre pulsanti indipendenti; manuale aggiornato, 4 test contabili superati e apertura/chiusura provata con dati simulati. La verifica completa con sessione personale resta bloccata dal PIN non disponibile.
 - [x] Scadenziario prodotti nel Back Office: lotti, quantità, date, note e archivio; avvisi a −3/−2/−1 giorni e pericolo alla scadenza, indipendenti dall’apertura fiscale ma con accesso valido. 25 test superati, schema verificato e build OK.
 - [ ] Scadenziario: prova di salvataggio e rilettura nel vero Back Office sbloccato; manca il codice Titolare nel browser di prova (il PIN staff non lo sostituisce).
