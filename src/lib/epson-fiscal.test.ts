@@ -1,10 +1,16 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { assertFiscalIdle, fiscalConfigKey, fiscalEndpoint, fiscalReceiptXml, fiscalXml, fiscalZReportXml, parseFiscalReply, readFiscalConfig, sendFiscalCommand, sendFiscalReceipt, sendFiscalZReport } from "./epson-fiscal";
+import { assertFiscalIdle, fiscalConfigKey, fiscalEndpoint, fiscalReceiptXml, fiscalXml, fiscalZReportXml, isFiscalModeActive, parseFiscalReply, readFiscalConfig, sendFiscalCommand, sendFiscalReceipt, sendFiscalZReport } from "./epson-fiscal";
 
 const config = { ip: "192.168.1.50", https: true, operator: 1, department: 1, auto: false };
 afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); });
 
 describe("Epson FP-81II RT separata dalla cucina", () => {
+  it("considera fiscale attiva solo l’emissione automatica con indirizzo configurato", () => {
+    expect(isFiscalModeActive({ ...config, auto: true })).toBe(true);
+    expect(isFiscalModeActive(config)).toBe(false);
+    expect(isFiscalModeActive({ ...config, auto: true, ip: "" })).toBe(false);
+    expect(isFiscalModeActive({ ...config, auto: true, ip: "   " })).toBe(false);
+  });
   it("separa configurazione fiscale e locali", () => {
     expect(fiscalConfigKey("/cassa")).toBe("epson-fiscal:dallaprof");
     expect(fiscalConfigKey("/damario/cassa")).toBe("epson-fiscal:damario");

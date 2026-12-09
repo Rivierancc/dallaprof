@@ -94,7 +94,7 @@ const [retryingFiscal, setRetryingFiscal] = useState(false);
  const [compose,setCompose] = useState<{category:Category;line:CashLine | null} | null>(null);
  const [dirty, setDirty] = useState(false); const [busy, setBusy] = useState(false); const [message, setMessage] = useState('');
  const [settings, setSettings] = useState(false); const [openTabs, setOpenTabs] = useState(false); const [payScreen, setPayScreen] = useState(false);
- const [demoMode, setDemoMode] = useState(false);
+ const [demoMode, setDemoMode] = useState<boolean | null>(null);
  const [closeModal, setCloseModal] = useState(false);
  const [reservationsModal, setReservationsModal] = useState<{ open: boolean; date?: string }>({ open: false });
  const [sumupCfg, setSumupCfg] = useState<SumupAirConfig>(DEFAULT_SUMUP_AIR_CONFIG);
@@ -682,7 +682,7 @@ const fiscalBanner = pendingFiscal ? (
  }}><FileText size={22}/><span>Fattura</span><span className="cash-kitchen-sub">Prepara bozza</span></Button>;
  return <div className={`cash-bank bg-background text-foreground${channel === 'deliveroo' ? ' cash-deliveroo' : channel === 'justeat' ? ' cash-justeat' : ''}`}>
   <header className="cash-header border-b bg-card">
-    <div className="flex min-w-0 items-center gap-3"><Button variant="outline" size="icon" aria-label="Back Office e impostazioni" title="Back Office e impostazioni" className="cash-icon" onClick={() => setSettings(!settings)}><Settings size={20}/></Button><span className="cash-brand-icon">{channel === 'deliveroo' ? <DeliverooIcon size={24}/> : channel === 'justeat' ? <JustEatIcon size={24}/> : <Store size={24}/>}</span><div className="min-w-0"><h1 className="cash-brand-name">{name || 'Cassa'}</h1><p className="text-sm text-muted-foreground">{channel === 'deliveroo' ? 'Deliveroo' : channel === 'justeat' ? 'Just Eat' : 'Cassa'} <span className="ml-2 text-xs">· Incassi e scontrini</span></p></div></div>
+    <div className="flex min-w-0 items-center gap-3"><Button variant="outline" size="icon" aria-label="Back Office e impostazioni" title="Back Office e impostazioni" className="cash-icon" onClick={() => setSettings(!settings)}><Settings size={20}/></Button><span className="cash-brand-icon">{channel === 'deliveroo' ? <DeliverooIcon size={24}/> : channel === 'justeat' ? <JustEatIcon size={24}/> : <Store size={24}/>}</span><div className="min-w-0"><div className="flex flex-wrap items-center gap-x-3 gap-y-1"><h1 className="cash-brand-name">{name || 'Cassa'}</h1>{demoMode === false && <span role="status" className="inline-flex items-center gap-1.5 text-xs font-normal text-muted-foreground" title="Emissione automatica degli scontrini fiscali abilitata su questo dispositivo; non è una verifica in tempo reale della stampante."><span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-success"/>Modalità fiscale attiva</span>}</div><p className="text-sm text-muted-foreground">{channel === 'deliveroo' ? 'Deliveroo' : channel === 'justeat' ? 'Just Eat' : 'Cassa'} <span className="ml-2 text-xs">· Incassi e scontrini</span></p></div></div>
     <div className="flex items-center gap-2">
       <Button variant="outline" disabled={busy} onClick={() => void requestTab('new')} className="cash-command cash-command-new"><Plus size={22}/><span>Nuovo cliente</span></Button>
       <Button variant="outline" disabled={busy} onClick={() => void openTabsList()} className="cash-command cash-command-orders"><FolderOpen size={22}/><span>Ordini aperti</span><span className="cash-count">{data.tabs.length + salaTabs.length}</span></Button>
