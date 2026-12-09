@@ -675,10 +675,20 @@ const fiscalBanner = pendingFiscal ? (
    if (res === 'failed') return;
   loadTab('new', '', next); setChannel(next); setCategory(firstCategoryFor(next)); setSearch(''); setPage(0);
  };
+ const invoiceAction = data.channels.invoicesEnabled && !effectiveDelivery && lines.length > 0 && <Button variant="outline" className="cash-invoice-main" disabled={busy} onClick={async () => {
+   if ((dirty || revision === 0) && !(await save())) return;
+   sessionStorage.setItem(INVOICE_SEED_KEY, JSON.stringify({ ...cashInvoiceSeed(lines, total, cashReference(label, customerNumber ?? data.nextNumber)), invoiceClientId, venue: browserSlug() }));
+   await navigate({ to: '/fatture' });
+ }}><FileText size={22}/><span>Fattura</span><span className="cash-kitchen-sub">Prepara bozza</span></Button>;
  return <div className={`cash-bank bg-background text-foreground${channel === 'deliveroo' ? ' cash-deliveroo' : channel === 'justeat' ? ' cash-justeat' : ''}`}>
   <header className="cash-header border-b bg-card">
     <div className="flex min-w-0 items-center gap-3"><Button variant="outline" size="icon" aria-label="Back Office e impostazioni" title="Back Office e impostazioni" className="cash-icon" onClick={() => setSettings(!settings)}><Settings size={20}/></Button><span className="cash-brand-icon">{channel === 'deliveroo' ? <DeliverooIcon size={24}/> : channel === 'justeat' ? <JustEatIcon size={24}/> : <Store size={24}/>}</span><div className="min-w-0"><h1 className="cash-brand-name">{name || 'Cassa'}</h1><p className="text-sm text-muted-foreground">{channel === 'deliveroo' ? 'Deliveroo' : channel === 'justeat' ? 'Just Eat' : 'Cassa'} <span className="ml-2 text-xs">· Incassi e scontrini</span></p></div></div>
     <div className="flex items-center gap-2">
+      {([['qui', 'Qui'], ['asporto', 'Asporto']] as const).map(([value, text]) => {
+        const selected = effectiveDelivery ? value === 'asporto' : dineOption === value;
+        const isAsporto = value === 'asporto';
+        return <Button key={value} aria-pressed={selected} disabled={effectiveDelivery} title={effectiveDelivery ? `Solo asporto · ${effectiveChannel === 'justeat' ? 'Just Eat' : 'Deliveroo'}` : text} variant={isAsporto ? 'outline' : selected ? 'default' : 'outline'} className={`cash-command${isAsporto ? ` cash-dine-asporto${selected ? ' cash-dine-asporto-active' : ''}` : ''}`} onClick={() => { setDineOption(value); setDirty(true); }}>{isAsporto ? <ShoppingBag size={22}/> : <Utensils size={22}/>}<span>{text}</span></Button>;
+      })}
       <Button variant="outline" disabled={busy} onClick={() => void openTabsList()} className="cash-command cash-command-orders"><FolderOpen size={22}/><span>Ordini aperti</span><span className="cash-count">{data.tabs.length + salaTabs.length}</span></Button>
       <Button variant="outline" disabled={busy} onClick={() => void requestTab('new')} className="cash-command cash-command-new"><Plus size={22}/><span>Nuovo cliente</span></Button>
     </div>
@@ -811,14 +821,6 @@ const fiscalBanner = pendingFiscal ? (
          </select>
        </label>
      )}
-     <div className="cash-dine-selector">{effectiveDelivery
-       ? <Button variant="default" disabled className="cash-dine-locked">{effectiveChannel === 'justeat' ? <JustEatIcon size={16}/> : <DeliverooIcon size={16}/>}Asporto · Esclusivo {effectiveChannel === 'justeat' ? 'Just Eat' : 'Deliveroo'}</Button>
-       : [['qui','Qui'],['asporto','Asporto']].map(([value,text]) => {
-         const isAsporto = value === 'asporto';
-         const selected = dineOption === value;
-         const asportoClass = isAsporto ? (selected ? 'cash-dine-asporto cash-dine-asporto-active' : 'cash-dine-asporto') : undefined;
-         return <Button key={value} aria-pressed={selected} variant={isAsporto ? 'outline' : selected ? 'default' : 'outline'} className={asportoClass} onClick={() => { if(value) setDineOption(value); setDirty(true); }}><ShoppingBag size={16}/>{text}</Button>;
-       })}</div>
       <CashReceiptScroll accountId={id}>
        {!lines.length && <div className="cash-empty"><ReceiptText size={42}/><p>Conto vuoto</p></div>}
        {lines.map(l => <div key={l.id} className={`cash-line border-b${l.paid ? ' cash-line-paid' : ''}`}>{l.paid ? <div className="cash-paid-row"><strong className="min-w-0 flex-1">{l.qty} × {l.name}</strong><span className="cash-paid-tag">{l.free ? 'OMAGGIO' : 'PAGATO'}</span><strong className="whitespace-nowrap">{euro(l.price * l.qty)}</strong></div> : <>
@@ -884,17 +886,17 @@ const fiscalBanner = pendingFiscal ? (
            <span className="cash-pay-amount">{euro(payButtonAmount)}</span>
          </Button>
        ) : (
-        <div className="cash-primary-actions">
+        <div className={`cash-primary-actions${invoiceAction ? ' cash-primary-actions-invoice' : ''}`}>
          <Button
            variant="outline"
            disabled={busy || (Boolean(kitchenSentAt) && !dirty)}
            onClick={() => void sendToKitchenNow()}
            aria-label={cashKitchenButtonLabel({ kitchenSentAt, dirty })}
+           title={cashKitchenButtonLabel({ kitchenSentAt, dirty })}
            className="cash-kitchen-btn"
          >
            <ChefHat size={22}/>
            <span>{!kitchenSentAt ? 'Paga dopo' : dirty ? 'Aggiorna cucina' : 'In cucina'}</span>
-           <span className="cash-kitchen-sub">{!kitchenSentAt ? 'Invia in cucina' : dirty ? 'Paga dopo' : 'Da saldare'}</span>
          </Button>
          <Button
            disabled={busy}
@@ -917,14 +919,11 @@ const fiscalBanner = pendingFiscal ? (
            <Archive size={22}/>
            <span>Archivia</span>
          </Button>
+         {invoiceAction}
         </div>
        )
        )}
-       {data.channels.invoicesEnabled && !effectiveDelivery && lines.length > 0 && <Button variant="outline" className="mt-3 w-full" disabled={busy} onClick={async () => {
-         if ((dirty || revision === 0) && !(await save())) return;
-         sessionStorage.setItem(INVOICE_SEED_KEY, JSON.stringify({ ...cashInvoiceSeed(lines, total, cashReference(label, customerNumber ?? data.nextNumber)), invoiceClientId, venue: browserSlug() }));
-         await navigate({ to: '/fatture' });
-       }}><FileText size={18}/>Fattura · prepara bozza</Button>}
+       {unpaid <= 0 && invoiceAction && <div className="cash-primary-actions">{invoiceAction}</div>}
        {revision > 0 && <div className="cash-secondary-actions">
          {(effectiveDelivery || unpaid <= 0 || !lines.length) && <Button variant="outline" disabled={busy || dirty} onClick={() => setArchiveConfirm(true)} className="cash-archive-main flex-1"><Archive size={18}/>{unpaid > 0 ? 'Archivia' : 'Chiudi saldato'}</Button>}
         {canDeleteCashTab(paid) && <Button variant="ghost" disabled={busy} onClick={() => setDeleteConfirm(true)} className="cash-delete-btn"><Trash2 size={15}/>Elimina</Button>}
