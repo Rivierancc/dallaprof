@@ -134,6 +134,6 @@
 - [ ] Manuale aggiornato e verifica su computer e telefono.
 
 # Stampanti: predefinito e collegamenti
-- [ ] Impostare il registratore fiscale predefinito solo per Dalla Prof, senza sovrascrivere impostazioni salvate.
-- [ ] Aggiungere il collegamento alla pagina IP di tutte le stampanti, seguendo l’indirizzo e HTTPS impostati.
-- [ ] Aggiornare manuale e verificare valori predefiniti, modifiche e collegamenti.
+- [x] Registratore fiscale predefinito solo per Dalla Prof: 192.168.1.253, HTTPS e modalità fiscale attiva; impostazioni salvate preservate.
+- [x] Collegamento alla pagina IP su tutte le stampanti fiscali, Banco/Totem, Cucina e aggiuntive, anche nell’avviso di recupero fiscale; segue IP e protocollo modificati.
+- [x] Manuale aggiornato; 35 test superati, Back Office sbloccato verificato su tablet e telefono, pagina IP aperta in nuova scheda con risposta simulata senza stampe reali; build OK. La fiducia del certificato sull’iPad reale resta da confermare sul posto.

@@ -185,7 +185,7 @@ function FiscalCard({
       )}
 
       <div className="grid gap-3 sm:grid-cols-3">
-        <label className="grid gap-1 text-xs font-semibold">
+        <label className="grid min-w-0 gap-1 text-xs font-semibold">
           Indirizzo IP fiscale
           <input
             aria-label={`IP ${title}`}
@@ -197,22 +197,22 @@ function FiscalCard({
             className="rounded-lg border bg-card px-3 py-2 font-mono text-sm font-normal"
           />
         </label>
-        <label className="grid gap-1 text-xs font-semibold">
+        <label className="grid min-w-0 gap-1 text-xs font-semibold">
           Operatore Epson
           <select
             value={cfg.operator}
             onChange={(e) => edit({ ...cfg, operator: Number(e.target.value) })}
-            className="rounded-lg border bg-card px-3 py-2 text-sm font-normal"
+            className="w-full min-w-0 rounded-lg border bg-card px-3 py-2 text-sm font-normal"
           >
             {Array.from({ length: 12 }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n}</option>)}
           </select>
         </label>
-        <label className="grid gap-1 text-xs font-semibold">
+        <label className="grid min-w-0 gap-1 text-xs font-semibold">
           Reparto IVA
           <select
             value={cfg.department}
             onChange={(e) => edit({ ...cfg, department: Number(e.target.value) })}
-            className="rounded-lg border bg-card px-3 py-2 text-sm font-normal"
+            className="w-full min-w-0 rounded-lg border bg-card px-3 py-2 text-sm font-normal"
           >
             {FISCAL_DEPARTMENTS.map((d) => <option key={d.id} value={d.id}>{d.label}</option>)}
           </select>
