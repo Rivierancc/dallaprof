@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { assertFiscalIdle, fiscalConfigKey, fiscalEndpoint, fiscalReceiptXml, fiscalXml, fiscalZReportXml, isFiscalModeActive, parseFiscalReply, readFiscalConfig, sendFiscalCommand, sendFiscalReceipt, sendFiscalZReport } from "./epson-fiscal";
+import { assertFiscalIdle, fiscalConfigKey, fiscalEndpoint, fiscalReceiptXml, fiscalXml, fiscalXReportXml, fiscalZReportXml, isFiscalModeActive, parseFiscalReply, readFiscalConfig, sendFiscalCommand, sendFiscalReceipt, sendFiscalZReport } from "./epson-fiscal";
 
 const config = { ip: "192.168.1.50", https: true, operator: 1, department: 1, auto: false };
 afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); });
@@ -107,6 +107,12 @@ describe("Epson FP-81II RT separata dalla cucina", () => {
     await expect(sendFiscalReceipt(config, order, "card", true)).resolves.toEqual({ status: "0", info: {} });
     expect(request).toHaveBeenCalledTimes(2);
     expect(request).toHaveBeenLastCalledWith(fiscalEndpoint(config, true), expect.objectContaining({ body: fiscalReceiptXml(order, "card", 1, 1) }));
+  });
+  it("il Rapporto X è una lettura: non contiene mai il comando di chiusura Z", () => {
+    const xml = fiscalXReportXml(1);
+    expect(xml).toContain('<printXReport operator="1" />');
+    expect(xml).not.toContain("printZReport");
+    expect(() => fiscalXReportXml(0)).toThrow();
   });
   it("genera il comando XML del Rapporto Z e rifiuta operatori non validi", () => {
     const xml = fiscalZReportXml(1);

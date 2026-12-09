@@ -7,6 +7,7 @@ import { hasVenueTotem } from '@/lib/license';
 import { formatOrderNumber, RESET_ORDER_NUMBER } from '@/lib/order-number';
 import { computeReorderReport, extractOrderSoldLines, extractPaidCashLines, OPEN_TOTEM_WINDOW_MS, type ReorderCatalogCategory, type ReorderCatalogProduct, type ReorderReport } from '@/lib/reorder-report';
 import { receiptVoidFromRow, type ReceiptVoid } from '@/lib/cash-receipt-void';
+import { cleanCashFiscalStatus, nextCashFiscalStatus, type CashFiscalStatus } from '@/lib/cash-fiscal-status';
 
 const cleanTabDiscountType = (v: unknown): CashDiscountType =>
   v === 'ten_for_one' || v === 'percent' || v === 'amount' ? v : 'none';
@@ -734,6 +735,27 @@ export const payCashTab = createServerFn({ method: 'POST' })
    } satisfies CashPaymentResult;
  });
 
+export const setCashPaymentFiscal = createServerFn({ method: 'POST' })
+  .inputValidator((d: { paymentId: string; status: CashFiscalStatus; document?: string }) => {
+    if (!/^[0-9a-f-]{36}$/i.test(String(d?.paymentId ?? ''))) throw new Error('Incasso non valido.');
+    const status = cleanCashFiscalStatus(d.status);
+    if (!status) throw new Error('Stato scontrino non valido.');
+    return { paymentId: d.paymentId, status, document: String(d.document ?? '').slice(0, 60) };
+  })
+  .handler(async ({ data }) => {
+    const db = await cashDb();
+    const current = await db.from('cash_payments').select('id,fiscal_status').eq('id', data.paymentId).maybeSingle();
+    if (current.error || !current.data) throw new Error('Incasso non trovato.');
+    const status = nextCashFiscalStatus(cleanCashFiscalStatus(current.data.fiscal_status), data.status);
+    if (status !== data.status) return { status };
+    const { error } = await db.from('cash_payments').update({
+      fiscal_status: status,
+      ...(status === 'emitted' ? { fiscal_document: data.document || null, fiscal_at: new Date().toISOString() } : {}),
+    }).eq('id', data.paymentId);
+    if (error) throw new Error('Stato dello scontrino non salvato.');
+    return { status };
+  });
+
 export type CashSoldEntry = {
   id: string;
   kind: 'payment' | 'order';
@@ -747,6 +769,8 @@ export type CashSoldEntry = {
   paidAt: string;
   items: CashLine[];
   voided?: ReceiptVoid | null;
+  fiscalStatus?: CashFiscalStatus | null;
+  fiscalDocument?: string;
 };
 
 const validateIsoRange = (d: { fromIso: string; toIso: string }) => {
@@ -763,7 +787,7 @@ export const cashSoldHistory = createServerFn({ method: 'GET' })
   .handler(async ({ data }): Promise<CashSoldEntry[]> => {
     const db = await backOfficeCashDb();
     const [paymentsRes, ordersRes] = await Promise.all([
-      db.from('cash_payments').select('id,tab_id,amount,subtotal,discount,fee,method,split_mode,note,lines,created_at').gte('created_at', data.fromIso).lte('created_at', data.toIso).order('created_at', { ascending: false }).limit(500),
+      db.from('cash_payments').select('id,tab_id,amount,subtotal,discount,fee,method,split_mode,note,lines,created_at,fiscal_status,fiscal_document').gte('created_at', data.fromIso).lte('created_at', data.toIso).order('created_at', { ascending: false }).limit(500),
       db.from('orders').select('id,order_number,dine_option,items,total,discount,payment_method,paid_at,created_at').not('paid_at', 'is', null).neq('status', 'cancelled').gte('paid_at', data.fromIso).lte('paid_at', data.toIso).order('paid_at', { ascending: false }).limit(500),
     ]);
     if (paymentsRes.error || ordersRes.error) throw new Error('Impossibile leggere la cronologia venduti.');
@@ -810,6 +834,8 @@ export const cashSoldHistory = createServerFn({ method: 'GET' })
         paidAt: p.created_at,
         items,
         voided: voidByPayment.get(p.id) ?? null,
+        fiscalStatus: cleanCashFiscalStatus(p.fiscal_status),
+        fiscalDocument: String(p.fiscal_document ?? ''),
       };
     });
 

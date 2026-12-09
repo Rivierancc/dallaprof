@@ -603,6 +603,13 @@
       "when": 1796633251984,
       "tag": "0085_cash_tabs_invoice_client",
       "breakpoints": true
+    },
+    {
+      "idx": 86,
+      "version": "7",
+      "when": 1796825152924,
+      "tag": "0086_cash_payments_fiscal_status",
+      "breakpoints": true
     }
   ]
 }

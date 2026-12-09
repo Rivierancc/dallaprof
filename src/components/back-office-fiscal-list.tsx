@@ -8,7 +8,7 @@ import {
   fiscalConfigKey,
   fiscalExtrasKey,
   sendFiscalCommand,
-  sendFiscalZReport,
+  sendFiscalXReport, sendFiscalZReport,
   type ExtraFiscalPrinter,
   type FiscalConfig,
   type FiscalReply,
@@ -68,6 +68,19 @@ function FiscalCard({
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Errore di collegamento con la stampante fiscale.");
+    } finally { inFlight.current = false; setBusy(false); }
+  };
+
+  const runXReport = async () => {
+    if (inFlight.current) return;
+    inFlight.current = true; setBusy(true); setError(""); setMessage(""); setConfirm(false); setConfirmZ(false);
+    try {
+      await verifyStaff();
+      const secure = typeof window !== "undefined" && window.location.protocol === "https:";
+      await sendFiscalXReport({ ...cfg, ip: cfg.ip.trim() }, secure);
+      setMessage("Rapporto X stampato: è una lettura dei totali di oggi, non chiude e non azzera nulla.");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Errore durante la lettura (Rapporto X).");
     } finally { inFlight.current = false; setBusy(false); }
   };
 
@@ -227,6 +240,9 @@ function FiscalCard({
             <Button size="sm" variant="ghost" onClick={() => setConfirm(false)}>Annulla</Button>
           </>
         )}
+        <Button size="sm" variant="outline" disabled={busy || !cfg.ip.trim()} onClick={() => void runXReport()}>
+          <FileCheck2 size={15} />Rapporto X (lettura senza azzeramento)
+        </Button>
         {!confirmZ && (
           <Button size="sm" variant="destructive" disabled={busy || !cfg.ip.trim()} onClick={() => { setConfirmZ(true); setConfirm(false); setMessage(""); setError(""); }}>
             <FileCheck2 size={15} />Chiusura fiscale giornaliera (Rapporto Z)

@@ -133,6 +133,11 @@ export function fiscalZReportXml(operator: number) {
   return `<?xml version="1.0" encoding="utf-8"?><s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body><printerFiscalReport><printZReport operator="${operator}" timeout="60000" /></printerFiscalReport></s:Body></s:Envelope>`;
 }
 
+export function fiscalXReportXml(operator: number) {
+  if (!Number.isInteger(operator) || operator < 1 || operator > 12) throw new Error("Operatore non valido");
+  return `<?xml version="1.0" encoding="utf-8"?><s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body><printerFiscalReport><printXReport operator="${operator}" /></printerFiscalReport></s:Body></s:Envelope>`;
+}
+
 export function fiscalVoidXml(reference: FiscalReference, operator: number) {
   if (!Number.isInteger(operator) || operator < 1 || operator > 12) throw new Error("Operatore non valido");
   const ref = cleanFiscalReference(reference);
@@ -202,6 +207,13 @@ export async function sendFiscalZReport(config: FiscalConfig, securePage: boolea
   const body = fiscalZReportXml(config.operator);
   assertFiscalIdle(await sendFiscalCommand(config, "basic-status", securePage));
   return postFiscalXml(url, body, 65000);
+}
+
+export async function sendFiscalXReport(config: FiscalConfig, securePage: boolean): Promise<FiscalReply> {
+  const url = fiscalEndpoint(config, securePage, 30000);
+  const body = fiscalXReportXml(config.operator);
+  assertFiscalIdle(await sendFiscalCommand(config, "basic-status", securePage));
+  return postFiscalXml(url, body, 35000);
 }
 
 export async function sendFiscalVoid(config: FiscalConfig, reference: FiscalReference, securePage: boolean): Promise<FiscalReply> {

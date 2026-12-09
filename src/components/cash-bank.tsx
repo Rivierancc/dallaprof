@@ -6,7 +6,7 @@ import { browserSlug } from '@/lib/venue';
 import { Link, useBlocker, useNavigate } from '@tanstack/react-router';
 import { Archive, AlertTriangle, CalendarDays, ChevronLeft, ChevronRight, Settings, Plus, Minus, Trash2, Split, X, Search, Maximize, ReceiptText, FileText, FolderOpen, ShoppingBag, Store, Utensils, Wallet, Printer, Monitor, ChefHat, Building2, Lock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { archiveCashTab, cashData, deleteCashTab, openTotemOrder, payCashTab, saveCashTab, sendCashTabToKitchen } from '@/lib/cash-bank.functions';
+import { archiveCashTab, cashData, deleteCashTab, openTotemOrder, payCashTab, saveCashTab, sendCashTabToKitchen, setCashPaymentFiscal } from '@/lib/cash-bank.functions';
 import { canDeleteCashTab, cashDirectDeliveryPayload, cashIsTotemTab, cashKitchenButtonLabel, cashLeaveAction, cashLineNotes, cashMethodLabel, cashPayButtonLabel, cashReference, cashTotal, defaultCategoryColor, OFFERS_CATEGORY, pageProducts, splitCashLine, type CashLine, type CashTab } from '@/lib/cash-bank';
 import { formatOrderNumber } from '@/lib/order-number';
 import { tabPaidAmount, tabRemainingAmount } from '@/lib/cash-payment';
@@ -23,7 +23,8 @@ import { customTitleFor } from '@/lib/customer';
 import { isCombo, menuName } from '@/lib/options';
 import { cashQueryOptions } from '@/lib/cash-bank-query';
 import { loadPrinter, printCashReceipt, printTicket, resolvePrinters, type CashReceipt } from '@/lib/epson';
-import { FISCAL_CONFIG_EVENT, fiscalConfigKey, isFiscalModeActive, readFiscalConfig } from '@/lib/epson-fiscal';
+import { FISCAL_CONFIG_EVENT, fiscalConfigKey, isFiscalModeActive, readFiscalConfig, type FiscalOrderInput } from '@/lib/epson-fiscal';
+import { fiscalDocumentLabel } from '@/lib/cash-fiscal-status';
 import { emitFiscalReceiptSafe, verifyAndRetryFiscalReceipt, type PendingFiscalReceipt } from '@/lib/fiscal-retry';
 import { FiscalRetryBanner } from '@/components/fiscal-retry-banner';
 import {
@@ -63,6 +64,7 @@ export function CashBank({ name }: { name: string }) {
  const allProducts = [...baseMenu.products, ...deliverooMenu.products, ...justeatMenu.products];
  const qc = useQueryClient();
  const saveTab = useServerFn(saveCashTab); const refresh = useServerFn(cashData);
+ const markFiscal = useServerFn(setCashPaymentFiscal);
  const archive = useServerFn(archiveCashTab); const [archiveConfirm, setArchiveConfirm] = useState(false);
  const removeTab = useServerFn(deleteCashTab); const [deleteConfirm, setDeleteConfirm] = useState(false);
  const payTab = useServerFn(payCashTab); const openTotem = useServerFn(openTotemOrder); const sendKitchen = useServerFn(sendCashTabToKitchen);
@@ -318,6 +320,19 @@ const payButtonAmount = hasTabDiscount ? unpaidPricing.total : unpaid;
  const submitPayment = async (payload: CashPaySubmit) => {
    await executePayment(draftRef.current.id, draftRef.current.revision, payload, lines, total, draftRef.current.label, customerNumber);
  };
+/* Emissione fiscale dopo un incasso già registrato: un errore della stampante non annulla mai il pagamento, resta da riprovare. */
+const emitAfterSettlement = async (order: FiscalOrderInput, method: 'cash' | 'card', reference: string, paymentId?: string): Promise<{ attempted: boolean; ok: boolean; error: string }> => {
+  if (typeof window === 'undefined' || !(order.total > 0)) return { attempted: false, ok: false, error: '' };
+  const fiscalCfg = readFiscalConfig(localStorage.getItem(fiscalConfigKey(window.location.pathname)));
+  if (!fiscalCfg.auto || !fiscalCfg.ip) return { attempted: false, ok: false, error: '' };
+  const attempt = await emitFiscalReceiptSafe(fiscalCfg, order, method, window.location.protocol === 'https:', reference);
+  if (paymentId) {
+    void markFiscal({ data: { paymentId, status: attempt.ok ? 'emitted' : 'failed', ...(attempt.ok ? { document: fiscalDocumentLabel(attempt.reply) } : {}) } }).catch(() => undefined);
+  }
+  if (attempt.ok) { setPendingFiscal(null); return { attempted: true, ok: true, error: '' }; }
+  setPendingFiscal(paymentId ? { ...attempt.pending, paymentId } : attempt.pending);
+  return { attempted: true, ok: false, error: attempt.pending.error };
+};
  const executePayment = async (
    targetId: string,
    targetRevision: number,
@@ -365,31 +380,16 @@ const payButtonAmount = hasTabDiscount ? unpaidPricing.total : unpaid;
      } else if (result.alreadyInKitchen) {
        statusParts.push('Conto saldato (comanda già in Cucina)');
      }
-     let emittedFiscal = false;
-    const baseRef = cashReference(targetLabel, targetCustomerNumber ?? data.nextNumber);
-     if (typeof window !== 'undefined' && result.amount > 0) {
-       const fiscalCfg = readFiscalConfig(localStorage.getItem(fiscalConfigKey(window.location.pathname)));
-       if (fiscalCfg.auto && fiscalCfg.ip) {
-        const attempt = await emitFiscalReceiptSafe(
-          fiscalCfg,
-          {
-            items: result.lines.map(r => ({ name: r.name, price: r.free ? 0 : r.price, qty: r.qty })),
-            total: result.amount,
-          },
-          result.method === 'contanti' ? 'cash' : 'card',
-          window.location.protocol === 'https:',
-          baseRef,
-        );
-        if (attempt.ok) {
-           emittedFiscal = true;
-          setPendingFiscal(null);
-           statusParts.push('Scontrino fiscale emesso');
-        } else {
-          setPendingFiscal(attempt.pending);
-          statusParts.push(`⚠ Scontrino fiscale non emesso: ${attempt.pending.error} (pagamento comunque registrato)`);
-         }
-       }
-     }
+     const baseRef = cashReference(targetLabel, targetCustomerNumber ?? data.nextNumber);
+     const fiscal = await emitAfterSettlement(
+       { items: result.lines.map(r => ({ name: r.name, price: r.free ? 0 : r.price, qty: r.qty })), total: result.amount },
+       result.method === 'contanti' ? 'cash' : 'card',
+       baseRef,
+       result.paymentId,
+     );
+     const emittedFiscal = fiscal.ok;
+     if (fiscal.ok) statusParts.push('Scontrino fiscale emesso');
+     else if (fiscal.attempted) statusParts.push(`⚠ Scontrino fiscale non emesso: ${fiscal.error} (pagamento registrato: puoi emetterlo dopo da Back Office → Ordini chiusi)`);
      setFiscalEmitted(emittedFiscal);
      const nextStatus = statusParts.join(' · ');
      setReceipt({
@@ -547,29 +547,19 @@ const payButtonAmount = hasTabDiscount ? unpaidPricing.total : unpaid;
      await qc.invalidateQueries({ queryKey: ['sala'] });
      const tableLabel = /^\d+$/.test(tab.label) ? `Tavolo ${tab.label}` : tab.label;
      const notes = [`${tableLabel} incassato (${method === 'cash' ? 'Contanti' : 'Carta'})`];
-     if (typeof window !== 'undefined' && tab.total > 0) {
-       const fiscalCfg = readFiscalConfig(localStorage.getItem(fiscalConfigKey(window.location.pathname)));
-       if (fiscalCfg.auto && fiscalCfg.ip) {
-        const fiscalItems = [
-          ...tab.orders.flatMap(o => o.items).map(i => ({ name: i.name, price: i.price, qty: i.qty })),
-          ...(tab.covers > 0 && tab.cover_price > 0 ? [{ name: 'Coperto', price: tab.cover_price, qty: tab.covers }] : []),
-        ];
-        const attempt = await emitFiscalReceiptSafe(
-          fiscalCfg,
-          { items: fiscalItems, total: tab.total },
-          method,
-          window.location.protocol === 'https:',
-          tableLabel,
-        );
-        if (attempt.ok) {
-          setPendingFiscal(null);
-           notes.push('Scontrino fiscale emesso');
-        } else {
-          setPendingFiscal(attempt.pending);
-          notes.push(`⚠ Scontrino fiscale non emesso: ${attempt.pending.error} (tavolo comunque chiuso)`);
-         }
-       }
-     }
+     const fiscal = await emitAfterSettlement(
+       {
+         items: [
+           ...tab.orders.flatMap(o => o.items).map(i => ({ name: i.name, price: i.price, qty: i.qty })),
+           ...(tab.covers > 0 && tab.cover_price > 0 ? [{ name: 'Coperto', price: tab.cover_price, qty: tab.covers }] : []),
+         ],
+         total: tab.total,
+       },
+       method,
+       tableLabel,
+     );
+     if (fiscal.ok) notes.push('Scontrino fiscale emesso');
+     else if (fiscal.attempted) notes.push(`⚠ Scontrino fiscale non emesso: ${fiscal.error} (tavolo comunque chiuso)`);
      setSalaNotice(notes.join(' · '));
    } catch (err) {
      setSalaNotice(err instanceof Error ? err.message : 'Chiusura tavolo non riuscita.');
@@ -588,6 +578,7 @@ const handleRetryFiscal = async (confirmedNotPrinted = false) => {
   try {
     const res = await verifyAndRetryFiscalReceipt(fiscalCfg, pendingFiscal, window.location.protocol === 'https:', { confirmedNotPrinted });
     if (res.outcome === 'emitted' || res.outcome === 'already_emitted') {
+      if (pendingFiscal.paymentId) void markFiscal({ data: { paymentId: pendingFiscal.paymentId, status: 'emitted', ...(res.outcome === 'emitted' ? { document: fiscalDocumentLabel(res.reply) } : { document: `doc. ${res.receiptNumber}` }) } }).catch(() => undefined);
       setPendingFiscal(null);
       setFiscalEmitted(true);
       setMessage(res.message);
@@ -609,6 +600,7 @@ const fiscalBanner = pendingFiscal ? (
     busy={retryingFiscal}
     onVerifyRetry={() => void handleRetryFiscal(false)}
     onConfirmAlreadyPrinted={() => {
+      if (pendingFiscal.paymentId) void markFiscal({ data: { paymentId: pendingFiscal.paymentId, status: 'emitted' } }).catch(() => undefined);
       setPendingFiscal(null);
       setFiscalEmitted(true);
       setMessage('Scontrino fiscale confermato come già emesso (nessun duplicato inviato).');

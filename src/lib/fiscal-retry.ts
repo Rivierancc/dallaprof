@@ -18,6 +18,7 @@ export type PendingFiscalReceipt = {
   beforeReceiptNumber: string | null;
   error: string;
   needsManualConfirm?: boolean;
+  paymentId?: string;
 };
 
 export type FiscalEmitAttempt =

@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
-import { ArrowLeft, Ban, Monitor, Printer, ReceiptText, Search, Store, Trash2 } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Ban, CircleCheck, Monitor, Printer, ReceiptText, Search, Store, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { cashArchivedHistory, cashSoldHistory, deleteCashTab, type CashArchivedEntry, type CashSoldEntry } from '@/lib/cash-bank.functions';
+import { cashArchivedHistory, cashSoldHistory, deleteCashTab, setCashPaymentFiscal, type CashArchivedEntry, type CashSoldEntry } from '@/lib/cash-bank.functions';
 import { cashQueryOptions } from '@/lib/cash-bank-query';
 import { cashLineNotes, cashMethodLabel } from '@/lib/cash-bank';
 import { localDayIsoRange, ymdOf } from '@/lib/reorder-report';
@@ -14,6 +14,9 @@ import type { CashReceipt } from '@/lib/epson';
 import { CashDeleteSlide } from '@/components/cash-delete-slide';
 import { CashVoidModal } from '@/components/cash-void-modal';
 import { netHistoryAmount } from '@/lib/cash-receipt-void';
+import { fiscalConfigKey, isFiscalModeActive, readFiscalConfig } from '@/lib/epson-fiscal';
+import { emitFiscalReceiptSafe } from '@/lib/fiscal-retry';
+import { canEmitFiscalLater, fiscalDocumentLabel } from '@/lib/cash-fiscal-status';
 
 type Preset = 'today' | 'yesterday' | 'week' | 'custom';
 type HistoryView = 'paid' | 'archived';
@@ -56,6 +59,9 @@ export function CashSoldHistory({
   const [notice, setNotice] = useState('');
   const qc = useQueryClient();
   const removeTab = useServerFn(deleteCashTab);
+  const markFiscal = useServerFn(setCashPaymentFiscal);
+  const [fiscalTarget, setFiscalTarget] = useState<string | null>(null);
+  const [fiscalBusy, setFiscalBusy] = useState(false);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -143,6 +149,41 @@ export function CashSoldHistory({
       });
     } finally {
       setPrinting(false);
+    }
+  };
+
+  const emitFiscalLater = async (entry: CashSoldEntry) => {
+    if (fiscalBusy || !canEmitFiscalLater(entry)) return;
+    const cfg = readFiscalConfig(localStorage.getItem(fiscalConfigKey(window.location.pathname)));
+    if (!isFiscalModeActive(cfg)) {
+      setFiscalTarget(null);
+      setNotice('Su questo dispositivo la modalità fiscale non è attiva: attivala in Stampanti & Fiscale prima di emettere lo scontrino.');
+      return;
+    }
+    setFiscalBusy(true);
+    try {
+      const attempt = await emitFiscalReceiptSafe(
+        cfg,
+        { items: entry.items.map(l => ({ name: l.name, price: l.free ? 0 : l.price, qty: l.qty })), total: entry.amount },
+        entry.method === 'contanti' ? 'cash' : 'card',
+        window.location.protocol === 'https:',
+        entry.reference,
+      );
+      if (attempt.ok) {
+        await markFiscal({ data: { paymentId: entry.id, status: 'emitted', document: fiscalDocumentLabel(attempt.reply) } });
+        setNotice(`Scontrino fiscale emesso per ${entry.reference} (${euro(entry.amount)}).`);
+      } else {
+        await markFiscal({ data: { paymentId: entry.id, status: 'failed' } }).catch(() => undefined);
+        setNotice(attempt.pending.stage === 'post_send'
+          ? `Scontrino non confermato dalla stampante: ${attempt.pending.error} Controlla il rotolo prima di riprovare, per non emetterne due.`
+          : `Scontrino fiscale non emesso: ${attempt.pending.error}`);
+      }
+      await qc.invalidateQueries({ queryKey: ['cash-sold-history'] });
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : 'Scontrino fiscale non emesso.');
+    } finally {
+      setFiscalBusy(false);
+      setFiscalTarget(null);
     }
   };
 
@@ -262,6 +303,16 @@ export function CashSoldHistory({
                           <Ban size={12} />Annullo in attesa
                         </span>
                       )}
+                      {entry.fiscalStatus === 'failed' && !entry.voided && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-destructive/15 px-2.5 py-0.5 text-xs font-bold text-destructive">
+                          <AlertTriangle size={12} />Scontrino fiscale non emesso
+                        </span>
+                      )}
+                      {entry.fiscalStatus === 'emitted' && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-success/15 px-2.5 py-0.5 text-xs font-bold text-success">
+                          <CircleCheck size={12} />Scontrino fiscale emesso{entry.fiscalDocument ? ` · ${entry.fiscalDocument}` : ''}
+                        </span>
+                      )}
                     </div>
                     <h2 className="text-xl font-bold">{entry.reference}</h2>
                     <p className="mt-1 text-sm text-muted-foreground">
@@ -305,6 +356,24 @@ export function CashSoldHistory({
                     {entry.voided.evidence ? ` (${entry.voided.evidence})` : ''}
                   </div>
                 )}
+
+                {canEmitFiscalLater(entry) && (fiscalTarget === entry.id ? (
+                  <div role="alertdialog" aria-label="Conferma emissione scontrino fiscale" className="rounded-lg border-2 border-destructive/60 bg-destructive/5 p-3 space-y-2">
+                    <p className="text-sm font-bold">Emettere ora lo scontrino fiscale da {euro(entry.amount)}?</p>
+                    <p className="text-xs text-muted-foreground">Fallo solo se per questo incasso non è già uscito: uno scontrino fiscale emesso non si può cancellare, solo annullare.</p>
+                    <div className="flex flex-wrap gap-2">
+                      <Button size="sm" variant="destructive" disabled={fiscalBusy} onClick={() => void emitFiscalLater(entry)}>
+                        {fiscalBusy ? 'Invio alla stampante…' : 'Conferma emissione'}
+                      </Button>
+                      <Button size="sm" variant="outline" disabled={fiscalBusy} onClick={() => setFiscalTarget(null)}>Annulla</Button>
+                    </div>
+                  </div>
+                ) : (
+                  <Button className="cash-open-select w-full" disabled={fiscalBusy} onClick={() => setFiscalTarget(entry.id)}>
+                    <span>Emetti scontrino fiscale</span>
+                    <ReceiptText size={18} />
+                  </Button>
+                ))}
 
                 <div className="flex flex-wrap gap-2">
                   <Button variant="outline" disabled={printing} className="cash-open-select flex-1" onClick={() => void handlePrint(entry)}>

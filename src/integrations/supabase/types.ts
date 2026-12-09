@@ -110,6 +110,9 @@ export type Database = {
           created_at: string
           discount: number
           fee: number
+          fiscal_at: string | null
+          fiscal_document: string | null
+          fiscal_status: string | null
           id: string
           lines: NonNullable<Json>
           method: string
@@ -125,6 +128,9 @@ export type Database = {
           created_at?: string
           discount?: number
           fee?: number
+          fiscal_at?: string | null
+          fiscal_document?: string | null
+          fiscal_status?: string | null
           id?: string
           lines?: NonNullable<Json>
           method: string
@@ -139,6 +145,9 @@ export type Database = {
           created_at?: string
           discount?: number
           fee?: number
+          fiscal_at?: string | null
+          fiscal_document?: string | null
+          fiscal_status?: string | null
           id?: string
           lines?: NonNullable<Json>
           method?: string
