@@ -44,6 +44,7 @@ export function CashCloseModal({
   const [summary, setSummary] = useState<OpenAccountsSummary | null>(null);
   const [fiscalCfg, setFiscalCfg] = useState<FiscalConfig>(DEFAULT_FISCAL_CONFIG);
   const [resetOrderNumber, setResetOrderNumber] = useState(true);
+  const [skipFiscal, setSkipFiscal] = useState(false);
   const [checking, setChecking] = useState(true);
   const [closing, setClosing] = useState(false);
   const [step, setStep] = useState('');
@@ -74,6 +75,8 @@ export function CashCloseModal({
 
   const fiscalActive = isFiscalModeActive(fiscalCfg);
   const hasOpen = (summary?.totalOpen ?? 0) > 0;
+  // Più postazioni condividono un solo registratore: il Rapporto Z si fa una volta sola.
+  const runFiscalClose = fiscalActive && !skipFiscal;
   const showTotemReset = Boolean(summary?.hasTotem);
 
   const confirmClose = async () => {
@@ -88,7 +91,7 @@ export function CashCloseModal({
         return;
       }
 
-      if (fiscalActive) {
+      if (runFiscalClose) {
         setStep('Chiusura fiscale giornaliera (Rapporto Z) in corso sulla stampante RT…');
         if (verifyStaff) {
           await verifyStaff();
@@ -191,8 +194,17 @@ export function CashCloseModal({
         )}
 
         {!checking && !hasOpen && summary && (
-          <div className={`space-y-2 rounded-xl border-2 p-4 ${fiscalActive ? 'border-destructive/60 bg-destructive/5' : 'border-accent bg-accent/15'}`}>
-            {fiscalActive ? (
+          <div className={`space-y-2 rounded-xl border-2 p-4 ${runFiscalClose ? 'border-destructive/60 bg-destructive/5' : 'border-accent bg-accent/15'}`}>
+            {fiscalActive && skipFiscal ? (
+              <>
+                <p className="flex items-center gap-2 text-base font-extrabold text-foreground">
+                  <Lock size={20} />Chiusura della sola cassa, senza Rapporto Z
+                </p>
+                <p className="text-sm text-foreground">
+                  Tutti i conti risultano chiusi. Confermando, <strong>non</strong> verrà inviato nulla al registratore fiscale RT: la cassa passerà subito allo stato <strong>«Cassa chiusa»</strong>. La chiusura fiscale giornaliera resta da fare una sola volta, da un’altra postazione o da Stampanti &amp; Fiscale.
+                </p>
+              </>
+            ) : fiscalActive ? (
               <>
                 <p className="flex items-center gap-2 text-base font-extrabold text-destructive">
                   <FileCheck2 size={20} />Chiusura Fiscale Agenzia delle Entrate (Rapporto Z)
@@ -217,6 +229,24 @@ export function CashCloseModal({
               </p>
             )}
           </div>
+        )}
+
+        {!checking && !hasOpen && summary && fiscalActive && (
+          <label className="flex cursor-pointer items-start gap-3 rounded-xl border bg-background p-3.5 text-sm">
+            <input
+              type="checkbox"
+              checked={skipFiscal}
+              disabled={closing}
+              onChange={(e) => setSkipFiscal(e.target.checked)}
+              className="mt-0.5 size-5 shrink-0 accent-primary"
+            />
+            <span className="space-y-0.5">
+              <strong className="block text-foreground">Chiudi solo la cassa, senza chiusura fiscale (Rapporto Z)</strong>
+              <span className="block text-xs text-muted-foreground">
+                Metti la spunta se la chiusura fiscale è già stata fatta oppure verrà fatta da un’altra postazione.
+              </span>
+            </span>
+          </label>
         )}
 
         {!checking && !hasOpen && summary && showTotemReset && (
@@ -247,9 +277,11 @@ export function CashCloseModal({
               <Lock size={17} />
               {closing
                 ? 'Chiusura in corso…'
-                : fiscalActive
+                : runFiscalClose
                   ? 'Avvia Chiusura Fiscale e Chiudi cassa'
-                  : 'Chiudi cassa (Modalità Demo)'}
+                  : fiscalActive
+                    ? 'Chiudi cassa senza chiusura fiscale'
+                    : 'Chiudi cassa (Modalità Demo)'}
             </Button>
           )}
         </div>

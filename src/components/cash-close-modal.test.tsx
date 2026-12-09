@@ -113,6 +113,46 @@ describe("Chiusura cassa nel Back Office", () => {
     expect(lockSession).toHaveBeenCalledTimes(1);
   });
 
+  it("chiude la cassa senza Rapporto Z in modalità fiscale quando si sceglie di saltare la chiusura fiscale", async () => {
+    const runZ = vi.fn();
+    const lockSession = vi.fn().mockResolvedValue(undefined);
+    const afterClosed = vi.fn().mockResolvedValue(undefined);
+
+    render(
+      <CashCloseModal
+        onClose={vi.fn()}
+        fetchOpenAccounts={async () => ({ cashTabsCount: 0, salaTabsCount: 0, totalOpen: 0, sampleLabels: [] })}
+        readFiscal={() => ({ ...DEFAULT_FISCAL_CONFIG, ip: "192.168.1.253", auto: true })}
+        verifyStaff={async () => {}}
+        runZReport={runZ}
+        onLockSession={lockSession}
+        onAfterClosed={afterClosed}
+      />,
+    );
+
+    const skip = await screen.findByRole("checkbox", { name: /senza chiusura fiscale/i }) as HTMLInputElement;
+    expect(skip.checked).toBe(false);
+    fireEvent.click(skip);
+    expect(screen.queryByRole("button", { name: "Avvia Chiusura Fiscale e Chiudi cassa" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Chiudi cassa senza chiusura fiscale" }));
+
+    await waitFor(() => expect(afterClosed).toHaveBeenCalledTimes(1));
+    expect(runZ).not.toHaveBeenCalled();
+    expect(lockSession).toHaveBeenCalledTimes(1);
+  });
+
+  it("non propone di saltare la chiusura fiscale in modalità demo", async () => {
+    render(
+      <CashCloseModal
+        onClose={vi.fn()}
+        fetchOpenAccounts={async () => ({ cashTabsCount: 0, salaTabsCount: 0, totalOpen: 0, sampleLabels: [] })}
+        readFiscal={() => ({ ...DEFAULT_FISCAL_CONFIG, auto: false })}
+      />,
+    );
+    await screen.findByRole("button", { name: "Chiudi cassa (Modalità Demo)" });
+    expect(screen.queryByRole("checkbox", { name: /senza chiusura fiscale/i })).toBeNull();
+  });
+
   it("mostra la casella di azzeramento numerazione Totem solo nei locali con Totem attivo e rispetta la scelta", async () => {
     const lockSession = vi.fn().mockResolvedValue(undefined);
     const afterClosed = vi.fn().mockResolvedValue(undefined);
