@@ -97,7 +97,7 @@ export function CashBackOffice({ name, invoicesEnabled = false, showExpiries = f
 
   return (
     <div className="cash-bank bg-background text-foreground">
-      <header className="cash-header border-b bg-card print:hidden">
+      <header className="cash-header cash-bo-header border-b bg-card print:hidden">
         <div className="flex min-w-0 items-center gap-3">
           <span className="cash-brand-icon"><Building2 size={24} /></span>
           <div className="min-w-0">

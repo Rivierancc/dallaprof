@@ -684,13 +684,13 @@ const fiscalBanner = pendingFiscal ? (
   <header className="cash-header border-b bg-card">
     <div className="flex min-w-0 items-center gap-3"><Button variant="outline" size="icon" aria-label="Back Office e impostazioni" title="Back Office e impostazioni" className="cash-icon" onClick={() => setSettings(!settings)}><Settings size={20}/></Button><span className="cash-brand-icon">{channel === 'deliveroo' ? <DeliverooIcon size={24}/> : channel === 'justeat' ? <JustEatIcon size={24}/> : <Store size={24}/>}</span><div className="min-w-0"><h1 className="cash-brand-name">{name || 'Cassa'}</h1><p className="text-sm text-muted-foreground">{channel === 'deliveroo' ? 'Deliveroo' : channel === 'justeat' ? 'Just Eat' : 'Cassa'} <span className="ml-2 text-xs">· Incassi e scontrini</span></p></div></div>
     <div className="flex items-center gap-2">
+      <Button variant="outline" disabled={busy} onClick={() => void requestTab('new')} className="cash-command cash-command-new"><Plus size={22}/><span>Nuovo cliente</span></Button>
+      <Button variant="outline" disabled={busy} onClick={() => void openTabsList()} className="cash-command cash-command-orders"><FolderOpen size={22}/><span>Ordini aperti</span><span className="cash-count">{data.tabs.length + salaTabs.length}</span></Button>
       {([['qui', 'Qui'], ['asporto', 'Asporto']] as const).map(([value, text]) => {
         const selected = effectiveDelivery ? value === 'asporto' : dineOption === value;
         const isAsporto = value === 'asporto';
         return <Button key={value} aria-pressed={selected} disabled={effectiveDelivery} title={effectiveDelivery ? `Solo asporto · ${effectiveChannel === 'justeat' ? 'Just Eat' : 'Deliveroo'}` : text} variant={isAsporto ? 'outline' : selected ? 'default' : 'outline'} className={`cash-command${isAsporto ? ` cash-dine-asporto${selected ? ' cash-dine-asporto-active' : ''}` : ''}`} onClick={() => { setDineOption(value); setDirty(true); }}>{isAsporto ? <ShoppingBag size={22}/> : <Utensils size={22}/>}<span>{text}</span></Button>;
       })}
-      <Button variant="outline" disabled={busy} onClick={() => void openTabsList()} className="cash-command cash-command-orders"><FolderOpen size={22}/><span>Ordini aperti</span><span className="cash-count">{data.tabs.length + salaTabs.length}</span></Button>
-      <Button variant="outline" disabled={busy} onClick={() => void requestTab('new')} className="cash-command cash-command-new"><Plus size={22}/><span>Nuovo cliente</span></Button>
     </div>
   </header>
   {settings && <div className="cash-settings border-b bg-card">
