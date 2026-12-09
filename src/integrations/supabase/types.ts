@@ -1120,6 +1120,9 @@ export type Database = {
           closed_at: string | null
           cover_price: number
           covers: number
+          fiscal_at: string | null
+          fiscal_document: string | null
+          fiscal_status: string | null
           id: string
           label: string
           opened_at: string
@@ -1133,6 +1136,9 @@ export type Database = {
           closed_at?: string | null
           cover_price?: number
           covers?: number
+          fiscal_at?: string | null
+          fiscal_document?: string | null
+          fiscal_status?: string | null
           id?: string
           label: string
           opened_at?: string
@@ -1145,6 +1151,9 @@ export type Database = {
           closed_at?: string | null
           cover_price?: number
           covers?: number
+          fiscal_at?: string | null
+          fiscal_document?: string | null
+          fiscal_status?: string | null
           id?: string
           label?: string
           opened_at?: string

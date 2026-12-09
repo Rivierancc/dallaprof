@@ -66,7 +66,7 @@ export function CashVoidModal({
       const res = await prepareFn({
         data: {
           id: entry.id,
-          kind: entry.kind,
+          kind: entry.kind === 'payment' ? 'payment' : 'order',
           mode,
           reference,
           reason: reason.trim(),

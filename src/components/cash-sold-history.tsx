@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
-import { AlertTriangle, ArrowLeft, Ban, CircleCheck, Monitor, Printer, ReceiptText, Search, Store, Trash2 } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Ban, CircleCheck, Monitor, Printer, ReceiptText, Search, Store, Trash2, Utensils } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cashArchivedHistory, cashSoldHistory, deleteCashTab, setCashPaymentFiscal, type CashArchivedEntry, type CashSoldEntry } from '@/lib/cash-bank.functions';
 import { cashQueryOptions } from '@/lib/cash-bank-query';
@@ -170,10 +170,10 @@ export function CashSoldHistory({
         entry.reference,
       );
       if (attempt.ok) {
-        await markFiscal({ data: { paymentId: entry.id, status: 'emitted', document: fiscalDocumentLabel(attempt.reply) } });
+        await markFiscal({ data: { paymentId: entry.id, kind: entry.kind === 'table' ? 'table' : 'payment', status: 'emitted', document: fiscalDocumentLabel(attempt.reply) } });
         setNotice(`Scontrino fiscale emesso per ${entry.reference} (${euro(entry.amount)}).`);
       } else {
-        await markFiscal({ data: { paymentId: entry.id, status: 'failed' } }).catch(() => undefined);
+        await markFiscal({ data: { paymentId: entry.id, kind: entry.kind === 'table' ? 'table' : 'payment', status: 'failed' } }).catch(() => undefined);
         setNotice(attempt.pending.stage === 'post_send'
           ? `Scontrino non confermato dalla stampante: ${attempt.pending.error} Controlla il rotolo prima di riprovare, per non emetterne due.`
           : `Scontrino fiscale non emesso: ${attempt.pending.error}`);
@@ -279,15 +279,16 @@ export function CashSoldHistory({
               ? 'cash-open-card cash-open-card-justeat'
               : isDeliveroo
                 ? 'cash-open-card cash-open-card-deliveroo'
-                : entry.source === 'totem'
+                : entry.source === 'totem' || entry.source === 'sala'
                   ? 'cash-open-card cash-open-card-totem'
                   : 'cash-open-card cash-open-card-shop';
             return (
-              <article key={`${entry.source}-${entry.id}`} className={cardClass}>
+              <article key={`${entry.kind}-${entry.id}`} className={cardClass}>
                 <div className="cash-open-reference border-b">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       {entry.source === 'totem' && <span className="cash-totem-tag"><Monitor size={15} />Totem</span>}
+                      {entry.source === 'sala' && <span className="cash-totem-tag"><Utensils size={15} />Sala</span>}
                       {isDeliveroo && <span className="cash-delivery-tag"><DeliverooIcon size={15} />Deliveroo</span>}
                       {isJustEat && <span className="cash-justeat-tag"><JustEatIcon size={15} />Just Eat</span>}
                       {entry.source === 'banco' && !isDeliveroo && !isJustEat && (
@@ -380,7 +381,7 @@ export function CashSoldHistory({
                     <span>Ristampa ricevuta</span>
                     <Printer size={18} />
                   </Button>
-                  {!isVoided && (
+                  {!isVoided && entry.kind !== 'table' && (
                     <Button variant="outline" className="cash-open-select cash-delete-btn flex-1" onClick={() => setVoidTarget(entry)}>
                       <span>{isVoidPending ? 'Completa annullo' : 'Annulla scontrino'}</span>
                       <Ban size={18} />

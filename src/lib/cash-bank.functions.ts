@@ -7,7 +7,7 @@ import { hasVenueTotem } from '@/lib/license';
 import { formatOrderNumber, RESET_ORDER_NUMBER } from '@/lib/order-number';
 import { computeReorderReport, extractOrderSoldLines, extractPaidCashLines, OPEN_TOTEM_WINDOW_MS, type ReorderCatalogCategory, type ReorderCatalogProduct, type ReorderReport } from '@/lib/reorder-report';
 import { receiptVoidFromRow, type ReceiptVoid } from '@/lib/cash-receipt-void';
-import { cleanCashFiscalStatus, nextCashFiscalStatus, type CashFiscalStatus } from '@/lib/cash-fiscal-status';
+import { cleanCashFiscalStatus, cleanCashFiscalTarget, nextCashFiscalStatus, type CashFiscalStatus, type CashFiscalTarget } from '@/lib/cash-fiscal-status';
 
 const cleanTabDiscountType = (v: unknown): CashDiscountType =>
   v === 'ten_for_one' || v === 'percent' || v === 'amount' ? v : 'none';
@@ -736,14 +736,26 @@ export const payCashTab = createServerFn({ method: 'POST' })
  });
 
 export const setCashPaymentFiscal = createServerFn({ method: 'POST' })
-  .inputValidator((d: { paymentId: string; status: CashFiscalStatus; document?: string }) => {
+  .inputValidator((d: { paymentId: string; status: CashFiscalStatus; document?: string; kind?: CashFiscalTarget }) => {
     if (!/^[0-9a-f-]{36}$/i.test(String(d?.paymentId ?? ''))) throw new Error('Incasso non valido.');
     const status = cleanCashFiscalStatus(d.status);
     if (!status) throw new Error('Stato scontrino non valido.');
-    return { paymentId: d.paymentId, status, document: String(d.document ?? '').slice(0, 60) };
+    return { paymentId: d.paymentId, status, document: String(d.document ?? '').slice(0, 60), kind: cleanCashFiscalTarget(d.kind) };
   })
   .handler(async ({ data }) => {
     const db = await cashDb();
+    if (data.kind === 'table') {
+      const table = await db.from('restaurant_tabs').select('id,fiscal_status').eq('id', data.paymentId).not('closed_at', 'is', null).maybeSingle();
+      if (table.error || !table.data) throw new Error('Tavolo chiuso non trovato.');
+      const tableStatus = nextCashFiscalStatus(cleanCashFiscalStatus(table.data.fiscal_status), data.status);
+      if (tableStatus !== data.status) return { status: tableStatus };
+      const { error: tableError } = await db.from('restaurant_tabs').update({
+        fiscal_status: tableStatus,
+        ...(tableStatus === 'emitted' ? { fiscal_document: data.document || null, fiscal_at: new Date().toISOString() } : {}),
+      }).eq('id', data.paymentId);
+      if (tableError) throw new Error('Stato dello scontrino non salvato.');
+      return { status: tableStatus };
+    }
     const current = await db.from('cash_payments').select('id,fiscal_status').eq('id', data.paymentId).maybeSingle();
     if (current.error || !current.data) throw new Error('Incasso non trovato.');
     const status = nextCashFiscalStatus(cleanCashFiscalStatus(current.data.fiscal_status), data.status);
@@ -758,8 +770,8 @@ export const setCashPaymentFiscal = createServerFn({ method: 'POST' })
 
 export type CashSoldEntry = {
   id: string;
-  kind: 'payment' | 'order';
-  source: 'banco' | 'totem';
+  kind: 'payment' | 'order' | 'table';
+  source: 'banco' | 'totem' | 'sala';
   reference: string;
   dineOption: string;
   method: string;
@@ -786,11 +798,12 @@ export const cashSoldHistory = createServerFn({ method: 'GET' })
   .inputValidator(validateIsoRange)
   .handler(async ({ data }): Promise<CashSoldEntry[]> => {
     const db = await backOfficeCashDb();
-    const [paymentsRes, ordersRes] = await Promise.all([
+    const [paymentsRes, ordersRes, salaTabsRes] = await Promise.all([
       db.from('cash_payments').select('id,tab_id,amount,subtotal,discount,fee,method,split_mode,note,lines,created_at,fiscal_status,fiscal_document').gte('created_at', data.fromIso).lte('created_at', data.toIso).order('created_at', { ascending: false }).limit(500),
-      db.from('orders').select('id,order_number,dine_option,items,total,discount,payment_method,paid_at,created_at').not('paid_at', 'is', null).neq('status', 'cancelled').gte('paid_at', data.fromIso).lte('paid_at', data.toIso).order('paid_at', { ascending: false }).limit(500),
+      db.from('orders').select('id,order_number,dine_option,items,total,discount,payment_method,paid_at,created_at,tab_id').not('paid_at', 'is', null).neq('status', 'cancelled').gte('paid_at', data.fromIso).lte('paid_at', data.toIso).order('paid_at', { ascending: false }).limit(500),
+      db.from('restaurant_tabs').select('id,label,covers,cover_price,payment_method,total,closed_at,fiscal_status,fiscal_document').not('closed_at', 'is', null).gte('closed_at', data.fromIso).lte('closed_at', data.toIso).order('closed_at', { ascending: false }).limit(500),
     ]);
-    if (paymentsRes.error || ordersRes.error) throw new Error('Impossibile leggere la cronologia venduti.');
+    if (paymentsRes.error || ordersRes.error || salaTabsRes.error) throw new Error('Impossibile leggere la cronologia venduti.');
     const tabIds = [...new Set((paymentsRes.data ?? []).map(p => p.tab_id))];
     const tabsRes = tabIds.length
       ? await db.from('cash_tabs').select('id,order_id,source,label,customer_number,dine_option,items,discount_type,discount_value,fee,total').in('id', tabIds)
@@ -839,7 +852,44 @@ export const cashSoldHistory = createServerFn({ method: 'GET' })
       };
     });
 
-    const totemEntries: CashSoldEntry[] = (ordersRes.data ?? []).filter(o => !paidViaCashOrderIds.has(o.id)).map(o => ({
+    /* Tavoli chiusi dalla Sala: una sola vendita per tavolo (comande + coperto), come lo scontrino emesso alla chiusura.
+       Se una comanda del tavolo ha un annullo registrato, il tavolo resta diviso per comanda come prima. */
+    const salaOrders = new Map<string, NonNullable<typeof ordersRes.data>>();
+    for (const o of ordersRes.data ?? []) {
+      if (!o.tab_id || paidViaCashOrderIds.has(o.id)) continue;
+      salaOrders.set(o.tab_id, [...(salaOrders.get(o.tab_id) ?? []), o]);
+    }
+    const groupedOrderIds = new Set<string>();
+    const salaEntries: CashSoldEntry[] = [];
+    for (const t of salaTabsRes.data ?? []) {
+      const mine = [...(salaOrders.get(t.id) ?? [])].sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
+      const amount = Number(t.total ?? 0);
+      if (!(amount > 0) || mine.some(o => voidByOrder.has(o.id))) continue;
+      mine.forEach(o => groupedOrderIds.add(o.id));
+      const covers = Number(t.covers ?? 0);
+      const coverPrice = Number(t.cover_price ?? 0);
+      salaEntries.push({
+        id: t.id,
+        kind: 'table',
+        source: 'sala',
+        reference: /^\d+$/.test(t.label) ? `Tavolo ${t.label}` : t.label,
+        dineOption: 'qui',
+        method: t.payment_method === 'card' ? 'carta' : 'contanti',
+        amount,
+        discount: 0,
+        fee: 0,
+        paidAt: t.closed_at ?? new Date().toISOString(),
+        items: [
+          ...mine.flatMap(o => cashTotemTab({ ...o, items: Array.isArray(o.items) ? o.items : [] }).items),
+          ...(covers > 0 && coverPrice > 0 ? [{ id: `coperto-${t.id}`, productId: '', name: 'Coperto', price: coverPrice, qty: covers, note: '' }] : []),
+        ],
+        voided: null,
+        fiscalStatus: cleanCashFiscalStatus(t.fiscal_status),
+        fiscalDocument: String(t.fiscal_document ?? ''),
+      });
+    }
+
+    const totemEntries: CashSoldEntry[] = (ordersRes.data ?? []).filter(o => !paidViaCashOrderIds.has(o.id) && !groupedOrderIds.has(o.id)).map(o => ({
       id: o.id,
       kind: 'order',
       source: 'totem',
@@ -854,7 +904,7 @@ export const cashSoldHistory = createServerFn({ method: 'GET' })
       voided: voidByOrder.get(o.id) ?? null,
     }));
 
-    return [...bankEntries, ...totemEntries].sort((a, b) => Date.parse(b.paidAt) - Date.parse(a.paidAt));
+    return [...bankEntries, ...salaEntries, ...totemEntries].sort((a, b) => Date.parse(b.paidAt) - Date.parse(a.paidAt));
   });
 
 export type CashArchivedEntry = {

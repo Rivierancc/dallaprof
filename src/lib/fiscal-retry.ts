@@ -19,6 +19,8 @@ export type PendingFiscalReceipt = {
   error: string;
   needsManualConfirm?: boolean;
   paymentId?: string;
+  /** 'table' quando paymentId è un tavolo chiuso dalla Sala. */
+  paymentKind?: "payment" | "table";
 };
 
 export type FiscalEmitAttempt =

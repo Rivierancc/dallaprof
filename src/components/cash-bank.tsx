@@ -321,16 +321,16 @@ const payButtonAmount = hasTabDiscount ? unpaidPricing.total : unpaid;
    await executePayment(draftRef.current.id, draftRef.current.revision, payload, lines, total, draftRef.current.label, customerNumber);
  };
 /* Emissione fiscale dopo un incasso già registrato: un errore della stampante non annulla mai il pagamento, resta da riprovare. */
-const emitAfterSettlement = async (order: FiscalOrderInput, method: 'cash' | 'card', reference: string, paymentId?: string): Promise<{ attempted: boolean; ok: boolean; error: string }> => {
+const emitAfterSettlement = async (order: FiscalOrderInput, method: 'cash' | 'card', reference: string, paymentId?: string, paymentKind: 'payment' | 'table' = 'payment'): Promise<{ attempted: boolean; ok: boolean; error: string }> => {
   if (typeof window === 'undefined' || !(order.total > 0)) return { attempted: false, ok: false, error: '' };
   const fiscalCfg = readFiscalConfig(localStorage.getItem(fiscalConfigKey(window.location.pathname)));
   if (!fiscalCfg.auto || !fiscalCfg.ip) return { attempted: false, ok: false, error: '' };
   const attempt = await emitFiscalReceiptSafe(fiscalCfg, order, method, window.location.protocol === 'https:', reference);
   if (paymentId) {
-    void markFiscal({ data: { paymentId, status: attempt.ok ? 'emitted' : 'failed', ...(attempt.ok ? { document: fiscalDocumentLabel(attempt.reply) } : {}) } }).catch(() => undefined);
+    void markFiscal({ data: { paymentId, kind: paymentKind, status: attempt.ok ? 'emitted' : 'failed', ...(attempt.ok ? { document: fiscalDocumentLabel(attempt.reply) } : {}) } }).catch(() => undefined);
   }
   if (attempt.ok) { setPendingFiscal(null); return { attempted: true, ok: true, error: '' }; }
-  setPendingFiscal(paymentId ? { ...attempt.pending, paymentId } : attempt.pending);
+  setPendingFiscal(paymentId ? { ...attempt.pending, paymentId, paymentKind } : attempt.pending);
   return { attempted: true, ok: false, error: attempt.pending.error };
 };
  const executePayment = async (
@@ -557,9 +557,11 @@ const emitAfterSettlement = async (order: FiscalOrderInput, method: 'cash' | 'ca
        },
        method,
        tableLabel,
+       tab.id,
+       'table',
      );
      if (fiscal.ok) notes.push('Scontrino fiscale emesso');
-     else if (fiscal.attempted) notes.push(`⚠ Scontrino fiscale non emesso: ${fiscal.error} (tavolo comunque chiuso)`);
+     else if (fiscal.attempted) notes.push(`⚠ Scontrino fiscale non emesso: ${fiscal.error} (tavolo comunque chiuso: puoi emetterlo dopo da Back Office → Ordini chiusi)`);
      setSalaNotice(notes.join(' · '));
    } catch (err) {
      setSalaNotice(err instanceof Error ? err.message : 'Chiusura tavolo non riuscita.');
@@ -578,7 +580,7 @@ const handleRetryFiscal = async (confirmedNotPrinted = false) => {
   try {
     const res = await verifyAndRetryFiscalReceipt(fiscalCfg, pendingFiscal, window.location.protocol === 'https:', { confirmedNotPrinted });
     if (res.outcome === 'emitted' || res.outcome === 'already_emitted') {
-      if (pendingFiscal.paymentId) void markFiscal({ data: { paymentId: pendingFiscal.paymentId, status: 'emitted', ...(res.outcome === 'emitted' ? { document: fiscalDocumentLabel(res.reply) } : { document: `doc. ${res.receiptNumber}` }) } }).catch(() => undefined);
+      if (pendingFiscal.paymentId) void markFiscal({ data: { paymentId: pendingFiscal.paymentId, kind: pendingFiscal.paymentKind ?? 'payment', status: 'emitted', ...(res.outcome === 'emitted' ? { document: fiscalDocumentLabel(res.reply) } : { document: `doc. ${res.receiptNumber}` }) } }).catch(() => undefined);
       setPendingFiscal(null);
       setFiscalEmitted(true);
       setMessage(res.message);
@@ -600,7 +602,7 @@ const fiscalBanner = pendingFiscal ? (
     busy={retryingFiscal}
     onVerifyRetry={() => void handleRetryFiscal(false)}
     onConfirmAlreadyPrinted={() => {
-      if (pendingFiscal.paymentId) void markFiscal({ data: { paymentId: pendingFiscal.paymentId, status: 'emitted' } }).catch(() => undefined);
+      if (pendingFiscal.paymentId) void markFiscal({ data: { paymentId: pendingFiscal.paymentId, kind: pendingFiscal.paymentKind ?? 'payment', status: 'emitted' } }).catch(() => undefined);
       setPendingFiscal(null);
       setFiscalEmitted(true);
       setMessage('Scontrino fiscale confermato come già emesso (nessun duplicato inviato).');
