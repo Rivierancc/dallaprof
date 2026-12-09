@@ -1,5 +1,7 @@
 import { AlertTriangle, CheckCircle2, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { PrinterPageLink } from "@/components/printer-page-link";
+import { fiscalConfigKey, readFiscalConfig } from "@/lib/epson-fiscal";
 import { euro } from "@/lib/menu";
 import type { PendingFiscalReceipt } from "@/lib/fiscal-retry";
 
@@ -18,6 +20,7 @@ export function FiscalRetryBanner({
   onForceEmit: () => void;
   onDismiss: () => void;
 }) {
+  const config = readFiscalConfig(typeof window === "undefined" ? null : localStorage.getItem(fiscalConfigKey(window.location.pathname)));
   return (
     <div
       role="alert"
@@ -33,6 +36,7 @@ export function FiscalRetryBanner({
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-2">
+        <PrinterPageLink config={config} name="Registratore fiscale" />
         {pending.needsManualConfirm ? (
           <>
             <Button size="sm" variant="outline" disabled={busy} onClick={onConfirmAlreadyPrinted}>

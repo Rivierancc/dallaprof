@@ -132,3 +132,8 @@
 # Guida verifica fatture
 - [ ] Nuvoletta dettagliata, collegamento al portale ufficiale con SPID e copia estremi; nessun invio o esito automatico, controlli esistenti invariati.
 - [ ] Manuale aggiornato e verifica su computer e telefono.
+
+# Stampanti: predefinito e collegamenti
+- [ ] Impostare il registratore fiscale predefinito solo per Dalla Prof, senza sovrascrivere impostazioni salvate.
+- [ ] Aggiungere il collegamento alla pagina IP di tutte le stampanti, seguendo l’indirizzo e HTTPS impostati.
+- [ ] Aggiornare manuale e verificare valori predefiniti, modifiche e collegamenti.

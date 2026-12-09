@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { Cable, CircleCheck, FileCheck2, LoaderCircle, Plus, Printer, Save, ShieldAlert, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { PrinterPageLink } from "@/components/printer-page-link";
 import {
   DEFAULT_FISCAL_CONFIG,
   FISCAL_DEPARTMENTS,
@@ -230,6 +231,7 @@ function FiscalCard({
         <Button size="sm" disabled={busy || !cfg.ip.trim()} onClick={() => void run(false)}>
           <Cable size={15} />Verifica collegamento
         </Button>
+        <PrinterPageLink config={cfg} name={title} />
         {!confirm ? (
           <Button size="sm" variant="outline" disabled={busy || !cfg.ip.trim()} onClick={() => { setConfirm(true); setConfirmZ(false); setMessage(""); setError(""); }}>
             <Printer size={15} />Prova non fiscale…

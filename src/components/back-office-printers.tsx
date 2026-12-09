@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Plus, Printer, Save, Search, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { PrinterPageLink } from "@/components/printer-page-link";
 import { companyQuery } from "@/components/company-identity";
 import { bannerQueryOptions } from "@/components/display-banner";
 import { BackOfficeFiscalList } from "@/components/back-office-fiscal-list";
@@ -144,10 +145,13 @@ function NonFiscalCard({
         </div>
       </div>
 
-      <Button size="sm" variant="outline" disabled={testing || !cfg.ip.trim()} onClick={onTest}>
-        <Printer size={15} />
-        {testing ? "Stampa in corso…" : "Stampa di prova"}
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        <Button size="sm" variant="outline" disabled={testing || !cfg.ip.trim()} onClick={onTest}>
+          <Printer size={15} />
+          {testing ? "Stampa in corso…" : "Stampa di prova"}
+        </Button>
+        <PrinterPageLink config={cfg} name={title} />
+      </div>
     </div>
   );
 }

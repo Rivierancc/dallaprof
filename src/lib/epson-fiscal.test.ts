@@ -14,7 +14,20 @@ describe("Epson FP-81II RT separata dalla cucina", () => {
   it("separa configurazione fiscale e locali", () => {
     expect(fiscalConfigKey("/cassa")).toBe("epson-fiscal:dallaprof");
     expect(fiscalConfigKey("/damario/cassa")).toBe("epson-fiscal:damario");
-    expect(readFiscalConfig(null)).toEqual({ ip: "", https: true, operator: 1, department: 1, auto: false });
+    expect(readFiscalConfig(null, "/damario/cassa")).toEqual({ ip: "", https: true, operator: 1, department: 1, auto: false });
+  });
+  it("preconfigura solo Dalla Prof anche dalla sua icona Cassa", () => {
+    for (const path of ["/cassa", "/dallaprof/cassa", "/back-office"]) {
+      expect(readFiscalConfig(null, path)).toEqual({ ip: "192.168.1.253", https: true, operator: 1, department: 1, auto: true });
+    }
+  });
+  it("conserva l’indirizzo modificato e la disattivazione fiscale salvata", () => {
+    expect(readFiscalConfig(JSON.stringify({ ...config, ip: "192.168.1.99", https: false, auto: false }), "/cassa"))
+      .toEqual({ ...config, ip: "192.168.1.99", https: false, auto: false });
+    expect(readFiscalConfig(JSON.stringify({ ...config, ip: "" }), "/cassa").ip).toBe("");
+  });
+  it("lascia gli altri locali senza IP e in modalità demo", () => {
+    expect(readFiscalConfig(null, "/iemme/cassa")).toEqual({ ip: "", https: true, operator: 1, department: 1, auto: false });
   });
   it("rilegge le impostazioni e ripara dati corrotti", () => {
     expect(readFiscalConfig(JSON.stringify(config))).toEqual(config);
@@ -22,7 +35,7 @@ describe("Epson FP-81II RT separata dalla cucina", () => {
     expect(readFiscalConfig('{"operator":99}').operator).toBe(1);
     expect(readFiscalConfig('{"department":0}').department).toBe(1);
     expect(readFiscalConfig('{"auto":"yes"}').auto).toBe(false);
-    expect(readFiscalConfig("broken").ip).toBe("");
+    expect(readFiscalConfig("broken", "/damario/cassa").ip).toBe("");
   });
   it("usa l’indirizzo fiscale, non quello delle comande", () => {
     expect(fiscalEndpoint(config, true)).toBe("https://192.168.1.50/cgi-bin/fpmate.cgi?devid=local_printer&timeout=10000");

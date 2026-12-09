@@ -32,10 +32,14 @@ export function fiscalExtrasKey(path: string) {
   return `epson-fiscal-extras:${slugFromPath(path) ?? MAIN_VENUE}`;
 }
 
-export function readFiscalConfig(value: string | null): FiscalConfig {
+export function readFiscalConfig(value: string | null, path?: string): FiscalConfig {
+  const currentPath = path ?? (typeof window !== "undefined" ? window.location.pathname : undefined);
+  const defaults = currentPath !== undefined && (slugFromPath(currentPath) ?? MAIN_VENUE) === "dallaprof"
+    ? { ...DEFAULT_FISCAL_CONFIG, ip: "192.168.1.253", https: true, auto: true }
+    : { ...DEFAULT_FISCAL_CONFIG };
   try {
     const data: unknown = JSON.parse(value ?? "null");
-    if (!data || typeof data !== "object") return { ...DEFAULT_FISCAL_CONFIG };
+    if (!data || typeof data !== "object") return defaults;
     const record = data as Record<string, unknown>;
     return {
       ip: typeof record['ip'] === "string" ? record['ip'] : "",
@@ -44,7 +48,7 @@ export function readFiscalConfig(value: string | null): FiscalConfig {
       department: typeof record['department'] === "number" && Number.isInteger(record['department']) && record['department'] >= 1 && record['department'] <= 99 ? record['department'] : 1,
       auto: record['auto'] === true,
     };
-  } catch { return { ...DEFAULT_FISCAL_CONFIG }; }
+  } catch { return defaults; }
 }
 
 export function readExtraFiscalPrinters(value: string | null): ExtraFiscalPrinter[] {
