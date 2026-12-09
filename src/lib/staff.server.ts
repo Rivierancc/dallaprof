@@ -1,6 +1,6 @@
-import { useSession } from "@tanstack/react-start/server";
+import { getCookie, useSession } from "@tanstack/react-start/server";
 import { createHash, timingSafeEqual } from "node:crypto";
-import { validStaffVersion } from "@/lib/access";
+import { validStaffVersion, validTrustedCashDevice } from "@/lib/access";
 import { currentSlug } from "@/lib/venue.server";
 import { MAIN_VENUE } from "@/lib/venue";
 
@@ -91,6 +91,34 @@ export async function cashAccessStatus() {
   const st = await staffStatus();
   const mgr = await managerStatus();
   return { unlocked: st.unlocked, fullStaff: st.unlocked, manager: mgr.unlocked };
+}
+
+export type CashDeviceSession = { trusted?: boolean; version?: string };
+
+/** Ricordo del dispositivo: dura un anno e decade quando cambia il PIN del personale. */
+export function cashDeviceSessionConfig(flags: GateFlags = {}) {
+  return { ...staffSessionConfig(flags), name: `cash-device-${currentSlug()}`, maxAge: 60 * 60 * 24 * 365 };
+}
+
+/** Versione del PIN se questo dispositivo lo ha già inserito, altrimenti null. */
+export async function trustedCashDeviceVersion(): Promise<string | null> {
+  const config = cashDeviceSessionConfig();
+  if (!getCookie(config.name)) return null;
+  const session = await useSession<CashDeviceSession>(config);
+  if (!session.data.trusted) return null;
+  const version = (await staffCredentials())?.version ?? "initial";
+  return validTrustedCashDevice(session.data, version) ? version : null;
+}
+
+/** Ricorda il dispositivo solo dopo un vero accesso con PIN (non con l'accesso Super Admin). */
+export async function rememberCashDevice(flags: GateFlags) {
+  const staff = await useSession<StaffSession>(staffSessionConfig());
+  if (!staff.data.unlocked) return false;
+  const version = (await staffCredentials())?.version ?? "initial";
+  if (!validStaffVersion(staff.data, version)) return false;
+  const device = await useSession<CashDeviceSession>(cashDeviceSessionConfig(flags));
+  await device.update({ trusted: true, version });
+  return true;
 }
 
 export async function requireCashAccess() {

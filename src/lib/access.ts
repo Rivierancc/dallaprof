@@ -11,8 +11,9 @@ export function validatePinChange(current: string, next: string, confirmation: s
 export const validStaffVersion = (session: { unlocked?: boolean; cashOnly?: boolean; version?: string }, version: string) =>
   session.unlocked === true && (session.version ?? "initial") === version;
 
-export const validCashSlideVersion = (
-  session: { unlocked?: boolean; cashOnly?: boolean; version?: string },
-  version: string,
-  slideEnabled: boolean,
-) => slideEnabled && session.cashOnly === true && (session.version ?? "initial") === version;
+/** Un dispositivo è riconosciuto solo se ha già inserito il PIN attualmente in vigore. */
+export const validTrustedCashDevice = (session: { trusted?: boolean; version?: string }, version: string) =>
+  session.trusted === true && (session.version ?? "initial") === version;
+
+/** L'apertura con scorrimento vale solo se accesa per il locale e solo sui dispositivi riconosciuti. */
+export const canOpenCashBySlide = (slideEnabled: boolean, deviceTrusted: boolean) => slideEnabled && deviceTrusted;

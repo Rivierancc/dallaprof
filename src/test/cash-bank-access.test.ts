@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-const mocks = vi.hoisted(() => ({ requireStaff:vi.fn(), from:vi.fn(), rpc:vi.fn(), write:vi.fn(), mode:'alongside', revisionFilter:vi.fn() }));
+const mocks = vi.hoisted(() => ({ trusted:vi.fn(), sessionUpdate:vi.fn(), slide:true, licenseUpdate:vi.fn(), requireStaff:vi.fn(), from:vi.fn(), rpc:vi.fn(), write:vi.fn(), mode:'alongside', revisionFilter:vi.fn() }));
 vi.mock('@tanstack/react-start', () => ({
  createServerOnlyFn: (fn: unknown) => fn,
  createServerFn: () => {
@@ -8,16 +8,17 @@ vi.mock('@tanstack/react-start', () => ({
   return builder;
  }
 }));
-vi.mock('@/lib/staff.server', () => ({ requireStaff:mocks.requireStaff, requireCashAccess:mocks.requireStaff, requireManager:mocks.requireStaff }));
+vi.mock('@tanstack/react-start/server', () => ({ useSession: async () => ({ data:{}, update:mocks.sessionUpdate }) }));
+vi.mock('@/lib/staff.server', () => ({ trustedCashDeviceVersion:mocks.trusted, staffSessionConfig:() => ({ password:'x', name:'s' }), requireStaff:mocks.requireStaff, requireCashAccess:mocks.requireStaff, requireManager:mocks.requireStaff }));
 vi.mock('@/lib/venue.server', () => ({ venueAdmin: async () => ({ from:mocks.from, rpc:mocks.rpc }), currentVenueId: async () => '00000000-0000-0000-0000-000000000001' }));
 vi.mock('@/lib/usage-metrics.server', () => ({ bumpVenueUsage: vi.fn(async () => {}) }));
-import { payCashTab, saveCashColor, saveCashTab } from '@/lib/cash-bank.functions';
+import { payCashTab, saveCashColor, saveCashTab, unlockCashSlide } from '@/lib/cash-bank.functions';
 import { deliveryData } from '@/lib/deliveroo.functions';
 describe('Accesso Cassa', () => {
  beforeEach(() => {
-  vi.clearAllMocks(); mocks.mode='alongside'; mocks.requireStaff.mockResolvedValue(undefined);
+  vi.clearAllMocks(); mocks.mode='alongside'; mocks.slide=true; mocks.trusted.mockResolvedValue(null); mocks.requireStaff.mockResolvedValue(undefined);
   mocks.from.mockImplementation((table:string) => {
-   if(table==='license') return { select: () => ({ single: async () => ({ data:{ cash_mode:mocks.mode, status:'active', expires_at:null },error:null }) }) };
+   if(table==='license') return { update:mocks.licenseUpdate, select: () => ({ single: async () => ({ data:{ cash_mode:mocks.mode, status:'active', expires_at:null, cash_slide_unlock:mocks.slide },error:null }) }) };
    if(table==='menu_products') return { update:mocks.write, select: () => ({ eq: () => ({ limit: async () => ({ data:[{ id:'p',name:'Panino',price:7,sold_out:false }],error:null }) }) }) };
    if(table==='menu_ingredients') return { select:()=>({limit:async()=>({data:[],error:null})}) };
    if(table==='cash_delivery_products') return { select:()=>({order:()=>({limit:async()=>({data:[],error:null})})}) };
@@ -32,6 +33,25 @@ describe('Accesso Cassa', () => {
   mocks.requireStaff.mockRejectedValue(new Error('Inserisci il PIN del personale'));
   await expect(saveCashColor({ data:{ productId:'p',color:'#112233' } })).rejects.toThrow('PIN');
   expect(mocks.from).not.toHaveBeenCalled();
+ });
+ it('lo scorrimento non apre la Cassa da un dispositivo che non ha mai inserito il PIN', async () => {
+  const res = await unlockCashSlide({ data:{ secure:true, partitioned:false } });
+  expect(res.ok).toBe(false);
+  expect(mocks.sessionUpdate).not.toHaveBeenCalled();
+  expect(mocks.licenseUpdate).not.toHaveBeenCalled();
+ });
+ it('lo scorrimento apre la Cassa senza PIN su un dispositivo riconosciuto', async () => {
+  mocks.trusted.mockResolvedValue('v7');
+  const res = await unlockCashSlide({ data:{ secure:true, partitioned:false } });
+  expect(res.ok).toBe(true);
+  expect(mocks.sessionUpdate).toHaveBeenCalledWith({ unlocked:true, cashOnly:false, version:'v7' });
+  expect(mocks.licenseUpdate).toHaveBeenCalledWith({ cash_is_open:true });
+ });
+ it('con «Richiedi PIN» attivo lo scorrimento resta spento anche sui dispositivi riconosciuti', async () => {
+  mocks.slide=false; mocks.trusted.mockResolvedValue('v7');
+  const res = await unlockCashSlide({ data:{ secure:true, partitioned:false } });
+  expect(res.ok).toBe(false);
+  expect(mocks.licenseUpdate).not.toHaveBeenCalled();
  });
  it('senza PIN non legge il listino Deliveroo privato', async () => {
   mocks.requireStaff.mockRejectedValue(new Error('Inserisci il PIN del personale'));

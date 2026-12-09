@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { validatePinChange, validCashSlideVersion, validStaffVersion } from "@/lib/access";
+import { validatePinChange, canOpenCashBySlide, validTrustedCashDevice, validStaffVersion } from "@/lib/access";
 import { canExitKiosk } from "@/lib/customer";
 
 describe("Access code changes", () => {
@@ -20,11 +20,15 @@ describe("Access code changes", () => {
     expect(canExitKiosk("5678", "5678")).toBe(true);
     expect(canExitKiosk("1234", "5678")).toBe(false);
   });
-  it("allows cash-only slide sessions only when enabled and matching the current PIN version", () => {
-    expect(validCashSlideVersion({ unlocked: false, cashOnly: true, version: "v1" }, "v1", true)).toBe(true);
-    expect(validCashSlideVersion({ unlocked: false, cashOnly: true, version: "v1" }, "v1", false)).toBe(false);
-    expect(validCashSlideVersion({ unlocked: false, cashOnly: true, version: "old" }, "new", true)).toBe(false);
-    expect(validCashSlideVersion({ unlocked: false, cashOnly: false, version: "v1" }, "v1", true)).toBe(false);
-    expect(validStaffVersion({ unlocked: false, cashOnly: true, version: "v1" }, "v1")).toBe(false);
+  it("riconosce un dispositivo solo se ha inserito il PIN attualmente in vigore", () => {
+    expect(validTrustedCashDevice({ trusted: true, version: "v1" }, "v1")).toBe(true);
+    expect(validTrustedCashDevice({ trusted: true, version: "old" }, "new")).toBe(false);
+    expect(validTrustedCashDevice({ version: "v1" }, "v1")).toBe(false);
+    expect(validTrustedCashDevice({}, "initial")).toBe(false);
+  });
+  it("apre con lo scorrimento solo se acceso per il locale e su un dispositivo riconosciuto", () => {
+    expect(canOpenCashBySlide(true, true)).toBe(true);
+    expect(canOpenCashBySlide(true, false)).toBe(false);
+    expect(canOpenCashBySlide(false, true)).toBe(false);
   });
 });

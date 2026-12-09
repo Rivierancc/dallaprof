@@ -112,7 +112,7 @@ export function BackOfficeAccess({ loadSetting, saveSlide, saveTotem, savePin }:
         <div>
           <h2 className="text-xl font-bold">Accesso alla Cassa</h2>
           <p className="text-sm text-muted-foreground">
-            Scegli se aprire la Cassa inserendo il PIN oppure con un semplice scorrimento «Apertura» da sinistra verso destra.
+            Scegli se aprire la Cassa inserendo ogni volta il PIN oppure con un semplice scorrimento «Apertura» da sinistra verso destra.
           </p>
         </div>
       </div>
@@ -163,7 +163,7 @@ export function BackOfficeAccess({ loadSetting, saveSlide, saveTotem, savePin }:
               )}
             </span>
             <span className="text-sm text-muted-foreground">
-              Apre la cassa con lo slide «Apertura», senza digitare il PIN.
+              Apre la cassa con lo slide «Apertura», senza digitare il PIN. Ogni tablet lo chiede una sola volta, la prima, e poi viene riconosciuto.
             </span>
           </button>
 

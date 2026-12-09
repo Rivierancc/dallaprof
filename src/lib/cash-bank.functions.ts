@@ -4,6 +4,7 @@ import { computeCashTotals, deliveryCatalog, type CashDiscountType, type Deliver
 import type { PaymentDiscountType, PaymentLineSelection, PaymentSplitMode } from '@/lib/cash-payment';
 import { cleanComboPrice, cleanExtras, cleanGroups, cleanMaxExtras } from '@/lib/options';
 import { hasVenueTotem } from '@/lib/license';
+import { canOpenCashBySlide } from '@/lib/access';
 import { formatOrderNumber, RESET_ORDER_NUMBER } from '@/lib/order-number';
 import { computeReorderReport, extractOrderSoldLines, extractPaidCashLines, OPEN_TOTEM_WINDOW_MS, type ReorderCatalogCategory, type ReorderCatalogProduct, type ReorderReport } from '@/lib/reorder-report';
 import { receiptVoidFromRow, type ReceiptVoid } from '@/lib/cash-receipt-void';
@@ -35,12 +36,13 @@ const isCashLicenseEnabled = (data: { cash_mode?: string | null; status?: string
   cleanCashMode(data?.cash_mode) !== 'off' && data?.status !== 'expired' && (!data?.expires_at || data.expires_at >= new Date().toISOString().slice(0, 10));
 
 export const cashStatus = createServerFn({ method: 'GET' }).handler(async () => {
-  const { cashAccessStatus } = await import('@/lib/staff.server');
+  const { cashAccessStatus, trustedCashDeviceVersion } = await import('@/lib/staff.server');
   const access = await cashAccessStatus();
   const db = await (await import('@/lib/venue.server')).venueAdmin();
   const { data } = await db.from('license').select('cash_mode,business_name,status,expires_at,cash_slide_unlock,invoice_mode').single();
   const enabled = isCashLicenseEnabled(data);
-  const slideUnlock = enabled && Boolean(data?.cash_slide_unlock);
+  const deviceRemembered = (await trustedCashDeviceVersion()) !== null;
+  const slideUnlock = canOpenCashBySlide(enabled && Boolean(data?.cash_slide_unlock), deviceRemembered);
   const invoicesEnabled = (data?.invoice_mode ?? 'off') !== 'off';
   let logoUrl = '';
   if (access.unlocked || slideUnlock) {
@@ -58,6 +60,7 @@ export const cashStatus = createServerFn({ method: 'GET' }).handler(async () => 
     enabled,
     name: access.unlocked || slideUnlock ? (data?.business_name ?? '') : '',
     slideUnlock,
+    deviceRemembered,
     invoicesEnabled,
     logoUrl,
   };
@@ -68,16 +71,33 @@ export const unlockCashSlide = createServerFn({ method: 'POST' })
     secure: !!d?.secure,
     partitioned: !!d?.partitioned,
   }))
-  .handler(async () => {
-    const { requireStaff } = await import('@/lib/staff.server');
-    await requireStaff();
+  .handler(async ({ data }) => {
     const db = await (await import('@/lib/venue.server')).venueAdmin();
     const { data: lic } = await db.from('license').select('cash_mode,status,expires_at,cash_slide_unlock').single();
     if (!isCashLicenseEnabled(lic) || !lic?.cash_slide_unlock) {
       return { ok: false as const, error: 'Apertura con scorrimento non attiva per questo locale.' };
     }
+    const { trustedCashDeviceVersion, staffSessionConfig } = await import('@/lib/staff.server');
+    const version = await trustedCashDeviceVersion();
+    if (version === null) {
+      return { ok: false as const, error: 'Su questo dispositivo serve il PIN del personale: ricarica la pagina e inseriscilo una volta.' };
+    }
+    const { useSession } = await import('@tanstack/react-start/server');
+    const s = await useSession<{ unlocked?: boolean; cashOnly?: boolean; version?: string }>(staffSessionConfig(data));
+    await s.update({ unlocked: true, cashOnly: false, version });
     await db.from('license').update({ cash_is_open: true });
     return { ok: true as const };
+  });
+
+/** Dopo un accesso con PIN ricorda il dispositivo, così l'apertura con scorrimento non lo richiede più. */
+export const rememberCashDevice = createServerFn({ method: 'POST' })
+  .inputValidator((d: { secure?: boolean; partitioned?: boolean }) => ({
+    secure: !!d?.secure,
+    partitioned: !!d?.partitioned,
+  }))
+  .handler(async ({ data }) => {
+    const { rememberCashDevice: remember } = await import('@/lib/staff.server');
+    return { ok: await remember(data) };
   });
 export const cashData = createServerFn({ method: 'GET' }).handler(async () => {
   const db = await cashDb();
