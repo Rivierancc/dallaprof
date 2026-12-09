@@ -687,3 +687,38 @@ html:has(.riviera-fattura) { font-size: calc(16px * var(--text-scale, 1)); }
 .riviera-fattura input, .riviera-fattura select { min-height:44px; min-width:0; }
 .riviera-fattura .invoice-header button { min-height:40px; }
 .riviera-fattura h1, .riviera-fattura h2, .riviera-fattura h3 { overflow-wrap:anywhere; letter-spacing:0; }
+
+/* Scheda «Scontrino di emergenza»: leggibile a schermo e impaginata su un foglio A4 in stampa. */
+.emergency-head { margin-bottom:14px; }
+.emergency-head h2 { font-size:1.6rem; font-weight:800; line-height:1.15; }
+.emergency-head p { color:var(--muted-foreground); font-size:.95rem; }
+.emergency-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.emergency-card { min-width:0; border:1.5px solid var(--border); border-radius:10px; background:var(--card); padding:14px 16px; break-inside:avoid; }
+.emergency-card h3 { font-size:1.05rem; font-weight:800; margin-bottom:6px; }
+.emergency-card ol { list-style:decimal; padding-left:1.25em; display:grid; gap:6px; line-height:1.5; }
+.emergency-intro { margin-bottom:6px; font-weight:600; }
+.emergency-note { margin-top:8px; font-size:.9rem; color:var(--muted-foreground); line-height:1.45; }
+.emergency-key { display:inline-block; border:1.5px solid currentColor; border-radius:5px; padding:0 .4em; margin:0 .1em; font-family:inherit; font-weight:800; font-size:.9em; line-height:1.45; white-space:nowrap; }
+.emergency-footer { margin-top:12px; font-size:.8rem; color:var(--muted-foreground); }
+@media (max-width: 760px) { .emergency-grid { grid-template-columns:minmax(0,1fr); } }
+@page emergency { size:A4 portrait; margin:10mm; }
+@media print {
+  body:has(.emergency-sheet) [data-sonner-toaster] { display:none !important; }
+  .cash-bank:has(.emergency-sheet) > :not(.cash-bo-layout), .cash-bo-content:has(.emergency-sheet) > :not(.emergency-sheet), .emergency-sheet > .cash-bo-card { display:none !important; }
+  body:has(.emergency-sheet), body:has(.emergency-sheet) .cash-bank { background:#fff !important; }
+  body:has(.emergency-sheet) .cash-bo-layout { min-height:0; }
+  body:has(.emergency-sheet) .cash-bo-content { padding:0; max-width:none; }
+  body:has(.emergency-sheet) { page:emergency; }
+  body:has(.emergency-sheet) .cash-bank { min-height:0 !important; height:auto !important; }
+  .emergency-sheet { color:#000; font-size:9.5pt; }
+  .emergency-sheet .emergency-head { margin-bottom:6pt; }
+  .emergency-sheet .emergency-head h2 { font-size:18pt; }
+  .emergency-sheet .emergency-head p, .emergency-sheet .emergency-note, .emergency-sheet .emergency-footer { color:#000; }
+  .emergency-sheet .emergency-head p { font-size:10pt; }
+  .emergency-sheet .emergency-grid { display:block; columns:2; column-gap:6mm; }
+  .emergency-sheet .emergency-card { border:1pt solid #000; border-radius:4pt; background:#fff; padding:5pt 7pt; margin-bottom:4mm; }
+  .emergency-sheet .emergency-card h3 { font-size:11pt; margin-bottom:2pt; }
+  .emergency-sheet .emergency-card ol { gap:1.5pt; line-height:1.3; }
+  .emergency-sheet .emergency-note { margin-top:3pt; font-size:8.5pt; line-height:1.25; }
+  .emergency-sheet .emergency-footer { margin-top:0; font-size:8pt; }
+}

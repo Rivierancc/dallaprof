@@ -140,3 +140,6 @@
 
 # Cassa senza PIN
 - [x] Entrata rapida con scorrimento ripristinata: PIN una sola volta per dispositivo, poi riconosciuto; «Richiedi PIN del personale» la spegne. Prove automatiche e a schermo superate.
+
+# Scontrino di emergenza
+- [x] Pulsante proprio nel Back Office con i comandi del tastierino Epson RT (dal manuale ufficiale) e stampa su foglio A4; manuale aggiornato.

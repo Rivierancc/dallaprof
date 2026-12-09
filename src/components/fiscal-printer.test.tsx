@@ -1,9 +1,11 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FiscalPrinter } from "./fiscal-printer";
 import { fiscalConfigKey, fiscalXml } from "@/lib/epson-fiscal";
 
-afterEach(() => { cleanup(); localStorage.clear(); vi.unstubAllGlobals(); });
+// Un locale qualsiasi: Dalla Prof ha un predefinito fiscale proprio, provato in epson-fiscal.test.ts.
+beforeEach(() => { window.history.replaceState({}, "", "/iemme/cassa"); });
+afterEach(() => { cleanup(); localStorage.clear(); vi.unstubAllGlobals(); window.history.replaceState({}, "", "/"); });
 
 describe("comandi locali protetti dal controllo del personale", () => {
   it("non contatta il registratore se l’accesso personale è scaduto", async () => {

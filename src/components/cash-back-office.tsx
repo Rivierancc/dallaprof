@@ -13,6 +13,7 @@ import {
   FileText,
   History,
   KeyRound,
+  LifeBuoy,
   Lock,
   Package,
   Palette,
@@ -25,6 +26,7 @@ import { Button } from '@/components/ui/button';
 import { BackOfficeAccess } from '@/components/back-office-access';
 import { BackOfficeBook } from '@/components/back-office-book';
 import { BackOfficeColors } from '@/components/back-office-colors';
+import { BackOfficeEmergency } from '@/components/back-office-emergency';
 import { BackOfficeDelivery } from '@/components/back-office-delivery';
 import { BackOfficePrinters } from '@/components/back-office-printers';
 import { CashBookModal } from '@/components/cash-book-modal';
@@ -38,7 +40,7 @@ import { bannerQueryOptions } from '@/components/display-banner';
 import { menuQueryOptions } from '@/lib/menu';
 import { BackOfficeExpiries } from '@/components/back-office-expiries';
 
-type TabKey = 'quadratura' | 'prima-nota' | 'resoconto' | 'venduti' | 'riordino' | 'scadenze' | 'scorte' | 'menu' | 'colori' | 'delivery' | 'stampanti' | 'accesso';
+type TabKey = 'quadratura' | 'prima-nota' | 'resoconto' | 'venduti' | 'riordino' | 'scadenze' | 'scorte' | 'menu' | 'colori' | 'delivery' | 'stampanti' | 'emergenza' | 'accesso';
 
 const TABS: { key: TabKey; label: string; icon: typeof Wallet }[] = [
   { key: 'quadratura', label: 'Quadratura cassetto', icon: Wallet },
@@ -52,6 +54,7 @@ const TABS: { key: TabKey; label: string; icon: typeof Wallet }[] = [
   { key: 'colori', label: 'Colori tessere', icon: Palette },
   { key: 'delivery', label: 'Canali Delivery', icon: Bike },
   { key: 'stampanti', label: 'Stampanti & Fiscale', icon: Printer },
+  { key: 'emergenza', label: 'Scontrino di emergenza', icon: LifeBuoy },
   { key: 'accesso', label: 'Accesso Cassa', icon: KeyRound },
 ];
 
@@ -251,6 +254,8 @@ export function CashBackOffice({ name, invoicesEnabled = false, showExpiries = f
           )}
 
           {tab === 'stampanti' && <BackOfficePrinters menu={menu} />}
+
+          {tab === 'emergenza' && <BackOfficeEmergency name={name} />}
 
           {tab === 'accesso' && <BackOfficeAccess />}
         </main>}
