@@ -8,6 +8,7 @@ import { formatOrderNumber, RESET_ORDER_NUMBER } from '@/lib/order-number';
 import { computeReorderReport, extractOrderSoldLines, extractPaidCashLines, OPEN_TOTEM_WINDOW_MS, type ReorderCatalogCategory, type ReorderCatalogProduct, type ReorderReport } from '@/lib/reorder-report';
 import { receiptVoidFromRow, type ReceiptVoid } from '@/lib/cash-receipt-void';
 import { cleanCashFiscalStatus, cleanCashFiscalTarget, nextCashFiscalStatus, type CashFiscalStatus, type CashFiscalTarget } from '@/lib/cash-fiscal-status';
+import { changeableCashMethods, cleanCashMethod, cleanCashMethodTarget, orderPaymentMethod, type CashMethod, type CashMethodTarget } from '@/lib/cash-payment-method';
 
 const cleanTabDiscountType = (v: unknown): CashDiscountType =>
   v === 'ten_for_one' || v === 'percent' || v === 'amount' ? v : 'none';
@@ -766,6 +767,56 @@ export const setCashPaymentFiscal = createServerFn({ method: 'POST' })
     }).eq('id', data.paymentId);
     if (error) throw new Error('Stato dello scontrino non salvato.');
     return { status };
+  });
+
+/* Corregge il metodo di una vendita già incassata (errore di battitura): cambia solo la voce di conteggio, mai gli importi. */
+export const changeCashPaymentMethod = createServerFn({ method: 'POST' })
+  .inputValidator((d: { id: string; kind?: CashMethodTarget; method: CashMethod }) => {
+    if (!/^[0-9a-f-]{36}$/i.test(String(d?.id ?? ''))) throw new Error('Vendita non valida.');
+    const method = cleanCashMethod(d?.method);
+    if (!method) throw new Error('Metodo di pagamento non valido.');
+    return { id: d.id, kind: cleanCashMethodTarget(d?.kind), method };
+  })
+  .handler(async ({ data }) => {
+    const db = await backOfficeCashDb();
+    const allowed = (current: string, voided: boolean) =>
+      changeableCashMethods({ kind: data.kind, method: current, voided: voided ? true : null }).includes(data.method);
+    if (data.kind === 'table') {
+      const table = await db.from('restaurant_tabs').select('id,payment_method').eq('id', data.id).not('closed_at', 'is', null).maybeSingle();
+      if (table.error || !table.data) throw new Error('Tavolo chiuso non trovato.');
+      if (!allowed(table.data.payment_method === 'card' ? 'carta' : 'contanti', false)) throw new Error('Per i tavoli della Sala puoi scegliere solo Contanti o Carta.');
+      const next = orderPaymentMethod(data.method);
+      const { error } = await db.from('restaurant_tabs').update({ payment_method: next }).eq('id', data.id);
+      if (error) throw new Error('Metodo di pagamento non salvato.');
+      const { error: ordersError } = await db.from('orders').update({ payment_method: next }).eq('tab_id', data.id).not('paid_at', 'is', null);
+      if (ordersError) throw new Error('Metodo di pagamento non salvato sulle comande del tavolo.');
+      return { method: data.method };
+    }
+    if (data.kind === 'order') {
+      const [order, voids] = await Promise.all([
+        db.from('orders').select('id,payment_method').eq('id', data.id).not('paid_at', 'is', null).neq('status', 'cancelled').maybeSingle(),
+        db.from('cash_receipt_voids').select('id').eq('order_id', data.id).limit(1),
+      ]);
+      if (order.error || voids.error || !order.data) throw new Error('Ordine incassato non trovato.');
+      if ((voids.data ?? []).length > 0) throw new Error('Questa vendita ha un annullo: il metodo non si può più cambiare.');
+      if (!allowed(order.data.payment_method === 'card' ? 'carta' : 'contanti', false)) throw new Error('Per gli ordini del Totem puoi scegliere solo Contanti o Carta.');
+      const { error } = await db.from('orders').update({ payment_method: orderPaymentMethod(data.method) }).eq('id', data.id);
+      if (error) throw new Error('Metodo di pagamento non salvato.');
+      return { method: data.method };
+    }
+    const [payment, voids] = await Promise.all([
+      db.from('cash_payments').select('id,tab_id,method').eq('id', data.id).maybeSingle(),
+      db.from('cash_receipt_voids').select('id').eq('payment_id', data.id).limit(1),
+    ]);
+    if (payment.error || voids.error || !payment.data) throw new Error('Incasso non trovato.');
+    if ((voids.data ?? []).length > 0) throw new Error('Questa vendita ha un annullo: il metodo non si può più cambiare.');
+    if (!allowed(payment.data.method, false)) throw new Error('La vendita è già registrata con questo metodo.');
+    const { error } = await db.from('cash_payments').update({ method: data.method }).eq('id', data.id);
+    if (error) throw new Error('Metodo di pagamento non salvato.');
+    /* La comanda collegata segue l'ultimo incasso, come al momento del pagamento. */
+    const tab = await db.from('cash_tabs').select('order_id').eq('id', payment.data.tab_id).maybeSingle();
+    if (tab.data?.order_id) await db.from('orders').update({ payment_method: orderPaymentMethod(data.method) }).eq('id', tab.data.order_id);
+    return { method: data.method };
   });
 
 export type CashSoldEntry = {

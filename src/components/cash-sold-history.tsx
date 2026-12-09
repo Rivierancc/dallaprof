@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
-import { AlertTriangle, ArrowLeft, Ban, CircleCheck, Monitor, Printer, ReceiptText, Search, Store, Trash2, Utensils } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, ArrowLeftRight, Ban, CircleCheck, Monitor, Printer, ReceiptText, Search, Store, Trash2, Utensils } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { cashArchivedHistory, cashSoldHistory, deleteCashTab, setCashPaymentFiscal, type CashArchivedEntry, type CashSoldEntry } from '@/lib/cash-bank.functions';
+import { cashArchivedHistory, cashSoldHistory, changeCashPaymentMethod, deleteCashTab, setCashPaymentFiscal, type CashArchivedEntry, type CashSoldEntry } from '@/lib/cash-bank.functions';
 import { cashQueryOptions } from '@/lib/cash-bank-query';
 import { cashLineNotes, cashMethodLabel } from '@/lib/cash-bank';
 import { localDayIsoRange, ymdOf } from '@/lib/reorder-report';
@@ -17,6 +17,7 @@ import { netHistoryAmount } from '@/lib/cash-receipt-void';
 import { fiscalConfigKey, isFiscalModeActive, readFiscalConfig } from '@/lib/epson-fiscal';
 import { emitFiscalReceiptSafe } from '@/lib/fiscal-retry';
 import { canEmitFiscalLater, fiscalDocumentLabel } from '@/lib/cash-fiscal-status';
+import { changeableCashMethods, type CashMethod } from '@/lib/cash-payment-method';
 
 type Preset = 'today' | 'yesterday' | 'week' | 'custom';
 type HistoryView = 'paid' | 'archived';
@@ -62,6 +63,9 @@ export function CashSoldHistory({
   const markFiscal = useServerFn(setCashPaymentFiscal);
   const [fiscalTarget, setFiscalTarget] = useState<string | null>(null);
   const [fiscalBusy, setFiscalBusy] = useState(false);
+  const changeMethod = useServerFn(changeCashPaymentMethod);
+  const [methodTarget, setMethodTarget] = useState<string | null>(null);
+  const [methodBusy, setMethodBusy] = useState(false);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -184,6 +188,24 @@ export function CashSoldHistory({
     } finally {
       setFiscalBusy(false);
       setFiscalTarget(null);
+    }
+  };
+
+  const applyMethod = async (entry: CashSoldEntry, method: CashMethod) => {
+    if (methodBusy) return;
+    setMethodBusy(true);
+    try {
+      await changeMethod({ data: { id: entry.id, kind: entry.kind, method } });
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ['cash-sold-history'] }),
+        qc.invalidateQueries({ queryKey: ['cash-backoffice-summary'] }),
+      ]);
+      setNotice(`${entry.reference} (${euro(entry.amount)}): pagamento spostato da ${cashMethodLabel(entry.method)} a ${cashMethodLabel(method)}.`);
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : 'Metodo di pagamento non modificato.');
+    } finally {
+      setMethodBusy(false);
+      setMethodTarget(null);
     }
   };
 
@@ -376,7 +398,29 @@ export function CashSoldHistory({
                   </Button>
                 ))}
 
+                {methodTarget === `${entry.kind}-${entry.id}` && (
+                  <div role="group" aria-label={`Nuovo metodo di pagamento per ${entry.reference}`} className="rounded-lg border-2 border-primary/50 bg-primary/5 p-3 space-y-2">
+                    <p className="text-sm font-bold">Ora è registrato come {cashMethodLabel(entry.method)}. Spostalo su:</p>
+                    <div className="flex flex-wrap gap-2">
+                      {changeableCashMethods(entry).map(m => (
+                        <Button key={m} size="sm" disabled={methodBusy} onClick={() => void applyMethod(entry, m)}>{cashMethodLabel(m)}</Button>
+                      ))}
+                      <Button size="sm" variant="outline" disabled={methodBusy} onClick={() => setMethodTarget(null)}>Annulla</Button>
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      Cambia solo la voce in cui l’incasso è conteggiato: l’importo resta {euro(entry.amount)}.
+                      {entry.fiscalStatus === 'emitted' ? ' Lo scontrino fiscale già emesso resta con il metodo stampato in origine.' : ''}
+                    </p>
+                  </div>
+                )}
+
                 <div className="flex flex-wrap gap-2">
+                  {changeableCashMethods(entry).length > 0 && methodTarget !== `${entry.kind}-${entry.id}` && (
+                    <Button variant="outline" disabled={methodBusy} className="cash-open-select flex-1" onClick={() => setMethodTarget(`${entry.kind}-${entry.id}`)}>
+                      <span>Cambia metodo</span>
+                      <ArrowLeftRight size={18} />
+                    </Button>
+                  )}
                   <Button variant="outline" disabled={printing} className="cash-open-select flex-1" onClick={() => void handlePrint(entry)}>
                     <span>Ristampa ricevuta</span>
                     <Printer size={18} />
