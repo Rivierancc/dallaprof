@@ -908,7 +908,7 @@ const fiscalBanner = pendingFiscal ? (
           <Button size="icon" variant="ghost" title="Dissocia quantità" aria-label={`Dissocia ${l.name}`} disabled={l.qty < 2} onClick={() => update(splitCashLine(lines,l.id))}><Split size={16}/></Button>
           <Button size="icon" variant="ghost" title="Elimina riga" aria-label={`Elimina ${l.name}`} onClick={() => update(lines.filter(row => row.id !== l.id))}><Trash2 size={16}/></Button>
         </div>
-        <input className="cash-note" aria-label={`Nota ${l.name}`} value={l.note} placeholder="Nota…" maxLength={300} onChange={e => update(lines.map(row => row.id === l.id ? { ...row, note:e.target.value } : row))}/>
+        <CashTextField className="cash-note" label={`Nota ${l.name}`} title={`Nota · ${l.name}`} value={l.note ?? ''} placeholder="Nota…" maxLength={300} onChange={v => update(lines.map(row => row.id === l.id ? { ...row, note: v } : row))}/>
        </>}</div>)}
       </CashReceiptScroll>
       <footer className="cash-total border-t">

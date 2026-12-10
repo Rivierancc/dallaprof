@@ -2,6 +2,7 @@ import { useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { Check, Minus, Plus, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { CashTextField } from '@/components/cash-text-field';
 import { CashKeypadField } from '@/components/cash-keypad';
 import { customTitleFor } from '@/lib/customer';
 import { customIngredients, euro, type Category, type Ingredient } from '@/lib/menu';
@@ -50,7 +51,7 @@ export function CashComposeDetail({ category, line, ingredients, onClose, onConf
             })}
           </div>
         </section>)}
-        <label className="grid gap-2 font-bold">Nota<input className="cash-detail-input" aria-label="Nota del prodotto" placeholder="Facoltativa" maxLength={300} value={note} onChange={e => setNote(e.target.value)} /></label>
+        <div className="grid gap-2 font-bold">Nota<CashTextField label="Nota del prodotto" title="Nota del prodotto" placeholder="Facoltativa" maxLength={300} value={note} onChange={setNote} /></div>
       </div>
       <footer className="cash-detail-footer">
         <div className="flex flex-wrap items-center justify-between gap-3">

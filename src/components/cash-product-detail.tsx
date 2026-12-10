@@ -2,6 +2,7 @@ import { useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { Check, Minus, Plus, Search, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { CashTextField } from '@/components/cash-text-field';
 import { euro, ingredientOff, type Ingredient, type Product } from '@/lib/menu';
 import { basePrice, canAddExtra, groupsValid, isCombo, menuName, removableOf, type ChoiceGroup } from '@/lib/options';
 import { customizeCashLine, type CashLine } from '@/lib/cash-bank';
@@ -78,7 +79,7 @@ export function CashProductDetail({product,allProducts,line,ingredients,initialA
       })}</div>
      </>}
     </section>}
-    <label className="grid gap-2 font-bold">Nota<input className="cash-detail-input" aria-label="Nota del prodotto" placeholder="Facoltativa" maxLength={300} value={note} onChange={e=>setNote(e.target.value)}/></label>
+    <div className="grid gap-2 font-bold">Nota<CashTextField label="Nota del prodotto" title="Nota del prodotto" placeholder="Facoltativa" maxLength={300} value={note} onChange={setNote}/></div>
    </div>
    <footer className="cash-detail-footer"><div className="flex flex-wrap items-center justify-between gap-3"><div className="flex items-center gap-3"><span className="font-bold">Quantità</span><Button variant="outline" size="icon" className="cash-icon" aria-label="Riduci quantità" disabled={qty<=1} onClick={()=>setQty(qty-1)}><Minus/></Button><input aria-label="Quantità prodotto" className="cash-detail-qty" type="number" min={1} max={99} value={qty} onChange={e=>{const value=Number(e.target.value);if(Number.isInteger(value)&&value>=1&&value<=99)setQty(value);}}/><Button variant="outline" size="icon" className="cash-icon" aria-label="Aumenta quantità" disabled={qty>=99} onClick={()=>setQty(qty+1)}><Plus/></Button></div><strong className="text-2xl">{euro(cents*qty/100)}</strong></div>{error && <p role="alert" className="text-destructive">{error}</p>}<Button className="cash-save" disabled={!choicesValid} onClick={()=>{try{const priced=customizeCashLine(draft,product,ingredients.filter(i=>!i.available).map(i=>i.name.toLowerCase()),allProducts,ingredients);onConfirm({...priced,id:line?.id ?? crypto.randomUUID()});}catch(e){setError(e instanceof Error?e.message:'Controlla le scelte');}}}>{line?'Salva modifiche':`Aggiungi al conto · ${qty}`}</Button></footer>
   </Dialog.Content>
