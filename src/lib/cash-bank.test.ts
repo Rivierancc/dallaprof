@@ -62,10 +62,12 @@ describe('Cassa', () => {
   expect(cashPayButtonLabel('deliveroo')).toBe('Emetti scontrino Deliveroo');
   expect(cashPayButtonLabel('justeat')).toBe('Emetti scontrino Just Eat');
   expect(cashPayButtonLabel('shop')).toBe('Paga conto');
-  expect(cashDirectDeliveryPayload('deliveroo', { discountType: 'percent', discountValue: 10, fee: 0.3 })).toEqual({
+  const unpaidLine: CashLine = { id: 'a', productId: 'p1', name: 'Manzoni', price: 10.5, qty: 2, note: '' };
+  const paidLine: CashLine = { id: 'b', productId: 'p2', name: 'Acqua', price: 2, qty: 1, note: '', paid: true };
+  expect(cashDirectDeliveryPayload('deliveroo', { discountType: 'percent', discountValue: 10, fee: 0.3 }, [unpaidLine, paidLine])).toEqual({
     method: 'deliveroo',
     splitMode: 'full',
-    selections: [],
+    selections: [{ id: 'a', qty: 2, free: false }],
     romanaPeople: 1,
     romanaShares: 1,
     discountType: 'none',
@@ -73,10 +75,10 @@ describe('Cassa', () => {
     fee: 0,
     note: '',
   });
-  expect(cashDirectDeliveryPayload('justeat', { discountType: 'amount', discountValue: 2, fee: 0.3 })).toEqual({
+  expect(cashDirectDeliveryPayload('justeat', { discountType: 'amount', discountValue: 2, fee: 0.3 }, [unpaidLine, paidLine])).toEqual({
     method: 'justeat',
     splitMode: 'full',
-    selections: [],
+    selections: [{ id: 'a', qty: 2, free: false }],
     romanaPeople: 1,
     romanaShares: 1,
     discountType: 'amount',

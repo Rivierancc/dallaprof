@@ -282,7 +282,7 @@ const payButtonAmount = hasTabDiscount ? unpaidPricing.total : unpaid;
      const ok = await save('');
      if (!ok) return;
    }
-   await submitPayment(cashDirectDeliveryPayload(effectiveChannel, { discountType, discountValue, fee }));
+   await submitPayment(cashDirectDeliveryPayload(effectiveChannel, { discountType, discountValue, fee }, draftRef.current.lines));
  };
  const printKitchenOrder = async (ticket: { id: string; order_number: number; dine_option: string; total: number; created_at: string; items: unknown[] }) => {
    const kitchenPrinter = resolvePrinters(banner as Record<string, unknown> | undefined, loadPrinter()).kitchen;

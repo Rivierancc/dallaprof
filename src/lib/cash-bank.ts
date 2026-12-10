@@ -84,11 +84,15 @@ export function cashPayButtonLabel(channel: 'shop' | 'deliveroo' | 'justeat'): s
 export function cashDirectDeliveryPayload(
   channel: 'deliveroo' | 'justeat',
   pricing: { discountType: 'none' | 'ten_for_one' | 'percent' | 'amount'; discountValue: number; fee: number },
+  lines: readonly CashLine[],
 ) {
+  const selections = lines
+    .filter(line => !line.paid && line.qty > 0)
+    .map(line => ({ id: line.id, qty: line.qty, free: false }));
   return {
     method: channel,
     splitMode: 'full' as const,
-    selections: [],
+    selections,
     romanaPeople: 1,
     romanaShares: 1,
     discountType: channel === 'justeat' ? pricing.discountType : ('none' as const),
