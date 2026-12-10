@@ -85,6 +85,8 @@ export type MenuIngredient = {
   stock_qty: number;
   /** Peso in grammi di una confezione (sacco); 0 = non impostato. */
   stock_pack_grams: number;
+  /** Pezzi o grammi tolti quando la voce è aggiunta come extra o scelta in un «Crea il tuo»; 0 = non scala. */
+  stock_extra_qty: number;
   stock_min: number;
   stock_state: "ok" | "low" | "out";
 };
@@ -160,7 +162,7 @@ export const getMenu = createServerFn({ method: "GET" }).handler(async (): Promi
       .order("position", { ascending: true }),
     isStaff
       ? db.from("menu_ingredients")
-          .select("id, name, name_en, name_fr, name_es, name_de, name_ar, kind, grp, price, available, position, allergens, frozen, stock_mode, stock_qty, stock_min, stock_state, stock_pack_grams")
+          .select("id, name, name_en, name_fr, name_es, name_de, name_ar, kind, grp, price, available, position, allergens, frozen, stock_mode, stock_qty, stock_min, stock_state, stock_pack_grams, stock_extra_qty")
           .order("kind", { ascending: true })
           .order("position", { ascending: true })
           .order("name", { ascending: true })
@@ -218,6 +220,7 @@ export const getMenu = createServerFn({ method: "GET" }).handler(async (): Promi
         stock_mode: isStaff ? stockMode(r["stock_mode"]) : "vista",
         stock_qty: isStaff ? Number(r["stock_qty"]) || 0 : 0,
         stock_pack_grams: isStaff ? Number(r["stock_pack_grams"]) || 0 : 0,
+        stock_extra_qty: isStaff ? Number(r["stock_extra_qty"]) || 0 : 0,
         stock_min: isStaff ? Number(r["stock_min"]) || 0 : 0,
         stock_state: isStaff && (r["stock_state"] === "low" || r["stock_state"] === "out") ? r["stock_state"] : "ok",
       };
@@ -825,7 +828,7 @@ export const saveIngredient = createServerFn({ method: "POST" })
 
 // Scorte, allergeni e gelo di un ingrediente (pagina Scorte). Solo personale.
 export const saveIngredientInfo = createServerFn({ method: "POST" })
-  .inputValidator((d: { id: string; allergens?: string[]; frozen?: boolean; stock_mode?: string; stock_qty?: number; stock_min?: number; stock_pack_grams?: number; stock_state?: string; group?: string }) => {
+  .inputValidator((d: { id: string; allergens?: string[]; frozen?: boolean; stock_mode?: string; stock_qty?: number; stock_min?: number; stock_pack_grams?: number; stock_extra_qty?: number; stock_state?: string; group?: string }) => {
     const row: Database["public"]["Tables"]["menu_ingredients"]["Update"] = {};
     if (d.group !== undefined) row.grp = String(d.group).trim().slice(0, 40);
     if (d.allergens !== undefined) row.allergens = cleanAllergens(d.allergens);
@@ -833,6 +836,7 @@ export const saveIngredientInfo = createServerFn({ method: "POST" })
     if (d.stock_mode !== undefined) row.stock_mode = stockMode(d.stock_mode);
     const int = (v: unknown) => Math.max(0, Math.min(STOCK_QTY_MAX, Math.round(Number(v) || 0)));
     if (d.stock_pack_grams !== undefined) row.stock_pack_grams = int(d.stock_pack_grams);
+    if (d.stock_extra_qty !== undefined) row.stock_extra_qty = Math.min(STOCK_USE_MAX, int(d.stock_extra_qty));
     if (d.stock_qty !== undefined) row.stock_qty = int(d.stock_qty);
     if (d.stock_min !== undefined) row.stock_min = int(d.stock_min);
     if (d.stock_state !== undefined) row.stock_state = ["low", "out"].includes(d.stock_state) ? d.stock_state : "ok";

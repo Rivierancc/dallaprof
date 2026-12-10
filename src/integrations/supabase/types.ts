@@ -799,6 +799,7 @@ export type Database = {
           name_fr: string
           position: number
           price: number
+          stock_extra_qty: number
           stock_min: number
           stock_mode: string
           stock_pack_grams: number
@@ -823,6 +824,7 @@ export type Database = {
           name_fr?: string
           position?: number
           price?: number
+          stock_extra_qty?: number
           stock_min?: number
           stock_mode?: string
           stock_pack_grams?: number
@@ -846,6 +848,7 @@ export type Database = {
           name_fr?: string
           position?: number
           price?: number
+          stock_extra_qty?: number
           stock_min?: number
           stock_mode?: string
           stock_pack_grams?: number

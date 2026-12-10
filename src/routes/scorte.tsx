@@ -29,6 +29,8 @@ function ScorteGate() {
 }
 
 const err = (e: unknown) => toast.error(e instanceof Error ? e.message : "Operazione non riuscita");
+/** Ricetta fissa del piatto: gli extra a richiesta non contano, scalano con la quantità «come extra» della voce. */
+const recipeNames = (p: MenuProduct, lib: MenuIngredient[]) => dishNames(p.ingredients, lib, p.description, p.name).map((x) => x.toLowerCase());
 const usedNames = (p: MenuProduct) => [...p.ingredients, ...p.extras.map((e) => e.name), ...p.choice_groups.flatMap((g) => g.options.map((o) => o.name))];
 
 function Scorte() {
@@ -64,8 +66,8 @@ function Scorte() {
   const allGroups = [...new Set(lib.map((g) => g.group).filter(Boolean))].sort((a, b) => a.localeCompare(b));
   const groups = [...new Set(list.map((g) => g.group || "Altro"))].sort((a, b) => a.localeCompare(b));
   const dishesOf = (g: MenuIngredient): Dish[] => {
-    const used = new Set(usedIn.get(g.name.toLowerCase()) ?? []);
-    return products.map((p) => ({ id: p.id, name: p.name, qty: stockUseQty(p.stock_use ?? [], g.id) })).filter((d) => d.qty > 0 || used.has(d.name));
+    const name = g.name.toLowerCase();
+    return products.filter((p) => stockUseQty(p.stock_use ?? [], g.id) > 0 || recipeNames(p, lib).includes(name)).map((p) => ({ id: p.id, name: p.name, qty: stockUseQty(p.stock_use ?? [], g.id) }));
   };
   const setUse = async (g: MenuIngredient, productId: string, qty: number) => {
     try { await setProductStockUse({ data: { productId, ingredientId: g.id, qty } }); await refresh(); } catch (e) { err(e); }
@@ -125,7 +127,7 @@ function Row({ g, low, used, save, groupsAll, remove, dishes, products, setUse }
   const [open, setOpen] = useState(false);
   const [useOpen, setUseOpen] = useState(false);
   const [packs, setPacks] = useState("");
-  const auto = dishes.filter((d) => d.qty > 0).length;
+  const auto = dishes.filter((d) => d.qty > 0).length + (g.stock_extra_qty > 0 ? 1 : 0);
   const weight = g.stock_mode === "peso";
   const counted = g.stock_mode !== "vista";
   const load = packLoad(Number(packs.replace(",", ".")), g.stock_pack_grams);
@@ -195,6 +197,18 @@ function Row({ g, low, used, save, groupsAll, remove, dishes, products, setUse }
             </>}
         </span>
       </li>)}</ul>}
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-xl bg-card px-3 py-2">
+        <span className="min-w-0"><span className="block text-xl font-bold">➕ Aggiunto come extra</span><span className="block text-base text-muted-foreground">Vale per ogni piatto a cui il cliente lo aggiunge e per i «Crea il tuo» (0 = non scala).</span></span>
+        <span className="flex shrink-0 items-center gap-2">
+          {weight
+            ? <DishGrams key={g.stock_extra_qty} d={{ id: g.id, name: `${g.name} come extra`, qty: g.stock_extra_qty }} setUse={(_, qty) => save({ stock_extra_qty: qty })} btn={btn} />
+            : <>
+              <button aria-label={`Meno ${g.name} come extra`} disabled={g.stock_extra_qty <= 0} onClick={() => void save({ stock_extra_qty: g.stock_extra_qty - 1 })} className={`${btn} bg-secondary text-2xl disabled:opacity-40`}>−</button>
+              <span aria-label={`Pezzi ${g.name} come extra`} className="w-8 text-center text-2xl font-bold">{g.stock_extra_qty}</span>
+              <button aria-label={`Più ${g.name} come extra`} disabled={g.stock_extra_qty >= STOCK_USE_MAX} onClick={() => void save({ stock_extra_qty: g.stock_extra_qty + 1 })} className={`${btn} bg-secondary text-2xl disabled:opacity-40`}>+</button>
+            </>}
+        </span>
+      </div>
       {others.length > 0 && <select aria-label={`Aggiungi un piatto a ${g.name}`} value="" onChange={(e) => { if (e.target.value) void setUse(e.target.value, weight ? 100 : 1); }} className="rounded-xl bg-card px-3 py-3 text-lg font-bold">
         <option value="">＋ Aggiungi un altro piatto…</option>
         {others.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
