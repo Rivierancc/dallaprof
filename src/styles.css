@@ -491,6 +491,25 @@ html:has(.cash-bank) { font-size: 16px; }
 .cash-ingredient[aria-pressed=true] { color:var(--destructive); border-color:var(--destructive); background:color-mix(in srgb,var(--destructive) 8%,var(--card)); }
 .cash-detail-input { width:100%; border:1px solid var(--border); border-radius:6px; padding:12px; background:var(--background); font-weight:400; }
 .cash-detail-footer { flex-shrink:0; display:grid; gap:10px; border-top:1px solid var(--border); padding:12px 16px; }
+.cash-bank.cash-open-amount { width:min(820px,calc(100% - 24px)); }
+.cash-open-body { grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:20px; }
+.cash-open-pad,.cash-open-fields { display:grid; gap:14px; align-content:start; min-width:0; }
+.cash-open-display { display:flex; align-items:baseline; justify-content:flex-end; gap:10px; min-height:76px; padding:10px 16px; border:2px solid var(--border); border-radius:10px; background:var(--background); font-variant-numeric:tabular-nums; }
+.cash-open-display span { font-size:24px; color:var(--muted-foreground); }
+.cash-open-display strong { font-size:46px; line-height:1; overflow-wrap:anywhere; }
+.cash-keypad { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+.cash-keypad .cash-key { height:64px; font-size:28px; font-weight:700; touch-action:manipulation; }
+.cash-keypad .cash-key-wide { grid-column:span 2; }
+.cash-vat-row { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px; }
+.cash-vat-row .cash-vat { height:52px; padding:0 4px; font-size:16px; font-weight:700; }
+.cash-open-save-toggle { display:flex; align-items:center; gap:12px; min-height:52px; padding:10px 12px; border:1px solid var(--border); border-radius:8px; font-weight:700; cursor:pointer; }
+.cash-open-save-toggle input { width:24px; height:24px; flex-shrink:0; accent-color:var(--primary); }
+@media (max-width:640px) {
+ .cash-open-body { grid-template-columns:minmax(0,1fr); }
+ .cash-keypad .cash-key { height:54px; font-size:24px; }
+ .cash-open-display { min-height:60px; }
+ .cash-open-display strong { font-size:36px; }
+}
 .cash-detail-qty { width:48px; text-align:center; background:var(--background); border:1px solid var(--border); border-radius:6px; height:44px; }
 .cash-dine-selector { display: flex; padding: 0 20px 16px; gap: 8px; }
 .cash-dine-selector button { flex: 1; height: 40px; }

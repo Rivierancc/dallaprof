@@ -9,6 +9,7 @@ import { formatOrderNumber, RESET_ORDER_NUMBER } from '@/lib/order-number';
 import { computeReorderReport, extractOrderSoldLines, extractPaidCashLines, OPEN_TOTEM_WINDOW_MS, type ReorderCatalogCategory, type ReorderCatalogProduct, type ReorderReport } from '@/lib/reorder-report';
 import { receiptVoidFromRow, type ReceiptVoid } from '@/lib/cash-receipt-void';
 import { cleanCashFiscalStatus, cleanCashFiscalTarget, nextCashFiscalStatus, type CashFiscalStatus, type CashFiscalTarget } from '@/lib/cash-fiscal-status';
+import { cleanCashVat, cleanOpenName, validOpenAmount } from '@/lib/cash-open-item';
 import { changeableCashMethods, cleanCashMethod, cleanCashMethodTarget, orderPaymentMethod, type CashMethod, type CashMethodTarget } from '@/lib/cash-payment-method';
 
 const cleanTabDiscountType = (v: unknown): CashDiscountType =>
@@ -261,7 +262,7 @@ export const saveCashTab = createServerFn({ method: 'POST' })
  }).handler(async ({ data }) => {
    const db = await cashDb();
    const [productsRes, ingredientsRes, categoriesRes, deliveryRes] = await Promise.all([
-     db.from('menu_products').select('id,name,price,sold_out,ingredients,description,food_tags,extras,max_extras,choice_groups,combo_items,combo_price,combo_name,combo_alts,combo_groups,combo_extras').eq('active', true).limit(1000),
+     db.from('menu_products').select('id,name,price,sold_out,ingredients,description,food_tags,extras,max_extras,choice_groups,combo_items,combo_price,combo_name,combo_alts,combo_groups,combo_extras,vat_rate').eq('active', true).limit(1000),
      db.from('menu_ingredients').select('id,name,kind,price,available').limit(1000),
      data.items.some(i => i.customCategoryId)
        ? db.from('menu_categories').select('id,name,custom_kind,custom_price,custom_title,custom_excluded').limit(200)
@@ -353,6 +354,45 @@ export const saveCashCategoryColor = createServerFn({ method: 'POST' })
    return { ok: true };
  });
 
+/* Salva un importo libero come articolo del menu, in una categoria esistente o in una nuova. */
+export const saveOpenCashArticle = createServerFn({ method: 'POST' })
+ .inputValidator((d: { name: string; price: number; vat: number; categoryId?: string; newCategory?: string }) => {
+   const name = cleanOpenName(d.name);
+   if (!name) throw new Error('Per salvare l’articolo scrivi una descrizione.');
+   const vat = cleanCashVat(d.vat);
+   if (vat === null) throw new Error('Aliquota IVA non valida.');
+   const newCategory = String(d.newCategory ?? '').replace(/\s+/g, ' ').trim().slice(0, 40);
+   const categoryId = String(d.categoryId ?? '');
+   if (!newCategory && !/^[a-f0-9-]{36}$/i.test(categoryId)) throw new Error('Scegli la categoria in cui salvare l’articolo.');
+   return { name, price: validOpenAmount(d.price), vat, newCategory, categoryId };
+ }).handler(async ({ data }) => {
+   const db = await cashDb();
+   await (await import('@/lib/license.functions')).assertProductAllowed();
+   let categoryId = data.categoryId;
+   if (data.newCategory) {
+     const cats = await db.from('menu_categories').select('id,name,slug,position').limit(300);
+     if (cats.error) throw new Error('Categorie non disponibili.');
+     const same = (cats.data ?? []).find(c => c.name.trim().toLocaleLowerCase('it') === data.newCategory.toLocaleLowerCase('it'));
+     if (same) categoryId = same.id;
+     else {
+       const base = data.newCategory.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'categoria';
+       const taken = new Set((cats.data ?? []).map(c => c.slug));
+       let slug = base; let n = 2;
+       while (taken.has(slug)) { slug = `${base}-${n}`; n += 1; }
+       const position = Math.max(-1, ...(cats.data ?? []).map(c => Number(c.position) || 0)) + 1;
+       const created = await db.from('menu_categories').insert({ name: data.newCategory, slug, image_path: '', position, cash_color: '' }).select('id').single();
+       if (created.error || !created.data) throw new Error('Non è stato possibile creare la categoria.');
+       categoryId = created.data.id;
+     }
+   } else {
+     const cat = await db.from('menu_categories').select('id').eq('id', categoryId).maybeSingle();
+     if (cat.error || !cat.data) throw new Error('Categoria non trovata.');
+   }
+   const last = await db.from('menu_products').select('position').eq('category_id', categoryId).order('position', { ascending: false }).limit(1);
+   const inserted = await db.from('menu_products').insert({ category_id: categoryId, name: data.name, price: data.price, image_path: '', position: (last.data?.[0]?.position ?? -1) + 1, cash_color: '', vat_rate: data.vat }).select('id').single();
+   if (inserted.error || !inserted.data) throw new Error('Non è stato possibile salvare l’articolo.');
+   return { id: inserted.data.id, categoryId };
+ });
 export const archiveCashTab = createServerFn({ method: 'POST' })
  .inputValidator((d: { id: string; revision: number }) => d)
  .handler(async ({ data }) => {

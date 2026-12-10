@@ -624,6 +624,13 @@
       "when": 1796903600366,
       "tag": "0088_cash_customer_number_daily",
       "breakpoints": true
+    },
+    {
+      "idx": 89,
+      "version": "7",
+      "when": 1796912130713,
+      "tag": "0089_menu_products_vat_rate",
+      "breakpoints": true
     }
   ]
 }

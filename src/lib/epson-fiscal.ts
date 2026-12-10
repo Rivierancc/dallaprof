@@ -22,7 +22,7 @@ export const isFiscalModeActive = (cfg: FiscalConfig) => Boolean(cfg.auto && cfg
 export type ExtraFiscalPrinter = FiscalConfig & { id: string; name: string };
 export type FiscalAction = "basic-status" | "rt-status" | "test";
 export type FiscalReply = { status: string; info: Record<string, string> };
-export type FiscalOrderInput = { order_number?: number; items: Array<{ name: string; price: number; qty: number }>; total: number };
+export type FiscalOrderInput = { order_number?: number; items: Array<{ name: string; price: number; qty: number; department?: number }>; total: number };
 
 export function fiscalConfigKey(path: string) {
   return `epson-fiscal:${slugFromPath(path) ?? MAIN_VENUE}`;
@@ -104,7 +104,8 @@ export function fiscalReceiptXml(order: FiscalOrderInput, method: "cash" | "card
     if (!Number.isFinite(qty) || qty <= 0 || !Number.isFinite(unit) || unit <= 0) return;
     itemsSum = round2(itemsSum + unit * qty);
     const desc = fiscalText(labels?.[idx] ?? item.name);
-    lines.push(`<printRecItem operator="${operator}" description="${desc}" quantity="${qty}" unitPrice="${unit.toFixed(2)}" department="${department}" justification="1" />`);
+    const dept = item.department !== undefined && Number.isInteger(item.department) && item.department >= 1 && item.department <= 99 ? item.department : department;
+    lines.push(`<printRecItem operator="${operator}" description="${desc}" quantity="${qty}" unitPrice="${unit.toFixed(2)}" department="${dept}" justification="1" />`);
   });
   if (lines.length === 0) {
     lines.push(`<printRecItem operator="${operator}" description="CONSUMAZIONE" quantity="1" unitPrice="${total.toFixed(2)}" department="${department}" justification="1" />`);

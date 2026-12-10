@@ -1,3 +1,4 @@
+import { fiscalLineItems } from '@/lib/cash-open-item';
 import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
@@ -168,7 +169,7 @@ export function CashSoldHistory({
     try {
       const attempt = await emitFiscalReceiptSafe(
         cfg,
-        { items: entry.items.map(l => ({ name: l.name, price: l.free ? 0 : l.price, qty: l.qty })), total: entry.amount },
+        { items: fiscalLineItems(entry.items), total: entry.amount },
         entry.method === 'contanti' ? 'cash' : 'card',
         window.location.protocol === 'https:',
         entry.reference,

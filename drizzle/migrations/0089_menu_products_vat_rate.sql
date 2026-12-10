@@ -1,0 +1,1 @@
+ALTER TABLE public.menu_products ADD COLUMN IF NOT EXISTS vat_rate smallint CHECK (vat_rate IS NULL OR vat_rate IN (0, 4, 5, 10, 22));

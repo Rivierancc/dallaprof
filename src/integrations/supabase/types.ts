@@ -897,6 +897,7 @@ export type Database = {
           recipe_on: boolean
           sold_out: boolean
           suggest: NonNullable<Json>
+          vat_rate: number | null
           venue_id: string
         }
         ComputedFields: never
@@ -936,6 +937,7 @@ export type Database = {
           recipe_on?: boolean
           sold_out?: boolean
           suggest?: NonNullable<Json>
+          vat_rate?: number | null
           venue_id?: string
         }
         Update: {
@@ -974,6 +976,7 @@ export type Database = {
           recipe_on?: boolean
           sold_out?: boolean
           suggest?: NonNullable<Json>
+          vat_rate?: number | null
           venue_id?: string
         }
         Relationships: [

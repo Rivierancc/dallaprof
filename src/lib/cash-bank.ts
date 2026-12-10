@@ -3,10 +3,11 @@ export type CashMode = keyof typeof CASH_MODES;
 export const cleanCashMode = (value: unknown): CashMode => value === 'alongside' || value === 'standalone' ? value : 'off';
 import { basePrice, canAddExtra, groupsValid, isCombo, menuName, removableOf, type ChoiceGroup } from './options';
 import { formatOrderNumber } from './order-number';
-export type CashLine = { id: string; productId: string; dishId?: string; asMenu?: boolean; customCategoryId?: string; name: string; price: number; qty: number; note: string; extras?: string[]; removed?: string[]; picks?: Record<string,string[]>; paid?: boolean; free?: boolean; totemFixed?: boolean; totemOriginId?: string };
+import { cleanCashVat, openCashLine } from './cash-open-item';
+export type CashLine = { id: string; productId: string; dishId?: string; asMenu?: boolean; customCategoryId?: string; open?: boolean; vat?: number; name: string; price: number; qty: number; note: string; extras?: string[]; removed?: string[]; picks?: Record<string,string[]>; paid?: boolean; free?: boolean; totemFixed?: boolean; totemOriginId?: string };
 export type CashInvoiceClient = { id: string; name: string; city: string };
 export type CashTab = { id: string; label: string; dine_option: string; items: CashLine[]; total: number; revision: number; updated_at: string; people: number | null; customer_number: number; discount_type?: 'none' | 'ten_for_one' | 'percent' | 'amount'; discount_value?: number; fee?: number; paid_partial?: number; source?: 'banco' | 'totem'; order_id?: string | null; kitchen_sent_at?: string | null; kitchen_order_number?: number | null; invoice_client_id?: string | null };
-export type CashProduct = { id: string; name: string; price: number; sold_out: boolean; ingredients?: string[]; description?: string; food_tags?: string[]; extras?: {name:string;price:number}[]; max_extras?: number; choice_groups?: ChoiceGroup[]; combo_items?: string[]; combo_price?: number | null; combo_name?: string; combo_alts?: string[]; combo_groups?: ChoiceGroup[]; combo_extras?: {name:string;price:number;to?: 'dish'|'side'|'drink'|undefined}[] };
+export type CashProduct = { id: string; name: string; price: number; sold_out: boolean; ingredients?: string[]; description?: string; food_tags?: string[]; extras?: {name:string;price:number}[]; max_extras?: number; choice_groups?: ChoiceGroup[]; combo_items?: string[]; combo_price?: number | null; combo_name?: string; combo_alts?: string[]; combo_groups?: ChoiceGroup[]; combo_extras?: {name:string;price:number;to?: 'dish'|'side'|'drink'|undefined}[]; vat_rate?: number | null };
 export type CashIngredient = { id?: string; name: string; price: number; available: boolean; kind?: 'dolce' | 'salato' };
 export type CashCustomCategory = { id: string; name: string; custom_kind: 'none' | 'dolce' | 'salato' | 'entrambi'; custom_price: number; custom_title: string; custom_excluded: string[] };
 export const cashReference = (label: string, number: number) => label.trim().slice(0,80) || `Cliente ${number}`;
@@ -49,6 +50,9 @@ export function customizeCashLine(item: CashLine, product: CashProduct, unavaila
   if (menuOn && dish.id !== product.id) out.dishId = dish.id;
   else delete out.dishId;
   if (!menuOn) delete out.asMenu;
+  const vat = cleanCashVat(product.vat_rate);
+  delete out.open;
+  if (vat !== null) out.vat = vat; else delete out.vat;
   return out;
 }
 export function customizeCustomCashLine(item: CashLine, category: CashCustomCategory, library: CashIngredient[]): CashLine {
@@ -208,6 +212,7 @@ export function priceCashLines(items: CashLine[], products: CashProduct[], unava
         return { ...origin, id: clean.id, qty: clean.qty, note: clean.note, ...(clean.paid ? { paid: true } : {}), ...(clean.free ? { free: true } : {}), totemFixed: true, ...(clean.totemOriginId ? { totemOriginId: clean.totemOriginId } : {}) };
       }
     }
+    if (clean.open) return openCashLine(clean);
     if (item.customCategoryId) {
       const cat = customCategories.find(c => c.id === item.customCategoryId);
       if (!cat) throw new Error('Categoria personalizzata non disponibile.');
