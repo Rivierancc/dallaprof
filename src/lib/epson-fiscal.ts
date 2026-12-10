@@ -143,6 +143,18 @@ export function fiscalXReportXml(operator: number) {
   return `<?xml version="1.0" encoding="utf-8"?><s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body><printerFiscalReport><printXReport operator="${operator}" /></printerFiscalReport></s:Body></s:Envelope>`;
 }
 
+/* Cassetto contanti collegato alla presa DK del registratore: comando a sé, mai dentro il documento fiscale. */
+export const drawerOpensFor = (method: "cash" | "card") => method === "cash";
+
+export function fiscalDrawerXml(operator: number) {
+  if (!Number.isInteger(operator) || operator < 1 || operator > 12) throw new Error("Operatore non valido");
+  return `<?xml version="1.0" encoding="utf-8"?><s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body><printerCommand><openDrawer operator="${operator}" /></printerCommand></s:Body></s:Envelope>`;
+}
+
+export async function sendFiscalDrawer(config: FiscalConfig, securePage: boolean): Promise<FiscalReply> {
+  return postFiscalXml(fiscalEndpoint(config, securePage), fiscalDrawerXml(config.operator));
+}
+
 export function fiscalVoidXml(reference: FiscalReference, operator: number) {
   if (!Number.isInteger(operator) || operator < 1 || operator > 12) throw new Error("Operatore non valido");
   const ref = cleanFiscalReference(reference);

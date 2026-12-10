@@ -4,7 +4,7 @@ import { useServerFn } from '@tanstack/react-start';
 import { cashInvoiceSeed, INVOICE_SEED_KEY } from '@/lib/invoices';
 import { browserSlug } from '@/lib/venue';
 import { Link, useBlocker, useNavigate } from '@tanstack/react-router';
-import { Archive, AlertTriangle, CalendarDays, ChevronLeft, ChevronRight, Settings, Plus, Minus, Trash2, Split, X, Search, Maximize, ReceiptText, FileText, FolderOpen, ShoppingBag, Store, Utensils, Wallet, Printer, Monitor, ChefHat, Building2, Lock, Calculator } from 'lucide-react';
+import { Archive, AlertTriangle, CalendarDays, ChevronLeft, ChevronRight, Settings, Plus, Minus, Trash2, Split, X, Search, Maximize, ReceiptText, FileText, FolderOpen, ShoppingBag, Store, Utensils, Wallet, Printer, Monitor, ChefHat, Building2, Lock, Calculator, Banknote } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { archiveCashTab, cashData, deleteCashTab, openTotemOrder, payCashTab, saveCashTab, saveOpenCashArticle, sendCashTabToKitchen, setCashPaymentFiscal } from '@/lib/cash-bank.functions';
 import { canDeleteCashTab, cashDirectDeliveryPayload, cashIsTotemTab, cashKitchenButtonLabel, cashLeaveAction, cashLineNotes, cashMethodLabel, cashPayButtonLabel, cashReference, cashTotal, defaultCategoryColor, OFFERS_CATEGORY, pageProducts, splitCashLine, type CashLine, type CashTab } from '@/lib/cash-bank';
@@ -26,7 +26,7 @@ import { isCombo, menuName } from '@/lib/options';
 import { cashQueryOptions } from '@/lib/cash-bank-query';
 import { cashGridSize } from '@/lib/cash-grid';
 import { loadPrinter, printCashReceipt, printTicket, resolvePrinters, type CashReceipt } from '@/lib/epson';
-import { FISCAL_CONFIG_EVENT, fiscalConfigKey, isFiscalModeActive, readFiscalConfig, type FiscalOrderInput } from '@/lib/epson-fiscal';
+import { FISCAL_CONFIG_EVENT, drawerOpensFor, fiscalConfigKey, isFiscalModeActive, readFiscalConfig, sendFiscalDrawer, type FiscalOrderInput } from '@/lib/epson-fiscal';
 import { fiscalDocumentLabel } from '@/lib/cash-fiscal-status';
 import { emitFiscalReceiptSafe, verifyAndRetryFiscalReceipt, type PendingFiscalReceipt } from '@/lib/fiscal-retry';
 import { FiscalRetryBanner } from '@/components/fiscal-retry-banner';
@@ -349,7 +349,12 @@ const emitAfterSettlement = async (order: FiscalOrderInput, method: 'cash' | 'ca
   if (paymentId) {
     void markFiscal({ data: { paymentId, kind: paymentKind, status: attempt.ok ? 'emitted' : 'failed', ...(attempt.ok ? { document: fiscalDocumentLabel(attempt.reply) } : {}) } }).catch(() => undefined);
   }
-  if (attempt.ok) { setPendingFiscal(null); return { attempted: true, ok: true, error: '' }; }
+  if (attempt.ok) {
+    setPendingFiscal(null);
+    // Il cassetto si apre solo con lo scontrino in contanti; se non scatta l'incasso e lo scontrino restano validi.
+    if (drawerOpensFor(method)) void sendFiscalDrawer(fiscalCfg, window.location.protocol === 'https:').catch(() => undefined);
+    return { attempted: true, ok: true, error: '' };
+  }
   setPendingFiscal(paymentId ? { ...attempt.pending, paymentId, paymentKind } : attempt.pending);
   return { attempted: true, ok: false, error: attempt.pending.error };
 };
@@ -591,6 +596,18 @@ const emitAfterSettlement = async (order: FiscalOrderInput, method: 'cash' | 'ca
      setBusy(false);
    }
  };
+const openDrawerNow = async () => {
+  if (typeof window === 'undefined') return;
+  const fiscalCfg = readFiscalConfig(localStorage.getItem(fiscalConfigKey(window.location.pathname)));
+  setSettings(false);
+  if (!fiscalCfg.ip.trim()) { setMessage('Cassetto non collegato: imposta l’indirizzo del registratore in Back Office → Stampanti & Fiscale.'); return; }
+  try {
+    await sendFiscalDrawer({ ...fiscalCfg, ip: fiscalCfg.ip.trim() }, window.location.protocol === 'https:');
+    setMessage('Cassetto aperto');
+  } catch (e) {
+    setMessage(`Cassetto non aperto: ${e instanceof Error ? e.message : 'il registratore non ha risposto.'}`);
+  }
+};
 const handleRetryFiscal = async (confirmedNotPrinted = false) => {
   if (!pendingFiscal || retryingFiscal || typeof window === 'undefined') return;
   const fiscalCfg = readFiscalConfig(localStorage.getItem(fiscalConfigKey(window.location.pathname)));
@@ -712,6 +729,7 @@ const fiscalBanner = pendingFiscal ? (
   {settings && <div className="cash-settings border-b bg-card">
     <Button asChild><Link to="/back-office"><Building2 size={18}/>Back Office</Link></Button>
     <Button variant="outline" onClick={() => { setSettings(false); setReservationsModal({ open: true }); }}><CalendarDays size={18}/>Prenotazioni</Button>
+    <Button variant="outline" onClick={() => void openDrawerNow()}><Banknote size={18}/>Apri cassetto</Button>
     <Button variant="destructive" disabled={busy} onClick={async () => { const res = await ensureSavedBeforeLeave(); if (res !== 'failed') { setSettings(false); setCloseModal(true); } }}><Lock size={18}/>Chiudi cassa</Button>
     <Button variant="outline" onClick={async () => { if (document.fullscreenElement) await document.exitFullscreen(); else await document.documentElement.requestFullscreen().catch(() => setMessage('Schermo intero non disponibile')); }}><Maximize size={18}/>Schermo intero</Button>
   </div>}

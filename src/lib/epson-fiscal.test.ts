@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { assertFiscalIdle, fiscalConfigKey, fiscalEndpoint, fiscalReceiptXml, fiscalXml, fiscalXReportXml, fiscalZReportXml, isFiscalModeActive, parseFiscalReply, readFiscalConfig, sendFiscalCommand, sendFiscalReceipt, sendFiscalZReport } from "./epson-fiscal";
+import { assertFiscalIdle, drawerOpensFor, fiscalDrawerXml, sendFiscalDrawer, fiscalConfigKey, fiscalEndpoint, fiscalReceiptXml, fiscalXml, fiscalXReportXml, fiscalZReportXml, isFiscalModeActive, parseFiscalReply, readFiscalConfig, sendFiscalCommand, sendFiscalReceipt, sendFiscalZReport } from "./epson-fiscal";
 
 const config = { ip: "192.168.1.50", https: true, operator: 1, department: 1, auto: false };
 afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); });
@@ -120,6 +120,20 @@ describe("Epson FP-81II RT separata dalla cucina", () => {
     await expect(sendFiscalReceipt(config, order, "card", true)).resolves.toEqual({ status: "0", info: {} });
     expect(request).toHaveBeenCalledTimes(2);
     expect(request).toHaveBeenLastCalledWith(fiscalEndpoint(config, true), expect.objectContaining({ body: fiscalReceiptXml(order, "card", 1, 1) }));
+  });
+  it("il cassetto si apre solo con lo scontrino in contanti, con un comando separato dal documento fiscale", async () => {
+    expect(drawerOpensFor("cash")).toBe(true);
+    expect(drawerOpensFor("card")).toBe(false);
+    const xml = fiscalDrawerXml(1);
+    expect(xml).toContain('<printerCommand><openDrawer operator="1" /></printerCommand>');
+    expect(xml).not.toContain("printerFiscalReceipt");
+    expect(fiscalReceiptXml({ items: [{ name: "Caffe", price: 1, qty: 1 }], total: 1 }, "cash", 1, 1)).not.toContain("openDrawer");
+    expect(() => fiscalDrawerXml(0)).toThrow();
+    const request = vi.fn().mockResolvedValue(new Response('<response success="true" code="" status="0" />'));
+    vi.stubGlobal("fetch", request);
+    await sendFiscalDrawer(config, true);
+    expect(request).toHaveBeenCalledTimes(1);
+    expect(request).toHaveBeenCalledWith(fiscalEndpoint(config, true), expect.objectContaining({ body: xml }));
   });
   it("il Rapporto X è una lettura: non contiene mai il comando di chiusura Z", () => {
     const xml = fiscalXReportXml(1);
