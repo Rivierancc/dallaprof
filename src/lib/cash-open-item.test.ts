@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { amountToKeypad, CASH_VAT_RATES, cleanCashVat, DEFAULT_CASH_VAT, fiscalLineItems, keypadAmount, keypadPress, openCashLine, OPEN_ITEM_NAME, readLastCashVat, vatDepartment, type KeypadKey } from './cash-open-item';
+import { amountToKeypad, CASH_VAT_RATES, cleanCashVat, DEFAULT_CASH_VAT, fiscalLineItems, keypadAmount, keypadPress, openCashLine, OPEN_ITEM_NAME, weightLineDesc, weightSale, readLastCashVat, vatDepartment, type KeypadKey } from './cash-open-item';
 import { cashTotal, priceCashLines, type CashLine } from './cash-bank';
 import { fiscalReceiptXml } from './epson-fiscal';
 
@@ -73,5 +73,32 @@ describe('articoli riservati alla Cassa', () => {
     const seen = customerMenu(menu);
     expect(seen.products.map(p => p.id)).toEqual(['1']);
     expect(seen.categories.map(c => c.id)).toEqual(['a', 'c']);
+  });
+});
+
+describe('vendita a peso', () => {
+  const line = { id: 'w', productId: '', open: true, vat: 10, name: 'Formaggio', price: 1, qty: 1, note: '', grams: 350, perKg: 24 };
+  it('350 g a 24,00 €/kg fanno 8,40 €', () => {
+    expect(weightSale(350, 24).price).toBe(8.4);
+    expect(weightSale(1250, 18.9).price).toBe(23.63);
+  });
+  it('la riga ricalcola il prezzo dal peso e scrive il dettaglio nel nome', () => {
+    const clean = openCashLine(line);
+    expect(clean.price).toBe(8.4);
+    expect(clean.name).toBe('Formaggio · 0,350 kg × 24,00 €/kg');
+    expect(openCashLine(clean).name).toBe(clean.name);
+    expect(weightLineDesc(clean.name)).toBe('Formaggio');
+    expect(openCashLine({ ...line, name: '' }).name).toBe('A peso · 0,350 kg × 24,00 €/kg');
+  });
+  it('rifiuta pesi o prezzi al kg non validi', () => {
+    expect(() => weightSale(0, 24)).toThrow();
+    expect(() => weightSale(350.5, 24)).toThrow();
+    expect(() => weightSale(350, 0)).toThrow();
+    expect(() => openCashLine({ ...line, perKg: undefined as unknown as number })).toThrow();
+  });
+  it('il peso in kg accetta tre decimali sul tastierino', () => {
+    const kg = (['0', ',', '3', '5', '0', '9'] as KeypadKey[]).reduce((t, k) => keypadPress(t, k, { whole: 2, decimals: 3 }), '');
+    expect(kg).toBe('0,350');
+    expect(keypadPress('350', ',', { whole: 5, decimals: 0 })).toBe('350');
   });
 });

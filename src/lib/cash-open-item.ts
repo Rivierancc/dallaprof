@@ -34,18 +34,19 @@ export const readLastCashVat = (value: string | null): CashVatRate => cleanCashV
 
 /** Tastiera dell'importo: testo con la virgola, al massimo 4 cifre intere e 2 decimali. */
 export type KeypadKey = '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9' | '00' | ',' | 'back' | 'clear';
-export function keypadPress(current: string, key: KeypadKey): string {
+export function keypadPress(current: string, key: KeypadKey, limits: { whole?: number; decimals?: number } = {}): string {
+  const maxWhole = limits.whole ?? 4, maxDecimals = limits.decimals ?? 2;
   if (key === 'clear') return '';
   if (key === 'back') return current.slice(0, -1);
-  if (key === ',') return current.includes(',') ? current : `${current || '0'},`;
+  if (key === ',') return maxDecimals < 1 || current.includes(',') ? current : `${current || '0'},`;
   const [whole = '', decimals] = current.split(',');
   if (decimals !== undefined) {
-    const next = (decimals + key).slice(0, 2);
+    const next = (decimals + key).slice(0, maxDecimals);
     return `${whole},${next}`;
   }
   const joined = whole === '0' || whole === '' ? key.replace(/^0+(?=\d)/, '') : whole + key;
   const trimmed = joined.replace(/^0+(?=\d)/, '');
-  return trimmed.length > 4 ? current : trimmed;
+  return trimmed.length > maxWhole ? current : trimmed;
 }
 export const keypadAmount = (text: string): number => {
   const n = Number(text.replace(',', '.'));
@@ -64,14 +65,35 @@ export function validOpenAmount(price: unknown): number {
   return cents / 100;
 }
 
-/** Controlla e ripulisce una riga a importo libero: il prezzo è quello battuto, senza extra né scelte. */
+/** Vendita a peso: grammi interi e prezzo al kg; l'importo è sempre ricalcolato da questi due valori. */
+export const WEIGHT_ITEM_NAME = 'A peso';
+export const WEIGHT_MAX_GRAMS = 99999;
+const weightDetail = (grams: number, perKg: number) => `${(grams / 1000).toFixed(3).replace('.', ',')} kg × ${perKg.toFixed(2).replace('.', ',')} €/kg`;
+const WEIGHT_DETAIL = /(?:^|\s*·\s*)\d+,\d{3} kg × \d+,\d{2} €\/kg$/;
+export function weightSale(grams: unknown, perKg: unknown): { grams: number; perKg: number; price: number } {
+  const g = Number(grams);
+  if (!Number.isInteger(g) || g < 1 || g > WEIGHT_MAX_GRAMS) throw new Error('Peso non valido: scrivi un peso tra 1 g e 99,999 kg.');
+  const kgPrice = validOpenAmount(perKg);
+  return { grams: g, perKg: kgPrice, price: validOpenAmount(Math.round(g * Math.round(kgPrice * 100) / 1000) / 100) };
+}
+/** Descrizione senza il dettaglio del peso, per riaprire la riga in modifica. */
+export const weightLineDesc = (name: string) => cleanOpenName(name.replace(WEIGHT_DETAIL, ''));
+export function weightLineName(desc: string, grams: number, perKg: number): string {
+  const detail = weightDetail(grams, perKg);
+  const base = cleanOpenName(desc).slice(0, 60 - detail.length - 3).trim() || WEIGHT_ITEM_NAME;
+  return `${base} · ${detail}`;
+}
+
+/** Controlla e ripulisce una riga a importo libero: il prezzo è quello battuto (o peso × prezzo al kg), senza extra né scelte. */
 export function openCashLine(item: CashLine): CashLine {
   const vat = cleanCashVat(item.vat);
   if (vat === null) throw new Error('Aliquota IVA non valida.');
+  const weight = item.grams !== undefined || item.perKg !== undefined ? weightSale(item.grams, item.perKg) : null;
   return {
     id: item.id, productId: '', open: true, vat,
-    name: cleanOpenName(item.name) || OPEN_ITEM_NAME,
-    price: validOpenAmount(item.price), qty: item.qty, note: item.note,
+    name: weight ? weightLineName(weightLineDesc(String(item.name ?? '')), weight.grams, weight.perKg) : cleanOpenName(item.name) || OPEN_ITEM_NAME,
+    price: weight ? weight.price : validOpenAmount(item.price), qty: item.qty, note: item.note,
+    ...(weight ? { grams: weight.grams, perKg: weight.perKg } : {}),
     extras: [], removed: [], picks: {},
     ...(item.paid ? { paid: true } : {}), ...(item.free ? { free: true } : {}),
   };

@@ -152,3 +152,4 @@
 - [x] Scontrino fiscale: dicitura JUST EAT e DELIVEROO al posto di CARTA DI CREDITO (sempre pagamento elettronico); verificato con i test, non sul registratore reale.
 - [x] Cassa: «Chiudi cassa» spostato all'estrema destra della barra sotto la rotella, staccato dagli altri comandi.
 - [x] Quadratura cassetto: fondo, spese e prelievi spostati lì, movimenti modificabili, tastierino a schermo al posto della tastiera del tablet anche per sconti, commissioni, persone e prenotazioni. Provato a schermo su Iemme: movimento aggiunto, corretto ed eliminato; tastierino su persone, prenotazione e commissione. Sconti in pagamento e quantità «Crea il tuo» non provati a schermo.
+- [x] Importo libero: descrizione in una finestra ancorata in alto (la tastiera del tablet non la copre) e vendita a peso con peso e prezzo al kg; provato a schermo nel locale demo, non su iPad reale.

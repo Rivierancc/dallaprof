@@ -801,7 +801,7 @@ const fiscalBanner = pendingFiscal ? (
    const editing = openAmount.line;
    if (!editing && currentTabChannel !== 'shop') throw new Error('Non puoi aggiungere un importo libero in un conto Deliveroo o Just Eat.');
    localStorage.setItem(cashVatKey(window.location.pathname), String(draft.vat));
-   let next: CashLine = { id: editing?.id ?? crypto.randomUUID(), productId: '', open: true, vat: draft.vat, name: draft.name || OPEN_ITEM_NAME, price: draft.price, qty: editing?.qty ?? 1, note: editing?.note ?? '' };
+   let next: CashLine = { id: editing?.id ?? crypto.randomUUID(), productId: '', open: true, vat: draft.vat, name: draft.name || OPEN_ITEM_NAME, price: draft.price, qty: editing?.qty ?? 1, note: editing?.note ?? '', ...(draft.grams && draft.perKg ? { grams: draft.grams, perKg: draft.perKg } : {}) };
    if (saveAs) {
      const saved = await saveArticle({ data: { name: draft.name, price: draft.price, vat: draft.vat, ...saveAs } });
      await qc.invalidateQueries({ queryKey: menuQueryOptions.queryKey });
