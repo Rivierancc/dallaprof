@@ -452,7 +452,7 @@ html:has(.cash-bank) { font-size: 16px; }
 .cash-catalog-heading .cash-section-label { margin-bottom: 3px; }
 .cash-search { display: flex; align-items: center; gap: 8px; width: 200px; max-width: 52%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); color: var(--muted-foreground); }
 .cash-search input { min-width: 0; width: 100%; outline: none; color: var(--foreground); font-size: 14px; }
-.cash-product-viewport { --cash-tile-min-width: 144px; --cash-tile-height: 142px; --cash-tile-gap: 8px; flex: 1; min-height: 0; touch-action: pan-y; overflow: hidden; }
+.cash-product-viewport { --cash-tile-min-width: 144px; --cash-tile-height: 142px; --cash-tile-gap: 8px; flex: 1; min-height: 0; touch-action: pan-y; overflow-x: hidden; overflow-y: auto; scrollbar-width: thin; }
 .cash-product-grid { display: grid; grid-template-columns: repeat(var(--cash-columns,3),minmax(0,1fr)); gap: var(--cash-tile-gap); }
 .cash-product { position: relative; height: var(--cash-tile-height); min-width: 0; padding: 8px; background: var(--card); border: 3px solid var(--tile-color,var(--border)); display: flex; flex-direction: column; justify-content: flex-start; gap: 6px; box-shadow: var(--cash-shadow); white-space: normal; }
 .cash-product-deliveroo-mark { position: absolute; top: 8px; right: 8px; width: 28px; height: 28px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; background: var(--delivery-surface); color: var(--delivery-brand); pointer-events: none; }

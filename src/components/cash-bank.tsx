@@ -24,6 +24,7 @@ import { customIngredients, menuQueryOptions, euro, type CartItem, type Category
 import { customTitleFor } from '@/lib/customer';
 import { isCombo, menuName } from '@/lib/options';
 import { cashQueryOptions } from '@/lib/cash-bank-query';
+import { cashGridSize } from '@/lib/cash-grid';
 import { loadPrinter, printCashReceipt, printTicket, resolvePrinters, type CashReceipt } from '@/lib/epson';
 import { FISCAL_CONFIG_EVENT, fiscalConfigKey, isFiscalModeActive, readFiscalConfig, type FiscalOrderInput } from '@/lib/epson-fiscal';
 import { fiscalDocumentLabel } from '@/lib/cash-fiscal-status';
@@ -128,18 +129,32 @@ const [retryingFiscal, setRetryingFiscal] = useState(false);
  useEffect(() => {
    const element = viewport.current;
    if (!element) return;
-   const observer = new ResizeObserver(entries => {
-     const rect = entries[0]?.contentRect;
-     if (!rect) return;
+   const measure = () => {
+     if (document.hidden || document.activeElement?.matches('input, textarea, [contenteditable="true"]')) return;
+     const rect = element.getBoundingClientRect();
      const style = getComputedStyle(element);
      const tileWidth = parseFloat(style.getPropertyValue('--cash-tile-min-width')) || 144;
      const tileHeight = parseFloat(style.getPropertyValue('--cash-tile-height')) || 142;
      const gap = parseFloat(style.getPropertyValue('--cash-tile-gap')) || 8;
-     const cols = Math.max(1, Math.floor((rect.width + gap) / (tileWidth + gap)));
-     const rows = Math.max(1, Math.floor((rect.height + gap) / (tileHeight + gap)));
-     setColumns(cols); setCapacity(cols * rows);
-   }); observer.observe(element); return () => observer.disconnect();
- }, [openTabs, channel]);
+     const grid = cashGridSize(rect.width, rect.height, tileWidth, tileHeight, gap);
+     if (!grid) return;
+     setColumns(grid.columns); setCapacity(grid.capacity);
+   };
+   let frame = 0;
+   const schedule = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(measure); };
+   const observer = new ResizeObserver(schedule);
+   observer.observe(element);
+   window.addEventListener('resize', schedule);
+   document.addEventListener('visibilitychange', schedule);
+   document.addEventListener('focusout', schedule);
+   schedule();
+   return () => {
+     observer.disconnect(); cancelAnimationFrame(frame);
+     window.removeEventListener('resize', schedule);
+     document.removeEventListener('visibilitychange', schedule);
+     document.removeEventListener('focusout', schedule);
+   };
+ }, [openTabs, channel, Boolean(openAmount), payScreen]);
  const offerProducts = isDeliveryView ? [] : menu.products.filter(p => isCombo(p) || p.combo_offer).sort((a, b) => Number(b.combo_offer) - Number(a.combo_offer));
  const isOffers = category === OFFERS_CATEGORY;
  const activeCat = isOffers ? undefined : menu.categories.find(c => c.id === category);
