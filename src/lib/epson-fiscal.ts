@@ -91,7 +91,20 @@ const fiscalText = (raw: string, maxLen = 30) => {
 };
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
-export function fiscalReceiptXml(order: FiscalOrderInput, method: "cash" | "card", operator: number, department: number, labels?: string[]) {
+/* Metodo con cui lo scontrino viene chiuso: per il fisco esistono solo contante (0) ed elettronico (2),
+   ma la dicitura stampata e mostrata sul display distingue POS, Deliveroo e Just Eat. */
+export type FiscalMethod = "cash" | "card" | "deliveroo" | "justeat";
+const FISCAL_PAYMENT: Record<FiscalMethod, { description: string; type: "0" | "2" }> = {
+  cash: { description: "CONTANTI", type: "0" },
+  card: { description: "CARTA DI CREDITO", type: "2" },
+  deliveroo: { description: "DELIVEROO", type: "2" },
+  justeat: { description: "JUST EAT", type: "2" },
+};
+/** Dal metodo salvato sull'incasso (contanti, carta, deliveroo, justeat) a quello dello scontrino; un valore sconosciuto resta elettronico generico. */
+export const fiscalMethodFor = (method: string): FiscalMethod =>
+  method === "contanti" || method === "cash" ? "cash" : method === "deliveroo" ? "deliveroo" : method === "justeat" ? "justeat" : "card";
+
+export function fiscalReceiptXml(order: FiscalOrderInput, method: FiscalMethod, operator: number, department: number, labels?: string[]) {
   if (!Number.isInteger(operator) || operator < 1 || operator > 12) throw new Error("Operatore non valido");
   if (!Number.isInteger(department) || department < 1 || department > 99) throw new Error("Reparto non valido");
   const total = round2(Number(order.total));
@@ -116,8 +129,9 @@ export function fiscalReceiptXml(order: FiscalOrderInput, method: "cash" | "card
     const diff = round2(total - itemsSum);
     lines.push(`<printRecItem operator="${operator}" description="SUPPLEMENTO" quantity="1" unitPrice="${diff.toFixed(2)}" department="${department}" justification="1" />`);
   }
-  const payDesc = method === "cash" ? "CONTANTI" : "CARTA DI CREDITO";
-  const payType = method === "cash" ? "0" : "2";
+  const pay = FISCAL_PAYMENT[method] ?? FISCAL_PAYMENT.card;
+  const payDesc = pay.description;
+  const payType = pay.type;
   const payment = `<printRecTotal operator="${operator}" description="${payDesc}" payment="${total.toFixed(2)}" paymentType="${payType}" index="1" justification="1" />`;
   return `<?xml version="1.0" encoding="utf-8"?><s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body><printerFiscalReceipt><beginFiscalReceipt operator="${operator}" />${lines.join("")}${payment}<endFiscalReceipt operator="${operator}" /></printerFiscalReceipt></s:Body></s:Envelope>`;
 }
@@ -144,7 +158,7 @@ export function fiscalXReportXml(operator: number) {
 }
 
 /* Cassetto contanti collegato alla presa DK del registratore: comando a sé, mai dentro il documento fiscale. */
-export const drawerOpensFor = (method: "cash" | "card") => method === "cash";
+export const drawerOpensFor = (method: FiscalMethod) => method === "cash";
 
 export function fiscalDrawerXml(operator: number) {
   if (!Number.isInteger(operator) || operator < 1 || operator > 12) throw new Error("Operatore non valido");
@@ -212,7 +226,7 @@ export async function sendFiscalCommand(config: FiscalConfig, action: FiscalActi
   return postFiscalXml(url, body);
 }
 
-export async function sendFiscalReceipt(config: FiscalConfig, order: FiscalOrderInput, method: "cash" | "card", securePage: boolean, labels?: string[]): Promise<FiscalReply> {
+export async function sendFiscalReceipt(config: FiscalConfig, order: FiscalOrderInput, method: FiscalMethod, securePage: boolean, labels?: string[]): Promise<FiscalReply> {
   const url = fiscalEndpoint(config, securePage);
   const body = fiscalReceiptXml(order, method, config.operator, config.department, labels);
   assertFiscalIdle(await sendFiscalCommand(config, "basic-status", securePage));

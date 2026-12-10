@@ -26,7 +26,7 @@ import { isCombo, menuName } from '@/lib/options';
 import { cashQueryOptions } from '@/lib/cash-bank-query';
 import { cashGridSize } from '@/lib/cash-grid';
 import { loadPrinter, printCashReceipt, printTicket, resolvePrinters, type CashReceipt } from '@/lib/epson';
-import { FISCAL_CONFIG_EVENT, drawerOpensFor, fiscalConfigKey, isFiscalModeActive, readFiscalConfig, sendFiscalDrawer, type FiscalOrderInput } from '@/lib/epson-fiscal';
+import { FISCAL_CONFIG_EVENT, drawerOpensFor, fiscalConfigKey, fiscalMethodFor, isFiscalModeActive, readFiscalConfig, sendFiscalDrawer, type FiscalMethod, type FiscalOrderInput } from '@/lib/epson-fiscal';
 import { fiscalDocumentLabel } from '@/lib/cash-fiscal-status';
 import { emitFiscalReceiptSafe, verifyAndRetryFiscalReceipt, type PendingFiscalReceipt } from '@/lib/fiscal-retry';
 import { FiscalRetryBanner } from '@/components/fiscal-retry-banner';
@@ -341,7 +341,7 @@ const payButtonAmount = hasTabDiscount ? unpaidPricing.total : unpaid;
    await executePayment(draftRef.current.id, draftRef.current.revision, payload, lines, total, draftRef.current.label, customerNumber);
  };
 /* Emissione fiscale dopo un incasso già registrato: un errore della stampante non annulla mai il pagamento, resta da riprovare. */
-const emitAfterSettlement = async (order: FiscalOrderInput, method: 'cash' | 'card', reference: string, paymentId?: string, paymentKind: 'payment' | 'table' = 'payment'): Promise<{ attempted: boolean; ok: boolean; error: string }> => {
+const emitAfterSettlement = async (order: FiscalOrderInput, method: FiscalMethod, reference: string, paymentId?: string, paymentKind: 'payment' | 'table' = 'payment'): Promise<{ attempted: boolean; ok: boolean; error: string }> => {
   if (typeof window === 'undefined' || !(order.total > 0)) return { attempted: false, ok: false, error: '' };
   const fiscalCfg = readFiscalConfig(localStorage.getItem(fiscalConfigKey(window.location.pathname)));
   if (!fiscalCfg.auto || !fiscalCfg.ip) return { attempted: false, ok: false, error: '' };
@@ -408,7 +408,7 @@ const emitAfterSettlement = async (order: FiscalOrderInput, method: 'cash' | 'ca
      const baseRef = cashReference(targetLabel, targetCustomerNumber ?? data.nextNumber);
      const fiscal = await emitAfterSettlement(
        { items: fiscalLineItems(result.lines), total: result.amount },
-       result.method === 'contanti' ? 'cash' : 'card',
+       fiscalMethodFor(result.method),
        baseRef,
        result.paymentId,
      );

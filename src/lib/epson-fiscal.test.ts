@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { assertFiscalIdle, drawerOpensFor, fiscalDrawerXml, sendFiscalDrawer, fiscalConfigKey, fiscalEndpoint, fiscalReceiptXml, fiscalXml, fiscalXReportXml, fiscalZReportXml, isFiscalModeActive, parseFiscalReply, readFiscalConfig, sendFiscalCommand, sendFiscalReceipt, sendFiscalZReport } from "./epson-fiscal";
+import { assertFiscalIdle, drawerOpensFor, fiscalDrawerXml, fiscalMethodFor, sendFiscalDrawer, fiscalConfigKey, fiscalEndpoint, fiscalReceiptXml, fiscalXml, fiscalXReportXml, fiscalZReportXml, isFiscalModeActive, parseFiscalReply, readFiscalConfig, sendFiscalCommand, sendFiscalReceipt, sendFiscalZReport } from "./epson-fiscal";
 
 const config = { ip: "192.168.1.50", https: true, operator: 1, department: 1, auto: false };
 afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); });
@@ -107,6 +107,16 @@ describe("Epson FP-81II RT separata dalla cucina", () => {
     expect(cardXml).toContain('<printRecItem operator="2" description="Menu Classico" quantity="1" unitPrice="12.00" department="3" justification="1" />');
     expect(cardXml).toContain('<printRecSubtotalAdjustment operator="2" description="SCONTO" amount="2.00" adjustmentType="0" justification="1" />');
     expect(cardXml).toContain('<printRecTotal operator="2" description="CARTA DI CREDITO" payment="10.00" paymentType="2" index="1" justification="1" />');
+  });
+  it("Just Eat e Deliveroo hanno la propria dicitura e restano pagamenti elettronici, senza aprire il cassetto", () => {
+    const order = { items: [{ name: "Panino", price: 18.5, qty: 1 }], total: 18.5 };
+    expect(fiscalReceiptXml(order, fiscalMethodFor("justeat"), 1, 1)).toContain('<printRecTotal operator="1" description="JUST EAT" payment="18.50" paymentType="2" index="1" justification="1" />');
+    expect(fiscalReceiptXml(order, fiscalMethodFor("deliveroo"), 1, 1)).toContain('<printRecTotal operator="1" description="DELIVEROO" payment="18.50" paymentType="2" index="1" justification="1" />');
+    expect(fiscalReceiptXml(order, fiscalMethodFor("carta"), 1, 1)).toContain('description="CARTA DI CREDITO" payment="18.50" paymentType="2"');
+    expect(fiscalReceiptXml(order, fiscalMethodFor("contanti"), 1, 1)).toContain('description="CONTANTI" payment="18.50" paymentType="0"');
+    expect(fiscalMethodFor("sconosciuto")).toBe("card");
+    expect(drawerOpensFor("justeat")).toBe(false);
+    expect(drawerOpensFor("deliveroo")).toBe(false);
   });
   it("rifiuta scontrini fiscali con importo nullo o negativo", () => {
     expect(() => fiscalReceiptXml({ items: [{ name: "Omaggio", price: 0, qty: 1 }], total: 0 }, "cash", 1, 1)).toThrow();

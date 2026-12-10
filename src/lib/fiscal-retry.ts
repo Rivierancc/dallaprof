@@ -5,6 +5,7 @@ import {
   postFiscalXml,
   sendFiscalCommand,
   type FiscalConfig,
+  type FiscalMethod,
   type FiscalOrderInput,
   type FiscalReply,
 } from "@/lib/epson-fiscal";
@@ -13,7 +14,7 @@ export type PendingFiscalReceipt = {
   id: string;
   reference: string;
   order: FiscalOrderInput;
-  method: "cash" | "card";
+  method: FiscalMethod;
   stage: "precheck" | "post_send";
   beforeReceiptNumber: string | null;
   error: string;
@@ -42,7 +43,7 @@ const readReceiptNumber = (reply: FiscalReply): string | null => {
 export async function emitFiscalReceiptSafe(
   config: FiscalConfig,
   order: FiscalOrderInput,
-  method: "cash" | "card",
+  method: FiscalMethod,
   securePage: boolean,
   reference: string,
   labels?: string[],

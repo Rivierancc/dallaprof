@@ -15,7 +15,7 @@ import type { CashReceipt } from '@/lib/epson';
 import { CashDeleteSlide } from '@/components/cash-delete-slide';
 import { CashVoidModal } from '@/components/cash-void-modal';
 import { netHistoryAmount } from '@/lib/cash-receipt-void';
-import { fiscalConfigKey, isFiscalModeActive, readFiscalConfig } from '@/lib/epson-fiscal';
+import { fiscalConfigKey, fiscalMethodFor, isFiscalModeActive, readFiscalConfig } from '@/lib/epson-fiscal';
 import { emitFiscalReceiptSafe } from '@/lib/fiscal-retry';
 import { canEmitFiscalLater, fiscalDocumentLabel } from '@/lib/cash-fiscal-status';
 import { changeableCashMethods, type CashMethod } from '@/lib/cash-payment-method';
@@ -170,7 +170,7 @@ export function CashSoldHistory({
       const attempt = await emitFiscalReceiptSafe(
         cfg,
         { items: fiscalLineItems(entry.items), total: entry.amount },
-        entry.method === 'contanti' ? 'cash' : 'card',
+        fiscalMethodFor(entry.method),
         window.location.protocol === 'https:',
         entry.reference,
       );
