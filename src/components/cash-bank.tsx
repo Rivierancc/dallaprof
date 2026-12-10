@@ -412,7 +412,9 @@ const emitAfterSettlement = async (order: FiscalOrderInput, method: 'cash' | 'ca
      else if (fiscal.attempted) statusParts.push(`⚠ Scontrino fiscale non emesso: ${fiscal.error} (pagamento registrato: puoi emetterlo dopo da Back Office → Ordini chiusi)`);
      setFiscalEmitted(emittedFiscal);
      const nextStatus = statusParts.join(' · ');
-     setReceipt({
+     // La conferma RT basta: niente finestra da chiudere dopo l'emissione automatica.
+     // Conserva la ricevuta manuale quando il fiscale è spento o non è riuscito.
+     setReceipt(emittedFiscal ? null : {
        reference: result.note ? `${baseRef} · ${result.note}` : baseRef,
        method: result.method,
        amount: result.amount,
