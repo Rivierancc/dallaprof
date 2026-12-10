@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import QRCode from "qrcode";
 import { bannerQueryOptions } from "@/components/display-banner";
 import { NewsTicker } from "@/components/news-ticker";
-import { euro, menuQueryOptions, type Product } from "@/lib/menu";
+import { euro, customerMenuQueryOptions, type Product } from "@/lib/menu";
 import { getSaverPhotos, getSaverVideo } from "@/lib/menu.functions";
 import { venuePageTitle } from "@/lib/page-title";
 import { collectSaverPhotoPaths, readSaver, resolveActiveSlots } from "@/lib/screensaver";
@@ -30,7 +30,7 @@ type Slide =
 
 function VetrinaPage() {
   const { data } = useQuery(bannerQueryOptions);
-  const { data: menu } = useQuery(menuQueryOptions);
+  const { data: menu } = useQuery(customerMenuQueryOptions);
   const s = readSaver(data);
   const [now, setNow] = useState(() => new Date());
   const [i, setI] = useState(0);

@@ -15,7 +15,7 @@ import { categoryIcon, cleanCategoryLayout, SIDEBAR_STYLE, TILE, dishLayoutFor, 
 import { createFileRoute, useNavigate } from "@tanstack/react-router"
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
-import { menuQueryOptions, type Category, type CartItem, type CartEdit, type Product, type Ingredient, euro, ingredientLabel, ingredientOff, customIngredients } from "@/lib/menu"
+import { customerMenuQueryOptions, type Category, type CartItem, type CartEdit, type Product, type Ingredient, euro, ingredientLabel, ingredientOff, customIngredients } from "@/lib/menu"
 import { useQuery } from "@tanstack/react-query"
 import { isTotemPausedByCash, licenseQueryOptions, realOrders } from "@/lib/license"
 import { useCustomer } from "@/lib/customer-context"
@@ -92,7 +92,7 @@ function TotemMain({ simulate, limit }: { simulate: boolean; limit: number | nul
   const cartLift = Math.min(20, Math.max(0, Number(bannerSettings?.["cart_lift"] ?? 4) || 0))
   const tile = TILE[catLayout.size]!
   const sb = SIDEBAR_STYLE[catLayout.sidebarSize + 1]!
-  const { data, isLoading } = useQuery(menuQueryOptions)
+  const { data, isLoading } = useQuery(customerMenuQueryOptions)
   const [demoDone, setDemoDone] = useState(false)
   const queryClient = useQueryClient()
   const { language, orderType: dineOption, setOrderType: setDineOption } = useCustomer()

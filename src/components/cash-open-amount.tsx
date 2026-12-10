@@ -6,7 +6,7 @@ import { euro, type Category } from '@/lib/menu';
 import type { CashLine } from '@/lib/cash-bank';
 import { amountToKeypad, CASH_VAT_RATES, cashVatLabel, cleanCashVat, cleanOpenName, keypadAmount, keypadPress, OPEN_ITEM_NAME, type CashVatRate, type KeypadKey } from '@/lib/cash-open-item';
 
-export type OpenAmountSave = { categoryId?: string; newCategory?: string };
+export type OpenAmountSave = { categoryId?: string; newCategory?: string; showOnTotem: boolean };
 const NEW_CATEGORY = '__new__';
 const KEYS: KeypadKey[] = ['7', '8', '9', '4', '5', '6', '1', '2', '3', '0', '00', ','];
 
@@ -21,6 +21,7 @@ export function CashOpenAmount({ line, categories, initialVat, onClose, onConfir
   const [saving, setSaving] = useState(false);
   const [categoryId, setCategoryId] = useState(categories[0]?.id ?? NEW_CATEGORY);
   const [newCategory, setNewCategory] = useState('');
+  const [showOnTotem, setShowOnTotem] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const amount = keypadAmount(text);
@@ -33,8 +34,8 @@ export function CashOpenAmount({ line, categories, initialVat, onClose, onConfir
       if (!cleanName) { setError('Per salvare l’articolo scrivi una descrizione: sarà il suo nome.'); return; }
       if (categoryId === NEW_CATEGORY) {
         if (!newCategory.trim()) { setError('Scrivi il nome della nuova categoria.'); return; }
-        save = { newCategory: newCategory.trim() };
-      } else save = { categoryId };
+        save = { newCategory: newCategory.trim(), showOnTotem };
+      } else save = { categoryId, showOnTotem };
     }
     setBusy(true); setError('');
     try { await onConfirm({ name: cleanName, price: amount, vat }, save); }
@@ -80,6 +81,7 @@ export function CashOpenAmount({ line, categories, initialVat, onClose, onConfir
               <option value={NEW_CATEGORY}>➕ Nuova categoria…</option>
             </select></label>
             {categoryId === NEW_CATEGORY && <label className="grid gap-2 font-bold">Nome della nuova categoria<input className="cash-detail-input" aria-label="Nome della nuova categoria" maxLength={40} value={newCategory} onChange={e => { setNewCategory(e.target.value); setError(''); }} /></label>}
+            <label className="cash-open-save-toggle"><input type="checkbox" checked={showOnTotem} onChange={e => setShowOnTotem(e.target.checked)} /><span>Mostra anche sul Totem dei clienti</span></label>
           </div>}
         </section>
       </div>

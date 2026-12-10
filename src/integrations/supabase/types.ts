@@ -867,6 +867,7 @@ export type Database = {
           badge_on: boolean
           badge_text: string
           cash_color: string
+          cash_only: boolean
           category_id: string
           choice_groups: NonNullable<Json>
           combo_alts: NonNullable<Json>
@@ -907,6 +908,7 @@ export type Database = {
           badge_on?: boolean
           badge_text?: string
           cash_color?: string
+          cash_only?: boolean
           category_id: string
           choice_groups?: NonNullable<Json>
           combo_alts?: NonNullable<Json>
@@ -946,6 +948,7 @@ export type Database = {
           badge_on?: boolean
           badge_text?: string
           cash_color?: string
+          cash_only?: boolean
           category_id?: string
           choice_groups?: NonNullable<Json>
           combo_alts?: NonNullable<Json>

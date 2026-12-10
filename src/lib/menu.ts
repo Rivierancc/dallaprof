@@ -1,6 +1,7 @@
 import type { ChoiceGroup, Suggest } from "@/lib/options";
 import { queryOptions } from "@tanstack/react-query";
 import { getMenu } from "@/lib/menu.functions";
+import { customerMenu } from "@/lib/menu-visibility";
 
 // id = riga del carrello (piatto + scelte); price = prezzo unitario già con gli extra.
 export type CartItem = {
@@ -25,6 +26,7 @@ export const itemNotes = (i: CartItem) => [
 ];
 
 export type Product = {
+  cash_only?: boolean;
   id: string;
   name: string;
   price: number;
@@ -121,6 +123,9 @@ export const menuQueryOptions = queryOptions({
   staleTime: 15_000,
   refetchInterval: 30_000,
 });
+
+/** Menu per le pagine dei clienti: stessa lettura, senza gli articoli riservati alla Cassa. */
+export const customerMenuQueryOptions = queryOptions({ ...menuQueryOptions, select: customerMenu });
 
 export type Order = {
   id: string;

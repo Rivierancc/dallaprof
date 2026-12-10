@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { bannerQueryOptions } from "@/components/display-banner";
 import { getSaverPhotos, getSaverVideo, saveBanner, uploadSaverPhoto, uploadSaverVideo } from "@/lib/menu.functions";
-import { euro, menuQueryOptions, type Product } from "@/lib/menu";
+import { euro, customerMenuQueryOptions, type Product } from "@/lib/menu";
 import { licenseQueryOptions } from "@/lib/license";
 import { collectSaverPhotoPaths, DEFAULT_SHOWCASE_MSG, isShowcaseMode, makeNewSlot, readSaver, resolveActiveSlots, WEEKDAYS, type SaverOverride, type SaverSlot, type Weekday } from "@/lib/screensaver";
 import { ScreensaverSlotEditor } from "@/components/screensaver-slot-editor";
@@ -21,7 +21,7 @@ type Slide =
 /** Salvaschermo e modalità Solo vetrina del totem. */
 export function Screensaver() {
   const { data } = useQuery(bannerQueryOptions);
-  const { data: menu } = useQuery(menuQueryOptions);
+  const { data: menu } = useQuery(customerMenuQueryOptions);
   const { data: license } = useQuery(licenseQueryOptions);
   const s = readSaver(data);
   const [now, setNow] = useState(() => new Date());
@@ -163,7 +163,7 @@ export type ScreensaverView = "all" | "closed" | "slots" | "media" | "tv";
 /** Admin: calendario settimanale, fasce orarie, modalità solo vetrina e foto/video base. */
 export function ScreensaverSettings({ view = "all" }: { view?: ScreensaverView } = {}) {
   const { data: saved } = useQuery(bannerQueryOptions);
-  const { data: menu } = useQuery(menuQueryOptions);
+  const { data: menu } = useQuery(customerMenuQueryOptions);
   const qc = useQueryClient();
   const [msg, setMsg] = useState("");
   const videoInput = useRef<HTMLInputElement>(null);

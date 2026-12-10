@@ -631,6 +631,13 @@
       "when": 1796912130713,
       "tag": "0089_menu_products_vat_rate",
       "breakpoints": true
+    },
+    {
+      "idx": 90,
+      "version": "7",
+      "when": 1796912396765,
+      "tag": "0090_menu_products_cash_only",
+      "breakpoints": true
     }
   ]
 }

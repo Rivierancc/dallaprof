@@ -1,0 +1,1 @@
+ALTER TABLE public.menu_products ADD COLUMN IF NOT EXISTS cash_only boolean NOT NULL DEFAULT false;

@@ -3,7 +3,7 @@ import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
-import { menuQueryOptions, euro } from "@/lib/menu";
+import { menuQueryOptions, customerMenuQueryOptions, euro } from "@/lib/menu";
 import { bannerQueryOptions } from "@/components/display-banner";
 import { LANGUAGES, descriptionFor, translatedFor, isRtl, type Language } from "@/lib/customer";
 import { venuePageTitle } from "@/lib/page-title";
@@ -43,7 +43,7 @@ function MenuProblem({ text }: { text: string }) {
 }
 
 function DigitalMenu() {
-  const { data: menu } = useSuspenseQuery(menuQueryOptions);
+  const { data: menu } = useSuspenseQuery(customerMenuQueryOptions);
   const { data: banner } = useQuery(bannerQueryOptions);
   const showPrices = banner?.["digital_prices"] !== false;
   const site = siteUrl(banner);

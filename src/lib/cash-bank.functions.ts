@@ -356,7 +356,7 @@ export const saveCashCategoryColor = createServerFn({ method: 'POST' })
 
 /* Salva un importo libero come articolo del menu, in una categoria esistente o in una nuova. */
 export const saveOpenCashArticle = createServerFn({ method: 'POST' })
- .inputValidator((d: { name: string; price: number; vat: number; categoryId?: string; newCategory?: string }) => {
+ .inputValidator((d: { name: string; price: number; vat: number; categoryId?: string; newCategory?: string; showOnTotem?: boolean }) => {
    const name = cleanOpenName(d.name);
    if (!name) throw new Error('Per salvare l’articolo scrivi una descrizione.');
    const vat = cleanCashVat(d.vat);
@@ -364,7 +364,7 @@ export const saveOpenCashArticle = createServerFn({ method: 'POST' })
    const newCategory = String(d.newCategory ?? '').replace(/\s+/g, ' ').trim().slice(0, 40);
    const categoryId = String(d.categoryId ?? '');
    if (!newCategory && !/^[a-f0-9-]{36}$/i.test(categoryId)) throw new Error('Scegli la categoria in cui salvare l’articolo.');
-   return { name, price: validOpenAmount(d.price), vat, newCategory, categoryId };
+   return { name, price: validOpenAmount(d.price), vat, newCategory, categoryId, cashOnly: d.showOnTotem !== true };
  }).handler(async ({ data }) => {
    const db = await cashDb();
    await (await import('@/lib/license.functions')).assertProductAllowed();
@@ -389,7 +389,7 @@ export const saveOpenCashArticle = createServerFn({ method: 'POST' })
      if (cat.error || !cat.data) throw new Error('Categoria non trovata.');
    }
    const last = await db.from('menu_products').select('position').eq('category_id', categoryId).order('position', { ascending: false }).limit(1);
-   const inserted = await db.from('menu_products').insert({ category_id: categoryId, name: data.name, price: data.price, image_path: '', position: (last.data?.[0]?.position ?? -1) + 1, cash_color: '', vat_rate: data.vat }).select('id').single();
+   const inserted = await db.from('menu_products').insert({ category_id: categoryId, name: data.name, price: data.price, image_path: '', position: (last.data?.[0]?.position ?? -1) + 1, cash_color: '', vat_rate: data.vat, cash_only: data.cashOnly }).select('id').single();
    if (inserted.error || !inserted.data) throw new Error('Non è stato possibile salvare l’articolo.');
    return { id: inserted.data.id, categoryId };
  });

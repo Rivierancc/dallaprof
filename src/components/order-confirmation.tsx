@@ -9,7 +9,7 @@ import { getCustomerOrder } from "@/lib/menu.functions";
 import { formatOrderNumber } from "@/lib/order-number";
 import { AFTER_PRINT_DELAY, CONFIRMATION_DELAY, copy, isPaidOrder } from "@/lib/customer";
 import { licenseQueryOptions } from "@/lib/license";
-import { menuQueryOptions, type CartItem } from "@/lib/menu";
+import { customerMenuQueryOptions, type CartItem } from "@/lib/menu";
 import { printTotemTicket, resolvePrinters } from "@/lib/epson";
 
 export function OrderConfirmation({ id }: { id: string }) {
@@ -18,7 +18,7 @@ export function OrderConfirmation({ id }: { id: string }) {
   const navigate = useNavigate();
   const valid = /^[0-9a-f-]{36}$/i.test(id);
   const { data: banner } = useQuery(bannerQueryOptions);
-  const { data: menu } = useQuery(menuQueryOptions);
+  const { data: menu } = useQuery(customerMenuQueryOptions);
   const { data: company, isPending: companyLoading } = useQuery(companyQuery);
   const { data: license } = useQuery(licenseQueryOptions);
   const { data: order, isLoading, error } = useQuery({

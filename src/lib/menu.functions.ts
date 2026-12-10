@@ -1,3 +1,4 @@
+import { customerMenu } from "@/lib/menu-visibility";
 import { createServerFn, createServerOnlyFn } from "@tanstack/react-start";
 import type { Database } from "@/integrations/supabase/types";
 import { cleanNews, NEWS_SOURCES, type NewsSettings } from "@/lib/news";
@@ -85,6 +86,7 @@ export type MenuIngredient = {
 };
 
 export type MenuProduct = {
+  cash_only?: boolean;
   id: string;
   category_id: string;
   name: string;
@@ -147,7 +149,7 @@ export const getMenu = createServerFn({ method: "GET" }).handler(async (): Promi
       .eq("active", true)
       .order("position", { ascending: true }),
     db.from("menu_products")
-      .select("id, category_id, name, price, image_path, position, sold_out, description, description_en, description_fr, description_es, description_de, description_ar, ingredients, extras, is_featured, badge_on, badge_text, badge_blink, max_extras, choice_groups, combo_items, combo_price, combo_offer, combo_name, combo_alts, combo_groups, combo_extras, suggest, recipe_on, recipe, food_tags, cash_color")
+      .select("id, category_id, name, price, image_path, position, sold_out, description, description_en, description_fr, description_es, description_de, description_ar, ingredients, extras, is_featured, badge_on, badge_text, badge_blink, max_extras, choice_groups, combo_items, combo_price, combo_offer, combo_name, combo_alts, combo_groups, combo_extras, suggest, recipe_on, recipe, food_tags, cash_color, cash_only")
       .eq("active", true)
       .order("position", { ascending: true }),
     isStaff
@@ -167,7 +169,7 @@ export const getMenu = createServerFn({ method: "GET" }).handler(async (): Promi
   if (c.error) throw new Error(c.error.message);
   if (p.error) throw new Error(p.error.message);
   const urls = await sign([...(c.data ?? []), ...(p.data ?? [])].map((r) => r.image_path));
-  return {
+  const out: MenuData = {
     offersTitle: (b.data?.offers_title ?? "").trim() || "Menu in offerta",
     offersTitleTr: cleanTranslations(b.data?.offers_title_tr),
     categories: (c.data ?? []).map((r) => ({
@@ -214,6 +216,7 @@ export const getMenu = createServerFn({ method: "GET" }).handler(async (): Promi
       };
     }),
     products: (p.data ?? []).map((r) => ({
+      ...(r.cash_only ? { cash_only: true } : {}),
       id: r.id,
       category_id: r.category_id,
       name: r.name,
@@ -250,6 +253,7 @@ export const getMenu = createServerFn({ method: "GET" }).handler(async (): Promi
       cash_color: r.cash_color ?? "",
     })),
   };
+  return isStaff ? out : customerMenu(out);
 });
 
 export const setDescription = createServerFn({ method: "POST" })
