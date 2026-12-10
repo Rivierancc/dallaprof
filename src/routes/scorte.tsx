@@ -9,7 +9,7 @@ import { CashReturnLinks } from "@/components/cash-return-links";
 import { venuePageTitle } from "@/lib/page-title";
 import { menuQueryOptions } from "@/lib/menu";
 import { deleteIngredientSafe, saveIngredient, saveIngredientInfo, setProductStockUse, type MenuIngredient, type MenuProduct } from "@/lib/menu.functions";
-import { STOCK_USE_MAX, stockUseQty } from "@/lib/stock-use";
+import { STOCK_USE_MAX, gramsLabel, gramsToKg, kgToGrams, packLoad, packsLeft, stockLow, stockUseQty } from "@/lib/stock-use";
 import { bannerQueryOptions } from "@/components/display-banner";
 import { ALLERGENS, dishNames, infoFlags, searchKey } from "@/lib/allergens";
 
@@ -56,7 +56,7 @@ function Scorte() {
   const flags = infoFlags(banner);
   if (!menu) return <main className="p-8 text-2xl">Caricamento…</main>;
 
-  const low = (g: MenuIngredient) => g.stock_mode === "pezzi" ? g.stock_qty <= g.stock_min : g.stock_state !== "ok";
+  const low = stockLow;
   const list = lib
     .filter((g) => !searchKey(q) || searchKey(g.name).includes(searchKey(q)))
     .filter((g) => !only || (only === "gelo" ? g.frozen : g.allergens.includes(only)))
@@ -107,7 +107,7 @@ function Scorte() {
     </div>
     {groups.map((grp) => <section key={grp} className="mb-8">
       <h2 className="mb-3 font-display text-4xl text-muted-foreground">{grp}</h2>
-      <ul className="space-y-3">{list.filter((g) => (g.group || "Altro") === grp).map((g) => <Row key={g.id} groupsAll={allGroups} g={g} low={low(g)} used={usedIn.get(g.name.toLowerCase()) ?? []} dishes={dishesOf(g)} setUse={(id, qty) => setUse(g, id, qty)} save={(d) => save(g, d)} remove={() => remove(g)} />)}</ul>
+      <ul className="space-y-3">{list.filter((g) => (g.group || "Altro") === grp).map((g) => <Row key={g.id} groupsAll={allGroups} g={g} low={low(g)} used={usedIn.get(g.name.toLowerCase()) ?? []} dishes={dishesOf(g)} products={products} setUse={(id, qty) => setUse(g, id, qty)} save={(d) => save(g, d)} remove={() => remove(g)} />)}</ul>
     </section>)}
     {!list.length && <p className="text-xl text-muted-foreground">Nessun ingrediente trovato.</p>}
     {missing.length > 0 && !only && !q && <section className="mt-10 rounded-2xl bg-card p-4">
@@ -120,12 +120,20 @@ function Scorte() {
 
 type Info = Omit<Parameters<typeof saveIngredientInfo>[0]["data"], "id">;
 type Dish = { id: string; name: string; qty: number };
-function Row({ g, low, used, save, groupsAll, remove, dishes, setUse }: { dishes: Dish[]; setUse: (productId: string, qty: number) => Promise<void>; remove: () => void; groupsAll: string[]; g: MenuIngredient; low: boolean; used: string[]; save: (d: Info) => Promise<void> }) {
+const MODES = [["pezzi", "A pezzi"], ["peso", "A peso"], ["vista", "A vista"]] as const;
+function Row({ g, low, used, save, groupsAll, remove, dishes, products, setUse }: { dishes: Dish[]; products: MenuProduct[]; setUse: (productId: string, qty: number) => Promise<void>; remove: () => void; groupsAll: string[]; g: MenuIngredient; low: boolean; used: string[]; save: (d: Info) => Promise<void> }) {
   const [open, setOpen] = useState(false);
   const [useOpen, setUseOpen] = useState(false);
+  const [packs, setPacks] = useState("");
   const auto = dishes.filter((d) => d.qty > 0).length;
+  const weight = g.stock_mode === "peso";
+  const counted = g.stock_mode !== "vista";
+  const load = packLoad(Number(packs.replace(",", ".")), g.stock_pack_grams);
+  const others = useOpen ? products.filter((p) => !dishes.some((d) => d.id === p.id)).sort((a, b) => a.name.localeCompare(b.name)) : [];
   const toggleA = (id: string) => save({ allergens: g.allergens.includes(id) ? g.allergens.filter((x) => x !== id) : [...g.allergens, id] });
+  const saveKg = (field: "stock_qty" | "stock_min" | "stock_pack_grams", text: string, now: number) => { const v = kgToGrams(text); if (v !== null && v !== now) void save({ [field]: v }); };
   const btn = "tap rounded-xl px-4 py-2 text-lg font-bold";
+  const kgField = "w-24 rounded-xl bg-card px-2 py-2 text-center text-2xl font-bold";
   return <li className={`rounded-2xl p-4 ${low ? "border-2 border-destructive bg-card" : "bg-card"} ${g.available ? "" : "opacity-60"}`}>
     <div className="flex flex-wrap items-center gap-3">
       <div className="min-w-48 flex-1">
@@ -134,15 +142,16 @@ function Row({ g, low, used, save, groupsAll, remove, dishes, setUse }: { dishes
         {used.length > 0 && <p className="mt-1 text-base text-muted-foreground">Usato in: {used.join(", ")}</p>}
       </div>
       <div className="flex rounded-xl bg-muted p-1">
-        <button onClick={() => save({ stock_mode: "pezzi" })} className={`${btn} ${g.stock_mode === "pezzi" ? "bg-primary text-primary-foreground" : ""}`}>A pezzi</button>
-        <button onClick={() => save({ stock_mode: "vista" })} className={`${btn} ${g.stock_mode === "vista" ? "bg-primary text-primary-foreground" : ""}`}>A vista</button>
+        {MODES.map(([v, l]) => <button key={v} aria-pressed={g.stock_mode === v} onClick={() => { if (g.stock_mode !== v) void save({ stock_mode: v }); }} className={`${btn} ${g.stock_mode === v ? "bg-primary text-primary-foreground" : ""}`}>{l}</button>)}
       </div>
-      {g.stock_mode === "pezzi" ? <div className="flex items-center gap-2">
+      {g.stock_mode === "pezzi" && <div className="flex items-center gap-2">
         <button onClick={() => save({ stock_qty: g.stock_qty - 1 })} className={`${btn} bg-secondary text-2xl`}>−</button>
         <input aria-label={`Pezzi ${g.name}`} key={g.stock_qty} defaultValue={g.stock_qty} inputMode="numeric" onBlur={(e) => { const v = Number(e.target.value); if (v !== g.stock_qty) void save({ stock_qty: v }); }} className="w-20 rounded-xl bg-muted px-2 py-2 text-center text-2xl font-bold" />
         <button onClick={() => save({ stock_qty: g.stock_qty + 1 })} className={`${btn} bg-secondary text-2xl`}>+</button>
         <label className="text-base">min <input aria-label={`Soglia ${g.name}`} key={`m${g.stock_min}`} defaultValue={g.stock_min} inputMode="numeric" onBlur={(e) => { const v = Number(e.target.value); if (v !== g.stock_min) void save({ stock_min: v }); }} className="w-14 rounded-lg bg-muted px-1 py-1 text-center text-lg" /></label>
-      </div> : <div className="flex gap-1">
+      </div>}
+      {weight && <p aria-label={`Scorta ${g.name}`} className="rounded-xl bg-muted px-4 py-2 text-2xl font-bold">⚖️ {gramsLabel(g.stock_qty)}{g.stock_pack_grams > 0 && <span className="text-lg font-normal text-muted-foreground"> · circa {packsLeft(g.stock_qty, g.stock_pack_grams).toLocaleString("it-IT")} sacchi</span>}</p>}
+      {g.stock_mode === "vista" && <div className="flex gap-1">
         {([["ok", "🟢 Disponibile", "bg-success text-success-foreground"], ["low", "🟡 Sta finendo", "bg-accent text-accent-foreground"], ["out", "🔴 Finito", "bg-destructive text-destructive-foreground"]] as const).map(([v, l, c]) =>
           <button key={v} onClick={() => save({ stock_state: v })} className={`${btn} ${g.stock_state === v ? c : "bg-secondary"}`}>{l}</button>)}
       </div>}
@@ -152,21 +161,59 @@ function Row({ g, low, used, save, groupsAll, remove, dishes, setUse }: { dishes
         {groupsAll.map((x) => <option key={x} value={x}>📂 {x}</option>)}
         <option value="__new">＋ Nuova categoria…</option>
       </select>
-      {g.stock_mode === "pezzi" && dishes.length > 0 && <button onClick={() => setUseOpen((o) => !o)} className={`${btn} ${auto ? "bg-primary text-primary-foreground" : "bg-secondary"}`}>🔄 Scalo automatico{auto ? ` (${auto})` : ""} {useOpen ? "▲" : "▼"}</button>}
+      {counted && <button aria-expanded={useOpen} onClick={() => setUseOpen((o) => !o)} className={`${btn} ${auto ? "bg-primary text-primary-foreground" : "bg-secondary"}`}>{weight ? "⚖️ Carico e scalo" : "🔄 Scalo automatico"}{auto ? ` (${auto})` : ""} {useOpen ? "▲" : "▼"}</button>}
       <button onClick={() => setOpen((o) => !o)} className={`${btn} bg-secondary`}>Allergeni {open ? "▲" : "▼"}</button>
       <button aria-label={`Elimina ${g.name}`} onClick={remove} className={`${btn} bg-secondary`}>🗑️ Elimina</button>
     </div>
-    {useOpen && g.stock_mode === "pezzi" && <div className="mt-3 rounded-2xl bg-muted p-3">
-      <p className="mb-2 text-lg text-muted-foreground">Quanti pezzi toglie dal conteggio ogni vendita del piatto (0 = non scala).</p>
-      <ul className="grid gap-2 sm:grid-cols-2">{dishes.map((d) => <li key={d.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-xl bg-card px-3 py-2">
+    {useOpen && counted && <div className="mt-3 space-y-3 rounded-2xl bg-muted p-3">
+      {weight && <div className="space-y-3 rounded-xl bg-card p-3">
+        <p className="text-xl font-bold">Carico a sacchi</p>
+        <div className="flex flex-wrap items-end gap-3 text-lg">
+          <label className="grid gap-1">Sacchi <input type="number" min="0" step="1" inputMode="decimal" aria-label={`Sacchi ${g.name}`} value={packs} onChange={(e) => setPacks(e.target.value)} className={`${kgField} bg-muted`} /></label>
+          <span className="pb-2 text-2xl font-bold">×</span>
+          <label className="grid gap-1">Peso di un sacco (kg) <input type="number" min="0" step="0.1" inputMode="decimal" aria-label={`Peso sacco ${g.name}`} key={`p${g.stock_pack_grams}`} defaultValue={g.stock_pack_grams ? gramsToKg(g.stock_pack_grams) : ""} onBlur={(e) => saveKg("stock_pack_grams", e.target.value, g.stock_pack_grams)} className={`${kgField} bg-muted`} /></label>
+          <span className="pb-2 text-2xl font-bold">= {gramsLabel(load)}</span>
+          <button disabled={!load} onClick={() => { void save({ stock_qty: load }); setPacks(""); }} className={`${btn} bg-primary text-primary-foreground disabled:opacity-40`}>Imposta come scorta</button>
+          <button disabled={!load} onClick={() => { void save({ stock_qty: g.stock_qty + load }); setPacks(""); }} className={`${btn} bg-secondary disabled:opacity-40`}>＋ Aggiungi alla scorta</button>
+        </div>
+        {!g.stock_pack_grams && <p className="text-base text-muted-foreground">Scrivi quanto pesa un sacco (o una confezione): resta memorizzato e lo cambi quando cambia il formato.</p>}
+        <div className="flex flex-wrap items-end gap-3 text-lg">
+          <label className="grid gap-1">Scorta attuale (kg) <input type="number" min="0" step="0.1" inputMode="decimal" aria-label={`Scorta in kg ${g.name}`} key={`q${g.stock_qty}`} defaultValue={gramsToKg(g.stock_qty)} onBlur={(e) => saveKg("stock_qty", e.target.value, g.stock_qty)} className={`${kgField} bg-muted`} /></label>
+          <label className="grid gap-1">Avvisami sotto (kg) <input type="number" min="0" step="0.1" inputMode="decimal" aria-label={`Soglia in kg ${g.name}`} key={`m${g.stock_min}`} defaultValue={gramsToKg(g.stock_min)} onBlur={(e) => saveKg("stock_min", e.target.value, g.stock_min)} className={`${kgField} bg-muted`} /></label>
+        </div>
+      </div>}
+      <p className="text-lg text-muted-foreground">{weight ? "Quanti grammi toglie dalla scorta ogni vendita del piatto (0 = non scala)." : "Quanti pezzi toglie dal conteggio ogni vendita del piatto (0 = non scala)."}</p>
+      {dishes.length > 0 && <ul className="grid gap-2 sm:grid-cols-2">{dishes.map((d) => <li key={d.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-xl bg-card px-3 py-2">
         <span className="truncate text-xl font-bold">{d.name}</span>
         <span className="flex shrink-0 items-center gap-2">
-          <button aria-label={`Meno ${d.name}`} disabled={d.qty <= 0} onClick={() => void setUse(d.id, d.qty - 1)} className={`${btn} bg-secondary text-2xl disabled:opacity-40`}>−</button>
-          <span aria-label={`Pezzi a vendita ${d.name}`} className="w-8 text-center text-2xl font-bold">{d.qty}</span>
-          <button aria-label={`Più ${d.name}`} disabled={d.qty >= STOCK_USE_MAX} onClick={() => void setUse(d.id, d.qty + 1)} className={`${btn} bg-secondary text-2xl disabled:opacity-40`}>+</button>
+          {weight
+            ? <DishGrams key={d.qty} d={d} setUse={setUse} btn={btn} />
+            : <>
+              <button aria-label={`Meno ${d.name}`} disabled={d.qty <= 0} onClick={() => void setUse(d.id, d.qty - 1)} className={`${btn} bg-secondary text-2xl disabled:opacity-40`}>−</button>
+              <span aria-label={`Pezzi a vendita ${d.name}`} className="w-8 text-center text-2xl font-bold">{d.qty}</span>
+              <button aria-label={`Più ${d.name}`} disabled={d.qty >= STOCK_USE_MAX} onClick={() => void setUse(d.id, d.qty + 1)} className={`${btn} bg-secondary text-2xl disabled:opacity-40`}>+</button>
+            </>}
         </span>
-      </li>)}</ul>
+      </li>)}</ul>}
+      {others.length > 0 && <select aria-label={`Aggiungi un piatto a ${g.name}`} value="" onChange={(e) => { if (e.target.value) void setUse(e.target.value, weight ? 100 : 1); }} className="rounded-xl bg-card px-3 py-3 text-lg font-bold">
+        <option value="">＋ Aggiungi un altro piatto…</option>
+        {others.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+      </select>}
     </div>}
     {open && <div className="mt-3 flex flex-wrap gap-2">{ALLERGENS.map((a) => { const on = g.allergens.includes(a.id); return <button key={a.id} aria-pressed={on} onClick={() => toggleA(a.id)} className={`tap rounded-full px-4 py-2 text-lg font-bold ${on ? "bg-accent text-accent-foreground" : "bg-muted"}`}>{on ? "✓ " : ""}{a.icon} {a.IT}</button>; })}</div>}
   </li>;
+}
+
+/** Grammi tolti a ogni vendita: + e − partono da quello che è scritto nel campo, anche se non ancora salvato. */
+function DishGrams({ d, setUse, btn }: { d: Dish; setUse: (productId: string, qty: number) => Promise<void>; btn: string }) {
+  const [text, setText] = useState(String(d.qty));
+  const typed = Math.round(Number(text));
+  const now = Number.isFinite(typed) && typed >= 0 ? Math.min(STOCK_USE_MAX, typed) : d.qty;
+  const put = (v: number) => { const next = Math.max(0, Math.min(STOCK_USE_MAX, v)); setText(String(next)); if (next !== d.qty) void setUse(d.id, next); };
+  return <>
+    <button aria-label={`Meno ${d.name}`} disabled={now <= 0} onClick={() => put(now - 10)} className={`${btn} bg-secondary text-2xl disabled:opacity-40`}>−</button>
+    <input type="number" min="0" step="1" inputMode="numeric" aria-label={`Grammi a vendita ${d.name}`} value={text} onChange={(e) => setText(e.target.value)} onBlur={() => put(now)} className="w-20 rounded-xl bg-muted px-2 py-2 text-center text-2xl font-bold" />
+    <span className="text-lg">g</span>
+    <button aria-label={`Più ${d.name}`} disabled={now >= STOCK_USE_MAX} onClick={() => put(now + 10)} className={`${btn} bg-secondary text-2xl disabled:opacity-40`}>+</button>
+  </>;
 }

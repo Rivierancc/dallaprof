@@ -1,5 +1,5 @@
 import { customerMenu } from "@/lib/menu-visibility";
-import { cleanStockUse, stockUseWith, STOCK_USE_MAX, type StockUse } from "@/lib/stock-use";
+import { cleanStockUse, stockMode, stockUseWith, STOCK_QTY_MAX, STOCK_USE_MAX, type StockMode, type StockUse } from "@/lib/stock-use";
 import { createServerFn, createServerOnlyFn } from "@tanstack/react-start";
 import type { Database } from "@/integrations/supabase/types";
 import { cleanNews, NEWS_SOURCES, type NewsSettings } from "@/lib/news";
@@ -80,8 +80,11 @@ export type MenuIngredient = {
   position: number;
   allergens: string[];
   frozen: boolean;
-  stock_mode: "pezzi" | "vista";
+  stock_mode: StockMode;
+  /** Pezzi, oppure grammi quando la voce è contata a peso. */
   stock_qty: number;
+  /** Peso in grammi di una confezione (sacco); 0 = non impostato. */
+  stock_pack_grams: number;
   stock_min: number;
   stock_state: "ok" | "low" | "out";
 };
@@ -157,7 +160,7 @@ export const getMenu = createServerFn({ method: "GET" }).handler(async (): Promi
       .order("position", { ascending: true }),
     isStaff
       ? db.from("menu_ingredients")
-          .select("id, name, name_en, name_fr, name_es, name_de, name_ar, kind, grp, price, available, position, allergens, frozen, stock_mode, stock_qty, stock_min, stock_state")
+          .select("id, name, name_en, name_fr, name_es, name_de, name_ar, kind, grp, price, available, position, allergens, frozen, stock_mode, stock_qty, stock_min, stock_state, stock_pack_grams")
           .order("kind", { ascending: true })
           .order("position", { ascending: true })
           .order("name", { ascending: true })
@@ -212,8 +215,9 @@ export const getMenu = createServerFn({ method: "GET" }).handler(async (): Promi
         position: Number(r["position"]) || 0,
         allergens: cleanAllergens(r["allergens"]),
         frozen: !!r["frozen"],
-        stock_mode: isStaff && r["stock_mode"] === "pezzi" ? "pezzi" : "vista",
+        stock_mode: isStaff ? stockMode(r["stock_mode"]) : "vista",
         stock_qty: isStaff ? Number(r["stock_qty"]) || 0 : 0,
+        stock_pack_grams: isStaff ? Number(r["stock_pack_grams"]) || 0 : 0,
         stock_min: isStaff ? Number(r["stock_min"]) || 0 : 0,
         stock_state: isStaff && (r["stock_state"] === "low" || r["stock_state"] === "out") ? r["stock_state"] : "ok",
       };
@@ -821,13 +825,14 @@ export const saveIngredient = createServerFn({ method: "POST" })
 
 // Scorte, allergeni e gelo di un ingrediente (pagina Scorte). Solo personale.
 export const saveIngredientInfo = createServerFn({ method: "POST" })
-  .inputValidator((d: { id: string; allergens?: string[]; frozen?: boolean; stock_mode?: string; stock_qty?: number; stock_min?: number; stock_state?: string; group?: string }) => {
+  .inputValidator((d: { id: string; allergens?: string[]; frozen?: boolean; stock_mode?: string; stock_qty?: number; stock_min?: number; stock_pack_grams?: number; stock_state?: string; group?: string }) => {
     const row: Database["public"]["Tables"]["menu_ingredients"]["Update"] = {};
     if (d.group !== undefined) row.grp = String(d.group).trim().slice(0, 40);
     if (d.allergens !== undefined) row.allergens = cleanAllergens(d.allergens);
     if (d.frozen !== undefined) row.frozen = !!d.frozen;
-    if (d.stock_mode !== undefined) row.stock_mode = d.stock_mode === "pezzi" ? "pezzi" : "vista";
-    const int = (v: unknown) => Math.max(0, Math.min(99999, Math.round(Number(v) || 0)));
+    if (d.stock_mode !== undefined) row.stock_mode = stockMode(d.stock_mode);
+    const int = (v: unknown) => Math.max(0, Math.min(STOCK_QTY_MAX, Math.round(Number(v) || 0)));
+    if (d.stock_pack_grams !== undefined) row.stock_pack_grams = int(d.stock_pack_grams);
     if (d.stock_qty !== undefined) row.stock_qty = int(d.stock_qty);
     if (d.stock_min !== undefined) row.stock_min = int(d.stock_min);
     if (d.stock_state !== undefined) row.stock_state = ["low", "out"].includes(d.stock_state) ? d.stock_state : "ok";
@@ -841,7 +846,7 @@ export const saveIngredientInfo = createServerFn({ method: "POST" })
     return { ok: true as const };
   });
 
-// Quanti pezzi di una voce di Scorte toglie ogni vendita del piatto (0 = non scala). Solo personale.
+// Quanti pezzi (o grammi, per le voci a peso) di una voce di Scorte toglie ogni vendita del piatto (0 = non scala). Solo personale.
 export const setProductStockUse = createServerFn({ method: "POST" })
   .inputValidator((d: { productId: string; ingredientId: string; qty: number }) => {
     const id = /^[a-f0-9-]{36}$/i;

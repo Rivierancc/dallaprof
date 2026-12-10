@@ -159,3 +159,4 @@
 # Scorte e allergeni
 - [x] Dalla Prof: refusi corretti (Salsa rosa, Topping amaretto), toast collegati al Pancarrè, voci Cheesecake e Cuore caldo aggiunte; ricerca in Scorte senza accenti. Allergeni dei due dolci da confermare sull'etichetta.
 - [x] Scalo automatico delle scorte alla vendita: Pancarrè a fette (2 toast normali, 3 Plus) e pannello «Scalo automatico» in Scorte per ogni piatto. Provato nel locale demo: 10 → 4 con 3 porzioni, 8 dopo la modifica, 10 dopo l'annullo; pannello provato a schermo. Da inserire le fette in magazzino a Dalla Prof.
+- [x] Scorte «A peso» per tutti gli ingredienti: carico a sacchi, soglia in kg e grammi scalati per piatto in un cassetto; Patatine fritte di Dalla Prof impostate (260/200/100 g, sacco 2,5 kg). Provato nel locale demo a schermo (10 kg, +1 sacco = 12,5 kg) e con una vendita annullata (12,5 → 11,75 → 12,5 kg). Da inserire i sacchi in magazzino a Dalla Prof; le patatine aggiunte come extra non scalano.

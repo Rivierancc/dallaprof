@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { stockLow } from '@/lib/stock-use';
 import { Link } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -91,9 +92,7 @@ export function CashBackOffice({ name, invoicesEnabled = false, showExpiries = f
     }
   };
 
-  const lowStockCount = (menu?.ingredients ?? []).filter(
-    i => (i.stock_mode === 'pezzi' ? i.stock_qty <= i.stock_min : i.stock_state !== 'ok'),
-  ).length;
+  const lowStockCount = (menu?.ingredients ?? []).filter(stockLow).length;
 
   return (
     <div className="cash-bank bg-background text-foreground">

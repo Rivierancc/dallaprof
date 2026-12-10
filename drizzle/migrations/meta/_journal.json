@@ -645,6 +645,13 @@
       "when": 1796925673095,
       "tag": "0091_orders_stock_auto_deduct",
       "breakpoints": true
+    },
+    {
+      "idx": 92,
+      "version": "7",
+      "when": 1796926955133,
+      "tag": "0092_ingredients_stock_by_weight",
+      "breakpoints": true
     }
   ]
 }

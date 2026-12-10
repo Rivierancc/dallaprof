@@ -801,6 +801,7 @@ export type Database = {
           price: number
           stock_min: number
           stock_mode: string
+          stock_pack_grams: number
           stock_qty: number
           stock_state: string
           venue_id: string
@@ -824,6 +825,7 @@ export type Database = {
           price?: number
           stock_min?: number
           stock_mode?: string
+          stock_pack_grams?: number
           stock_qty?: number
           stock_state?: string
           venue_id?: string
@@ -846,6 +848,7 @@ export type Database = {
           price?: number
           stock_min?: number
           stock_mode?: string
+          stock_pack_grams?: number
           stock_qty?: number
           stock_state?: string
           venue_id?: string
