@@ -6,6 +6,7 @@ import { browserSlug } from '@/lib/venue';
 import { Link, useBlocker, useNavigate } from '@tanstack/react-router';
 import { Archive, AlertTriangle, CalendarDays, ChevronLeft, ChevronRight, Settings, Plus, Minus, Trash2, Split, X, Search, Maximize, ReceiptText, FileText, FolderOpen, ShoppingBag, Store, Utensils, Wallet, Printer, Monitor, ChefHat, Building2, Lock, Calculator, Banknote } from 'lucide-react';
 import { CashKeypadField } from '@/components/cash-keypad';
+import { CashTextField } from '@/components/cash-text-field';
 import { Button } from '@/components/ui/button';
 import { archiveCashTab, cashData, deleteCashTab, openTotemOrder, payCashTab, saveCashTab, saveOpenCashArticle, sendCashTabToKitchen, setCashPaymentFiscal } from '@/lib/cash-bank.functions';
 import { canDeleteCashTab, cashDirectDeliveryPayload, cashIsTotemTab, cashKitchenButtonLabel, cashLeaveAction, cashLineNotes, cashMethodLabel, cashPayButtonLabel, cashReference, cashTotal, defaultCategoryColor, OFFERS_CATEGORY, pageProducts, splitCashLine, type CashLine, type CashTab } from '@/lib/cash-bank';
@@ -53,6 +54,8 @@ import { CashReservationsModal } from '@/components/cash-reservations-modal';
 import { CashReceiptScroll } from '@/components/cash-receipt-scroll';
 import type { ReservationRecord } from '@/lib/reservations';
 
+/** Scelte rapide del riferimento: «Tavolo » aspetta il numero, le altre confermano subito. */
+const REFERENCE_SHORTCUTS = ['Tavolo ', 'Asporto', 'Banco', 'Cliente '] as const;
 export function CashBank({ name }: { name: string }) {
  const navigate = useNavigate();
  const { data: baseMenu } = useSuspenseQuery(menuQueryOptions);
@@ -853,7 +856,7 @@ const fiscalBanner = pendingFiscal ? (
     </main>
     <aside className="cash-receipt border-l bg-card" aria-label="Conto">
       <div className="cash-receipt-heading"><ReceiptText size={20}/><strong>{revision ? 'Conto aperto' : 'Nuovo conto'}</strong>{isTotemTab && <span className="cash-totem-tag"><Monitor size={14}/>Totem {formatOrderNumber(customerNumber)}</span>}{kitchenSentAt && <span className="cash-kitchen-tag cash-kitchen-sent"><ChefHat size={13}/>In cucina{kitchenOrderNumber != null ? ` #${formatOrderNumber(kitchenOrderNumber)}` : ''}</span>}<span className="cash-receipt-count text-sm text-muted-foreground">{lines.length} prodotti · {lines.reduce((n,l) => n+l.qty,0)} pezzi</span></div>
-      <div className="cash-reference-fields"><label><span>Riferimento</span><input aria-label="Nome del conto" className="cash-label-input" placeholder={cashReference('',customerNumber ?? data.nextNumber)} value={label} maxLength={80} onChange={e => { setLabel(e.target.value); setDirty(true); }}/></label><label><span>Persone</span><CashKeypadField label="Numero di persone" className="cash-label-input text-left" decimals={false} min={1} max={999} value={people} onChange={n=>{setPeople(n);setDirty(true);}} onClear={()=>{setPeople(null);setDirty(true);}}/></label></div>
+      <div className="cash-reference-fields"><label><span>Riferimento</span><CashTextField label="Nome del conto" title="Riferimento del conto" className="cash-label-input text-left" shortcuts={REFERENCE_SHORTCUTS} placeholder={cashReference('',customerNumber ?? data.nextNumber)} value={label} maxLength={80} onChange={v => { setLabel(v); setDirty(true); }}/></label><label><span>Persone</span><CashKeypadField label="Numero di persone" className="cash-label-input text-left" decimals={false} min={1} max={999} value={people} onChange={n=>{setPeople(n);setDirty(true);}} onClear={()=>{setPeople(null);setDirty(true);}}/></label></div>
      {data.channels.invoicesEnabled && !effectiveDelivery && (data.invoiceClients?.length ?? 0) > 0 && (
        <label className="mt-2 grid gap-1 text-xs font-semibold text-muted-foreground">
          <span>Cliente fattura / commessa</span>

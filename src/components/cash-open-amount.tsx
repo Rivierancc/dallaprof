@@ -10,6 +10,7 @@ import { amountToKeypad, CASH_VAT_RATES, cashVatLabel, cleanCashVat, cleanOpenNa
 export type OpenAmountSave = { categoryId?: string; newCategory?: string; showOnTotem: boolean };
 export type OpenAmountDraft = { name: string; price: number; vat: CashVatRate; grams?: number; perKg?: number };
 const NEW_CATEGORY = '__new__';
+const DESCRIPTION_SHORTCUTS = ['Varie', 'Caffetteria', 'Bibita', 'Cucina', 'Dolce'] as const;
 type Unit = 'g' | 'kg';
 const gramsOf = (text: string, unit: Unit) => { const n = Number(text.replace(',', '.')); return Number.isFinite(n) ? Math.round(unit === 'kg' ? n * 1000 : n) : 0; };
 const kgLabel = (grams: number) => (grams / 1000).toFixed(3).replace('.', ',');
@@ -102,7 +103,7 @@ export function CashOpenAmount({ line, categories, initialVat, onClose, onConfir
         <div className="cash-vat-row" role="group" aria-label="Aliquota IVA">
           {CASH_VAT_RATES.map(rate => <Button key={rate} variant={vat === rate ? 'default' : 'outline'} aria-pressed={vat === rate} className="cash-vat" onClick={() => setVat(rate)}><small>IVA</small>{cashVatLabel(rate)}</Button>)}
         </div>
-        <CashTextField label="Descrizione importo libero" title={savingNow ? 'Nome dell’articolo' : 'Descrizione'} placeholder={savingNow ? 'Nome dell’articolo' : 'Descrizione (facoltativa)'} maxLength={byWeight ? 30 : 60} value={name} onChange={v => { setName(v); setError(''); }} />
+        <CashTextField label="Descrizione importo libero" title={savingNow ? 'Nome dell’articolo' : 'Descrizione'} placeholder={savingNow ? 'Nome dell’articolo' : 'Descrizione (facoltativa)'} maxLength={byWeight ? 30 : 60} shortcuts={DESCRIPTION_SHORTCUTS} value={name} onChange={v => { setName(v); setError(''); }} />
         {!byWeight && <Button variant="outline" aria-pressed={saving} className="cash-open-save-toggle" onClick={() => { setSaving(v => !v); setError(''); }}><BookmarkPlus size={20} /><span>Salva anche nel menu</span></Button>}
         {savingNow && <div className="cash-open-save-fields">
           <label className="grid gap-1 text-sm font-bold">Categoria<select className="cash-detail-input" aria-label="Categoria dell’articolo" value={categoryId} onChange={e => setCategoryId(e.target.value)}>
