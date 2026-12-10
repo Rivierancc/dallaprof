@@ -177,6 +177,7 @@ const payButtonAmount = hasTabDiscount ? unpaidPricing.total : unpaid;
  const defaultJustEatFee = data.channels?.justeatFee ?? JUSTEAT_DEFAULT_FEE;
  const firstCategoryFor = (ch: CashChannel) => ch === 'deliveroo' ? deliverooMenu.categories[0]?.id ?? '' : ch === 'justeat' ? justeatMenu.categories[0]?.id ?? '' : baseMenu.categories[0]?.id ?? '';
  const loadTab = (tab: CashTab | 'new', nextMessage = '', nextChannel: CashChannel = channel) => {
+  setOpenAmount(null);
    if (tab === 'new') {
      setId(''); setRevision(0); setLabel(''); setPeople(null); setCustomerNumber(null); setInvoiceClientId(null); setIsTotemTab(false); setKitchenSentAt(null); setKitchenOrderNumber(null); setLines([]);
      setDineOption(deliveryDineOption(nextChannel !== 'shop', 'qui'));
@@ -734,17 +735,18 @@ const fiscalBanner = pendingFiscal ? (
      )}
      </div>
      <div className="cash-categories-scroll">
-    {!isDeliveryView && <Button variant="ghost" className="cash-category cash-open-entry" style={{ '--cat-color': 'var(--primary)' } as CSSProperties} onClick={() => {
+    {!isDeliveryView && <Button variant="ghost" aria-pressed={Boolean(openAmount)} className="cash-category cash-open-entry" style={{ '--cat-color': 'var(--foreground)' } as CSSProperties} onClick={() => {
+      if (openAmount) { setOpenAmount(null); return; }
       if (currentTabChannel !== 'shop') { setMessage(`Non puoi aggiungere un importo libero in un conto ${currentTabChannel === 'justeat' ? 'Just Eat' : 'Deliveroo'}.`); return; }
       setOpenAmount({ line: null, vat: readLastCashVat(localStorage.getItem(cashVatKey(window.location.pathname))) });
     }}>
       <Calculator size={22}/><span>Importo libero</span>
     </Button>}
-    {offerProducts.length > 0 && <Button variant="ghost" aria-pressed={isOffers} className="cash-category" style={{ '--cat-color': defaultCategoryColor(OFFERS_CATEGORY, menu.categories) } as CSSProperties} onClick={() => { setCategory(OFFERS_CATEGORY); setPage(0); setSearch(''); }}>
+    {offerProducts.length > 0 && <Button variant="ghost" aria-pressed={isOffers && !openAmount} className="cash-category" style={{ '--cat-color': defaultCategoryColor(OFFERS_CATEGORY, menu.categories) } as CSSProperties} onClick={() => { setOpenAmount(null); setCategory(OFFERS_CATEGORY); setPage(0); setSearch(''); }}>
       <span aria-hidden="true" className="text-xl leading-none">🍱</span>
       <span>{menu.offersTitle || 'Menu in offerta'}</span><span className="cash-category-count">{offerProducts.length}</span>
     </Button>}
-    {menu.categories.map(c => <Button variant="ghost" key={c.id} aria-pressed={category === c.id} className="cash-category" style={{ '--cat-color': channel === 'deliveroo' ? 'var(--delivery-brand)' : channel === 'justeat' ? 'var(--justeat-brand)' : defaultCategoryColor(c.id, menu.categories) } as CSSProperties} onClick={() => { setCategory(c.id); setPage(0); setSearch(''); }}>
+    {menu.categories.map(c => <Button variant="ghost" key={c.id} aria-pressed={category === c.id && !openAmount} className="cash-category" style={{ '--cat-color': channel === 'deliveroo' ? 'var(--delivery-brand)' : channel === 'justeat' ? 'var(--justeat-brand)' : defaultCategoryColor(c.id, menu.categories) } as CSSProperties} onClick={() => { setOpenAmount(null); setCategory(c.id); setPage(0); setSearch(''); }}>
        {c.image ? <img src={c.image} alt="" className="cash-category-image"/> : <Utensils size={22}/>}
        <span>{c.name}</span><span className="cash-category-count">{menu.products.filter(p => p.category_id === c.id).length}</span>
      </Button>)}
@@ -759,6 +761,21 @@ const fiscalBanner = pendingFiscal ? (
     </div>
     </nav>
     <main className="cash-catalog">
+    {openAmount ? <CashOpenAmount key={openAmount.line?.id ?? 'new'} line={openAmount.line} categories={baseMenu.categories} initialVat={openAmount.vat} onClose={() => setOpenAmount(null)} onConfirm={async (draft, saveAs) => {
+   const editing = openAmount.line;
+   if (!editing && currentTabChannel !== 'shop') throw new Error('Non puoi aggiungere un importo libero in un conto Deliveroo o Just Eat.');
+   localStorage.setItem(cashVatKey(window.location.pathname), String(draft.vat));
+   let next: CashLine = { id: editing?.id ?? crypto.randomUUID(), productId: '', open: true, vat: draft.vat, name: draft.name || OPEN_ITEM_NAME, price: draft.price, qty: editing?.qty ?? 1, note: editing?.note ?? '' };
+   if (saveAs) {
+     const saved = await saveArticle({ data: { name: draft.name, price: draft.price, vat: draft.vat, ...saveAs } });
+     await qc.invalidateQueries({ queryKey: menuQueryOptions.queryKey });
+     next = { id: next.id, productId: saved.id, vat: draft.vat, name: draft.name, price: draft.price, qty: next.qty, note: next.note };
+     setCategory(saved.categoryId); setPage(0); setSearch('');
+   }
+   update(editing ? lines.map(l => l.id === next.id ? next : l) : [...lines, next]);
+   setOpenAmount(null);
+   if (saveAs) setMessage(`Articolo «${draft.name}» salvato nel menu`);
+ }}/> : <>
     <div className="cash-catalog-heading"><div><p className="cash-section-label">{channel === 'deliveroo' ? 'LISTINO DELIVEROO' : channel === 'justeat' ? 'LISTINO JUST EAT' : 'MENU DEL LOCALE'}</p><h2 className="text-xl font-bold">{isOffers ? (menu.offersTitle || 'Menu in offerta') : activeCat?.name || 'Prodotti'}</h2></div>
       <label className="cash-search"><Search size={18}/><input aria-label="Cerca prodotto" value={search} onChange={e => { setSearch(e.target.value); setPage(0); }} placeholder="Cerca prodotto…"/></label>
      </div>
@@ -796,6 +813,7 @@ const fiscalBanner = pendingFiscal ? (
       <span className="text-sm text-muted-foreground">{tiles.length ? `${activePage + 1} / ${pages.length}` : '0 / 0'}</span>
        <Button variant="outline" size="icon" className="cash-icon" aria-label="Pagina successiva" disabled={activePage >= pages.length - 1} onClick={() => setPage(activePage + 1)}><ChevronRight size={22}/></Button>
      </footer>
+    </>}
     </main>
     <aside className="cash-receipt border-l bg-card" aria-label="Conto">
       <div className="cash-receipt-heading"><ReceiptText size={20}/><strong>{revision ? 'Conto aperto' : 'Nuovo conto'}</strong>{isTotemTab && <span className="cash-totem-tag"><Monitor size={14}/>Totem {formatOrderNumber(customerNumber)}</span>}{kitchenSentAt && <span className="cash-kitchen-tag cash-kitchen-sent"><ChefHat size={13}/>In cucina{kitchenOrderNumber != null ? ` #${formatOrderNumber(kitchenOrderNumber)}` : ''}</span>}<span className="cash-receipt-count text-sm text-muted-foreground">{lines.length} prodotti · {lines.reduce((n,l) => n+l.qty,0)} pezzi</span></div>
@@ -939,21 +957,6 @@ const fiscalBanner = pendingFiscal ? (
   {archiveConfirm && <div className="cash-modal-backdrop"><section role="dialog" aria-modal="true" aria-label="Archivia conto" className="cash-modal bg-card"><h2 className="text-xl font-bold">{unpaid > 0 ? (isTotemTab ? 'Annullare questo ordine del Totem?' : kitchenSentAt ? 'Annullare questo conto inviato in Cucina?' : 'Archiviare senza incassare?') : 'Chiudere il conto saldato?'}</h2><p className="my-5">{unpaid > 0 ? (isTotemTab || kitchenSentAt ? 'L’ordine sarà annullato anche in Cucina e rimosso dagli ordini aperti. Nessun pagamento verrà registrato.' : 'Il conto sarà rimosso dagli ordini aperti. Nessun pagamento o scontrino verrà registrato.') : 'Il conto è saldato: verrà tolto dagli ordini aperti. Gli scontrini già emessi restano registrati.'}</p><div className="flex gap-3"><Button variant="outline" disabled={busy} onClick={() => setArchiveConfirm(false)}>Indietro</Button><Button disabled={busy} onClick={async () => { setBusy(true); try { await archive({ data: { id, revision } }); await qc.invalidateQueries({ queryKey: cashQueryOptions.queryKey }); setArchiveConfirm(false); loadTab('new'); } catch (error) { setMessage(error instanceof Error ? error.message : 'Archiviazione non riuscita'); setArchiveConfirm(false); } finally { setBusy(false); } }}>{unpaid > 0 && (isTotemTab || kitchenSentAt) ? 'Conferma annullamento' : 'Conferma archiviazione'}</Button></div></section></div>}
  {deleteConfirm && <div className="cash-modal-backdrop cash-close-backdrop"><section role="dialog" aria-modal="true" aria-label="Elimina conto" className="cash-modal cash-close-panel bg-card"><h2 className="text-xl font-bold">Eliminare definitivamente questo conto?</h2><p className="my-5">Il conto e l’eventuale comanda collegata saranno cancellati definitivamente dal sistema, senza lasciare traccia in Cassa, Cucina o Back Office. L’operazione non può essere annullata.</p><div className="cash-delete-actions"><Button variant="outline" className="cash-delete-back" disabled={busy} onClick={() => setDeleteConfirm(false)}><ChevronLeft size={22}/>Indietro</Button><CashDeleteSlide disabled={busy} onConfirm={() => { void (async () => { setBusy(true); try { await removeTab({ data: { id, revision } }); await qc.invalidateQueries({ queryKey: cashQueryOptions.queryKey }); setDeleteConfirm(false); loadTab('new'); setMessage('Conto eliminato dal sistema.'); } catch (error) { setMessage(error instanceof Error ? error.message : 'Eliminazione non riuscita'); setDeleteConfirm(false); } finally { setBusy(false); } })(); }} /></div></section></div>}
  {detail && <CashProductDetail key={detail.line?.id ?? `${detail.product.id}-${detail.asMenu ? 'm' : 's'}`} product={detail.product} allProducts={allProducts} line={detail.line} ingredients={menu.ingredients} initialAsMenu={Boolean(detail.asMenu)} onClose={()=>setDetail(null)} onConfirm={line=>{if (!detail.line) { const check = canAddProductToChannel(line.productId, lines.map(l => l.productId), deliverooIds, justeatIds); if (!check.ok) { setMessage(check.reason); setDetail(null); return; } } if (deliverooIds.includes(line.productId) || justeatIds.includes(line.productId)) setDineOption('asporto'); update(detail.line ? lines.map(l=>l.id===line.id?line:l) : [...lines,line]);setDetail(null);}}/>}
- {openAmount && <CashOpenAmount key={openAmount.line?.id ?? 'new'} line={openAmount.line} categories={baseMenu.categories} initialVat={openAmount.vat} onClose={() => setOpenAmount(null)} onConfirm={async (draft, saveAs) => {
-   const editing = openAmount.line;
-   if (!editing && currentTabChannel !== 'shop') throw new Error('Non puoi aggiungere un importo libero in un conto Deliveroo o Just Eat.');
-   localStorage.setItem(cashVatKey(window.location.pathname), String(draft.vat));
-   let next: CashLine = { id: editing?.id ?? crypto.randomUUID(), productId: '', open: true, vat: draft.vat, name: draft.name || OPEN_ITEM_NAME, price: draft.price, qty: editing?.qty ?? 1, note: editing?.note ?? '' };
-   if (saveAs) {
-     const saved = await saveArticle({ data: { name: draft.name, price: draft.price, vat: draft.vat, ...saveAs } });
-     await qc.invalidateQueries({ queryKey: menuQueryOptions.queryKey });
-     next = { id: next.id, productId: saved.id, vat: draft.vat, name: draft.name, price: draft.price, qty: next.qty, note: next.note };
-     setCategory(saved.categoryId); setPage(0); setSearch('');
-   }
-   update(editing ? lines.map(l => l.id === next.id ? next : l) : [...lines, next]);
-   setOpenAmount(null);
-   if (saveAs) setMessage(`Articolo «${draft.name}» salvato nel menu`);
- }}/>}
  {compose && <CashComposeDetail key={compose.line?.id ?? compose.category.id} category={compose.category} line={compose.line} ingredients={menu.ingredients} onClose={()=>setCompose(null)} onConfirm={line=>{if (!compose.line && currentTabChannel !== 'shop') { setMessage(`Non puoi aggiungere prodotti del locale in un conto ${currentTabChannel === 'justeat' ? 'Just Eat' : 'Deliveroo'}.`); setCompose(null); return; } update(compose.line ? lines.map(l=>l.id===line.id?line:l) : [...lines,line]);setCompose(null);}}/>}
   {reservationsModal.open && (
     <CashReservationsModal

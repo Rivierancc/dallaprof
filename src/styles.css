@@ -491,24 +491,37 @@ html:has(.cash-bank) { font-size: 16px; }
 .cash-ingredient[aria-pressed=true] { color:var(--destructive); border-color:var(--destructive); background:color-mix(in srgb,var(--destructive) 8%,var(--card)); }
 .cash-detail-input { width:100%; border:1px solid var(--border); border-radius:6px; padding:12px; background:var(--background); font-weight:400; }
 .cash-detail-footer { flex-shrink:0; display:grid; gap:10px; border-top:1px solid var(--border); padding:12px 16px; }
-.cash-bank.cash-open-amount { width:min(820px,calc(100% - 24px)); }
-.cash-open-body { grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:20px; }
-.cash-open-pad,.cash-open-fields { display:grid; gap:14px; align-content:start; min-width:0; }
-.cash-open-display { display:flex; align-items:baseline; justify-content:flex-end; gap:10px; min-height:76px; padding:10px 16px; border:2px solid var(--border); border-radius:10px; background:var(--background); font-variant-numeric:tabular-nums; }
-.cash-open-display span { font-size:24px; color:var(--muted-foreground); }
-.cash-open-display strong { font-size:46px; line-height:1; overflow-wrap:anywhere; }
-.cash-keypad { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
-.cash-keypad .cash-key { height:64px; font-size:28px; font-weight:700; touch-action:manipulation; }
+.cash-catalog:has(> .cash-open-inline) { padding:0; }
+.cash-open-inline { --primary:var(--foreground); --primary-foreground:var(--card); --ring:var(--foreground); --accent:var(--secondary); --accent-foreground:var(--foreground); container-type:inline-size; flex:1; min-height:0; display:flex; flex-direction:column; background:var(--card); outline:none; }
+.cash-open-inline-heading { flex-shrink:0; display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:10px; padding:8px 16px; border-bottom:1px solid var(--border); }
+.cash-open-inline-heading .cash-section-label { margin-bottom:3px; }
+.cash-open-inline-close { height:44px; gap:6px; font-weight:700; }
+.cash-open-inline-body { flex:1; min-height:0; overflow-y:auto; display:flex; flex-direction:column; gap:10px; padding:10px 16px; }
+.cash-open-pad { flex:1 1 0; min-height:236px; max-height:440px; display:flex; flex-direction:column; gap:8px; min-width:0; }
+.cash-open-fields { flex-shrink:0; display:grid; gap:8px; align-content:start; min-width:0; }
+.cash-open-display { flex-shrink:0; display:flex; align-items:baseline; justify-content:flex-end; gap:10px; min-height:54px; padding:6px 16px; border:2px solid var(--foreground); border-radius:10px; background:var(--background); font-variant-numeric:tabular-nums; }
+.cash-open-display span { font-size:22px; color:var(--muted-foreground); }
+.cash-open-display strong { font-size:36px; line-height:1; overflow-wrap:anywhere; }
+.cash-keypad { flex:1; min-height:0; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); grid-template-rows:repeat(4,minmax(40px,1fr)); gap:6px; }
+.cash-keypad .cash-key { height:100%; font-size:26px; font-weight:700; touch-action:manipulation; }
 .cash-keypad .cash-key-wide { grid-column:span 2; }
-.cash-vat-row { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px; }
-.cash-vat-row .cash-vat { height:52px; padding:0 4px; font-size:16px; font-weight:700; }
-.cash-open-save-toggle { display:flex; align-items:center; gap:12px; min-height:52px; padding:10px 12px; border:1px solid var(--border); border-radius:8px; font-weight:700; cursor:pointer; }
-.cash-open-save-toggle input { width:24px; height:24px; flex-shrink:0; accent-color:var(--primary); }
-@media (max-width:640px) {
- .cash-open-body { grid-template-columns:minmax(0,1fr); }
- .cash-keypad .cash-key { height:54px; font-size:24px; }
- .cash-open-display { min-height:60px; }
- .cash-open-display strong { font-size:36px; }
+.cash-keypad .cash-key-tall { grid-row:span 2; }
+.cash-keypad .cash-key-tool { background:var(--secondary); }
+.cash-category.cash-open-entry[aria-pressed=true] { background:var(--secondary); color:var(--foreground); border-color:var(--foreground); }
+.cash-vat-row { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; }
+.cash-vat-row .cash-vat { height:48px; padding:0 4px; display:grid; gap:0; align-content:center; font-size:17px; font-weight:800; line-height:1.1; }
+.cash-vat-row .cash-vat small { font-size:10px; font-weight:700; letter-spacing:.06em; opacity:.75; }
+.cash-open-save-toggle { height:44px; justify-content:flex-start; gap:10px; font-weight:700; }
+.cash-open-save-toggle[aria-pressed=true] { background:var(--secondary); border-color:var(--foreground); }
+.cash-open-save-fields { display:grid; gap:10px; padding:10px; border:1px solid var(--border); border-radius:8px; background:var(--background); }
+.cash-open-inline .cash-detail-input { padding:10px 12px; }
+.cash-open-totem { display:flex; align-items:center; gap:10px; min-height:44px; font-size:14px; font-weight:700; cursor:pointer; }
+.cash-open-totem input { width:22px; height:22px; flex-shrink:0; accent-color:var(--foreground); }
+.cash-open-inline-footer { flex-shrink:0; display:grid; gap:8px; padding:8px 16px 10px; border-top:1px solid var(--border); }
+.cash-open-inline-footer .cash-save { height:52px; font-size:17px; font-weight:800; }
+@container (min-width:620px) {
+ .cash-open-inline-body { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); gap:20px; align-items:stretch; }
+ .cash-open-pad { flex:none; max-height:none; }
 }
 .cash-detail-qty { width:48px; text-align:center; background:var(--background); border:1px solid var(--border); border-radius:6px; height:44px; }
 .cash-dine-selector { display: flex; padding: 0 20px 16px; gap: 8px; }

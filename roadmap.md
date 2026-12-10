@@ -144,3 +144,4 @@
 # Scontrino di emergenza
 - [x] Pulsante proprio nel Back Office con i comandi del tastierino Epson RT (dal manuale ufficiale) e stampa su foglio A4; manuale aggiornato.
 - [x] Cassa: tasto «Importo libero» nella colonna categorie (tastiera, descrizione, IVA ricordata, salvataggio come articolo) con scelta a ogni salvataggio se mostrare l’articolo anche sul Totem. Provato a schermo su Iemme tranne il salvataggio come articolo (locale demo al limite di piatti) e la stampa fiscale per reparto.
+- [x] «Importo libero» rifatto: tastiera al posto dei piatti con conto visibile, toni neutri senza verde, IVA 5% tolta dalla Cassa; provato a schermo su tablet, telefono e schermo largo (salvataggio nel menu non provato fino in fondo: locale demo al limite di piatti).

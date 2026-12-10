@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { amountToKeypad, cleanCashVat, DEFAULT_CASH_VAT, fiscalLineItems, keypadAmount, keypadPress, openCashLine, OPEN_ITEM_NAME, readLastCashVat, vatDepartment, type KeypadKey } from './cash-open-item';
+import { amountToKeypad, CASH_VAT_RATES, cleanCashVat, DEFAULT_CASH_VAT, fiscalLineItems, keypadAmount, keypadPress, openCashLine, OPEN_ITEM_NAME, readLastCashVat, vatDepartment, type KeypadKey } from './cash-open-item';
 import { cashTotal, priceCashLines, type CashLine } from './cash-bank';
 import { fiscalReceiptXml } from './epson-fiscal';
 
@@ -53,7 +53,8 @@ describe('importo libero della Cassa', () => {
     expect(vatDepartment(10)).toBe(1);
     expect(vatDepartment(4)).toBe(2);
     expect(vatDepartment(22)).toBe(3);
-    expect(vatDepartment(5)).toBe(4);
+    expect(vatDepartment(5)).toBeNull();
+    expect(CASH_VAT_RATES).toEqual([10, 22, 4, 0]);
     expect(vatDepartment(0)).toBe(5);
     const items = fiscalLineItems([{ name: 'Vino', price: 15, qty: 1, vat: 22 }, { name: 'Panino', price: 7, qty: 1 }]);
     const xml = fiscalReceiptXml({ items, total: 22 }, 'cash', 1, 1);
