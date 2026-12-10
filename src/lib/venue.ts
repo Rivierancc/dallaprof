@@ -31,3 +31,11 @@ export function stripSlug(path: string): { slug: string | null; path: string } {
   const raw = path.split("/")[1]!;
   return { slug, path: path.slice(raw.length + 1) || "/" };
 }
+
+/** Vecchi indirizzi senza più una pagina propria: i segnalibri salvati devono continuare ad aprire la pagina attuale. */
+const LEGACY_PATHS: Record<string, "/cassa"> = { "/cassa-banco": "/cassa" };
+
+export function legacyTarget(path: string): "/cassa" | null {
+  const clean = stripSlug(path).path.replace(/\/+$/, "");
+  return LEGACY_PATHS[clean] ?? null;
+}

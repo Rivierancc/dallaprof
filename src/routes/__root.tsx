@@ -20,7 +20,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { licenseQueryOptions } from "@/lib/license";
 import { manifestHrefFor } from "@/lib/manifest";
 import { iconHrefFor } from "@/lib/section-icons";
-import { stripSlug } from "@/lib/venue";
+import { legacyTarget, stripSlug } from "@/lib/venue";
 import { pageSlug } from "@/lib/venue-iso";
 import { deviceTarget } from "@/lib/device-install";
 import { ProductExpiryAlert } from "@/components/product-expiry-alert";
@@ -89,6 +89,10 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+  beforeLoad: ({ location }) => {
+    const target = legacyTarget(location.pathname);
+    if (target) throw redirect({ to: target, search: true, hash: location.hash, replace: true, statusCode: 301 });
+  },
   loader: async ({ context, location }) => {
     const license = await context.queryClient.ensureQueryData(licenseQueryOptions);
     const path = stripSlug(location.pathname).path;
