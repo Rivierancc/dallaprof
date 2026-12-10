@@ -26,7 +26,7 @@ const it = (n: number, digits: number) => n.toLocaleString("it-IT", { maximumFra
 export const gramsLabel = (grams: number) => (grams < 1000 ? `${it(grams, 0)} g` : `${it(grams / 1000, 2)} kg`);
 /** Grammi come numero di kg per un campo da compilare (punto decimale). */
 export const gramsToKg = (grams: number) => String(Math.round(grams) / 1000);
-/** Quante confezioni (sacchi) restano, con un decimale; 0 se il peso della confezione non è impostato. */
+/** Quante confezioni restano, con un decimale; 0 se il peso della confezione non è impostato. */
 export const packsLeft = (grams: number, packGrams: number) => (packGrams > 0 ? Math.round((grams / packGrams) * 10) / 10 : 0);
 /** Grammi di un carico: numero di confezioni per il peso di una confezione. */
 export const packLoad = (packs: number, packGrams: number) =>

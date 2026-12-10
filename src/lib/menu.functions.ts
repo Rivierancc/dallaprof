@@ -83,7 +83,7 @@ export type MenuIngredient = {
   stock_mode: StockMode;
   /** Pezzi, oppure grammi quando la voce è contata a peso. */
   stock_qty: number;
-  /** Peso in grammi di una confezione (sacco); 0 = non impostato. */
+  /** Peso in grammi di una confezione; 0 = non impostato. */
   stock_pack_grams: number;
   /** Pezzi o grammi tolti quando la voce è aggiunta come extra o scelta in un «Crea il tuo»; 0 = non scala. */
   stock_extra_qty: number;

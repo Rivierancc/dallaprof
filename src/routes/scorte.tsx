@@ -152,7 +152,7 @@ function Row({ g, low, used, save, groupsAll, remove, dishes, products, setUse }
         <button onClick={() => save({ stock_qty: g.stock_qty + 1 })} className={`${btn} bg-secondary text-2xl`}>+</button>
         <label className="text-base">min <input aria-label={`Soglia ${g.name}`} key={`m${g.stock_min}`} defaultValue={g.stock_min} inputMode="numeric" onBlur={(e) => { const v = Number(e.target.value); if (v !== g.stock_min) void save({ stock_min: v }); }} className="w-14 rounded-lg bg-muted px-1 py-1 text-center text-lg" /></label>
       </div>}
-      {weight && <p aria-label={`Scorta ${g.name}`} className="rounded-xl bg-muted px-4 py-2 text-2xl font-bold">⚖️ {gramsLabel(g.stock_qty)}{g.stock_pack_grams > 0 && <span className="text-lg font-normal text-muted-foreground"> · circa {packsLeft(g.stock_qty, g.stock_pack_grams).toLocaleString("it-IT")} sacchi</span>}</p>}
+      {weight && <p aria-label={`Scorta ${g.name}`} className="rounded-xl bg-muted px-4 py-2 text-2xl font-bold">⚖️ {gramsLabel(g.stock_qty)}{g.stock_pack_grams > 0 && <span className="text-lg font-normal text-muted-foreground"> · circa {packsLeft(g.stock_qty, g.stock_pack_grams).toLocaleString("it-IT")} confezioni</span>}</p>}
       {g.stock_mode === "vista" && <div className="flex gap-1">
         {([["ok", "🟢 Disponibile", "bg-success text-success-foreground"], ["low", "🟡 Sta finendo", "bg-accent text-accent-foreground"], ["out", "🔴 Finito", "bg-destructive text-destructive-foreground"]] as const).map(([v, l, c]) =>
           <button key={v} onClick={() => save({ stock_state: v })} className={`${btn} ${g.stock_state === v ? c : "bg-secondary"}`}>{l}</button>)}
@@ -169,16 +169,16 @@ function Row({ g, low, used, save, groupsAll, remove, dishes, products, setUse }
     </div>
     {useOpen && counted && <div className="mt-3 space-y-3 rounded-2xl bg-muted p-3">
       {weight && <div className="space-y-3 rounded-xl bg-card p-3">
-        <p className="text-xl font-bold">Carico a sacchi</p>
+        <p className="text-xl font-bold">Carico a confezioni</p>
         <div className="flex flex-wrap items-end gap-3 text-lg">
-          <label className="grid gap-1">Sacchi <input type="number" min="0" step="1" inputMode="decimal" aria-label={`Sacchi ${g.name}`} value={packs} onChange={(e) => setPacks(e.target.value)} className={`${kgField} bg-muted`} /></label>
+          <label className="grid gap-1">Confezioni <input type="number" min="0" step="1" inputMode="decimal" aria-label={`Confezioni ${g.name}`} value={packs} onChange={(e) => setPacks(e.target.value)} className={`${kgField} bg-muted`} /></label>
           <span className="pb-2 text-2xl font-bold">×</span>
-          <label className="grid gap-1">Peso di un sacco (kg) <input type="number" min="0" step="0.1" inputMode="decimal" aria-label={`Peso sacco ${g.name}`} key={`p${g.stock_pack_grams}`} defaultValue={g.stock_pack_grams ? gramsToKg(g.stock_pack_grams) : ""} onBlur={(e) => saveKg("stock_pack_grams", e.target.value, g.stock_pack_grams)} className={`${kgField} bg-muted`} /></label>
+          <label className="grid gap-1">Peso di una confezione (kg) <input type="number" min="0" step="0.1" inputMode="decimal" aria-label={`Peso confezione ${g.name}`} key={`p${g.stock_pack_grams}`} defaultValue={g.stock_pack_grams ? gramsToKg(g.stock_pack_grams) : ""} onBlur={(e) => saveKg("stock_pack_grams", e.target.value, g.stock_pack_grams)} className={`${kgField} bg-muted`} /></label>
           <span className="pb-2 text-2xl font-bold">= {gramsLabel(load)}</span>
           <button disabled={!load} onClick={() => { void save({ stock_qty: load }); setPacks(""); }} className={`${btn} bg-primary text-primary-foreground disabled:opacity-40`}>Imposta come scorta</button>
           <button disabled={!load} onClick={() => { void save({ stock_qty: g.stock_qty + load }); setPacks(""); }} className={`${btn} bg-secondary disabled:opacity-40`}>＋ Aggiungi alla scorta</button>
         </div>
-        {!g.stock_pack_grams && <p className="text-base text-muted-foreground">Scrivi quanto pesa un sacco (o una confezione): resta memorizzato e lo cambi quando cambia il formato.</p>}
+        {!g.stock_pack_grams && <p className="text-base text-muted-foreground">Scrivi quanto pesa una confezione: resta memorizzato e lo cambi quando cambia il formato.</p>}
         <div className="flex flex-wrap items-end gap-3 text-lg">
           <label className="grid gap-1">Scorta attuale (kg) <input type="number" min="0" step="0.1" inputMode="decimal" aria-label={`Scorta in kg ${g.name}`} key={`q${g.stock_qty}`} defaultValue={gramsToKg(g.stock_qty)} onBlur={(e) => saveKg("stock_qty", e.target.value, g.stock_qty)} className={`${kgField} bg-muted`} /></label>
           <label className="grid gap-1">Avvisami sotto (kg) <input type="number" min="0" step="0.1" inputMode="decimal" aria-label={`Soglia in kg ${g.name}`} key={`m${g.stock_min}`} defaultValue={gramsToKg(g.stock_min)} onBlur={(e) => saveKg("stock_min", e.target.value, g.stock_min)} className={`${kgField} bg-muted`} /></label>

@@ -24,14 +24,14 @@ describe("consumo scorte dei piatti", () => {
     expect(stockUseQty(stockUseWith([{ ingredient: bread, qty: 2 }], fries, 100), fries)).toBe(100);
   });
 
-  it("4 sacchi da 2,5 kg fanno 10 kg di scorta", () => {
+  it("4 confezioni da 2,5 kg fanno 10 kg di scorta", () => {
     expect(kgToGrams("2,5")).toBe(2500);
     expect(packLoad(4, 2500)).toBe(10000);
     expect(gramsLabel(10000)).toBe("10 kg");
     expect(packsLeft(7500, 2500)).toBe(3);
   });
 
-  it("cambiando fornitore il sacco da 2 kg cambia il carico", () => {
+  it("cambiando fornitore la confezione da 2 kg cambia il carico", () => {
     expect(packLoad(4, kgToGrams("2") ?? 0)).toBe(8000);
     expect(packLoad(4, 0)).toBe(0);
     expect(kgToGrams("abc")).toBeNull();
