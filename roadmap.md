@@ -150,3 +150,4 @@
 - [x] Cassa: nessuna finestra dopo emissione fiscale automatica riuscita; ricevuta manuale e avvisi conservati. 33 test superati; a schermo verificati saldo, quota parziale, errore RT e modalità non fiscale con risposte simulate. Prima prova non isolata: incasso di 12,50 € nel locale demo Iemme.
 - [x] Cassa: cassetto contanti aperto con lo scontrino in contanti (non con carta) e comando «Apri cassetto» sotto la rotella; provato a schermo con stampante simulata, non sul cassetto reale.
 - [x] Scontrino fiscale: dicitura JUST EAT e DELIVEROO al posto di CARTA DI CREDITO (sempre pagamento elettronico); verificato con i test, non sul registratore reale.
+- [x] Cassa: «Chiudi cassa» spostato all'estrema destra della barra sotto la rotella, staccato dagli altri comandi.

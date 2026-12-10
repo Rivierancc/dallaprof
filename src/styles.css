@@ -381,6 +381,8 @@ html:has(.cash-bank) { font-size: 16px; }
 .cash-count { display: grid; place-items: center; min-width: 24px; height: 24px; background: var(--secondary); border-radius: 50%; font-size: 12px; }
 .cash-icon { width: 44px; height: 44px; flex-shrink: 0; }
 .cash-settings { display: flex; flex-wrap: wrap; gap: 12px; padding: 12px 24px; }
+/* «Chiudi cassa» sta da solo all'estrema destra, lontano dai comandi di uso frequente, per non toccarlo per sbaglio. */
+.cash-settings .cash-settings-close { margin-left: auto; }
 .cash-workarea { height: calc(100dvh - var(--cash-header-height)); min-height: 480px; display: grid; grid-template-columns: 220px minmax(0,1fr) var(--cash-receipt-width); }
 .cash-bank:has(.cash-settings) .cash-workarea { height: calc(100dvh - var(--cash-header-height) - 56px); }
 .cash-bank:has(.cash-demo-banner) .cash-workarea { height: calc(100dvh - var(--cash-header-height) - 38px); }

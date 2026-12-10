@@ -730,8 +730,8 @@ const fiscalBanner = pendingFiscal ? (
     <Button asChild><Link to="/back-office"><Building2 size={18}/>Back Office</Link></Button>
     <Button variant="outline" onClick={() => { setSettings(false); setReservationsModal({ open: true }); }}><CalendarDays size={18}/>Prenotazioni</Button>
     <Button variant="outline" onClick={() => void openDrawerNow()}><Banknote size={18}/>Apri cassetto</Button>
-    <Button variant="destructive" disabled={busy} onClick={async () => { const res = await ensureSavedBeforeLeave(); if (res !== 'failed') { setSettings(false); setCloseModal(true); } }}><Lock size={18}/>Chiudi cassa</Button>
     <Button variant="outline" onClick={async () => { if (document.fullscreenElement) await document.exitFullscreen(); else await document.documentElement.requestFullscreen().catch(() => setMessage('Schermo intero non disponibile')); }}><Maximize size={18}/>Schermo intero</Button>
+    <Button variant="destructive" className="cash-settings-close" disabled={busy} onClick={async () => { const res = await ensureSavedBeforeLeave(); if (res !== 'failed') { setSettings(false); setCloseModal(true); } }}><Lock size={18}/>Chiudi cassa</Button>
   </div>}
   {closeModal && <CashCloseModal onClose={() => setCloseModal(false)} />}
   <CashReservationAlert onOpenCalendar={(dateIso) => setReservationsModal({ open: true, ...(dateIso ? { date: dateIso } : {}) })} />
