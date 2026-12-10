@@ -1502,6 +1502,8 @@ export type Database = {
       }
       venues: {
         Row: {
+          cash_customer_day: string | null
+          cash_customer_next: number
           created_at: string
           id: string
           name: string
@@ -1510,6 +1512,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          cash_customer_day?: string | null
+          cash_customer_next?: number
           created_at?: string
           id?: string
           name?: string
@@ -1517,6 +1521,8 @@ export type Database = {
           slug: string
         }
         Update: {
+          cash_customer_day?: string | null
+          cash_customer_next?: number
           created_at?: string
           id?: string
           name?: string
@@ -1530,6 +1536,9 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      cash_business_day: { Args: Record<PropertyKey, never>; Returns: string }
+      cash_next_customer_number_v: { Args: { v: string }; Returns: number }
+      cash_reset_customer_number_v: { Args: { v: string }; Returns: number }
       confirm_cash_receipt_void: {
         Args: { confirmation_evidence: string; v: string; void_id: string }
         Returns: Json

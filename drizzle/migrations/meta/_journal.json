@@ -617,6 +617,13 @@
       "when": 1796825585382,
       "tag": "0087_restaurant_tabs_fiscal_status",
       "breakpoints": true
+    },
+    {
+      "idx": 88,
+      "version": "7",
+      "when": 1796903600366,
+      "tag": "0088_cash_customer_number_daily",
+      "breakpoints": true
     }
   ]
 }

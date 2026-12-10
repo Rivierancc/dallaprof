@@ -105,7 +105,7 @@ export const cashData = createServerFn({ method: 'GET' }).handler(async () => {
   const [tabs, products, latest, delivery, totemOrders, customCats, licRes, invClientsRes] = await Promise.all([
     db.from('cash_tabs').select('id,order_id,source,kitchen_sent_at,kitchen_order_number,label,dine_option,items,total,revision,updated_at,people,customer_number,discount_type,discount_value,fee,paid_partial,invoice_client_id').is('closed_at', null).order('updated_at', { ascending: false }).limit(200),
     db.from('menu_products').select('id,cash_color').order('position').limit(1000),
-    db.from('cash_tabs').select('customer_number').order('customer_number', {ascending:false}).limit(1),
+    (async () => { const { supabaseAdmin } = await import('@/integrations/supabase/client.server'); const vid = await (await import('@/lib/venue.server')).currentVenueId(); return supabaseAdmin.rpc('cash_next_customer_number_v', { v: vid }); })(),
     db.from('cash_delivery_products').select('id,platform,category,name,description,price,position,active,choice_groups').order('position').limit(1000),
     db.from('orders').select('id,order_number,dine_option,total,discount,created_at,items').eq('status', 'awaiting_payment').gte('created_at', totemSince).order('created_at', { ascending: false }).limit(100),
     db.from('menu_categories').select('id,name,custom_title').neq('custom_kind', 'none').limit(200),
@@ -149,7 +149,7 @@ export const cashData = createServerFn({ method: 'GET' }).handler(async () => {
           })
           .filter(c => c.name.length > 0)
       : [],
-    nextNumber: Number(latest.data?.[0]?.customer_number ?? 0)+1,
+    nextNumber: Number(latest.data ?? 1) || 1,
     tabs: [...openCashTabs, ...totemTabs].sort((a, b) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime()),
     colors: Object.fromEntries((products.data ?? []).map(p => [p.id, p.cash_color])) as Record<string, string>,
   };
@@ -1147,6 +1147,12 @@ export const completeCashClose = createServerFn({ method: 'POST' })
       const vid = await (await import('@/lib/venue.server')).currentVenueId();
       const { error } = await supabaseAdmin.rpc('staff_set_order_number_v', { v: vid, next_number: RESET_ORDER_NUMBER });
       if (!error) orderNumberReset = true;
+    }
+    {
+      // Il riferimento «Cliente N» riparte da 1 a ogni chiusura, insieme al numero del Totem.
+      const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+      const vid = await (await import('@/lib/venue.server')).currentVenueId();
+      await supabaseAdmin.rpc('cash_reset_customer_number_v', { v: vid });
     }
     await db.from('license').update({ cash_is_open: false });
     const { useSession } = await import('@tanstack/react-start/server');
