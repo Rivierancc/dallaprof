@@ -1,4 +1,5 @@
 import { customerMenu } from "@/lib/menu-visibility";
+import { cleanStockUse, stockUseWith, STOCK_USE_MAX, type StockUse } from "@/lib/stock-use";
 import { createServerFn, createServerOnlyFn } from "@tanstack/react-start";
 import type { Database } from "@/integrations/supabase/types";
 import { cleanNews, NEWS_SOURCES, type NewsSettings } from "@/lib/news";
@@ -121,6 +122,8 @@ export type MenuProduct = {
   recipe: string;
   food_tags: string[];
   cash_color: string;
+  /** Solo per il personale: consumo scorte del piatto. */
+  stock_use?: StockUse[];
 };
 
 export type MenuExtra = { name: string; price: number };
@@ -149,7 +152,7 @@ export const getMenu = createServerFn({ method: "GET" }).handler(async (): Promi
       .eq("active", true)
       .order("position", { ascending: true }),
     db.from("menu_products")
-      .select("id, category_id, name, price, image_path, position, sold_out, description, description_en, description_fr, description_es, description_de, description_ar, ingredients, extras, is_featured, badge_on, badge_text, badge_blink, max_extras, choice_groups, combo_items, combo_price, combo_offer, combo_name, combo_alts, combo_groups, combo_extras, suggest, recipe_on, recipe, food_tags, cash_color, cash_only")
+      .select("stock_use, id, category_id, name, price, image_path, position, sold_out, description, description_en, description_fr, description_es, description_de, description_ar, ingredients, extras, is_featured, badge_on, badge_text, badge_blink, max_extras, choice_groups, combo_items, combo_price, combo_offer, combo_name, combo_alts, combo_groups, combo_extras, suggest, recipe_on, recipe, food_tags, cash_color, cash_only")
       .eq("active", true)
       .order("position", { ascending: true }),
     isStaff
@@ -251,6 +254,7 @@ export const getMenu = createServerFn({ method: "GET" }).handler(async (): Promi
       recipe: isStaff ? (r.recipe ?? "") : "",
       food_tags: (Array.isArray(r.food_tags) ? r.food_tags : []).filter((x): x is string => typeof x === "string"),
       cash_color: r.cash_color ?? "",
+      stock_use: isStaff ? cleanStockUse(r.stock_use) : [],
     })),
   };
   return isStaff ? out : customerMenu(out);
@@ -833,6 +837,27 @@ export const saveIngredientInfo = createServerFn({ method: "POST" })
     await staffOnly();
     const db = await admin();
     const { error } = await db.from("menu_ingredients").update(data.row).eq("id", data.id);
+    if (error) throw new Error(error.message);
+    return { ok: true as const };
+  });
+
+// Quanti pezzi di una voce di Scorte toglie ogni vendita del piatto (0 = non scala). Solo personale.
+export const setProductStockUse = createServerFn({ method: "POST" })
+  .inputValidator((d: { productId: string; ingredientId: string; qty: number }) => {
+    const id = /^[a-f0-9-]{36}$/i;
+    if (!id.test(String(d?.productId)) || !id.test(String(d?.ingredientId))) throw new Error("Piatto o voce di scorta non validi");
+    return { productId: String(d.productId), ingredientId: String(d.ingredientId), qty: Math.max(0, Math.min(STOCK_USE_MAX, Math.round(Number(d.qty) || 0))) };
+  })
+  .handler(async ({ data }) => {
+    await staffOnly();
+    const db = await admin();
+    const [{ data: product }, { data: ingredient }] = await Promise.all([
+      db.from("menu_products").select("id, stock_use").eq("id", data.productId).maybeSingle(),
+      db.from("menu_ingredients").select("id").eq("id", data.ingredientId).maybeSingle(),
+    ]);
+    if (!product || !ingredient) throw new Error("Piatto o voce di scorta non trovati");
+    const stock_use = stockUseWith(cleanStockUse(product.stock_use), data.ingredientId, data.qty);
+    const { error } = await db.from("menu_products").update({ stock_use: stock_use as never }).eq("id", data.productId);
     if (error) throw new Error(error.message);
     return { ok: true as const };
   });

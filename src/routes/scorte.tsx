@@ -8,9 +8,10 @@ import { staffChipClass } from "@/components/staff-nav";
 import { CashReturnLinks } from "@/components/cash-return-links";
 import { venuePageTitle } from "@/lib/page-title";
 import { menuQueryOptions } from "@/lib/menu";
-import { deleteIngredientSafe, saveIngredient, saveIngredientInfo, type MenuIngredient, type MenuProduct } from "@/lib/menu.functions";
+import { deleteIngredientSafe, saveIngredient, saveIngredientInfo, setProductStockUse, type MenuIngredient, type MenuProduct } from "@/lib/menu.functions";
+import { STOCK_USE_MAX, stockUseQty } from "@/lib/stock-use";
 import { bannerQueryOptions } from "@/components/display-banner";
-import { ALLERGENS, infoFlags } from "@/lib/allergens";
+import { ALLERGENS, dishNames, infoFlags, searchKey } from "@/lib/allergens";
 
 export const Route = createFileRoute("/scorte")({
   loader: () => kitchenStatus(),
@@ -42,9 +43,9 @@ function Scorte() {
   const products = (menu?.products ?? []) as MenuProduct[];
   const usedIn = useMemo(() => {
     const m = new Map<string, string[]>();
-    for (const p of products) for (const n of new Set(usedNames(p).map((x) => x.toLowerCase()))) m.set(n, [...(m.get(n) ?? []), p.name]);
+    for (const p of products) for (const n of new Set(dishNames(usedNames(p), lib, p.description, p.name).map((x) => x.toLowerCase()))) m.set(n, [...(m.get(n) ?? []), p.name]);
     return m;
-  }, [products]);
+  }, [products, lib]);
   const missing = useMemo(() => {
     const have = new Set(lib.map((g) => g.name.toLowerCase()));
     const dishNames = new Set(products.map((p) => p.name.toLowerCase()));
@@ -57,11 +58,18 @@ function Scorte() {
 
   const low = (g: MenuIngredient) => g.stock_mode === "pezzi" ? g.stock_qty <= g.stock_min : g.stock_state !== "ok";
   const list = lib
-    .filter((g) => !q || g.name.toLowerCase().includes(q.toLowerCase()))
+    .filter((g) => !searchKey(q) || searchKey(g.name).includes(searchKey(q)))
     .filter((g) => !only || (only === "gelo" ? g.frozen : g.allergens.includes(only)))
     .filter((g) => !onlyLow || low(g));
   const allGroups = [...new Set(lib.map((g) => g.group).filter(Boolean))].sort((a, b) => a.localeCompare(b));
   const groups = [...new Set(list.map((g) => g.group || "Altro"))].sort((a, b) => a.localeCompare(b));
+  const dishesOf = (g: MenuIngredient): Dish[] => {
+    const used = new Set(usedIn.get(g.name.toLowerCase()) ?? []);
+    return products.map((p) => ({ id: p.id, name: p.name, qty: stockUseQty(p.stock_use ?? [], g.id) })).filter((d) => d.qty > 0 || used.has(d.name));
+  };
+  const setUse = async (g: MenuIngredient, productId: string, qty: number) => {
+    try { await setProductStockUse({ data: { productId, ingredientId: g.id, qty } }); await refresh(); } catch (e) { err(e); }
+  };
   const save = async (g: MenuIngredient, d: Info) => {
     try { await saveIngredientInfo({ data: { ...d, id: g.id } }); await refresh(); } catch (e) { err(e); }
   };
@@ -99,7 +107,7 @@ function Scorte() {
     </div>
     {groups.map((grp) => <section key={grp} className="mb-8">
       <h2 className="mb-3 font-display text-4xl text-muted-foreground">{grp}</h2>
-      <ul className="space-y-3">{list.filter((g) => (g.group || "Altro") === grp).map((g) => <Row key={g.id} groupsAll={allGroups} g={g} low={low(g)} used={usedIn.get(g.name.toLowerCase()) ?? []} save={(d) => save(g, d)} remove={() => remove(g)} />)}</ul>
+      <ul className="space-y-3">{list.filter((g) => (g.group || "Altro") === grp).map((g) => <Row key={g.id} groupsAll={allGroups} g={g} low={low(g)} used={usedIn.get(g.name.toLowerCase()) ?? []} dishes={dishesOf(g)} setUse={(id, qty) => setUse(g, id, qty)} save={(d) => save(g, d)} remove={() => remove(g)} />)}</ul>
     </section>)}
     {!list.length && <p className="text-xl text-muted-foreground">Nessun ingrediente trovato.</p>}
     {missing.length > 0 && !only && !q && <section className="mt-10 rounded-2xl bg-card p-4">
@@ -111,8 +119,11 @@ function Scorte() {
 }
 
 type Info = Omit<Parameters<typeof saveIngredientInfo>[0]["data"], "id">;
-function Row({ g, low, used, save, groupsAll, remove }: { remove: () => void; groupsAll: string[]; g: MenuIngredient; low: boolean; used: string[]; save: (d: Info) => Promise<void> }) {
+type Dish = { id: string; name: string; qty: number };
+function Row({ g, low, used, save, groupsAll, remove, dishes, setUse }: { dishes: Dish[]; setUse: (productId: string, qty: number) => Promise<void>; remove: () => void; groupsAll: string[]; g: MenuIngredient; low: boolean; used: string[]; save: (d: Info) => Promise<void> }) {
   const [open, setOpen] = useState(false);
+  const [useOpen, setUseOpen] = useState(false);
+  const auto = dishes.filter((d) => d.qty > 0).length;
   const toggleA = (id: string) => save({ allergens: g.allergens.includes(id) ? g.allergens.filter((x) => x !== id) : [...g.allergens, id] });
   const btn = "tap rounded-xl px-4 py-2 text-lg font-bold";
   return <li className={`rounded-2xl p-4 ${low ? "border-2 border-destructive bg-card" : "bg-card"} ${g.available ? "" : "opacity-60"}`}>
@@ -141,9 +152,21 @@ function Row({ g, low, used, save, groupsAll, remove }: { remove: () => void; gr
         {groupsAll.map((x) => <option key={x} value={x}>📂 {x}</option>)}
         <option value="__new">＋ Nuova categoria…</option>
       </select>
+      {g.stock_mode === "pezzi" && dishes.length > 0 && <button onClick={() => setUseOpen((o) => !o)} className={`${btn} ${auto ? "bg-primary text-primary-foreground" : "bg-secondary"}`}>🔄 Scalo automatico{auto ? ` (${auto})` : ""} {useOpen ? "▲" : "▼"}</button>}
       <button onClick={() => setOpen((o) => !o)} className={`${btn} bg-secondary`}>Allergeni {open ? "▲" : "▼"}</button>
       <button aria-label={`Elimina ${g.name}`} onClick={remove} className={`${btn} bg-secondary`}>🗑️ Elimina</button>
     </div>
+    {useOpen && g.stock_mode === "pezzi" && <div className="mt-3 rounded-2xl bg-muted p-3">
+      <p className="mb-2 text-lg text-muted-foreground">Quanti pezzi toglie dal conteggio ogni vendita del piatto (0 = non scala).</p>
+      <ul className="grid gap-2 sm:grid-cols-2">{dishes.map((d) => <li key={d.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-xl bg-card px-3 py-2">
+        <span className="truncate text-xl font-bold">{d.name}</span>
+        <span className="flex shrink-0 items-center gap-2">
+          <button aria-label={`Meno ${d.name}`} disabled={d.qty <= 0} onClick={() => void setUse(d.id, d.qty - 1)} className={`${btn} bg-secondary text-2xl disabled:opacity-40`}>−</button>
+          <span aria-label={`Pezzi a vendita ${d.name}`} className="w-8 text-center text-2xl font-bold">{d.qty}</span>
+          <button aria-label={`Più ${d.name}`} disabled={d.qty >= STOCK_USE_MAX} onClick={() => void setUse(d.id, d.qty + 1)} className={`${btn} bg-secondary text-2xl disabled:opacity-40`}>+</button>
+        </span>
+      </li>)}</ul>
+    </div>}
     {open && <div className="mt-3 flex flex-wrap gap-2">{ALLERGENS.map((a) => { const on = g.allergens.includes(a.id); return <button key={a.id} aria-pressed={on} onClick={() => toggleA(a.id)} className={`tap rounded-full px-4 py-2 text-lg font-bold ${on ? "bg-accent text-accent-foreground" : "bg-muted"}`}>{on ? "✓ " : ""}{a.icon} {a.IT}</button>; })}</div>}
   </li>;
 }

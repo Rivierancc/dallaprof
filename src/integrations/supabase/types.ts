@@ -897,6 +897,7 @@ export type Database = {
           recipe: string
           recipe_on: boolean
           sold_out: boolean
+          stock_use: NonNullable<Json>
           suggest: NonNullable<Json>
           vat_rate: number | null
           venue_id: string
@@ -938,6 +939,7 @@ export type Database = {
           recipe?: string
           recipe_on?: boolean
           sold_out?: boolean
+          stock_use?: NonNullable<Json>
           suggest?: NonNullable<Json>
           vat_rate?: number | null
           venue_id?: string
@@ -978,6 +980,7 @@ export type Database = {
           recipe?: string
           recipe_on?: boolean
           sold_out?: boolean
+          stock_use?: NonNullable<Json>
           suggest?: NonNullable<Json>
           vat_rate?: number | null
           venue_id?: string
@@ -1014,6 +1017,7 @@ export type Database = {
           partial_notes: NonNullable<Json>
           payment_method: string | null
           status: string
+          stock_used: NonNullable<Json>
           tab_id: string | null
           total: number
           venue_id: string
@@ -1033,6 +1037,7 @@ export type Database = {
           partial_notes?: NonNullable<Json>
           payment_method?: string | null
           status?: string
+          stock_used?: NonNullable<Json>
           tab_id?: string | null
           total?: number
           venue_id?: string
@@ -1051,6 +1056,7 @@ export type Database = {
           partial_notes?: NonNullable<Json>
           payment_method?: string | null
           status?: string
+          stock_used?: NonNullable<Json>
           tab_id?: string | null
           total?: number
           venue_id?: string
@@ -1586,6 +1592,10 @@ export type Database = {
       license_allows_orders_v: { Args: { v: string }; Returns: boolean }
       license_state: { Args: Record<PropertyKey, never>; Returns: Json }
       license_state_v: { Args: { v: string }; Returns: Json }
+      order_stock_usage: {
+        Args: { p_items: Json; p_venue: string }
+        Returns: Json
+      }
       public_venue_id: { Args: { p_slug: string }; Returns: string }
       record_cash_payment: {
         Args: {

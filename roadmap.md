@@ -155,3 +155,7 @@
 - [x] Importo libero: descrizione in una finestra ancorata in alto (la tastiera del tablet non la copre) e vendita a peso con peso e prezzo al kg; provato a schermo nel locale demo, non su iPad reale.
 - [x] Cassa: riferimento del conto e descrizione dell'importo libero con scelte rapide e tastiera disegnata a schermo (la tastiera dell'iPad non si apre più); provato a schermo nel locale demo, non su iPad reale.
 - [x] Tastiera a schermo su tutti i campi di testo delle pagine del personale (al tocco), note dei piatti in Cassa senza frasi rapide; provato a schermo con tocco simulato in Cassa e Scorte, non su iPad reale.
+
+# Scorte e allergeni
+- [x] Dalla Prof: refusi corretti (Salsa rosa, Topping amaretto), toast collegati al Pancarrè, voci Cheesecake e Cuore caldo aggiunte; ricerca in Scorte senza accenti. Allergeni dei due dolci da confermare sull'etichetta.
+- [x] Scalo automatico delle scorte alla vendita: Pancarrè a fette (2 toast normali, 3 Plus) e pannello «Scalo automatico» in Scorte per ogni piatto. Provato nel locale demo: 10 → 4 con 3 porzioni, 8 dopo la modifica, 10 dopo l'annullo; pannello provato a schermo. Da inserire le fette in magazzino a Dalla Prof.

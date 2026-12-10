@@ -685,7 +685,7 @@ function Customize({ product, startDish, initial, menuFirst, all, lib, onSwitch,
           {descriptionFor(dish, language) && <p className="mt-1 text-xl text-muted-foreground">{descriptionFor(dish, language)}</p>}
           <p className="mt-2 inline-block rounded-full bg-primary px-4 py-1 font-display text-4xl text-primary-foreground">{euro(base)}</p>
           {(() => {
-            const info = dishInfo(dish.ingredients, lib, dish.description)
+            const info = dishInfo(dish.ingredients, lib, dish.description, dish.name)
             const a = flags.allergens && info.allergens.length > 0, f = flags.frozen && info.frozen
             if (!a && !f) return null
             return <div className="mt-2 space-y-1">

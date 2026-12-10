@@ -35,15 +35,20 @@ export const ALLERGENS_TITLE: Record<Lang, string> = { IT: "Allergeni", EN: "All
 type Lib = { name: string; allergens: string[]; frozen: boolean }[];
 /** Allergeni e gelo di un piatto, ricavati dagli ingredienti dell'archivio con lo stesso nome. */
 const norm = (s: string) => s.toLowerCase().replace(/\*/g, "").replace(/\s+/g, " ").trim();
+/** Ricerca in Scorte: senza accenti, spazi e maiuscole, così «pan carre» trova «Pancarrè». */
+export const searchKey = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "");
 /** Ingredienti dell'archivio citati nella descrizione italiana (parola intera, senza asterischi). */
 export function namesInText(text: string, lib: Lib) {
   const t = ` ${norm(text).replace(/[^\p{L}\p{N}' ]+/gu, " ").replace(/\s+/g, " ")} `;
   return lib.filter((g) => { const n = norm(g.name); return n.length > 2 && t.includes(` ${n} `); }).map((g) => g.name);
 }
-export function dishInfo(names: string[], lib: Lib, description = "") {
+/** Voci dell'archivio che riguardano un piatto: ingredienti, nomi citati nella descrizione e la voce con lo stesso nome del piatto (prodotti venduti già pronti). */
+export const dishNames = (names: string[], lib: Lib, description = "", dishName = "") =>
+  [...names, ...(description ? namesInText(description, lib) : []), ...(dishName ? [dishName] : [])];
+export function dishInfo(names: string[], lib: Lib, description = "", dishName = "") {
   const set = new Set<string>();
   let frozen = false;
-  for (const n of [...names, ...(description ? namesInText(description, lib) : [])]) {
+  for (const n of dishNames(names, lib, description, dishName)) {
     const g = lib.find((x) => norm(x.name) === norm(n));
     if (!g) continue;
     g.allergens.forEach((a) => set.add(a));
