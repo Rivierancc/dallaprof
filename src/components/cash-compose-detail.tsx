@@ -2,6 +2,7 @@ import { useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { Check, Minus, Plus, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { CashKeypadField } from '@/components/cash-keypad';
 import { customTitleFor } from '@/lib/customer';
 import { customIngredients, euro, type Category, type Ingredient } from '@/lib/menu';
 import { customizeCustomCashLine, type CashLine } from '@/lib/cash-bank';
@@ -56,7 +57,7 @@ export function CashComposeDetail({ category, line, ingredients, onClose, onConf
           <div className="flex items-center gap-3">
             <span className="font-bold">Quantità</span>
             <Button variant="outline" size="icon" className="cash-icon" aria-label="Riduci quantità" disabled={qty <= 1} onClick={() => setQty(qty - 1)}><Minus /></Button>
-            <input aria-label="Quantità prodotto" className="cash-detail-qty" type="number" min={1} max={99} value={qty} onChange={e => { const v = Number(e.target.value); if (Number.isInteger(v) && v >= 1 && v <= 99) setQty(v); }} />
+            <CashKeypadField label="Quantità prodotto" className="cash-detail-qty" decimals={false} min={1} max={99} value={qty} onChange={setQty} />
             <Button variant="outline" size="icon" className="cash-icon" aria-label="Aumenta quantità" disabled={qty >= 99} onClick={() => setQty(qty + 1)}><Plus /></Button>
           </div>
           <strong className="text-2xl">{euro(cents * qty / 100)}</strong>

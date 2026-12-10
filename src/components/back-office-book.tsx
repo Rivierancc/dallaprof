@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
-import { ArrowDownCircle, ArrowUpCircle, Ban, Banknote, CreditCard, Plus, Printer, Trash2, Wallet } from 'lucide-react';
+import { ArrowDownCircle, ArrowUpCircle, Ban, Banknote, CreditCard, Pencil, Plus, Printer, Trash2, Wallet } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DeliverooIcon } from '@/components/deliveroo-icon';
 import { JustEatIcon } from '@/components/justeat-icon';
 import { CashBookModal } from '@/components/cash-book-modal';
 import { cashBackOfficeSummary, deleteCashBookEntry } from '@/lib/cash-backoffice.functions';
-import { cashBookKindLabel, type CashBookKind } from '@/lib/cash-backoffice';
+import { cashBookKindLabel, singleCashBookEntry, type CashBookEntry, type CashBookKind } from '@/lib/cash-backoffice';
 import { cashMethodLabel } from '@/lib/cash-bank';
 import { localDayIsoRange, ymdOf } from '@/lib/reorder-report';
 import { euro } from '@/lib/menu';
@@ -42,7 +42,8 @@ export function BackOfficeBook({ section }: { section: BackOfficeBookSection }) 
   const [preset, setPreset] = useState<Preset>('today');
   const [from, setFrom] = useState(initial.from);
   const [to, setTo] = useState(initial.to);
-  const [modalKind, setModalKind] = useState<CashBookKind | null>(null);
+  const [modal, setModal] = useState<{ kind: CashBookKind; entry?: CashBookEntry } | null>(null);
+  const setModalKind = (kind: CashBookKind) => setModal({ kind });
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const showDrawer = section === 'quadratura';
@@ -80,6 +81,71 @@ export function BackOfficeBook({ section }: { section: BackOfficeBookSection }) 
   const entries = data?.bookEntries ?? [];
   const voidEntries = data?.voidEntries ?? [];
   const voidTotal = voidEntries.reduce((s, v) => s + v.amount, 0);
+
+  /** Tessera della Quadratura: un solo movimento di quel tipo si corregge, altrimenti se ne aggiunge uno. */
+  const drawerTile = (kind: CashBookKind, label: string, value: string, tone: string) => {
+    const only = singleCashBookEntry(entries, kind);
+    return (
+      <button type="button" className="cash-drawer-tile" aria-label={`${label}: ${only ? 'modifica' : 'aggiungi'}`} onClick={() => setModal(only ? { kind, entry: only } : { kind })}>
+        <span className="block text-muted-foreground">{label}</span>
+        <strong className={`text-base ${tone}`}>{value}</strong>
+        <span className="cash-drawer-tile-hint print:hidden">{only ? <><Pencil size={12} />Tocca per modificare</> : <><Plus size={12} />Tocca per aggiungere</>}</span>
+      </button>
+    );
+  };
+
+  const movementList = entries.length === 0 ? (
+    <p className="rounded-lg border border-dashed py-8 text-center text-sm text-muted-foreground">
+      Nessun movimento registrato in Prima Nota nel periodo selezionato.
+    </p>
+  ) : (
+    <div className="divide-y">
+      {entries.map(entry => {
+        const isIn = entry.kind === 'float';
+        return (
+          <div key={entry.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+            <div className="flex min-w-0 items-start gap-3">
+              <span className={`mt-0.5 rounded-full p-1.5 ${isIn ? 'bg-accent text-accent-foreground' : 'bg-destructive/10 text-destructive'}`}>
+                {isIn ? <ArrowUpCircle size={18} /> : <ArrowDownCircle size={18} />}
+              </span>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <strong className="text-base">{entry.category}</strong>
+                  <span className="rounded-full bg-secondary px-2 py-0.5 text-xs font-semibold text-muted-foreground">{cashBookKindLabel(entry.kind)}</span>
+                </div>
+                {entry.note && <p className="text-sm text-muted-foreground">{entry.note}</p>}
+                <p className="text-xs text-muted-foreground">
+                  {new Date(entry.occurredAt).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <strong className={`text-lg font-extrabold ${isIn ? 'text-primary' : 'text-destructive'}`}>
+                {isIn ? '+' : '−'} {euro(entry.amount)}
+              </strong>
+              <div className="flex items-center gap-1 print:hidden">
+                {confirmDeleteId === entry.id ? (
+                  <>
+                    <Button size="sm" variant="destructive" disabled={busyId === entry.id} onClick={() => void handleDelete(entry.id)}>Conferma</Button>
+                    <Button size="sm" variant="ghost" onClick={() => setConfirmDeleteId(null)}>No</Button>
+                  </>
+                ) : (
+                  <>
+                    <Button size="sm" variant="outline" aria-label={`Modifica movimento ${entry.category}`} onClick={() => setModal({ kind: entry.kind, entry })}>
+                      <Pencil size={15} />Modifica
+                    </Button>
+                    <Button size="icon" variant="ghost" aria-label="Elimina movimento" onClick={() => setConfirmDeleteId(entry.id)}>
+                      <Trash2 size={16} />
+                    </Button>
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
 
   return (
     <div className="space-y-6">
@@ -150,11 +216,20 @@ export function BackOfficeBook({ section }: { section: BackOfficeBookSection }) 
                 <strong className="text-3xl font-extrabold text-primary">{euro(drawer.expectedInDrawer)}</strong>
               </div>
             </div>
+            <div className="grid grid-cols-3 gap-2 border-t pt-3 print:hidden">
+              <Button variant="outline" className="cash-bo-command" onClick={() => setModalKind('float')}><ArrowUpCircle size={18} /><span>Fondo cassa</span></Button>
+              <Button variant="outline" className="cash-bo-command" onClick={() => setModalKind('expense')}><ArrowDownCircle size={18} /><span>Spesa contanti</span></Button>
+              <Button variant="outline" className="cash-bo-command" onClick={() => setModalKind('withdrawal')}><Banknote size={18} /><span>Prelievo</span></Button>
+            </div>
             <div className="grid grid-cols-2 gap-3 border-t pt-3 text-sm sm:grid-cols-4">
-              <div><span className="block text-muted-foreground">Fondo cassa / Entrate</span><strong className="text-base">+ {euro(drawer.floatIn)}</strong></div>
-              <div><span className="block text-muted-foreground">Incassi contanti</span><strong className="text-base text-primary">+ {euro(drawer.cashSales)}</strong></div>
-              <div><span className="block text-muted-foreground">Acquisti in contanti</span><strong className="text-base text-destructive">− {euro(drawer.expenses)}</strong></div>
-              <div><span className="block text-muted-foreground">Prelievi di cassa</span><strong className="text-base text-destructive">− {euro(drawer.withdrawals)}</strong></div>
+              {drawerTile('float', 'Fondo cassa / Entrate', `+ ${euro(drawer.floatIn)}`, '')}
+              <div className="cash-drawer-tile cash-drawer-tile-static"><span className="block text-muted-foreground">Incassi contanti</span><strong className="text-base text-primary">+ {euro(drawer.cashSales)}</strong><span className="cash-drawer-tile-hint print:hidden">Dalle vendite</span></div>
+              {drawerTile('expense', 'Acquisti in contanti', `− ${euro(drawer.expenses)}`, 'text-destructive')}
+              {drawerTile('withdrawal', 'Prelievi di cassa', `− ${euro(drawer.withdrawals)}`, 'text-destructive')}
+            </div>
+            <div className="border-t pt-3">
+              <h3 className="mb-1 text-base font-bold">Movimenti del periodo</h3>
+              {movementList}
             </div>
           </section>}
 
@@ -171,53 +246,7 @@ export function BackOfficeBook({ section }: { section: BackOfficeBookSection }) 
               </div>
             </div>
 
-            {entries.length === 0 ? (
-              <p className="rounded-lg border border-dashed py-8 text-center text-sm text-muted-foreground">
-                Nessun movimento registrato in Prima Nota nel periodo selezionato.
-              </p>
-            ) : (
-              <div className="divide-y">
-                {entries.map(entry => {
-                  const isIn = entry.kind === 'float';
-                  return (
-                    <div key={entry.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-                      <div className="flex min-w-0 items-start gap-3">
-                        <span className={`mt-0.5 rounded-full p-1.5 ${isIn ? 'bg-accent text-accent-foreground' : 'bg-destructive/10 text-destructive'}`}>
-                          {isIn ? <ArrowUpCircle size={18} /> : <ArrowDownCircle size={18} />}
-                        </span>
-                        <div className="min-w-0">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <strong className="text-base">{entry.category}</strong>
-                            <span className="rounded-full bg-secondary px-2 py-0.5 text-xs font-semibold text-muted-foreground">{cashBookKindLabel(entry.kind)}</span>
-                          </div>
-                          {entry.note && <p className="text-sm text-muted-foreground">{entry.note}</p>}
-                          <p className="text-xs text-muted-foreground">
-                            {new Date(entry.occurredAt).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
-                          </p>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-3">
-                        <strong className={`text-lg font-extrabold ${isIn ? 'text-primary' : 'text-destructive'}`}>
-                          {isIn ? '+' : '−'} {euro(entry.amount)}
-                        </strong>
-                        <div className="print:hidden">
-                          {confirmDeleteId === entry.id ? (
-                            <div className="flex items-center gap-1">
-                              <Button size="sm" variant="destructive" disabled={busyId === entry.id} onClick={() => void handleDelete(entry.id)}>Conferma</Button>
-                              <Button size="sm" variant="ghost" onClick={() => setConfirmDeleteId(null)}>No</Button>
-                            </div>
-                          ) : (
-                            <Button size="icon" variant="ghost" aria-label="Elimina movimento" onClick={() => setConfirmDeleteId(entry.id)}>
-                              <Trash2 size={16} />
-                            </Button>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
+            {movementList}
           </section>}
 
           {showRevenue && voidEntries.length > 0 && (
@@ -247,10 +276,12 @@ export function BackOfficeBook({ section }: { section: BackOfficeBookSection }) 
         </>
       )}
 
-      {modalKind && (
+      {modal && (
         <CashBookModal
-          initialKind={modalKind}
-          onClose={() => setModalKind(null)}
+          key={modal.entry?.id ?? modal.kind}
+          initialKind={modal.kind}
+          {...(modal.entry ? { entry: modal.entry } : {})}
+          onClose={() => setModal(null)}
           onSaved={refresh}
         />
       )}

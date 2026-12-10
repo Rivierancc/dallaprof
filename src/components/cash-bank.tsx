@@ -5,6 +5,7 @@ import { cashInvoiceSeed, INVOICE_SEED_KEY } from '@/lib/invoices';
 import { browserSlug } from '@/lib/venue';
 import { Link, useBlocker, useNavigate } from '@tanstack/react-router';
 import { Archive, AlertTriangle, CalendarDays, ChevronLeft, ChevronRight, Settings, Plus, Minus, Trash2, Split, X, Search, Maximize, ReceiptText, FileText, FolderOpen, ShoppingBag, Store, Utensils, Wallet, Printer, Monitor, ChefHat, Building2, Lock, Calculator, Banknote } from 'lucide-react';
+import { CashKeypadField } from '@/components/cash-keypad';
 import { Button } from '@/components/ui/button';
 import { archiveCashTab, cashData, deleteCashTab, openTotemOrder, payCashTab, saveCashTab, saveOpenCashArticle, sendCashTabToKitchen, setCashPaymentFiscal } from '@/lib/cash-bank.functions';
 import { canDeleteCashTab, cashDirectDeliveryPayload, cashIsTotemTab, cashKitchenButtonLabel, cashLeaveAction, cashLineNotes, cashMethodLabel, cashPayButtonLabel, cashReference, cashTotal, defaultCategoryColor, OFFERS_CATEGORY, pageProducts, splitCashLine, type CashLine, type CashTab } from '@/lib/cash-bank';
@@ -852,7 +853,7 @@ const fiscalBanner = pendingFiscal ? (
     </main>
     <aside className="cash-receipt border-l bg-card" aria-label="Conto">
       <div className="cash-receipt-heading"><ReceiptText size={20}/><strong>{revision ? 'Conto aperto' : 'Nuovo conto'}</strong>{isTotemTab && <span className="cash-totem-tag"><Monitor size={14}/>Totem {formatOrderNumber(customerNumber)}</span>}{kitchenSentAt && <span className="cash-kitchen-tag cash-kitchen-sent"><ChefHat size={13}/>In cucina{kitchenOrderNumber != null ? ` #${formatOrderNumber(kitchenOrderNumber)}` : ''}</span>}<span className="cash-receipt-count text-sm text-muted-foreground">{lines.length} prodotti · {lines.reduce((n,l) => n+l.qty,0)} pezzi</span></div>
-      <div className="cash-reference-fields"><label><span>Riferimento</span><input aria-label="Nome del conto" className="cash-label-input" placeholder={cashReference('',customerNumber ?? data.nextNumber)} value={label} maxLength={80} onChange={e => { setLabel(e.target.value); setDirty(true); }}/></label><label><span>Persone</span><input aria-label="Numero di persone" className="cash-label-input" type="number" min={1} placeholder="—" value={people ?? ''} onChange={e=>{const n=e.target.value===''?null:Number(e.target.value);if(n===null||(Number.isInteger(n)&&n>0)){setPeople(n);setDirty(true);}}}/></label></div>
+      <div className="cash-reference-fields"><label><span>Riferimento</span><input aria-label="Nome del conto" className="cash-label-input" placeholder={cashReference('',customerNumber ?? data.nextNumber)} value={label} maxLength={80} onChange={e => { setLabel(e.target.value); setDirty(true); }}/></label><label><span>Persone</span><CashKeypadField label="Numero di persone" className="cash-label-input text-left" decimals={false} min={1} max={999} value={people} onChange={n=>{setPeople(n);setDirty(true);}} onClear={()=>{setPeople(null);setDirty(true);}}/></label></div>
      {data.channels.invoicesEnabled && !effectiveDelivery && (data.invoiceClients?.length ?? 0) > 0 && (
        <label className="mt-2 grid gap-1 text-xs font-semibold text-muted-foreground">
          <span>Cliente fattura / commessa</span>
@@ -916,11 +917,11 @@ const fiscalBanner = pendingFiscal ? (
              <option value="percent">Percentuale %</option>
              <option value="amount">Importo €</option>
            </select>
-           {discountType !== 'none' && <input aria-label="Valore sconto Just Eat" type="number" min={0} max={discountType === 'percent' ? 100 : 9999} step={discountType === 'percent' ? 1 : 0.1} value={discountValue} onChange={e => { const v = Math.max(0, Number(e.target.value) || 0); setDiscountValue(discountType === 'percent' ? Math.min(100, v) : v); setDirty(true); }}/>}
+           {discountType !== 'none' && <CashKeypadField label="Valore sconto Just Eat" className="cash-keyfield-inline" decimals={discountType !== 'percent'} unit={discountType === 'percent' ? '%' : '€'} max={discountType === 'percent' ? 100 : 9999} value={discountValue} onChange={v => { setDiscountValue(v); setDirty(true); }}/>}
          </div>
          <div className="cash-justeat-row">
            <label htmlFor="je-fee" className="font-bold">Commissione €</label>
-           <input id="je-fee" aria-label="Commissione Just Eat" type="number" min={0} max={999} step={0.05} value={fee} onChange={e => { setFee(Math.max(0, Number(e.target.value) || 0)); setDirty(true); }}/>
+           <CashKeypadField id="je-fee" label="Commissione Just Eat" className="cash-keyfield-inline" unit="€" max={999} value={fee} onChange={v => { setFee(v); setDirty(true); }}/>
            <span className="text-xs text-muted-foreground">al netto dello sconto</span>
          </div>
        </div>}

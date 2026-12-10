@@ -560,7 +560,6 @@ function MenuEditor() {
               <p className="text-xl font-bold">Nuova categoria</p>
               <div className="flex flex-wrap items-center gap-3">
                 <input
-                  autoFocus
                   value={newCatName}
                   onChange={(e) => setNewCatName(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && void createCategory()}
@@ -752,7 +751,6 @@ function ProductsSection({ active, products, h, onClose }: { active: MenuCategor
           <p className="text-xl font-bold">Nuovo piatto in {active.name}</p>
           <div className="flex flex-wrap items-center gap-3">
             <input
-              autoFocus
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && void submitNewProduct()}

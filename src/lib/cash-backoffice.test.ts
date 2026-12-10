@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   cleanCashBookInput,
+  cleanCashBookUpdate,
+  singleCashBookEntry,
   cleanDeliveryChannels,
   computeCashDrawerBalance,
   summarizeRevenue,
@@ -40,6 +42,25 @@ describe('cash-backoffice', () => {
     expect(balance.expenses).toBe(40.5);
     expect(balance.withdrawals).toBe(100);
     expect(balance.expectedInDrawer).toBe(330);
+  });
+
+  it('corrects a recorded movement without touching its date and recalculates the drawer', () => {
+    const id = '11111111-2222-3333-4444-555555555555';
+    const clean = cleanCashBookUpdate({ id, kind: 'float', category: ' Fondo cassa iniziale ', amount: 120, note: '' });
+    expect(clean).toEqual({ id, kind: 'float', category: 'Fondo cassa iniziale', amount: 120, note: '' });
+    expect('occurredAt' in clean).toBe(false);
+    expect(() => cleanCashBookUpdate({ id: 'x', kind: 'float', amount: 120 })).toThrow();
+    expect(() => cleanCashBookUpdate({ id, kind: 'float', amount: 0 })).toThrow();
+    // Fondo corretto da 100 a 120: i contanti attesi salgono di 20.
+    expect(computeCashDrawerBalance(50, [{ kind: 'float', amount: 100 }]).expectedInDrawer).toBe(150);
+    expect(computeCashDrawerBalance(50, [{ kind: 'float', amount: clean.amount }]).expectedInDrawer).toBe(170);
+  });
+
+  it('a drawer tile edits the only movement of its kind, otherwise adds a new one', () => {
+    const entries = [{ kind: 'float' as const, id: 'a' }, { kind: 'expense' as const, id: 'b' }, { kind: 'expense' as const, id: 'c' }];
+    expect(singleCashBookEntry(entries, 'float')?.id).toBe('a');
+    expect(singleCashBookEntry(entries, 'expense')).toBeNull();
+    expect(singleCashBookEntry(entries, 'withdrawal')).toBeNull();
   });
 
   it('validates cash book inputs and rejects invalid or negative amounts', () => {

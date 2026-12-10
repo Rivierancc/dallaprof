@@ -2,6 +2,7 @@ import { createServerFn, createServerOnlyFn } from '@tanstack/react-start';
 import {
   applyRevenueVoids,
   cleanCashBookInput,
+  cleanCashBookUpdate,
   cleanDeliveryChannels,
   computeCashDrawerBalance,
   summarizeRevenue,
@@ -134,6 +135,27 @@ export const addCashBookEntry = createServerFn({ method: 'POST' })
       .select('id,kind,category,amount,note,occurred_at')
       .single();
     if (error || !row) throw new Error('Impossibile registrare il movimento di cassa.');
+    return {
+      id: row.id,
+      kind: row.kind as CashBookKind,
+      category: row.category,
+      amount: Number(row.amount),
+      note: row.note,
+      occurredAt: row.occurred_at,
+    };
+  });
+
+export const updateCashBookEntry = createServerFn({ method: 'POST' })
+  .inputValidator((d: { id: string; kind: string; category?: string; amount: number; note?: string }) => cleanCashBookUpdate(d))
+  .handler(async ({ data }): Promise<CashBookEntry> => {
+    const db = await backOfficeDb();
+    const { data: row, error } = await db
+      .from('cash_book_entries')
+      .update({ kind: data.kind, category: data.category, amount: data.amount, note: data.note })
+      .eq('id', data.id)
+      .select('id,kind,category,amount,note,occurred_at')
+      .maybeSingle();
+    if (error || !row) throw new Error('Impossibile modificare il movimento di cassa.');
     return {
       id: row.id,
       kind: row.kind as CashBookKind,

@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
 import { Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { CashKeypadField } from '@/components/cash-keypad';
 import { DeliverooIcon } from '@/components/deliveroo-icon';
 import { JustEatIcon } from '@/components/justeat-icon';
 import { cashBackOfficeSummary, saveDeliveryChannels } from '@/lib/cash-backoffice.functions';
@@ -120,11 +121,12 @@ export function BackOfficeDelivery() {
           </p>
           <label className="flex items-center justify-between gap-3 border-t pt-3 text-sm font-bold">
             <span>Commissione predefinita (€)</span>
-            <input
-              type="text"
-              inputMode="decimal"
-              value={draft.justeatFeeText}
-              onChange={e => setDraft({ ...draft, justeatFeeText: e.target.value })}
+            <CashKeypadField
+              label="Commissione Just Eat predefinita"
+              unit="€"
+              max={50}
+              value={Number(draft.justeatFeeText.replace(',', '.')) || 0}
+              onChange={v => setDraft({ ...draft, justeatFeeText: v.toFixed(2).replace('.', ',') })}
               className="w-24 rounded-md border bg-card px-2.5 py-1.5 text-right text-foreground"
             />
           </label>

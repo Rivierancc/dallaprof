@@ -88,6 +88,19 @@ export function cleanCashBookInput(input: {
   };
 }
 
+/** Correzione di un movimento già registrato: cambia tipo, causale, importo e nota, mai la data in cui è avvenuto. */
+export function cleanCashBookUpdate(input: { id: string; kind: string; category?: string; amount: number; note?: string }) {
+  if (!/^[a-f0-9-]{36}$/i.test(String(input?.id ?? ''))) throw new Error('Movimento non valido.');
+  const { kind, category, amount, note } = cleanCashBookInput(input);
+  return { id: input.id, kind, category, amount, note };
+}
+
+/** Tessera della Quadratura: se nel periodo c'è un solo movimento di quel tipo si corregge quello, altrimenti se ne aggiunge uno. */
+export function singleCashBookEntry<T extends { kind: CashBookKind }>(entries: readonly T[], kind: CashBookKind): T | null {
+  const same = entries.filter(e => e.kind === kind);
+  return same.length === 1 ? same[0] ?? null : null;
+}
+
 export function cleanDeliveryChannels(input: {
   deliverooEnabled: boolean;
   justeatEnabled: boolean;

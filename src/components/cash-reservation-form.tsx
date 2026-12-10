@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { AlertTriangle, Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { CashKeypadField } from '@/components/cash-keypad';
 import { TimeSelect } from '@/components/time-select';
 import { euro } from '@/lib/menu';
 import {
@@ -144,7 +145,7 @@ export function CashReservationForm({ initial, defaultDate, leadDays, menuProduc
         <div className="flex flex-wrap items-center gap-3">
           <span className="text-sm font-semibold">Persone:</span>
           <Button type="button" size="sm" variant="outline" onClick={() => setGuests((g) => Math.max(1, g - 1))}>−</Button>
-          <input type="number" min={1} max={200} value={guests} onChange={(e) => setGuests(Math.max(1, Math.min(200, Number(e.target.value) || 1)))} className="min-h-10 w-20 rounded-lg border border-border bg-card px-2 text-center text-lg font-bold" />
+          <CashKeypadField label="Persone della prenotazione" decimals={false} min={1} max={200} value={guests} onChange={setGuests} className="min-h-10 w-20 rounded-lg border border-border bg-card px-2 text-center text-lg font-bold" />
           <Button type="button" size="sm" variant="outline" onClick={() => setGuests((g) => Math.min(200, g + 1))}>+</Button>
         </div>
       ) : (
@@ -163,8 +164,8 @@ export function CashReservationForm({ initial, defaultDate, leadDays, menuProduc
           )}
           <div className="grid gap-2 sm:grid-cols-[1fr_5rem_6.5rem_auto]">
             <input type="text" placeholder="Oppure prodotto speciale (es. Torta 10 pers.)" value={customName} onChange={(e) => setCustomName(e.target.value)} className="min-h-11 rounded-xl border border-border bg-background px-3 text-sm" />
-            <input type="number" min={1} max={999} placeholder="Qtà" value={customQty} onChange={(e) => setCustomQty(e.target.value)} className="min-h-11 rounded-xl border border-border bg-background px-2 text-center text-sm" />
-            <input type="number" min={0} step={0.5} placeholder="Prezzo €" value={customPrice} onChange={(e) => setCustomPrice(e.target.value)} className="min-h-11 rounded-xl border border-border bg-background px-2 text-sm" />
+            <CashKeypadField label="Quantità" placeholder="Qtà" decimals={false} min={1} max={999} value={(customQty === '' ? null : Number(customQty) || 0)} onChange={v => setCustomQty(String(v))} className="min-h-11 rounded-xl border border-border bg-background px-2 text-center text-sm" />
+            <CashKeypadField label="Prezzo" unit="€" placeholder="Prezzo €" value={(customPrice === '' ? null : Number(customPrice) || 0)} onChange={v => setCustomPrice(String(v))} className="min-h-11 rounded-xl border border-border bg-background px-2 text-left text-sm" />
             <Button type="button" variant="outline" disabled={!customName.trim()} onClick={addCustomItem}><Plus size={16} />Voce</Button>
           </div>
           {items.length > 0 && (
@@ -173,7 +174,7 @@ export function CashReservationForm({ initial, defaultDate, leadDays, menuProduc
                 <li key={`${it.name}-${idx}`} className="flex items-center justify-between gap-2 px-3 py-2 text-sm">
                   <span className="font-medium">{it.name}</span>
                   <div className="flex items-center gap-2">
-                    <input type="number" min={1} max={999} value={it.qty} onChange={(e) => setItems((prev) => prev.map((r, i) => (i === idx ? { ...r, qty: Math.max(1, Number(e.target.value) || 1) } : r)))} className="w-14 rounded border bg-card px-1.5 py-1 text-center text-sm" />
+                    <CashKeypadField label={`Quantità ${it.name}`} decimals={false} min={1} max={999} value={it.qty} onChange={v => setItems((prev) => prev.map((r, i) => (i === idx ? { ...r, qty: v } : r)))} className="w-14 rounded border bg-card px-1.5 py-1 text-center text-sm" />
                     <span className="w-16 text-right font-semibold">{euro(it.qty * it.price)}</span>
                     <Button type="button" size="icon" variant="ghost" aria-label="Rimuovi prodotto" onClick={() => setItems((prev) => prev.filter((_, i) => i !== idx))}><Trash2 size={15} /></Button>
                   </div>
@@ -184,7 +185,7 @@ export function CashReservationForm({ initial, defaultDate, leadDays, menuProduc
           <div className="flex flex-wrap items-center justify-between gap-3 pt-1 text-sm">
             <label className="flex items-center gap-2 font-semibold">
               <span>Acconto versato (€):</span>
-              <input type="number" min={0} step={0.5} value={deposit} onChange={(e) => setDeposit(e.target.value)} className="min-h-10 w-24 rounded-lg border border-border bg-background px-2 text-sm" />
+              <CashKeypadField label="Acconto" unit="€" placeholder="0,00" value={(deposit === '' ? null : Number(deposit) || 0)} onChange={v => setDeposit(String(v))} className="min-h-10 w-24 rounded-lg border border-border bg-background px-2 text-left text-sm" />
             </label>
             <span className="font-bold">Totale stimato: {euro(total)}</span>
           </div>

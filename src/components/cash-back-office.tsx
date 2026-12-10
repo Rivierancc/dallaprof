@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from '@tanstack/react-router';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -29,7 +29,6 @@ import { BackOfficeColors } from '@/components/back-office-colors';
 import { BackOfficeEmergency } from '@/components/back-office-emergency';
 import { BackOfficeDelivery } from '@/components/back-office-delivery';
 import { BackOfficePrinters } from '@/components/back-office-printers';
-import { CashBookModal } from '@/components/cash-book-modal';
 import { CashCloseModal } from '@/components/cash-close-modal';
 import { CashSoldHistory } from '@/components/cash-sold-history';
 import { CashReorderReport } from '@/components/cash-reorder-report';
@@ -59,10 +58,8 @@ const TABS: { key: TabKey; label: string; icon: typeof Wallet }[] = [
 ];
 
 export function CashBackOffice({ name, invoicesEnabled = false, showExpiries = false }: { name: string; invoicesEnabled?: boolean; showExpiries?: boolean }) {
-  const qc = useQueryClient();
   const [tab, setTab] = useState<TabKey | null>(showExpiries ? 'scadenze' : null);
   const [notice, setNotice] = useState('');
-  const [bookModal, setBookModal] = useState(false);
   const [closeModal, setCloseModal] = useState(false);
   const [demoMode, setDemoMode] = useState(false);
   const { data: menu } = useQuery(menuQueryOptions);
@@ -109,9 +106,6 @@ export function CashBackOffice({ name, invoicesEnabled = false, showExpiries = f
           </div>
         </div>
         <div className="cash-bo-header-actions">
-          <Button variant="outline" className="cash-bo-command" onClick={() => setBookModal(true)}>
-            <Wallet size={18} /><span>Spesa / Prelievo</span>
-          </Button>
           <Button
             variant="destructive"
             className="cash-bo-command"
@@ -260,15 +254,6 @@ export function CashBackOffice({ name, invoicesEnabled = false, showExpiries = f
           {tab === 'accesso' && <BackOfficeAccess />}
         </main>}
       </div>
-      {bookModal && (
-        <CashBookModal
-          onClose={() => setBookModal(false)}
-          onSaved={() => {
-            void qc.invalidateQueries({ queryKey: ['cash-backoffice-summary'] });
-            setNotice('Movimento registrato in Prima Nota ✓');
-          }}
-        />
-      )}
       {closeModal && <CashCloseModal onClose={() => setCloseModal(false)} />}
     </div>
   );

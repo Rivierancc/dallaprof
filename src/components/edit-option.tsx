@@ -22,7 +22,7 @@ export function EditOption({ name, price, disabled, taken, showZero = true, onSa
   };
   if (edit) return (
     <span className="flex flex-wrap items-center gap-2 rounded-2xl bg-muted p-2 text-xl font-bold">
-      <input autoFocus aria-label="Nome" value={n} onChange={(e) => setN(e.target.value)} onKeyDown={(e) => e.key === "Enter" && save()} className={`${box} w-40`} />
+      <input aria-label="Nome" value={n} onChange={(e) => setN(e.target.value)} onKeyDown={(e) => e.key === "Enter" && save()} className={`${box} w-40`} />
       € <input aria-label="Prezzo" inputMode="decimal" value={p} onChange={(e) => setP(e.target.value)} onKeyDown={(e) => e.key === "Enter" && save()} className={`${box} w-20 text-center`} />
       <button disabled={disabled} onClick={save} className="tap rounded-full bg-primary px-3 py-1 text-lg text-primary-foreground">✓ Salva</button>
       <button onClick={() => { setEdit(false); setN(name); setP(fmt(price)); }} className="tap rounded-full bg-secondary px-3 py-1 text-lg">Annulla</button>

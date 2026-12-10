@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AlertTriangle, Banknote, Check, ChevronLeft, CreditCard, Gift, Minus, Percent, Plus, ReceiptText, Tag, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { CashKeypadField } from '@/components/cash-keypad';
 import { DeliverooIcon } from '@/components/deliveroo-icon';
 import { JustEatIcon } from '@/components/justeat-icon';
 import { cashLineNotes, type CashLine } from '@/lib/cash-bank';
@@ -340,34 +341,21 @@ export function CashPaymentScreen(props: Props) {
             {(discountType === 'percent' || discountType === 'amount') && (
               <label className="flex items-center justify-between gap-3 pt-1 text-sm font-semibold">
                 <span>{discountType === 'percent' ? 'Percentuale sconto (%)' : 'Importo sconto (€)'}</span>
-                <input
-                  aria-label="Valore sconto"
-                  type="number"
-                  min={0}
-                  max={discountType === 'percent' ? 100 : 9999}
-                  step={discountType === 'percent' ? 1 : 0.5}
+                <CashKeypadField
+                  label={discountType === 'percent' ? 'Percentuale sconto' : 'Importo sconto'}
                   className="cash-pay-input"
-                  value={discountValue || ''}
-                  onChange={e => {
-                    const v = Math.max(0, Number(e.target.value) || 0);
-                    setDiscountValue(discountType === 'percent' ? Math.min(100, v) : v);
-                  }}
+                  decimals={discountType !== 'percent'}
+                  unit={discountType === 'percent' ? '%' : '€'}
+                  max={discountType === 'percent' ? 100 : 9999}
+                  value={discountValue || null}
+                  onChange={setDiscountValue}
                 />
               </label>
             )}
             {channel === 'justeat' && (
               <label className="flex items-center justify-between gap-3 pt-1 text-sm font-semibold">
                 <span>Commissione Just Eat (€)</span>
-                <input
-                  aria-label="Commissione Just Eat pagamento"
-                  type="number"
-                  min={0}
-                  max={999}
-                  step={0.05}
-                  className="cash-pay-input"
-                  value={fee}
-                  onChange={e => setFee(Math.max(0, Number(e.target.value) || 0))}
-                />
+                <CashKeypadField label="Commissione Just Eat" className="cash-pay-input" unit="€" max={999} value={fee} onChange={setFee} />
               </label>
             )}
           </div>
