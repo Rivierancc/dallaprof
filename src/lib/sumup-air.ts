@@ -21,6 +21,9 @@ export type PendingSumupAirTx = {
   fee: number;
   note: string;
   startedAt: number;
+  /** Pagamento avviato sul Solo: foreignTxId contiene il client_transaction_id di SumUp. */
+  solo?: boolean;
+  txCode?: string;
 };
 
 export type SumupAirCallback =

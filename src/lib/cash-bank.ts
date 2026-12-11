@@ -75,6 +75,9 @@ export const unpaidLineIds = (items: CashLine[]) => items.filter(item => !item.p
 export const cashMethodLabel = (method: string) => method === 'deliveroo' ? 'Deliveroo' : method === 'justeat' ? 'Just Eat' : method === 'carta' ? 'Carta' : 'Contanti';
 export const cashIsTotemTab = (tab: { source?: string; order_id?: string | null }) => tab.source === 'totem';
 export const cashIsInKitchen = (tab: { kitchen_sent_at?: string | null }) => Boolean(tab.kitchen_sent_at);
+/** Conto che aspetta una decisione del banco: non ancora mandato in cucina (Paga dopo) né incassato. */
+export const cashAwaitsDecision = (tab: { kitchen_sent_at?: string | null }) => !cashIsInKitchen(tab);
+export const cashAwaitingCount = (tabs: { id: string; kitchen_sent_at?: string | null }[], currentId = '') => tabs.filter(tab => tab.id !== currentId && cashAwaitsDecision(tab)).length;
 export const canDeleteCashTab = (paidAmount: number) => paidAmount <= 0;
 export function cashKitchenButtonLabel(state: { kitchenSentAt: string | null; dirty: boolean }): string {
   if (!state.kitchenSentAt) return 'Invia in cucina (Paga dopo)';

@@ -9,7 +9,7 @@ import { CashKeypadField } from '@/components/cash-keypad';
 import { CashTextField } from '@/components/cash-text-field';
 import { Button } from '@/components/ui/button';
 import { archiveCashTab, cashData, deleteCashTab, openTotemOrder, payCashTab, saveCashTab, saveOpenCashArticle, sendCashTabToKitchen, setCashPaymentFiscal } from '@/lib/cash-bank.functions';
-import { canDeleteCashTab, cashDirectDeliveryPayload, cashIsTotemTab, cashKitchenButtonLabel, cashLeaveAction, cashLineNotes, cashMethodLabel, cashPayButtonLabel, cashReference, cashTotal, defaultCategoryColor, OFFERS_CATEGORY, pageProducts, splitCashLine, type CashLine, type CashTab } from '@/lib/cash-bank';
+import { canDeleteCashTab, cashAwaitingCount, cashDirectDeliveryPayload, cashIsTotemTab, cashKitchenButtonLabel, cashLeaveAction, cashLineNotes, cashMethodLabel, cashPayButtonLabel, cashReference, cashTotal, defaultCategoryColor, OFFERS_CATEGORY, pageProducts, splitCashLine, type CashLine, type CashTab } from '@/lib/cash-bank';
 import { formatOrderNumber } from '@/lib/order-number';
 import { tabPaidAmount, tabRemainingAmount } from '@/lib/cash-payment';
 import { canAddProductToChannel, computeCashTotals, deliveryCatalog, deliveryDineOption, JUSTEAT_DEFAULT_FEE, productChannel, tabChannel, type CashChannel, type CashDiscountType } from '@/lib/deliveroo';
@@ -20,6 +20,9 @@ import { CashComposeDetail } from '@/components/cash-compose-detail';
 import { CashOpenAmount } from '@/components/cash-open-amount';
 import { cashVatKey, DEFAULT_CASH_VAT, fiscalLineItems, OPEN_ITEM_NAME, readLastCashVat, type CashVatRate } from '@/lib/cash-open-item';
 import { CashOpenTabs } from '@/components/cash-open-tabs';
+import { cancelCashSolo, cashSoloReady, pollCashSolo, startCashSolo } from '@/lib/sumup-cash.functions';
+import { SOLO_POLL_MS, soloStep, type SoloPoll } from '@/lib/sumup-reader';
+import type { CashSoloTx } from '@/components/cash-payment-screen';
 import { CashCloseModal } from '@/components/cash-close-modal';
 import { CashPaymentScreen, type CashPaySubmit } from '@/components/cash-payment-screen';
 import { customIngredients, menuQueryOptions, euro, type CartItem, type Category, type Product } from '@/lib/menu';
@@ -110,6 +113,11 @@ const [retryingFiscal, setRetryingFiscal] = useState(false);
  const [reservationsModal, setReservationsModal] = useState<{ open: boolean; date?: string }>({ open: false });
  const [sumupCfg, setSumupCfg] = useState<SumupAirConfig>(DEFAULT_SUMUP_AIR_CONFIG);
  const [pendingPosTx, setPendingPosTx] = useState<PendingSumupAirTx | null>(null);
+ const soloReadyFn = useServerFn(cashSoloReady); const startSolo = useServerFn(startCashSolo); const pollSolo = useServerFn(pollCashSolo); const cancelSolo = useServerFn(cancelCashSolo);
+ const [soloReady, setSoloReady] = useState(false);
+ const [soloTx, setSoloTx] = useState<CashSoloTx | null>(null);
+ const [soloCancelTick, setSoloCancelTick] = useState(0);
+ const soloRun = useRef<{ cancelled: boolean; clientTxId: string } | null>(null);
  const [posError, setPosError] = useState('');
  const callbackHandledRef = useRef(false);
  const viewport = useRef<HTMLDivElement>(null); const startX = useRef<number | null>(null); const swiped = useRef(false);
@@ -265,6 +273,7 @@ const payButtonAmount = hasTabDiscount ? unpaidPricing.total : unpaid;
    setOpenTabs(false);
    void requestTab(tab);
  };
+ const awaitingCount = cashAwaitingCount(data.tabs, id);
  const openTabsList = async () => {
    const res = await ensureSavedBeforeLeave();
    if (res === 'failed') return;
@@ -488,7 +497,83 @@ const emitAfterSettlement = async (order: FiscalOrderInput, method: FiscalMethod
    });
    window.location.href = launchUrl;
  };
- const completePendingPosTx = async (pending: PendingSumupAirTx, txCode: string | null) => {
+ /* Pagamento sul Solo: l'incasso si registra solo quando SumUp conferma la transazione; fino ad allora si può annullare. */
+ const cancelSoloPayment = () => {
+   const run = soloRun.current;
+   if (!run || run.cancelled) return;
+   run.cancelled = true;
+   setSoloTx(tx => tx && tx.phase !== 'recording' ? { ...tx, phase: 'cancelling' } : tx);
+   if (run.clientTxId) void cancelSolo().catch(() => undefined);
+ };
+ const launchSolo = async (payload: CashPaySubmit, amount: number) => {
+   const tabId = draftRef.current.id; const tabRevision = draftRef.current.revision;
+   if (soloRun.current || !tabId || !tabRevision) return;
+   const refText = cashReference(draftRef.current.label, customerNumber ?? data.nextNumber);
+   const run = { cancelled: false, clientTxId: '' };
+   soloRun.current = run;
+   setPosError(''); setMessage('');
+   setSoloTx({ phase: 'starting', amount, reference: refText });
+   try {
+     const started = await startSolo({ data: { amount, description: `${name || 'Cassa'} · ${refText}` } });
+     if (!started.ok) { setPosError(started.error); return; }
+     run.clientTxId = started.clientTxId;
+     const pending: PendingSumupAirTx = {
+       foreignTxId: started.clientTxId, tabId, revision: tabRevision, reference: refText, amount,
+       splitMode: payload.splitMode, selections: payload.selections, romanaPeople: payload.romanaPeople, romanaShares: payload.romanaShares,
+       discountType: payload.discountType, discountValue: payload.discountValue, fee: payload.fee, note: payload.note, startedAt: Date.now(), solo: true,
+     };
+     savePendingSumupAirTx(pending);
+     if (run.cancelled) void cancelSolo().catch(() => undefined);
+     else setSoloTx(tx => tx && { ...tx, phase: 'waiting' });
+     let idleSeen = 0;
+     for (;;) {
+       await new Promise(resolve => window.setTimeout(resolve, SOLO_POLL_MS));
+       let poll: SoloPoll;
+       try { poll = await pollSolo({ data: { clientTxId: run.clientTxId } }); } catch { poll = { tx: 'unknown', txCode: null, amount: null, readerIdle: null }; }
+       const step = soloStep({ cancelled: run.cancelled, idleSeen, elapsedMs: Date.now() - pending.startedAt }, poll);
+       idleSeen = step.idleSeen;
+       if (step.outcome === 'wait') continue;
+       if (step.outcome === 'paid') {
+         setSoloTx(tx => tx && { ...tx, phase: 'recording' });
+         const txCode = poll.txCode;
+         const withCode: PendingSumupAirTx = { ...pending, ...(txCode ? { txCode } : {}) };
+         savePendingSumupAirTx(withCode);
+         const ok = await executePayment(
+           tabId, tabRevision,
+           { ...payload, method: 'carta', note: [payload.note, txCode ? `SumUp ${txCode}` : 'SumUp Solo'].filter(Boolean).join(' · ') },
+           lines, total, draftRef.current.label, customerNumber,
+           run.cancelled ? 'Annullo arrivato tardi: la carta era già stata addebitata, incasso registrato con Carta' : txCode ? `Pagamento SumUp approvato (cod. ${txCode})` : 'Pagamento SumUp approvato',
+           { ...(txCode ? { txCode } : {}), expectedAmount: amount },
+         );
+         if (ok) clearPendingSumupAirTx(); else setPendingPosTx(withCode);
+       } else if (step.outcome === 'cancelled') {
+         clearPendingSumupAirTx();
+         setSoloCancelTick(t => t + 1);
+         setMessage('Pagamento con carta annullato: nessun addebito e nessuno scontrino. Ora puoi incassare in contanti.');
+       } else if (step.outcome === 'failed') {
+         clearPendingSumupAirTx();
+         setPosError('Pagamento con carta non riuscito o annullato sul POS.');
+       } else {
+         setPendingPosTx(pending);
+         setPosError('Il POS non ha dato un esito entro 5 minuti. Guarda sul Solo: se il pagamento è riuscito usa «Segna già incassato» in Cassa.');
+       }
+       return;
+     }
+   } catch {
+     setPosError('POS non raggiungibile in questo momento. Guarda sul Solo se il pagamento è partito prima di riprovare.');
+   } finally {
+     soloRun.current = null;
+     setSoloTx(null);
+   }
+ };
+ const completePendingPosTx = async (pending: PendingSumupAirTx, txCodeArg: string | null) => {
+   let txCode = txCodeArg ?? pending.txCode ?? null;
+   if (pending.solo && !txCode) {
+     // Solo: l'esito si rilegge da SumUp, mai sulla parola.
+     const poll = await pollSolo({ data: { clientTxId: pending.foreignTxId } }).catch(() => null);
+     if (poll?.tx !== 'paid' || !poll.txCode) { setMessage('Su SumUp questo pagamento non risulta riuscito: incassa di nuovo oppure premi «Annulla attesa».'); return; }
+     txCode = poll.txCode;
+   }
    const tab = data.tabs.find(t => t.id === pending.tabId);
    if (!tab) {
      clearPendingSumupAirTx();
@@ -497,7 +582,7 @@ const emitAfterSettlement = async (order: FiscalOrderInput, method: FiscalMethod
      return;
    }
    loadTab(tab, '');
-   const noteParts = [pending.note, txCode ? `SumUp ${txCode}` : 'SumUp Air'].filter(Boolean);
+   const noteParts = [pending.note, txCode ? `SumUp ${txCode}` : pending.solo ? 'SumUp Solo' : 'SumUp Air'].filter(Boolean);
    const targetTotal = cashTotal(tab.items);
    const ok = await executePayment(
      tab.id,
@@ -520,7 +605,7 @@ const emitAfterSettlement = async (order: FiscalOrderInput, method: FiscalMethod
      txCode ? `Pagamento SumUp approvato (cod. ${txCode})` : 'Pagamento SumUp approvato',
      {
        ...(txCode ? { txCode } : {}),
-       foreignTxId: pending.foreignTxId,
+       ...(pending.solo ? {} : { foreignTxId: pending.foreignTxId }),
        expectedAmount: pending.amount,
      },
    );
@@ -531,6 +616,7 @@ const emitAfterSettlement = async (order: FiscalOrderInput, method: FiscalMethod
  };
  useEffect(() => {
    setSumupCfg(loadSumupAirConfig());
+   void soloReadyFn().then(r => setSoloReady(r.ready)).catch(() => undefined);
    const pending = loadPendingSumupAirTx();
    const cb = parseSumupAirCallback(window.location.search);
    if (cb && !callbackHandledRef.current) {
@@ -701,6 +787,11 @@ const fiscalBanner = pendingFiscal ? (
        posError={posError}
        onClearPosError={() => setPosError('')}
        onLaunchSumupAir={launchSumupAir}
+       soloReady={soloReady}
+       soloTx={soloTx}
+       soloCancelTick={soloCancelTick}
+       onLaunchSolo={(payload, amount) => void launchSolo(payload, amount)}
+       onCancelSolo={cancelSoloPayment}
        onBack={() => setPayScreen(false)}
        onSubmit={submitPayment}
      />
@@ -722,7 +813,7 @@ const fiscalBanner = pendingFiscal ? (
     <div className="flex min-w-0 items-center gap-3"><Button variant="outline" size="icon" aria-label="Back Office e impostazioni" title="Back Office e impostazioni" className="cash-icon" onClick={() => setSettings(!settings)}><Settings size={20}/></Button><span className="cash-brand-icon">{channel === 'deliveroo' ? <DeliverooIcon size={24}/> : channel === 'justeat' ? <JustEatIcon size={24}/> : <Store size={24}/>}</span><div className="min-w-0"><div className="flex flex-wrap items-center gap-x-3 gap-y-1"><h1 className="cash-brand-name">{name || 'Cassa'}</h1>{demoMode === false && <span role="status" className="inline-flex items-center gap-1.5 text-xs font-normal text-muted-foreground" title="Emissione automatica degli scontrini fiscali abilitata su questo dispositivo; non è una verifica in tempo reale della stampante."><span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-success"/>Modalità fiscale attiva</span>}</div><p className="text-sm text-muted-foreground">{channel === 'deliveroo' ? 'Deliveroo' : channel === 'justeat' ? 'Just Eat' : 'Cassa'} <span className="ml-2 text-xs">· Incassi e scontrini</span></p></div></div>
     <div className="flex items-center gap-2">
       <Button variant="outline" disabled={busy} onClick={() => void requestTab('new')} className="cash-command cash-command-new"><Plus size={22}/><span>Nuovo cliente</span></Button>
-      <Button variant="outline" disabled={busy} onClick={() => void openTabsList()} className="cash-command cash-command-orders"><FolderOpen size={22}/><span>Ordini aperti</span><span className="cash-count">{data.tabs.length + salaTabs.length}</span></Button>
+      <Button variant="outline" disabled={busy} onClick={() => void openTabsList()} className="cash-command cash-command-orders"><FolderOpen size={22}/><span>Ordini aperti</span><span className={`cash-count${awaitingCount > 0 ? ' cash-count-alert' : ''}`} {...(awaitingCount > 0 ? { title: `${awaitingCount} in attesa di una decisione` } : {})}>{data.tabs.length + salaTabs.length}</span></Button>
       {([['qui', 'Qui'], ['asporto', 'Asporto']] as const).map(([value, text]) => {
         const selected = effectiveDelivery ? value === 'asporto' : dineOption === value;
         const isAsporto = value === 'asporto';
@@ -751,7 +842,7 @@ const fiscalBanner = pendingFiscal ? (
   {pendingPosTx && (
     <div role="status" className="flex flex-wrap items-center justify-between gap-3 border-b bg-primary/10 px-4 py-2.5 text-sm">
       <p className="font-semibold">
-        POS SumUp Air in attesa per <strong>{pendingPosTx.reference}</strong> ({euro(pendingPosTx.amount)}). Se il pagamento è già andato a buon fine sul POS, confermalo qui.
+        POS SumUp in attesa per <strong>{pendingPosTx.reference}</strong> ({euro(pendingPosTx.amount)}). Se il pagamento è già andato a buon fine sul POS, confermalo qui.
       </p>
       <div className="flex flex-wrap items-center gap-2">
         <Button size="sm" disabled={busy} onClick={() => void completePendingPosTx(pendingPosTx, null)}>Segna già incassato</Button>

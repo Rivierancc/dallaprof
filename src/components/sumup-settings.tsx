@@ -92,7 +92,7 @@ export function SumupSettings() {
     try {
       const next = await selectReaderFn({ data: { readerId } });
       qc.setQueryData(["sumup-status"], next);
-      setMessage(readerId ? "Lettore POS selezionato per il totem." : "Selezione lettore POS rimossa.");
+      setMessage(readerId ? "Lettore POS selezionato per la Cassa." : "Selezione lettore POS rimossa.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Impossibile salvare la scelta del lettore.");
     } finally {
@@ -286,7 +286,7 @@ export function SumupSettings() {
               <h3 className="font-display text-3xl">Lettori POS SumUp abbinati</h3>
               {readers.length === 0 ? (
                 <p className="text-lg text-muted-foreground">
-                  Nessun lettore SumUp Solo abbinato via Cloud API al momento. Quando collegherai un lettore dedicato al totem, comparirà qui dopo la verifica.
+                  Nessun lettore SumUp Solo abbinato via Cloud API al momento. Quando abbinerai un lettore per la Cassa, comparirà qui dopo la verifica.
                 </p>
               ) : (
                 <ul className="space-y-3">
@@ -308,7 +308,7 @@ export function SumupSettings() {
                           onClick={() => handleSelectReader(selected ? null : r.id)}
                           className="min-h-12 text-lg"
                         >
-                          {selected ? "✓ Scelto per il totem" : "Usa sul totem"}
+                          {selected ? "✓ Scelto per la Cassa" : "Usa in Cassa"}
                         </Button>
                       </li>
                     );

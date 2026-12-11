@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AlertTriangle, Banknote, Check, ChevronLeft, CreditCard, Gift, Minus, Percent, Plus, ReceiptText, Tag, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { CashKeypadField } from '@/components/cash-keypad';
@@ -46,12 +46,20 @@ type Props = {
   posError?: string;
   onClearPosError?: () => void;
   onLaunchSumupAir?: (payload: CashPaySubmit, amount: number) => void;
+  /** Solo abbinato alla Cassa: «Carta» manda l'importo al lettore e aspetta l'esito. */
+  soloReady?: boolean;
+  soloTx?: CashSoloTx | null;
+  soloCancelTick?: number;
+  onLaunchSolo?: (payload: CashPaySubmit, amount: number) => void;
+  onCancelSolo?: () => void;
   onBack: () => void;
   onSubmit: (payload: CashPaySubmit) => Promise<void>;
 };
 
+export type CashSoloTx = { phase: 'starting' | 'waiting' | 'cancelling' | 'recording'; amount: number; reference: string };
+
 export function CashPaymentScreen(props: Props) {
-  const { reference, channel, people, lines, paidPartial, busy, message, sumupAirReady, posError, onClearPosError, onLaunchSumupAir, onBack, onSubmit } = props;
+  const { reference, channel, people, lines, paidPartial, busy, message, sumupAirReady, posError, onClearPosError, onLaunchSumupAir, soloReady, soloTx, soloCancelTick = 0, onLaunchSolo, onCancelSolo, onBack, onSubmit } = props;
   const isDelivery = channel !== 'shop';
   const unpaidLines = lines.filter(l => !l.paid);
   const paidLines = lines.filter(l => l.paid);
@@ -162,11 +170,24 @@ export function CashPaymentScreen(props: Props) {
     };
   };
 
-  const useAutoPos = Boolean(sumupAirReady && onLaunchSumupAir && method === 'carta' && totals.total > 0);
+  const useSolo = Boolean(soloReady && onLaunchSolo && method === 'carta' && totals.total > 0);
+  const useAutoPos = !useSolo && Boolean(sumupAirReady && onLaunchSumupAir && method === 'carta' && totals.total > 0);
+  // Pagamento con carta annullato dal banco: si torna subito ai contanti, con il conto invariato.
+  const seenCancelTick = useRef(soloCancelTick);
+  useEffect(() => {
+    if (soloCancelTick === seenCancelTick.current) return;
+    seenCancelTick.current = soloCancelTick;
+    setMethod('contanti');
+  }, [soloCancelTick]);
 
   const handleConfirm = async (forceManual = false) => {
     if (!canConfirm) return;
     const payload = buildPayload();
+    if (useSolo && !forceManual && onLaunchSolo) {
+      onClearPosError?.();
+      onLaunchSolo(payload, totals.total);
+      return;
+    }
     if (useAutoPos && !forceManual && onLaunchSumupAir) {
       onClearPosError?.();
       onLaunchSumupAir(payload, totals.total);
@@ -369,8 +390,13 @@ export function CashPaymentScreen(props: Props) {
             ) : (
               <div className="cash-pay-row">
                 <Button variant={method === 'contanti' ? 'default' : 'outline'} aria-pressed={method === 'contanti'} onClick={() => { setMethod('contanti'); onClearPosError?.(); }}><Banknote size={20}/>Contanti</Button>
-                <Button variant={method === 'carta' ? 'default' : 'outline'} aria-pressed={method === 'carta'} onClick={() => setMethod('carta')}><CreditCard size={20}/>Carta{sumupAirReady ? ' · POS' : ''}</Button>
+                <Button variant={method === 'carta' ? 'default' : 'outline'} aria-pressed={method === 'carta'} onClick={() => setMethod('carta')}><CreditCard size={20}/>Carta{soloReady || sumupAirReady ? ' · POS' : ''}</Button>
               </div>
+            )}
+            {useSolo && (
+              <p className="text-xs font-semibold text-primary">
+                Al tocco il SumUp Solo si accende con {euro(totals.total)}. Lo scontrino fiscale esce solo a pagamento riuscito.
+              </p>
             )}
             {useAutoPos && (
               <p className="text-xs font-semibold text-primary">
@@ -403,17 +429,38 @@ export function CashPaymentScreen(props: Props) {
               ? 'Registrazione…'
               : totals.total === 0
                 ? 'Conferma omaggio · 0,00 €'
+                : useSolo
+                  ? `Invia al POS · ${euro(totals.total)}`
                 : useAutoPos
                   ? `Avvia POS SumUp Air · ${euro(totals.total)}`
                   : `Conferma pagamento · ${euro(totals.total)}`}
           </Button>
-          {useAutoPos && (
+          {(useAutoPos || useSolo) && (
             <Button variant="ghost" size="sm" className="w-full text-xs text-muted-foreground" disabled={!canConfirm} onClick={() => void handleConfirm(true)}>
-              Oppure conferma pagamento carta manuale (senza aprire SumUp)
+              {useSolo ? 'Oppure conferma pagamento carta manuale (senza usare il POS)' : 'Oppure conferma pagamento carta manuale (senza aprire SumUp)'}
             </Button>
           )}
         </aside>
       </main>
+      {soloTx && (
+        <div className="cash-modal-backdrop">
+          <section role="alertdialog" aria-modal="true" aria-label="Pagamento con carta sul POS" className="cash-modal cash-solo-wait bg-card">
+            <CreditCard size={40} aria-hidden="true" />
+            <h2 className="text-xl font-bold">Pagamento con carta · {euro(soloTx.amount)}</h2>
+            <p className="text-sm text-muted-foreground">{soloTx.reference}</p>
+            <p role="status" className="text-base font-semibold">
+              {soloTx.phase === 'starting' ? 'Invio dell’importo al POS…'
+                : soloTx.phase === 'waiting' ? 'In attesa della carta sul POS…'
+                : soloTx.phase === 'cancelling' ? 'Annullamento in corso sul POS…'
+                : 'Pagamento riuscito: registrazione in corso…'}
+            </p>
+            <p className="text-xs text-muted-foreground">Nessuno scontrino fiscale viene emesso finché il pagamento non è riuscito.</p>
+            <Button className="cash-solo-cancel" variant="destructive" disabled={soloTx.phase === 'cancelling' || soloTx.phase === 'recording'} onClick={() => onCancelSolo?.()}>
+              <Banknote size={22}/>{soloTx.phase === 'cancelling' ? 'Annullamento in corso…' : 'Annulla POS e passa a Contanti'}
+            </Button>
+          </section>
+        </div>
+      )}
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { canDeleteCashTab, cashDirectDeliveryPayload, cashLeaveAction, cashMethodLabel, cashPaidTotal, cashPayButtonLabel, cashReference, cashTotal, cashUnpaidTotal, cleanCashMode, defaultCategoryColor, OFFERS_CATEGORY, pageProducts, priceCashLines, splitCashLine, unpaidLineIds, validCashColor, type CashLine } from './cash-bank';
+import { cashAwaitingCount, cashAwaitsDecision } from './cash-bank';
 const line: CashLine = { id: 'one', productId: 'p', name: 'Panino', price: 7.1, qty: 3, note: '' };
 describe('Cassa', () => {
  it('il nome occupa il terzo posto e il conto successivo resta Cliente 4',()=>{expect([cashReference('',1),cashReference('',2),cashReference('Mario',3),cashReference('',4)]).toEqual(['Cliente 1','Cliente 2','Mario','Cliente 4']);});
@@ -93,4 +94,15 @@ describe('Cassa', () => {
   expect(canDeleteCashTab(0.5)).toBe(false);
   expect(canDeleteCashTab(12)).toBe(false);
  });
+});
+
+describe('orders waiting for a decision at the till', () => {
+  it('counts orders not yet sent to the kitchen, except the one open on the till', () => {
+    const tabs = [{ id: 'a', kitchen_sent_at: null }, { id: 'b', kitchen_sent_at: '2026-12-11T10:00:00Z' }, { id: 'c' }];
+    expect(cashAwaitsDecision({ kitchen_sent_at: null })).toBe(true);
+    expect(cashAwaitsDecision({ kitchen_sent_at: '2026-12-11T10:00:00Z' })).toBe(false);
+    expect(cashAwaitingCount(tabs)).toBe(2);
+    expect(cashAwaitingCount(tabs, 'a')).toBe(1);
+    expect(cashAwaitingCount([{ id: 'b', kitchen_sent_at: '2026-12-11T10:00:00Z' }])).toBe(0);
+  });
 });

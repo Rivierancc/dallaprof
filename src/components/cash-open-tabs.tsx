@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
 import { ArrowLeft, Banknote, ChefHat, CreditCard, Monitor, Users, Utensils } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { cashIsInKitchen, cashIsTotemTab, cashLineNotes, type CashTab } from '@/lib/cash-bank';
+import { cashAwaitsDecision, cashIsInKitchen, cashIsTotemTab, cashLineNotes, type CashTab } from '@/lib/cash-bank';
 import { formatOrderNumber } from '@/lib/order-number';
 import { euro, type Product } from '@/lib/menu';
 import { isCashMenu } from '@/lib/cash-menu-detail';
@@ -112,7 +112,7 @@ export function CashOpenTabs({
         {tabs.map(tab => {
           const channels = tab.items.map(l => productChannel(products.find(p => p.id === l.productId)?.category_id ?? ''));
           const tabCh = cashIsTotemTab(tab) ? 'totem' : channels.includes('justeat') ? 'justeat' : channels.includes('deliveroo') ? 'deliveroo' : 'shop';
-          const cardClass = `cash-open-card cash-open-card-compact cash-open-card-tap cash-open-card-${tabCh}`;
+          const cardClass = `cash-open-card cash-open-card-compact cash-open-card-tap cash-open-card-${tabCh}${cashAwaitsDecision(tab) ? ' cash-open-card-waiting' : ''}`;
           const hasJustEatPricing = tabCh === 'justeat' && ((tab.discount_type && tab.discount_type !== 'none' && Number(tab.discount_value ?? 0) > 0) || Number(tab.fee ?? 0) > 0);
           return <article
             key={tab.id}

@@ -379,6 +379,14 @@ html:has(.cash-bank) { font-size: 16px; }
 .cash-bank .cash-command-new:hover { background: var(--cash-new-hover); color: var(--cash-new-ink); }
 .cash-command-orders .cash-count { background: var(--card); color: var(--cash-orders-bg); font-weight: 800; }
 .cash-count { display: grid; place-items: center; min-width: 24px; height: 24px; background: var(--secondary); border-radius: 50%; font-size: 12px; }
+/* Conti in attesa di una decisione del banco: numerino arancione che lampeggia e tessera che pulsa piano. */
+.cash-bank .cash-command-orders .cash-count.cash-count-alert { background: var(--cash-wait); color: #fff; animation: cash-count-blink 1s ease-in-out infinite; }
+@keyframes cash-count-blink { 0%, 100% { opacity: 1; transform: scale(1); box-shadow: 0 0 0 0 color-mix(in srgb, var(--cash-wait) 70%, transparent); } 50% { opacity: .45; transform: scale(1.12); box-shadow: 0 0 0 6px transparent; } }
+.cash-bank .cash-open-card.cash-open-card-waiting { animation: cash-card-wait 2.4s ease-in-out infinite; }
+@keyframes cash-card-wait { 0%, 100% { box-shadow: var(--cash-shadow), 0 0 0 2px color-mix(in srgb, var(--cash-wait) 85%, transparent); } 50% { box-shadow: var(--cash-shadow), 0 0 0 7px color-mix(in srgb, var(--cash-wait) 25%, transparent); } }
+.cash-bank { --cash-wait: #f97316; }
+.cash-solo-wait { display: grid; justify-items: center; gap: 12px; text-align: center; width: min(480px,100%); }
+.cash-solo-wait .cash-solo-cancel { width: 100%; min-height: 64px; font-size: 18px; font-weight: 800; margin-top: 8px; }
 .cash-icon { width: 44px; height: 44px; flex-shrink: 0; }
 .cash-settings { display: flex; flex-wrap: wrap; gap: 12px; padding: 12px 24px; }
 /* «Chiudi cassa» sta da solo all'estrema destra, lontano dai comandi di uso frequente, per non toccarlo per sbaglio. */
