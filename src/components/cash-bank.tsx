@@ -9,7 +9,7 @@ import { CashKeypadField } from '@/components/cash-keypad';
 import { CashTextField } from '@/components/cash-text-field';
 import { Button } from '@/components/ui/button';
 import { archiveCashTab, cashData, deleteCashTab, mergeCashTabs, openTotemOrder, payCashTab, saveCashTab, saveOpenCashArticle, sendCashTabToKitchen, setCashPaymentFiscal } from '@/lib/cash-bank.functions';
-import { canDeleteCashTab, cashAwaitingCount, cashDirectDeliveryPayload, cashHasPending, cashIsTotemTab, cashKitchenButtonLabel, cashLeaveAction, cashLineGroups, cashLineNotes, cashPendingQty, cashSentQty, cashMethodLabel, cashPayButtonLabel, cashReference, cashTotal, defaultCategoryColor, OFFERS_CATEGORY, pageProducts, splitCashLine, type CashLine, type CashTab } from '@/lib/cash-bank';
+import { customizeCashLine, ADJUST_NAME, canDeleteCashTab, cashAwaitingCount, cashDirectDeliveryPayload, cashHasPending, cashIsTotemTab, cashKitchenButtonLabel, cashLeaveAction, cashLineGroups, cashLineNotes, cashPendingQty, cashSentQty, cashMethodLabel, cashPayButtonLabel, cashReference, cashTotal, defaultCategoryColor, OFFERS_CATEGORY, pageProducts, splitCashLine, type CashLine, type CashTab } from '@/lib/cash-bank';
 import { formatOrderNumber } from '@/lib/order-number';
 import { tabPaidAmount, tabRemainingAmount } from '@/lib/cash-payment';
 import { canAddProductToChannel, computeCashTotals, deliveryCatalog, deliveryDineOption, JUSTEAT_DEFAULT_FEE, productChannel, tabChannel, type CashChannel, type CashDiscountType } from '@/lib/deliveroo';
@@ -102,6 +102,7 @@ const [retryingFiscal, setRetryingFiscal] = useState(false);
  const [discountType, setDiscountType] = useState<CashDiscountType>('none');
  const [discountValue, setDiscountValue] = useState(0);
  const [fee, setFee] = useState(0);
+ const [adjustMinus, setAdjustMinus] = useState(true);
  const [paidPartial, setPaidPartial] = useState(0);
  const [detail,setDetail] = useState<{product:Product;line:CashLine | null;asMenu?:boolean} | null>(null);
  const [compose,setCompose] = useState<{category:Category;line:CashLine | null} | null>(null);
@@ -188,7 +189,28 @@ const pricing = hasTabDiscount ? computeCashTotals(subtotal, discountType, disco
 const unpaidPricing = hasTabDiscount ? computeCashTotals(unpaid, discountType, discountValue, isJustEatTab ? fee : 0) : { subtotal: unpaid, discount: 0, fee: 0, total: unpaid };
  const total = pricing.total;
 const payButtonAmount = hasTabDiscount ? unpaidPricing.total : unpaid;
- const update = (next: CashLine[]) => { setLines(next); setDirty(true); setMessage(''); };
+ const update = (next: CashLine[]) => { setLines(next.some(l => !l.adjust) ? next : []); setDirty(true); setMessage(''); };
+ /* Conti delivery: prezzo battuto sul singolo piatto e voce «Aggiustamento» in più o in meno. */
+ const isDeliveryLine = (l: CashLine) => deliverooIds.includes(l.productId) || justeatIds.includes(l.productId);
+ const setLinePrice = (l: CashLine, price: number) => update(lines.map(row => row.id === l.id ? { ...row, custom: price, price } : row));
+ const resetLinePrice = (l: CashLine) => {
+   const product = allProducts.find(p => p.id === l.productId);
+   if (!product) return;
+   const rest = { ...l }; delete rest.custom;
+   try { const priced = customizeCashLine(rest, product, [], allProducts, menu.ingredients); update(lines.map(row => row.id === l.id ? priced : row)); }
+   catch { setMessage('Prezzo di listino non disponibile per questa voce.'); }
+ };
+ const adjustLine = lines.find(l => l.adjust && !l.paid);
+ const adjustSign = adjustLine ? (adjustLine.price < 0 ? -1 : 1) : adjustMinus ? -1 : 1;
+ const adjustAmount = adjustLine ? Math.abs(adjustLine.price) : 0;
+ const setAdjust = (sign: number, amount: number) => {
+   setAdjustMinus(sign < 0);
+   if (!adjustLine && !(amount > 0)) return;
+   const rest = lines.filter(l => !(l.adjust && !l.paid));
+   if (sign < 0 && amount > 0 && amount >= cashTotal(rest.filter(l => !l.paid))) { setMessage('L’aggiustamento non può azzerare il conto: scrivi un importo più basso.'); return; }
+   update(amount > 0 ? [...rest, { id: adjustLine?.id ?? crypto.randomUUID(), productId: '', adjust: true, name: ADJUST_NAME, price: Math.round(sign * amount * 100) / 100, qty: 1, note: '' }] : rest);
+ };
+ const signedEuro = (n: number) => `${n < 0 ? '−' : '+'} ${euro(Math.abs(n))}`;
  const kitchenPending = Boolean(kitchenSentAt) && cashHasPending(lines);
  const lineGroups = cashLineGroups(lines, Boolean(kitchenSentAt));
  const mergeChoices = data.tabs.filter(t => t.id !== id && t.revision > 0 && (t.discount_type ?? 'none') === 'none' && tabChannel(t.items, deliverooIds, justeatIds) === 'shop');
@@ -200,7 +222,7 @@ const payButtonAmount = hasTabDiscount ? unpaidPricing.total : unpaid;
      setMessage('Non puoi aggiungere prodotti Deliveroo o Just Eat in un ordine del Totem.');
      return;
    }
-   const check = canAddProductToChannel(p.id, lines.map(l => l.productId), deliverooIds, justeatIds);
+   const check = canAddProductToChannel(p.id, lines.filter(l => !l.adjust).map(l => l.productId), deliverooIds, justeatIds);
    if (!check.ok) { setMessage(check.reason); return; }
    setDetail({ product: p, line: null, asMenu: isOffers });
  };
@@ -971,7 +993,7 @@ const fiscalBanner = pendingFiscal ? (
        {!lines.length && <div className="cash-empty"><ReceiptText size={42}/><p>Conto vuoto</p></div>}
        {lineGroups.map(g => <Fragment key={g.key}>
        {g.title && <div className={`cash-line-group cash-line-group-${g.kind}`}><span aria-hidden="true">{g.kind === 'main' ? '●' : '➕'}</span><strong>{g.title}</strong><span>{euro(cashTotal(g.lines))}</span></div>}
-       {g.lines.map(l => <div key={l.id} className={`cash-line border-b${l.paid ? ' cash-line-paid' : ''}${g.kind !== 'main' && g.title ? ' cash-line-appendix' : ''}`}>{l.paid ? <div className="cash-paid-row"><strong className="min-w-0 flex-1">{l.qty} × {l.name}</strong><span className="cash-paid-tag">{l.free ? 'OMAGGIO' : 'PAGATO'}</span><strong className="whitespace-nowrap">{euro(l.price * l.qty)}</strong></div> : <>
+       {g.lines.map(l => <div key={l.id} className={`cash-line border-b${l.paid ? ' cash-line-paid' : ''}${g.kind !== 'main' && g.title ? ' cash-line-appendix' : ''}`}>{l.paid ? <div className="cash-paid-row"><strong className="min-w-0 flex-1">{l.qty} × {l.name}</strong><span className="cash-paid-tag">{l.free ? 'OMAGGIO' : 'PAGATO'}</span><strong className="whitespace-nowrap">{euro(l.price * l.qty)}</strong></div> : l.adjust ? <div className="cash-adjust-line"><strong className="min-w-0 flex-1">{l.name}</strong><strong className="whitespace-nowrap">{signedEuro(l.price)}</strong><Button size="icon" variant="ghost" title="Togli aggiustamento" aria-label="Togli aggiustamento" onClick={() => update(lines.filter(row => row.id !== l.id))}><Trash2 size={16}/></Button></div> : <>
         <Button variant="ghost" className="cash-line-edit" aria-label={`Modifica ${l.name}`} onClick={()=>{
           if (l.open) { setOpenAmount({ line: l, vat: DEFAULT_CASH_VAT }); return; }
           if (l.customCategoryId) {
@@ -990,7 +1012,7 @@ const fiscalBanner = pendingFiscal ? (
         }}><strong className="min-w-0 flex-1">{l.name}</strong><strong className="whitespace-nowrap">{euro(l.price*l.qty)}</strong></Button>
         {cashLineNotes(l).length>0 && <p className="mt-2 text-sm text-muted-foreground">{cashLineNotes(l).join(' · ')}</p>}
         {kitchenSentAt && cashSentQty(l) > 0 && cashPendingQty(l) > 0 && <p className="cash-line-pending">➕ {cashPendingQty(l)} da inviare in cucina</p>}
-        <div className="cash-line-controls"><span className="text-sm text-muted-foreground">{euro(l.price)}{l.open && l.vat !== undefined ? ` · IVA ${l.vat}%` : ''}</span>
+        <div className="cash-line-controls">{isDeliveryLine(l) ? <span className="cash-line-price"><span className="text-sm text-muted-foreground">€</span><CashKeypadField label={`Prezzo ${l.name}`} className="cash-keyfield-inline" unit="€" min={0.01} max={9999.99} value={l.price} onChange={v => setLinePrice(l, v)}/>{l.custom !== undefined && <Button variant="ghost" className="cash-price-reset" title="Torna al prezzo di listino" aria-label={`Prezzo di listino ${l.name}`} onClick={() => resetLinePrice(l)}>Listino</Button>}</span> : <span className="text-sm text-muted-foreground">{euro(l.price)}{l.open && l.vat !== undefined ? ` · IVA ${l.vat}%` : ''}</span>}
           <Button size="icon" variant="outline" aria-label={`Riduci ${l.name}`} onClick={() => update(lines.flatMap(row => row.id === l.id ? row.qty > 1 ? [{ ...row, qty: row.qty-1 }] : [] : [row]))}><Minus size={15}/></Button><span className="cash-qty">{l.qty}</span>
           <Button size="icon" variant="outline" disabled={l.qty >= 99} aria-label={`Aumenta ${l.name}`} onClick={() => update(lines.map(row => row.id === l.id ? { ...row, qty: row.qty+1 } : row))}><Plus size={15}/></Button>
           <Button size="icon" variant="ghost" title="Dissocia quantità" aria-label={`Dissocia ${l.name}`} disabled={l.qty < 2} onClick={() => update(splitCashLine(lines,l.id))}><Split size={16}/></Button>
@@ -1001,6 +1023,15 @@ const fiscalBanner = pendingFiscal ? (
        </Fragment>)}
       </CashReceiptScroll>
       <footer className="cash-total border-t">
+       {effectiveDelivery && lines.some(l => !l.adjust && !l.paid) && <div className="cash-adjust-box">
+         <span className="font-bold">Aggiustamento</span>
+         <div className="cash-adjust-sign" role="group" aria-label="Segno dell’aggiustamento">
+           <Button size="sm" variant={adjustSign < 0 ? 'default' : 'outline'} aria-pressed={adjustSign < 0} onClick={() => setAdjust(-1, adjustAmount)}>− Togli</Button>
+           <Button size="sm" variant={adjustSign > 0 ? 'default' : 'outline'} aria-pressed={adjustSign > 0} onClick={() => setAdjust(1, adjustAmount)}>+ Aggiungi</Button>
+         </div>
+         <CashKeypadField label="Importo aggiustamento" className="cash-keyfield-inline" unit="€" max={9999.99} placeholder="0,00" value={adjustAmount > 0 ? adjustAmount : null} onChange={v => setAdjust(adjustSign, v)} onClear={() => setAdjust(adjustSign, 0)}/>
+         <span className="text-sm text-muted-foreground">€</span>
+       </div>}
        {isJustEatTab && <div className="cash-justeat-pricing">
          <div className="cash-justeat-row">
            <label htmlFor="je-discount-type" className="font-bold">Sconto</label>
@@ -1100,7 +1131,7 @@ const fiscalBanner = pendingFiscal ? (
       </Button></li>)}</ul>
     </>}
   </section></div>}
- {detail && <CashProductDetail key={detail.line?.id ?? `${detail.product.id}-${detail.asMenu ? 'm' : 's'}`} product={detail.product} allProducts={allProducts} line={detail.line} ingredients={menu.ingredients} initialAsMenu={Boolean(detail.asMenu)} onClose={()=>setDetail(null)} onConfirm={line=>{if (!detail.line) { const check = canAddProductToChannel(line.productId, lines.map(l => l.productId), deliverooIds, justeatIds); if (!check.ok) { setMessage(check.reason); setDetail(null); return; } } if (deliverooIds.includes(line.productId) || justeatIds.includes(line.productId)) setDineOption('asporto'); update(detail.line ? lines.map(l=>l.id===line.id?line:l) : [...lines,line]);setDetail(null);}}/>}
+ {detail && <CashProductDetail key={detail.line?.id ?? `${detail.product.id}-${detail.asMenu ? 'm' : 's'}`} product={detail.product} allProducts={allProducts} line={detail.line} ingredients={menu.ingredients} initialAsMenu={Boolean(detail.asMenu)} onClose={()=>setDetail(null)} onConfirm={line=>{if (!detail.line) { const check = canAddProductToChannel(line.productId, lines.filter(l => !l.adjust).map(l => l.productId), deliverooIds, justeatIds); if (!check.ok) { setMessage(check.reason); setDetail(null); return; } } if (deliverooIds.includes(line.productId) || justeatIds.includes(line.productId)) setDineOption('asporto'); update(detail.line ? lines.map(l=>l.id===line.id?line:l) : [...lines,line]);setDetail(null);}}/>}
  {compose && <CashComposeDetail key={compose.line?.id ?? compose.category.id} category={compose.category} line={compose.line} ingredients={menu.ingredients} onClose={()=>setCompose(null)} onConfirm={line=>{if (!compose.line && currentTabChannel !== 'shop') { setMessage(`Non puoi aggiungere prodotti del locale in un conto ${currentTabChannel === 'justeat' ? 'Just Eat' : 'Deliveroo'}.`); setCompose(null); return; } update(compose.line ? lines.map(l=>l.id===line.id?line:l) : [...lines,line]);setCompose(null);}}/>}
   {reservationsModal.open && (
     <CashReservationsModal

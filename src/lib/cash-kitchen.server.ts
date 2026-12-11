@@ -18,7 +18,7 @@ export async function sendPendingToKitchen(
   const addition = Boolean(tab.order_id);
   const others = cashHasOtherTickets(tab.items);
   const plan = cashKitchenAddition(tab.items, () => crypto.randomUUID(), addition || others ? undefined : 1);
-  if (!plan.added.length) return null;
+  if (!plan.added.some(line => !line.adjust)) return null;
   const kitchenItems = cashLinesToOrderItems(plan.added);
   const partTotal = Math.round(cashTotal(plan.added.filter(line => !line.free)) * 100) / 100;
   const now = new Date().toISOString();

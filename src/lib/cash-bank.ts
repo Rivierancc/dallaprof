@@ -4,10 +4,10 @@ export const cleanCashMode = (value: unknown): CashMode => value === 'alongside'
 import { basePrice, canAddExtra, groupsValid, isCombo, menuName, removableOf, type ChoiceGroup } from './options';
 import { formatOrderNumber } from './order-number';
 import { cleanCashVat, openCashLine } from './cash-open-item';
-export type CashLine = { id: string; productId: string; dishId?: string; asMenu?: boolean; customCategoryId?: string; open?: boolean; vat?: number; grams?: number; perKg?: number; name: string; price: number; qty: number; note: string; extras?: string[]; removed?: string[]; picks?: Record<string,string[]>; paid?: boolean; free?: boolean; totemFixed?: boolean; totemOriginId?: string; sent?: number; kb?: number; from?: string };
+export type CashLine = { id: string; productId: string; dishId?: string; asMenu?: boolean; customCategoryId?: string; open?: boolean; vat?: number; grams?: number; perKg?: number; name: string; price: number; qty: number; note: string; extras?: string[]; removed?: string[]; picks?: Record<string,string[]>; paid?: boolean; free?: boolean; totemFixed?: boolean; totemOriginId?: string; sent?: number; kb?: number; from?: string; custom?: number; adjust?: boolean };
 export type CashInvoiceClient = { id: string; name: string; city: string };
 export type CashTab = { id: string; label: string; dine_option: string; items: CashLine[]; total: number; revision: number; updated_at: string; people: number | null; customer_number: number; discount_type?: 'none' | 'ten_for_one' | 'percent' | 'amount'; discount_value?: number; fee?: number; paid_partial?: number; source?: 'banco' | 'totem'; order_id?: string | null; kitchen_sent_at?: string | null; kitchen_order_number?: number | null; invoice_client_id?: string | null };
-export type CashProduct = { id: string; name: string; price: number; sold_out: boolean; ingredients?: string[]; description?: string; food_tags?: string[]; extras?: {name:string;price:number}[]; max_extras?: number; choice_groups?: ChoiceGroup[]; combo_items?: string[]; combo_price?: number | null; combo_name?: string; combo_alts?: string[]; combo_groups?: ChoiceGroup[]; combo_extras?: {name:string;price:number;to?: 'dish'|'side'|'drink'|undefined}[]; vat_rate?: number | null };
+export type CashProduct = { id: string; category_id?: string; name: string; price: number; sold_out: boolean; ingredients?: string[]; description?: string; food_tags?: string[]; extras?: {name:string;price:number}[]; max_extras?: number; choice_groups?: ChoiceGroup[]; combo_items?: string[]; combo_price?: number | null; combo_name?: string; combo_alts?: string[]; combo_groups?: ChoiceGroup[]; combo_extras?: {name:string;price:number;to?: 'dish'|'side'|'drink'|undefined}[]; vat_rate?: number | null };
 export type CashIngredient = { id?: string; name: string; price: number; available: boolean; kind?: 'dolce' | 'salato' };
 export type CashCustomCategory = { id: string; name: string; custom_kind: 'none' | 'dolce' | 'salato' | 'entrambi'; custom_price: number; custom_title: string; custom_excluded: string[] };
 export const cashReference = (label: string, number: number) => label.trim().slice(0,80) || `Cliente ${number}`;
@@ -46,7 +46,10 @@ export function customizeCashLine(item: CashLine, product: CashProduct, unavaila
     savedPicks[group.name] = selected;
   }
   const name = menuOn ? menuName(dish.name, product.combo_name ?? '') : product.name;
-  const out: CashLine = { ...item, name, price: cents / 100, extras, removed, picks: savedPicks, ...(menuOn ? { asMenu: true } : {}) };
+  const custom = cashPriceEditable(product) ? cashCustomPrice(item.custom) : null;
+  const out: CashLine = { ...item, name, price: custom ?? cents / 100, extras, removed, picks: savedPicks, ...(menuOn ? { asMenu: true } : {}) };
+  if (custom !== null) out.custom = custom; else delete out.custom;
+  delete out.adjust;
   if (menuOn && dish.id !== product.id) out.dishId = dish.id;
   else delete out.dishId;
   if (!menuOn) delete out.asMenu;
@@ -72,6 +75,32 @@ export const cashTotal = (items: CashLine[]) => items.reduce((sum, item) => sum 
 export const cashPaidTotal = (items: CashLine[]) => cashTotal(items.filter(item => item.paid));
 export const cashUnpaidTotal = (items: CashLine[]) => cashTotal(items.filter(item => !item.paid));
 export const unpaidLineIds = (items: CashLine[]) => items.filter(item => !item.paid).map(item => item.id);
+/* Conti Deliveroo e Just Eat: prezzo battuto a mano sul singolo piatto (`custom`) e riga «Aggiustamento» (`adjust`), in più o in meno. */
+export const ADJUST_NAME = 'Aggiustamento';
+const CASH_TYPED_MAX_CENTS = 999999;
+const typedCents = (value: unknown) => { const cents = Math.round(Number(value) * 100); return Number.isFinite(cents) ? cents : 0; };
+/** Solo i prodotti dei listini delivery accettano un prezzo battuto a mano. */
+export const cashPriceEditable = (product: Pick<CashProduct, 'category_id'>) => /^(deliveroo|justeat):/.test(product.category_id ?? '');
+export function cashCustomPrice(value: unknown): number | null {
+  if (value === undefined || value === null) return null;
+  const cents = typedCents(value);
+  if (cents < 1 || cents > CASH_TYPED_MAX_CENTS) throw new Error('Prezzo non valido: scrivi una cifra tra 0,01 € e 9.999,99 €.');
+  return cents / 100;
+}
+export function adjustCashLine(item: CashLine): CashLine {
+  const cents = typedCents(item.price);
+  if (cents === 0 || Math.abs(cents) > CASH_TYPED_MAX_CENTS) throw new Error('Aggiustamento non valido: scrivi un importo diverso da zero, fino a 9.999,99 €.');
+  return { id: item.id, productId: '', adjust: true, name: ADJUST_NAME, price: cents / 100, qty: 1, note: '', ...(item.paid ? { paid: true } : {}) };
+}
+/** L'aggiustamento esiste solo sui conti delivery, una volta sola, e non può azzerare il conto. */
+export function assertCashAdjust(items: readonly CashLine[], delivery: boolean): void {
+  const adjusts = items.filter(line => line.adjust);
+  if (!adjusts.length) return;
+  if (!delivery || !items.some(line => !line.adjust)) throw new Error('La voce «Aggiustamento» si usa solo nei conti Deliveroo e Just Eat, insieme ad almeno un prodotto.');
+  if (adjusts.filter(line => !line.paid).length > 1) throw new Error('Il conto può avere un solo aggiustamento.');
+  const unpaid = items.filter(line => !line.paid);
+  if (unpaid.length && cashTotal(unpaid) <= 0) throw new Error('L’aggiustamento non può azzerare il conto: riduci l’importo.');
+}
 export const cashMethodLabel = (method: string) => method === 'deliveroo' ? 'Deliveroo' : method === 'justeat' ? 'Just Eat' : method === 'mypos' ? 'myPOS BCC' : method === 'carta' || method === 'card' ? 'Carta' : 'Contanti';
 export const cashIsTotemTab = (tab: { source?: string; order_id?: string | null }) => tab.source === 'totem';
 export const cashIsInKitchen = (tab: { kitchen_sent_at?: string | null }) => Boolean(tab.kitchen_sent_at);
@@ -154,7 +183,7 @@ export function cashTotemTab(order: TotemOrderRow, customCategories: { id: strin
   return { id: order.id, order_id: order.id, label: `Totem ${formatOrderNumber(order.order_number)}`, dine_option: order.dine_option, items, total: Number(order.total), discount_type: inferred.discount_type, discount_value: inferred.discount_value, revision: 0, updated_at: order.created_at, people: null, customer_number: order.order_number, source: 'totem' };
 }
 export function cashLinesToOrderItems(lines: CashLine[]) {
-  return lines.map(line => {
+  return lines.filter(line => !line.adjust).map(line => {
     const pickValues = Object.values(line.picks ?? {}).flat();
     const noteList = line.note.trim() ? [`Nota: ${line.note.trim()}`] : [];
     const extras = [...new Set([...(line.extras ?? []), ...pickValues, ...noteList])];
@@ -291,6 +320,7 @@ export function priceCashLines(items: CashLine[], products: CashProduct[], unava
         return { ...origin, id: clean.id, qty: clean.qty, note: clean.note, ...(clean.paid ? { paid: true } : {}), ...(clean.free ? { free: true } : {}), totemFixed: true, ...(clean.totemOriginId ? { totemOriginId: clean.totemOriginId } : {}) };
       }
     }
+    if (clean.adjust) return adjustCashLine(clean);
     if (clean.open) return openCashLine(clean);
     if (item.customCategoryId) {
       const cat = customCategories.find(c => c.id === item.customCategoryId);

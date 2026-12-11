@@ -1,6 +1,6 @@
 import { assertMyposConfirmed } from '@/lib/cash-payment-method';
 import { createServerFn, createServerOnlyFn } from '@tanstack/react-start';
-import { cashHasOtherTickets, cashLinesToOrderItems, cashMainLines, cashMarkMainSent, cashReference, cashTotal, cleanCashMode, cashTotemTab, priceCashLines, validCashColor, type CashCustomCategory, type CashIngredient, type CashLine, type CashTab, type TotemOrderRow } from '@/lib/cash-bank';
+import { assertCashAdjust, cashHasOtherTickets, cashLinesToOrderItems, cashMainLines, cashMarkMainSent, cashReference, cashTotal, cleanCashMode, cashTotemTab, priceCashLines, validCashColor, type CashCustomCategory, type CashIngredient, type CashLine, type CashTab, type TotemOrderRow } from '@/lib/cash-bank';
 import { computeCashTotals, deliveryCatalog, type CashDiscountType, type DeliveryProduct } from '@/lib/deliveroo';
 import type { PaymentDiscountType, PaymentLineSelection, PaymentSplitMode } from '@/lib/cash-payment';
 import { cleanComboPrice, cleanExtras, cleanGroups, cleanMaxExtras } from '@/lib/options';
@@ -274,9 +274,10 @@ export const saveCashTab = createServerFn({ method: 'POST' })
    const deliveryRows: DeliveryProduct[] = (deliveryRes.data ?? []).map(r => ({ ...r, platform: r.platform === 'justeat' ? 'justeat' : 'deliveroo', price: r.price === null ? null : Number(r.price) }));
    const deliverooProducts = deliveryCatalog(deliveryRows, [], 'deliveroo').products;
    const justeatProducts = deliveryCatalog(deliveryRows, [], 'justeat').products;
-   const deliverooCount = data.items.filter(i => deliverooProducts.some(p => p.id === i.productId)).length;
-   const justeatCount = data.items.filter(i => justeatProducts.some(p => p.id === i.productId)).length;
-   if ((deliverooCount > 0 && deliverooCount !== data.items.length) || (justeatCount > 0 && justeatCount !== data.items.length)) {
+   const productItems = data.items.filter(i => !i.adjust);
+   const deliverooCount = productItems.filter(i => deliverooProducts.some(p => p.id === i.productId)).length;
+   const justeatCount = productItems.filter(i => justeatProducts.some(p => p.id === i.productId)).length;
+   if ((deliverooCount > 0 && deliverooCount !== productItems.length) || (justeatCount > 0 && justeatCount !== productItems.length)) {
      throw new Error('Non è possibile mischiare prodotti di canali diversi (locale, Deliveroo, Just Eat) nello stesso conto.');
    }
    if (deliverooCount > 0 && data.dineOption !== 'asporto') throw new Error('Gli ordini Deliveroo sono esclusivamente da asporto.');
@@ -298,6 +299,7 @@ export const saveCashTab = createServerFn({ method: 'POST' })
    const customCats: CashCustomCategory[] = (categoriesRes.data ?? []).map(c => ({ id: c.id, name: c.name, custom_kind: (c.custom_kind === 'dolce' || c.custom_kind === 'salato' || c.custom_kind === 'entrambi' ? c.custom_kind : 'none'), custom_price: Number(c.custom_price ?? 0), custom_title: String(c.custom_title ?? ''), custom_excluded: Array.isArray(c.custom_excluded) ? c.custom_excluded.map(String) : [] }));
    const preservedFixed = (existingTab?.items ?? []).filter(i => i.totemFixed);
    const items = priceCashLines(data.items, [...deliverooProducts, ...justeatProducts, ...(productsRes.data ?? []).map(p => ({ ...p, ingredients: Array.isArray(p.ingredients) ? p.ingredients.map(String) : [], food_tags: Array.isArray(p.food_tags) ? p.food_tags.map(String) : [], extras: cleanExtras(p.extras), max_extras: cleanMaxExtras(p.max_extras), choice_groups: cleanGroups(p.choice_groups), combo_items: Array.isArray(p.combo_items) ? p.combo_items.map(String) : [], combo_price: cleanComboPrice(p.combo_price), combo_name: String(p.combo_name ?? ''), combo_alts: Array.isArray(p.combo_alts) ? p.combo_alts.map(String) : [], combo_groups: cleanGroups(p.combo_groups), combo_extras: cleanExtras(p.combo_extras) }))], unavailable, library, customCats, preservedFixed);
+   assertCashAdjust(items, deliverooCount > 0 || justeatCount > 0);
    let label = String(data.label).trim().slice(0,80);
    if (data.revision > 0 && !label && existingTab) {
      label = existingTab.order_id ? `Totem ${formatOrderNumber(existingTab.customer_number)}` : cashReference('', existingTab.customer_number);

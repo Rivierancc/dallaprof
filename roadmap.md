@@ -222,3 +222,7 @@
 
 ## Scorte: ingredienti mancanti
 - [x] Toccando un ingrediente «non ancora in archivio» si sceglie subito la categoria (esistente, Altro o nuova); la categoria si apre e viene portata a schermo.
+
+## Cassa: prezzi delivery prima dello scontrino
+- [x] Prezzo di ogni piatto Deliveroo / Just Eat modificabile dal conto, con ritorno al listino.
+- [x] Voce «Aggiustamento» in più o in meno con importo da digitare, fuori dalla cucina e come SCONTO sul fiscale se in meno.
