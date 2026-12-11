@@ -6,6 +6,8 @@ import {
   invoiceAllowed,
   invoiceTotals,
   invoiceXml,
+  invoiceFileName,
+  invoiceTransmitterCode,
   rankCashOrdersForClient,
   validateInvoiceClientDraft,
   validateInvoiceReady,
@@ -102,6 +104,18 @@ describe("Riviera Fattura", () => {
     expect(validItalianVat("01234567890")).toBe(false);
     expect(validItalianTaxCode("RSSMRA80A01H501U")).toBe(true);
     expect(validItalianTaxCode("RSSMRA80A01H501A")).toBe(false);
+  });
+  it("usa il codice fiscale del trasmittente nell’XML e nel nome file, conservando la Partita IVA del cedente", () => {
+    const seller = { ...payload.seller, taxCode: "RSSMRA80A01H501U" };
+    const xml = invoiceXml({ ...payload, seller });
+    expect(invoiceTransmitterCode({ ...seller, taxCode: " rssmra80a01h501u " })).toBe("RSSMRA80A01H501U");
+    expect(xml).toContain("<IdTrasmittente><IdPaese>IT</IdPaese><IdCodice>RSSMRA80A01H501U</IdCodice></IdTrasmittente>");
+    expect(xml).toContain("<CedentePrestatore><DatiAnagrafici><IdFiscaleIVA><IdPaese>IT</IdPaese><IdCodice>01234567897</IdCodice></IdFiscaleIVA>");
+    expect(invoiceFileName({ year: 2026, number: 3, payload: { ...payload, seller } })).toBe("ITRSSMRA80A01H501U_3KLMR.xml");
+  });
+  it("mantiene la Partita IVA come trasmittente quando non è indicato un codice fiscale", () => {
+    expect(invoiceXml(payload)).toContain("<IdTrasmittente><IdPaese>IT</IdPaese><IdCodice>01234567897</IdCodice></IdTrasmittente>");
+    expect(invoiceFileName({ year: 2026, number: 3, payload })).toBe("IT01234567897_3KLMR.xml");
   });
   it("non prepara un XML senza intestazione o righe complete", () => {
     expect(() => validateInvoiceReady({ ...payload, seller: EMPTY_SELLER })).toThrow();

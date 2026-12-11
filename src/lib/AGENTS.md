@@ -20,3 +20,5 @@
 - A Cassa card payment on the Solo is started, polled and cancelled only through sumup-cash.functions (staff cash access, never the owner password) and its outcome is decided only by soloStep (sumup-reader.ts): a SUCCESSFUL transaction is always recorded, even after cancel, and a cancellation counts only on a failed transaction or a reader idle on consecutive reads; why: terminate has no confirmation, so the till must never drop a charged card nor record an unpaid one.
 
 - The mypos cash method stays distinct in payments, linked orders, revenue and void totals; payCashTab requires an explicit staff confirmation and fiscalMethodFor maps it to electronic payment without drawer opening, because myPOS has no automatic outcome integration.
+
+- Invoice XML and filenames use invoiceTransmitterCode (seller tax code, VAT fallback); the seller VAT identity is unchanged, because the transmitter fiscal identity must be consistent across both outputs.

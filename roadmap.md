@@ -189,3 +189,7 @@
 
 ## Riviera Fattura: guida all'invio
 - [x] Guida in 4 passi (scarica, apri il sito, Trasmissione, trascina e invia) al posto della nuvoletta; manuale aggiornato; prove automatiche superate. Aspetto a schermo non verificato: l'unica fattura preparata è di Dalla Prof e richiede il PIN del locale.
+
+## Correzione trasmittente fattura
+- [ ] XML e nome file con codice fiscale del trasmittente, test e manuale.
+- [ ] Correggere solo il trasmittente della RF-3/2026 scartata, senza cambiare numero, data o importi, e verificare il risultato.
