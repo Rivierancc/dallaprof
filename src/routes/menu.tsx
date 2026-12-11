@@ -100,7 +100,7 @@ function MenuEditor() {
   const [view, setView] = useState<View>("inline");
   const [jump, setJump] = useState(0);
   const [foldOpen, setFoldOpen] = useState(false);
-  const [deliveryOpen, setDeliveryOpen] = useState(false);
+  const [deliveryOpen, setDeliveryOpen] = useState<"deliveroo" | "justeat" | null>(null);
   const [panel, setPanel] = useState<"offers" | "salato" | "dolce" | null>(null);
   const { index: textScale, change: changeTextScale } = useTextScale();
 
@@ -469,7 +469,7 @@ function MenuEditor() {
     },
   };
 
-  if (deliveryOpen) return <DeliverooEditor onClose={() => setDeliveryOpen(false)}/>;
+  if (deliveryOpen) return <DeliverooEditor initialPlatform={deliveryOpen} onClose={() => setDeliveryOpen(null)}/>;
 
   return (
     <main className="menu-page min-h-screen p-4 md:p-6 pb-12">
@@ -486,7 +486,6 @@ function MenuEditor() {
         <div className="flex flex-wrap items-center gap-2">
           <CashReturnLinks />
         <MenuSettingsMenu>
-          <StaffChip onClick={() => setDeliveryOpen(true)}>🛍️ Listino Deliveroo</StaffChip>
           <div className="grid gap-2 border-b border-border pb-2">
             <Link to="/cerca-piatti" className={staffChipClass}>🔍 Cerca piatti</Link>
             <Link to="/admin" className={staffChipClass}>⚙️ Admin</Link>
@@ -544,6 +543,12 @@ function MenuEditor() {
               <span className="text-3xl">{icon}</span>
               <span className="text-xl font-bold">{label}</span>
               <span className="rounded-full bg-muted px-3 py-1 text-base font-semibold">{n}</span>
+            </button>
+          ))}
+          {([['deliveroo', 'Menu Deliveroo'], ['justeat', 'Menu Just Eat']] as const).map(([platform, label]) => (
+            <button key={platform} onClick={() => setDeliveryOpen(platform)} className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 rounded-xl border bg-card p-4 text-left shadow-sm">
+              <span aria-hidden="true" className="text-3xl">🛍️</span>
+              <span className="text-xl font-bold">{label}</span>
             </button>
           ))}
         </div>

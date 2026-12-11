@@ -249,3 +249,6 @@
 
 ## Categorie compatte con foto
 - [x] Quattro categorie quadrate per fila verificate a 817 e 1280 px (due a 390 px); apertura mantenuta. Foto verificate con dati temporanei nel browser demo, senza modificare categorie reali.
+
+## Listini delivery in Gestione menu
+- [x] Accessi diretti Menu Deliveroo e Menu Just Eat; apertura, ritorno e palette chiara verificati a 1280 e 817 px. Tessere quadrate e modifica/annullo provati con dati temporanei nel browser, senza salvataggi reali.

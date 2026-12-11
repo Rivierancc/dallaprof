@@ -19,3 +19,5 @@
 - FiscalDrawerSwitch is shared by both fiscal settings panels and persists drawerAuto in the existing device/venue printer config; legacy omission means enabled, because disabling the drawer must never disable fiscal emission or manual opening.
 
 - Menu editing uses the scoped menu-page palette and square category and product grids; category tiles retain their saved image and use four columns from tablet width (two on phones); selected categories span the grid; expanded product forms span the grid, because staff must keep all editing controls without cramped cards.
+
+- Delivery catalog editing opens from separate Menu launcher tiles with an explicit initialPlatform and uses the shared menu-page palette; collapsed products are square and editing spans the grid, because platform selection must be direct without duplicating save logic.
