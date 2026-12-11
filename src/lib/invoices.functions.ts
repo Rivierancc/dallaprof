@@ -9,7 +9,7 @@ import {
   partySchema,
   sellerSchema,
   validateInvoiceClientDraft,
-  validateInvoiceParty,
+  validateInvoiceProfile,
   type InvoiceCashOrder,
   type InvoiceDocument,
 } from "@/lib/invoices";
@@ -68,7 +68,7 @@ export const saveInvoiceProfile = createServerFn({ method: "POST" })
   .inputValidator((v: unknown) => sellerSchema.parse(v))
   .handler(async ({ data }) => {
     const { db } = await (await import("@/lib/invoices.server")).invoiceDb();
-    validateInvoiceParty(data, true);
+    validateInvoiceProfile(data);
     const { error } = await db.from("license").update({ invoice_profile: data });
     if (error) throw new Error("Dati fiscali non salvati.");
     return { ok: true };
@@ -182,6 +182,8 @@ export const saveInvoice = createServerFn({ method: "POST" })
           "Documento aggiornato da un’altra postazione: riaprilo",
           "Documento già preparato: non modificabile",
           "Fatturazione non abilitata",
+          "Controlla e salva il primo numero della serie RF nei Dati fiscali prima di preparare la fattura",
+          "Numerazione annuale esaurita",
         ].includes(error.message)
           ? error.message
           : "Fattura non salvata. Riapri il documento e riprova.",

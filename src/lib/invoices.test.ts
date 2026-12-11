@@ -11,12 +11,14 @@ import {
   rankCashOrdersForClient,
   validateInvoiceClientDraft,
   validateInvoiceReady,
+  validateInvoiceProfile,
   validItalianTaxCode,
   validItalianVat,
   FISCAL_REGIMES,
   VAT_COMPARTMENTS,
   EMPTY_PARTY,
   EMPTY_SELLER,
+  sellerSchema,
   type InvoiceCashOrder,
   type InvoicePayload,
 } from "./invoices";
@@ -42,6 +44,17 @@ const payload: InvoicePayload = {
   payment: "unpaid",
 };
 describe("Riviera Fattura", () => {
+  it("lascia vuota la numerazione delle nuove casse finché il personale non la imposta", () => {
+    expect(EMPTY_SELLER.startNumber).toBeNull();
+    const { startNumber: _initial, ...unconfigured } = EMPTY_SELLER;
+    expect(sellerSchema.parse(unconfigured).startNumber).toBeNull();
+    expect(sellerSchema.parse({ ...EMPTY_SELLER, startNumber: 3 }).startNumber).toBe(3);
+    expect(sellerSchema.safeParse({ ...EMPTY_SELLER, startNumber: 0 }).success).toBe(false);
+  });
+  it("impedisce di salvare una nuova configurazione senza il controllo del numero iniziale", () => {
+    expect(() => validateInvoiceProfile({ ...payload.seller, startNumber: null })).toThrow("Controlla e inserisci il primo numero");
+    expect(() => validateInvoiceProfile({ ...payload.seller, startNumber: 1 })).not.toThrow();
+  });
   it("resta spenta quando il fornitore non ha abilitato la funzione", () => {
     expect(cleanInvoiceMode(undefined)).toBe("off");
     expect(cleanPublicLicense({}).invoice_mode).toBe("off");

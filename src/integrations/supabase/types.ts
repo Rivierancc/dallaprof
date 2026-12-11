@@ -583,6 +583,7 @@ export type Database = {
           id: number
           invoice_mode: string
           invoice_profile: NonNullable<Json>
+          invoice_start_year: number | null
           master_hash: string | null
           max_tablets: number | null
           mode: string
@@ -618,6 +619,7 @@ export type Database = {
           id?: number
           invoice_mode?: string
           invoice_profile?: NonNullable<Json>
+          invoice_start_year?: number | null
           master_hash?: string | null
           max_tablets?: number | null
           mode?: string
@@ -652,6 +654,7 @@ export type Database = {
           id?: number
           invoice_mode?: string
           invoice_profile?: NonNullable<Json>
+          invoice_start_year?: number | null
           master_hash?: string | null
           max_tablets?: number | null
           mode?: string
@@ -1590,6 +1593,15 @@ export type Database = {
           p_z_closes?: number
         }
         Returns: undefined
+      }
+      invoice_next_number: {
+        Args: {
+          initial_number: number
+          initial_year: number
+          last_number: number
+          target_year: number
+        }
+        Returns: number
       }
       license_allows_orders: {
         Args: Record<PropertyKey, never>

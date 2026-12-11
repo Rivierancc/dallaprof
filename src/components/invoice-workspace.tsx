@@ -24,6 +24,7 @@ import { StaffChip } from "@/components/staff-nav";
 import { CashReturnLinks } from "@/components/cash-return-links";
 import { InvoiceCashPicker } from "@/components/invoice-cash-picker";
 import { InvoiceSdiHelp } from "@/components/invoice-sdi-help";
+import { CashKeypadField } from "@/components/cash-keypad";
 import { useTextScale, TextScaleToggle } from "@/components/text-scale";
 import {
   cashInvoiceSeed,
@@ -682,19 +683,27 @@ export function InvoiceWorkspace({ name, cashLink }: { name: string; cashLink: b
               </label>
               <label className="grid gap-1 text-sm font-semibold">
                 Primo numero della serie RF
-                <input
-                  aria-label="Primo numero fattura"
+                <CashKeypadField
+                  label="Primo numero fattura"
                   className={field}
-                  type="number"
+                  decimals={false}
                   min={1}
                   max={999999}
                   value={selectedProfile.startNumber}
-                  onChange={(e) =>
-                    setProfile({ ...selectedProfile, startNumber: Number(e.target.value) })
+                  placeholder="Da controllare e compilare"
+                  onChange={(value) =>
+                    setProfile({ ...selectedProfile, startNumber: value })
                   }
+                  onClear={() => setProfile({ ...selectedProfile, startNumber: null })}
                 />
               </label>
             </div>
+            <p className="mt-4 text-sm text-muted-foreground">
+              Per una nuova cassa controlla il numero successivo all’ultima fattura già emessa
+              quest’anno, oppure inserisci 1 se non ne hai emesse. Salva i Dati fiscali prima
+              di preparare la prima fattura. Questo numero vale solo per l’anno iniziale:
+              dal 1° gennaio degli anni successivi la serie RF riparte automaticamente da 1.
+            </p>
             <p className="mt-4 text-sm text-muted-foreground">
               Supporta tutti i regimi fiscali italiani (ordinario, forfettario, minimi, regimi
               speciali) e tutti i comparti IVA (4%, 5%, 10%, 22% e 0% con nature N1–N7). Serie

@@ -191,5 +191,9 @@
 - [x] Guida in 4 passi (scarica, apri il sito, Trasmissione, trascina e invia) al posto della nuvoletta; manuale aggiornato; prove automatiche superate. Aspetto a schermo non verificato: l'unica fattura preparata è di Dalla Prof e richiede il PIN del locale.
 
 ## Correzione trasmittente fattura
-- [ ] XML e nome file con codice fiscale del trasmittente, test e manuale.
-- [ ] Correggere solo il trasmittente della RF-3/2026 scartata, senza cambiare numero, data o importi, e verificare il risultato.
+- [x] XML e nome file con codice fiscale del trasmittente, test e manuale; prove superate.
+- [x] Trasmittente corretto della RF-3/2026 scartata verificato sul documento salvato; numero RF-3/2026 e data 11/12/2026 conservati.
+
+## Numerazione annuale Riviera Fattura
+- [x] Ripartenza da 1 negli anni successivi; nuove casse senza numero iniziale e blocco prima della prima fattura. Dalla Prof conserva anno iniziale 2026 e numero 3; gli altri locali restano non configurati.
+- [x] 12 controlli SQL sulla funzione effettiva e 21 prove su fatture e guida superati; manuale aggiornato, build OK. Campo con tastierino non verificato sul tablet fisico.

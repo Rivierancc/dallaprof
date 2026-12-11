@@ -107,10 +107,10 @@ export function vatNatureReference(natura: InvoiceVatNatura, regime: FiscalRegim
 }
 export const sellerSchema = partySchema.extend({
   regime: z.enum(FISCAL_REGIME_CODES),
-  startNumber: z.number().int().min(1).max(999999),
+  startNumber: z.number().int().min(1).max(999999).nullable().default(null),
 });
 export type InvoiceSeller = z.infer<typeof sellerSchema>;
-export const EMPTY_SELLER: InvoiceSeller = { ...EMPTY_PARTY, regime: "RF01", startNumber: 1 };
+export const EMPTY_SELLER: InvoiceSeller = { ...EMPTY_PARTY, regime: "RF01", startNumber: null };
 export const lineSchema = z.object({
   description: text(1000),
   qty: z
@@ -239,6 +239,11 @@ export function validateInvoiceClientDraft(p: InvoiceParty) {
 }
 export const clientTaxKey = (p: Pick<InvoiceParty, "vat" | "taxCode">, fallbackId: string) =>
   p.vat.trim() || p.taxCode.trim().toUpperCase() || `id:${fallbackId}`;
+export function validateInvoiceProfile(profile: InvoiceSeller) {
+  validateInvoiceParty(profile, true);
+  if (profile.startNumber === null)
+    throw new Error("Controlla e inserisci il primo numero della serie RF prima di salvare i Dati fiscali.");
+}
 export function validateInvoiceReady(raw: unknown): InvoicePayload {
   const parsed = payloadSchema.safeParse(raw);
   if (!parsed.success)

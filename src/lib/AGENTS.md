@@ -22,3 +22,4 @@
 - The mypos cash method stays distinct in payments, linked orders, revenue and void totals; payCashTab requires an explicit staff confirmation and fiscalMethodFor maps it to electronic payment without drawer opening, because myPOS has no automatic outcome integration.
 
 - Invoice XML and filenames use invoiceTransmitterCode (seller tax code, VAT fallback); the seller VAT identity is unchanged, because the transmitter fiscal identity must be consistent across both outputs.
+- Invoice numbering uses invoice_next_number under the license lock: invoice_start_year is set once by a license trigger, startNumber applies only to that year, and later years start at 1; new profiles default to null and preparation requires saved configuration, because a previous starting number must never carry into January.
