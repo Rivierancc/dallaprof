@@ -286,8 +286,8 @@ html:has(.presentation-page) { font-size: 16px; }
 /* Cassa: normal touch dimensions, isolated from kiosk and staff zoom. */
 html:has(.cash-bank) { font-size: 16px; }
 /* Scorte: stessa veste chiara della Cassa, ma il testo segue l'ingrandimento scelto dal personale. */
-html:has(.stock-page) { font-size: calc(16px * var(--text-scale, 1)); }
-.cash-bank {
+html:has(.stock-page), html:has(.menu-page) { font-size: calc(16px * var(--text-scale, 1)); }
+.cash-bank, .menu-page {
  --background: #e1e5e7; --foreground: #252c30;
  --card: #ffffff; --card-foreground: #252c30;
  --popover: #ffffff; --popover-foreground: #252c30;

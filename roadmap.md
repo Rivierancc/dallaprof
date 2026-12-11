@@ -234,3 +234,6 @@
 - [x] Scelta della categoria senza preselezione; destinazione «Articoli da Cassa» quando non specificata, coperta da test.
 - [x] Yogurt spostato in «Yogurt soft - crema caffè e Beshake»; cambio categoria senza duplicare verificato a schermo nel demo.
 - [x] Istruzioni aggiornate; 19 test passati. Scelta e spostamento provati a schermo; creazione completa non provata nel demo per limite articoli, nessun incasso o scontrino creato.
+
+## Gestione menu chiara
+- [x] Veste chiara delle Scorte applicata a Gestione menu; apertura di Categorie e piatti verificata su computer 1280×1800 e tablet 817×745, con testi scuri e schede chiare, senza modificare i dati.

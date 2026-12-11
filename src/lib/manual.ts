@@ -5,7 +5,7 @@ export type ManualMode = "fast_food" | "restaurant" | "both";
 export type ManualEntry = { only?: "fast_food" | "restaurant"; title: string; where: string; steps: string[]; tips?: string[] };
 export type ManualSection = { only?: "fast_food" | "restaurant"; id: string; title: string; entries: ManualEntry[] };
 
-export const MANUAL_UPDATED = "11 dicembre 2026 (Articoli dalla Cassa: scelta categoria e spostamento)"
+export const MANUAL_UPDATED = "11 dicembre 2026 (Gestione menu: veste chiara come Scorte)"
 // 16/11: bandierine e icone del totem disegnate, visibili anche su Windows 7.
 
 export const MANUAL: ManualSection[] = [
@@ -116,6 +116,7 @@ export const MANUAL: ManualSection[] = [
     { title: "Tabellone", where: "/display (pubblico)", steps: ["Mostra i numeri «In preparazione» e «Pronto» e gli avvisi parziali, senza il pulsante Totem.", "La suoneria prova ad attivarsi automaticamente all’apertura; suona quando un ordine diventa pronto o parzialmente pronto.", "Gli auguri della ricorrenza sono a destra in una fascia separata sopra il tabellone, senza coprire «Pronto»."], tips: ["Se il browser blocca l’audio automatico, basta un primo tocco sul display o sulla piccola icona audio in basso a sinistra. Controlla anche che il volume del dispositivo sia alto. Le suonerie scelte in Admin restano invariate."] },
   ]},
   { id: "menu", title: "📋 Gestione menu", entries: [
+    { title: "Schermata chiara", where: "Gestione menu → Categorie e piatti", steps: ["La pagina usa lo stesso sfondo chiaro delle Scorte, con schede bianche e testi scuri.", "La grandezza del testo resta regolabile da Impostazioni; categorie, prezzi e comandi non cambiano."] },
     { title: "Foto di piatti e categorie", where: "Gestione menu → riquadro Foto", steps: ["Tocca il riquadro per scegliere una foto: si apre una finestra dove la sposti col dito e la ingrandisci con la barra, poi «✓ Fatto».", "La «✕» rossa sull'angolo della foto la toglie (chiede conferma)."] },
     { title: "Comprimere i piatti già compilati", where: "Gestione menu → piatti di una categoria", steps: ["«▲ Comprimi» su un piatto lo riduce a una riga con foto, nome e prezzo.", "«▼ Apri» (o un tocco sul nome) lo riapre.", "«▲ Comprimi tutti i piatti» in alto chiude o riapre tutta la categoria."] },
     { title: "Traduzione automatica delle descrizioni", where: "Gestione menu → ⚙️ Impostazioni → 🌍 Traduci menu con IA (oppure scheda del piatto)", steps: ["Scrivi la descrizione in italiano: quando la salvi, le lingue ancora vuote (inglese, francese, spagnolo, tedesco, arabo) si traducono da sole in pochi secondi.", "«🔄 Ritraduci con IA» sul piatto rifà tutte le traduzioni da capo (chiede conferma se ce ne sono già).", "«🌍 Traduci menu con IA» dentro ⚙️ Impostazioni traduce tutti i piatti: se alcuni hanno già traduzioni scegli «Traduci solo le lingue vuote» o «Sostituisci tutto»."], tips: ["Le traduzioni restano modificabili a mano e, una volta salvate, il totem non usa più internet per mostrarle."] },

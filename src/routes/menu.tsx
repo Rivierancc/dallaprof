@@ -472,12 +472,12 @@ function MenuEditor() {
   if (deliveryOpen) return <DeliverooEditor onClose={() => setDeliveryOpen(false)}/>;
 
   return (
-    <main className="min-h-screen p-6 pb-[50vh]">
+    <main className="menu-page min-h-screen p-6 pb-[50vh]">
       <header className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div className="flex items-center gap-4">
           <StaffFullscreenButton />
           <div>
-            <h1 className="font-display text-7xl text-accent">Gestione menu</h1>
+            <h1 className="font-display text-7xl text-primary">Gestione menu</h1>
             <p className="mt-1 text-2xl text-muted-foreground">
               Le modifiche si vedono subito sul totem e in cucina.
             </p>
