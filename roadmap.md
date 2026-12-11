@@ -183,3 +183,6 @@
 
 # Tastiera stile smartphone
 - [x] Maiuscola iniziale disattivabile, ritorno al minuscolo, doppio tocco per bloccare; 18 prove superate, verifica nella Cassa su computer e tablet senza salvataggi, manuale aggiornato.
+
+## Tastiera: sensibilità al tocco
+- [x] Tocco immediato senza doppie lettere, riscontro visivo e cancellazione continua: 27 prove superate; Cassa verificata su computer e tablet 817×745, con tocco simulato e micro-spostamento, senza salvare. Build OK; sensibilità sul tablet fisico da provare dopo pubblicazione.

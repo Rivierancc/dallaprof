@@ -13,3 +13,5 @@
 - myPOS in CashPaymentScreen freezes the quoted payload in a Radix dialog and uses CashDeleteSlide purpose=confirm; only a full slide sends myposConfirmed, never the selection tap, because the bank outcome is declared by staff rather than verified automatically.
 
 - CashTextDialog owns off/once/locked Shift state and renders matching key labels; textSentenceStart supplies only sentence boundaries, with insertion auto disabled so manual lowercase always wins. Double-tap locks Shift; why: staff typing must behave like a smartphone, not force title case.
+
+- CashTextDialog keys use CashTextKey for pointer-down entry with click deduplication and keyboard fallback; only Backspace repeats, stopping on release, cancellation, lost capture, blur and unmount, because fast touch entry must not duplicate letters or keep deleting.
