@@ -80,6 +80,8 @@ export type MenuIngredient = {
   position: number;
   allergens: string[];
   frozen: boolean;
+  /** Voce solo di magazzino (bibite, cialde…): mai offerta nei «Crea il tuo». */
+  stock_only: boolean;
   stock_mode: StockMode;
   /** Pezzi, oppure grammi quando la voce è contata a peso. */
   stock_qty: number;
@@ -162,12 +164,12 @@ export const getMenu = createServerFn({ method: "GET" }).handler(async (): Promi
       .order("position", { ascending: true }),
     isStaff
       ? db.from("menu_ingredients")
-          .select("id, name, name_en, name_fr, name_es, name_de, name_ar, kind, grp, price, available, position, allergens, frozen, stock_mode, stock_qty, stock_min, stock_state, stock_pack_grams, stock_extra_qty")
+          .select("id, name, name_en, name_fr, name_es, name_de, name_ar, kind, grp, price, available, position, allergens, frozen, stock_only, stock_mode, stock_qty, stock_min, stock_state, stock_pack_grams, stock_extra_qty")
           .order("kind", { ascending: true })
           .order("position", { ascending: true })
           .order("name", { ascending: true })
       : db.from("menu_ingredients")
-          .select("id, name, name_en, name_fr, name_es, name_de, name_ar, kind, grp, price, available, position, allergens, frozen")
+          .select("id, name, name_en, name_fr, name_es, name_de, name_ar, kind, grp, price, available, position, allergens, frozen, stock_only")
           .order("kind", { ascending: true })
           .order("position", { ascending: true })
           .order("name", { ascending: true }),
@@ -217,6 +219,7 @@ export const getMenu = createServerFn({ method: "GET" }).handler(async (): Promi
         position: Number(r["position"]) || 0,
         allergens: cleanAllergens(r["allergens"]),
         frozen: !!r["frozen"],
+        stock_only: !!r["stock_only"],
         stock_mode: isStaff ? stockMode(r["stock_mode"]) : "vista",
         stock_qty: isStaff ? Number(r["stock_qty"]) || 0 : 0,
         stock_pack_grams: isStaff ? Number(r["stock_pack_grams"]) || 0 : 0,
@@ -705,7 +708,7 @@ export const createKioskOrder = createServerFn({ method: "POST" })
     const [{ data: prods }, { data: cats }, { data: ings }, { data: bannerRow }] = await Promise.all([
       db.from("menu_products").select("id, name, price, sold_out, extras, choice_groups, combo_items, combo_price, combo_name, combo_alts, combo_groups, combo_extras, suggest").eq("active", true),
       db.from("menu_categories").select("id, name, custom_kind, custom_price, custom_title, custom_excluded").eq("active", true),
-      db.from("menu_ingredients").select("id, name, kind, price, available"),
+      db.from("menu_ingredients").select("id, name, kind, price, available, stock_only"),
       db.from("kiosk_banner").select("loyalty").maybeSingle(),
     ]);
 
@@ -747,7 +750,7 @@ export const createKioskOrder = createServerFn({ method: "POST" })
       rawItems: data.items,
       products: (prods ?? []).map((p) => ({ ...p, price: Number(p.price) || 0 })),
       categories: (cats ?? []).map((c) => ({ ...c, custom_price: Number(c.custom_price) || 0 })),
-      ingredients: (ings ?? []).map((g) => ({ ...g, price: Number(g.price) || 0 })),
+      ingredients: (ings ?? []).filter((g) => !g.stock_only).map((g) => ({ ...g, price: Number(g.price) || 0 })),
       loyalty,
       member: memberPricing,
     });
@@ -861,16 +864,29 @@ export const setProductStockUse = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     await staffOnly();
     const db = await admin();
-    const [{ data: product }, { data: ingredient }] = await Promise.all([
+    const [{ data: product }, { data: delivery }, { data: ingredient }] = await Promise.all([
       db.from("menu_products").select("id, stock_use").eq("id", data.productId).maybeSingle(),
+      db.from("cash_delivery_products").select("id, stock_use").eq("id", data.productId).maybeSingle(),
       db.from("menu_ingredients").select("id").eq("id", data.ingredientId).maybeSingle(),
     ]);
-    if (!product || !ingredient) throw new Error("Piatto o voce di scorta non trovati");
-    const stock_use = stockUseWith(cleanStockUse(product.stock_use), data.ingredientId, data.qty);
-    const { error } = await db.from("menu_products").update({ stock_use: stock_use as never }).eq("id", data.productId);
+    // Il piatto può essere del locale oppure di un listino Deliveroo / Just Eat: la regola resta sul suo prodotto.
+    const target = product ?? delivery;
+    if (!target || !ingredient) throw new Error("Piatto o voce di scorta non trovati");
+    const stock_use = stockUseWith(cleanStockUse(target.stock_use), data.ingredientId, data.qty);
+    const { error } = await db.from(product ? "menu_products" : "cash_delivery_products").update({ stock_use: stock_use as never }).eq("id", data.productId);
     if (error) throw new Error(error.message);
     return { ok: true as const };
   });
+
+export type DeliveryStockDish = { id: string; name: string; platform: "deliveroo" | "justeat"; stock_use: StockUse[] };
+// Prodotti attivi dei listini Deliveroo e Just Eat con il loro consumo di scorte (pagina Scorte). Solo personale.
+export const deliveryStockDishes = createServerFn({ method: "GET" }).handler(async (): Promise<DeliveryStockDish[]> => {
+  await staffOnly();
+  const db = await admin();
+  const { data, error } = await db.from("cash_delivery_products").select("id, name, platform, stock_use").eq("active", true).order("position").limit(1000);
+  if (error) throw new Error("Listini delle consegne non disponibili");
+  return (data ?? []).map((r) => ({ id: r.id, name: r.name, platform: r.platform === "justeat" ? "justeat" : "deliveroo", stock_use: cleanStockUse(r.stock_use) }));
+});
 
 export const deleteIngredient = createServerFn({ method: "POST" })
   .inputValidator((d: { id: string }) => ({ id: String(d.id) }))

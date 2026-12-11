@@ -48,3 +48,6 @@ export const stockUseWith = (list: StockUse[], ingredient: string, qty: number):
   cleanStockUse([...list.filter((u) => u.ingredient !== ingredient), { ingredient, qty }]);
 
 export const stockUseQty = (list: StockUse[], ingredient: string) => list.find((u) => u.ingredient === ingredient)?.qty ?? 0;
+
+/** Nome di un prodotto delle consegne nel cassetto di una voce: si distingue dal piatto del locale dalla piattaforma. */
+export const deliveryDishName = (name: string, platform: "deliveroo" | "justeat") => `${name} · ${platform === "justeat" ? "Just Eat" : "Deliveroo"}`;

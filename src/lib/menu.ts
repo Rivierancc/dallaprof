@@ -99,6 +99,8 @@ export type Ingredient = {
   position: number;
   allergens: string[];
   frozen: boolean;
+  /** Voce solo di magazzino (bibite, cialde…): contata in Scorte, mai offerta nei «Crea il tuo». */
+  stock_only?: boolean;
 };
 
 // Nome dell'ingrediente nella lingua scelta (sempre italiano se manca la traduzione).
@@ -111,9 +113,9 @@ export const ingredientLabel = (name: string, list: Ingredient[], language: "IT"
 // Un ingrediente dell'archivio segnato "non disponibile" sparisce dal totem.
 export const ingredientOff = (name: string, list: Ingredient[]) =>
   list.some((x) => x.name.toLowerCase() === name.toLowerCase() && !x.available);
-// Ingredienti offerti nel «Crea il tuo» di una categoria: spento = nessuno; gli esclusi della categoria non compaiono.
+// Ingredienti offerti nel «Crea il tuo» di una categoria: spento = nessuno; gli esclusi della categoria e le voci solo di magazzino non compaiono.
 export const customIngredients = (kind: Category["custom_kind"], list: Ingredient[], excluded: string[] = []) =>
-  kind === "none" ? [] : list.filter((g) => g.available && !excluded.includes(g.id) && (kind === "entrambi" || g.kind === kind));
+  kind === "none" ? [] : list.filter((g) => g.available && !g.stock_only && !excluded.includes(g.id) && (kind === "entrambi" || g.kind === kind));
 
 export const euro = (n: number) => `€ ${n.toFixed(2).replace(".", ",")}`;
 

@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { kitchenStatus } from "@/lib/kitchen.functions";
 import { PinPad } from "@/components/pin-pad";
@@ -8,8 +8,8 @@ import { staffChipClass } from "@/components/staff-nav";
 import { CashReturnLinks } from "@/components/cash-return-links";
 import { venuePageTitle } from "@/lib/page-title";
 import { menuQueryOptions } from "@/lib/menu";
-import { deleteIngredientSafe, saveIngredient, saveIngredientInfo, setProductStockUse, type MenuIngredient, type MenuProduct } from "@/lib/menu.functions";
-import { STOCK_USE_MAX, gramsLabel, gramsToKg, kgToGrams, packLoad, packsLeft, stockLow, stockUseQty } from "@/lib/stock-use";
+import { deleteIngredientSafe, deliveryStockDishes, saveIngredient, saveIngredientInfo, setProductStockUse, type MenuIngredient, type MenuProduct } from "@/lib/menu.functions";
+import { STOCK_USE_MAX, deliveryDishName, gramsLabel, gramsToKg, kgToGrams, packLoad, packsLeft, stockLow, stockUseQty } from "@/lib/stock-use";
 import { bannerQueryOptions } from "@/components/display-banner";
 import { ALLERGENS, dishNames, infoFlags, searchKey } from "@/lib/allergens";
 
@@ -22,6 +22,8 @@ export const Route = createFileRoute("/scorte")({
   ] }),
   component: ScorteGate,
 });
+
+const deliveryStockQueryOptions = queryOptions({ queryKey: ["delivery-stock"], queryFn: () => deliveryStockDishes(), staleTime: 15_000 });
 
 function ScorteGate() {
   if (!Route.useLoaderData().unlocked) return <PinPad title="Scorte" />;
@@ -36,11 +38,12 @@ const usedNames = (p: MenuProduct) => [...p.ingredients, ...p.extras.map((e) => 
 function Scorte() {
   const { data: menu } = useQuery(menuQueryOptions);
   const { data: banner } = useQuery(bannerQueryOptions);
+  const { data: delivery } = useQuery(deliveryStockQueryOptions);
   const qc = useQueryClient();
   const [q, setQ] = useState("");
   const [only, setOnly] = useState<string | null>(null);
   const [onlyLow, setOnlyLow] = useState(false);
-  const refresh = () => qc.invalidateQueries({ queryKey: ["menu"] });
+  const refresh = () => Promise.all([qc.invalidateQueries({ queryKey: ["menu"] }), qc.invalidateQueries({ queryKey: ["delivery-stock"] })]);
   const lib = (menu?.ingredients ?? []) as MenuIngredient[];
   const products = (menu?.products ?? []) as MenuProduct[];
   const usedIn = useMemo(() => {
@@ -55,6 +58,8 @@ function Scorte() {
     for (const p of products) for (const n of p.ingredients) if (!have.has(n.toLowerCase()) && !dishNames.has(n.toLowerCase())) out.set(n.toLowerCase(), n);
     return [...out.values()].sort((a, b) => a.localeCompare(b));
   }, [lib, products]);
+  // Piatti collegabili a una voce: quelli del locale e quelli dei listini Deliveroo e Just Eat.
+  const choices = useMemo(() => [...products.map((p) => ({ id: p.id, name: p.name })), ...(delivery ?? []).map((d) => ({ id: d.id, name: deliveryDishName(d.name, d.platform) }))], [products, delivery]);
   const flags = infoFlags(banner);
   if (!menu) return <main className="p-8 text-2xl">Caricamento…</main>;
 
@@ -67,7 +72,10 @@ function Scorte() {
   const groups = [...new Set(list.map((g) => g.group || "Altro"))].sort((a, b) => a.localeCompare(b));
   const dishesOf = (g: MenuIngredient): Dish[] => {
     const name = g.name.toLowerCase();
-    return products.filter((p) => stockUseQty(p.stock_use ?? [], g.id) > 0 || recipeNames(p, lib).includes(name)).map((p) => ({ id: p.id, name: p.name, qty: stockUseQty(p.stock_use ?? [], g.id) }));
+    return [
+      ...products.filter((p) => stockUseQty(p.stock_use ?? [], g.id) > 0 || recipeNames(p, lib).includes(name)).map((p) => ({ id: p.id, name: p.name, qty: stockUseQty(p.stock_use ?? [], g.id) })),
+      ...(delivery ?? []).filter((d) => stockUseQty(d.stock_use, g.id) > 0).map((d) => ({ id: d.id, name: deliveryDishName(d.name, d.platform), qty: stockUseQty(d.stock_use, g.id) })),
+    ];
   };
   const setUse = async (g: MenuIngredient, productId: string, qty: number) => {
     try { await setProductStockUse({ data: { productId, ingredientId: g.id, qty } }); await refresh(); } catch (e) { err(e); }
@@ -109,7 +117,7 @@ function Scorte() {
     </div>
     {groups.map((grp) => <section key={grp} className="mb-8">
       <h2 className="mb-3 font-display text-4xl text-muted-foreground">{grp}</h2>
-      <ul className="space-y-3">{list.filter((g) => (g.group || "Altro") === grp).map((g) => <Row key={g.id} groupsAll={allGroups} g={g} low={low(g)} used={dishesOf(g).map((d) => d.name)} dishes={dishesOf(g)} products={products} setUse={(id, qty) => setUse(g, id, qty)} save={(d) => save(g, d)} remove={() => remove(g)} />)}</ul>
+      <ul className="space-y-3">{list.filter((g) => (g.group || "Altro") === grp).map((g) => <Row key={g.id} groupsAll={allGroups} g={g} low={low(g)} used={dishesOf(g).map((d) => d.name)} dishes={dishesOf(g)} products={choices} setUse={(id, qty) => setUse(g, id, qty)} save={(d) => save(g, d)} remove={() => remove(g)} />)}</ul>
     </section>)}
     {!list.length && <p className="text-xl text-muted-foreground">Nessun ingrediente trovato.</p>}
     {missing.length > 0 && !only && !q && <section className="mt-10 rounded-2xl bg-card p-4">
@@ -123,7 +131,7 @@ function Scorte() {
 type Info = Omit<Parameters<typeof saveIngredientInfo>[0]["data"], "id">;
 type Dish = { id: string; name: string; qty: number };
 const MODES = [["pezzi", "A pezzi"], ["peso", "A peso"], ["vista", "A vista"]] as const;
-function Row({ g, low, used, save, groupsAll, remove, dishes, products, setUse }: { dishes: Dish[]; products: MenuProduct[]; setUse: (productId: string, qty: number) => Promise<void>; remove: () => void; groupsAll: string[]; g: MenuIngredient; low: boolean; used: string[]; save: (d: Info) => Promise<void> }) {
+function Row({ g, low, used, save, groupsAll, remove, dishes, products, setUse }: { dishes: Dish[]; products: { id: string; name: string }[]; setUse: (productId: string, qty: number) => Promise<void>; remove: () => void; groupsAll: string[]; g: MenuIngredient; low: boolean; used: string[]; save: (d: Info) => Promise<void> }) {
   const [open, setOpen] = useState(false);
   const [useOpen, setUseOpen] = useState(false);
   const [packs, setPacks] = useState("");
@@ -210,7 +218,7 @@ function Row({ g, low, used, save, groupsAll, remove, dishes, products, setUse }
         </span>
       </div>
       {others.length > 0 && <select aria-label={`Aggiungi un piatto a ${g.name}`} value="" onChange={(e) => { if (e.target.value) void setUse(e.target.value, weight ? 100 : 1); }} className="rounded-xl bg-card px-3 py-3 text-lg font-bold">
-        <option value="">＋ Aggiungi un altro piatto…</option>
+        <option value="">＋ Aggiungi un altro piatto (anche Deliveroo e Just Eat)…</option>
         {others.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
       </select>}
     </div>}

@@ -67,6 +67,7 @@ export type Database = {
           platform: string
           position: number
           price: number | null
+          stock_use: NonNullable<Json>
           venue_id: string
         }
         ComputedFields: never
@@ -80,6 +81,7 @@ export type Database = {
           platform?: string
           position?: number
           price?: number | null
+          stock_use?: NonNullable<Json>
           venue_id: string
         }
         Update: {
@@ -92,6 +94,7 @@ export type Database = {
           platform?: string
           position?: number
           price?: number | null
+          stock_use?: NonNullable<Json>
           venue_id?: string
         }
         Relationships: [
@@ -805,6 +808,7 @@ export type Database = {
           stock_extra_qty: number
           stock_min: number
           stock_mode: string
+          stock_only: boolean
           stock_pack_grams: number
           stock_qty: number
           stock_state: string
@@ -830,6 +834,7 @@ export type Database = {
           stock_extra_qty?: number
           stock_min?: number
           stock_mode?: string
+          stock_only?: boolean
           stock_pack_grams?: number
           stock_qty?: number
           stock_state?: string
@@ -854,6 +859,7 @@ export type Database = {
           stock_extra_qty?: number
           stock_min?: number
           stock_mode?: string
+          stock_only?: boolean
           stock_pack_grams?: number
           stock_qty?: number
           stock_state?: string

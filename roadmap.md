@@ -207,3 +207,9 @@
 ## Numerazione clienti e persone in Cassa
 - [x] Nuovo conto con 1 persona di partenza.
 - [x] I numeri «Cliente N» dei conti eliminati per ultimi tornano disponibili (controllo eseguito sul locale demo); Dalla Prof riportata a Cliente 6, confermato dal titolare.
+
+## Scorte: bevande, caffetteria e consegne
+- [x] Dalla Prof: 22 bibite, 4 Bubble tea e 6 voci di Caffetteria in Scorte, a pezzi, con 1 pezzo scalato a ogni vendita in Cassa. Giacenze a zero: le inserisce il titolare.
+- [x] Scalo anche dalle vendite Deliveroo e Just Eat (bibite, bubble tea, toast, patatine, hamburger), regolabile dal cassetto di ogni voce; provato sul locale demo con un ordine di prova (10 → 4 → 10) e a schermo.
+- [x] Voci solo magazzino fuori dai «Crea il tuo»; manuale aggiornato; 36 prove superate.
+- [ ] Da confermare col titolare: cialde per ogni bevanda di caffetteria, vino a bottiglia, «Patate Fritte» Just Eat a 200 g; Prosecco, Spritz e Analcolico non contati.

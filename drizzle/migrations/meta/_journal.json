@@ -694,6 +694,13 @@
       "when": 1797000699414,
       "tag": "0098_cash_customer_number_release",
       "breakpoints": true
+    },
+    {
+      "idx": 99,
+      "version": "7",
+      "when": 1797001885069,
+      "tag": "0099_stock_delivery_and_stock_only",
+      "breakpoints": true
     }
   ]
 }

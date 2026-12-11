@@ -264,7 +264,7 @@ export const saveCashTab = createServerFn({ method: 'POST' })
    const db = await cashDb();
    const [productsRes, ingredientsRes, categoriesRes, deliveryRes] = await Promise.all([
      db.from('menu_products').select('id,name,price,sold_out,ingredients,description,food_tags,extras,max_extras,choice_groups,combo_items,combo_price,combo_name,combo_alts,combo_groups,combo_extras,vat_rate').eq('active', true).limit(1000),
-     db.from('menu_ingredients').select('id,name,kind,price,available').limit(1000),
+     db.from('menu_ingredients').select('id,name,kind,price,available,stock_only').limit(1000),
      data.items.some(i => i.customCategoryId)
        ? db.from('menu_categories').select('id,name,custom_kind,custom_price,custom_title,custom_excluded').limit(200)
        : Promise.resolve({ data: [], error: null }),
@@ -293,7 +293,7 @@ export const saveCashTab = createServerFn({ method: 'POST' })
        throw new Error('Non è possibile aggiungere prodotti Deliveroo o Just Eat in un ordine del Totem.');
      }
    }
-   const library: CashIngredient[] = (ingredientsRes.data ?? []).map(i => ({ id: i.id, name: i.name, price: Number(i.price), available: Boolean(i.available), kind: i.kind === 'dolce' ? 'dolce' : 'salato' }));
+   const library: CashIngredient[] = (ingredientsRes.data ?? []).filter(i => !i.stock_only).map(i => ({ id: i.id, name: i.name, price: Number(i.price), available: Boolean(i.available), kind: i.kind === 'dolce' ? 'dolce' : 'salato' }));
    const unavailable = library.filter(i => !i.available).map(i => i.name.toLowerCase());
    const customCats: CashCustomCategory[] = (categoriesRes.data ?? []).map(c => ({ id: c.id, name: c.name, custom_kind: (c.custom_kind === 'dolce' || c.custom_kind === 'salato' || c.custom_kind === 'entrambi' ? c.custom_kind : 'none'), custom_price: Number(c.custom_price ?? 0), custom_title: String(c.custom_title ?? ''), custom_excluded: Array.isArray(c.custom_excluded) ? c.custom_excluded.map(String) : [] }));
    const preservedFixed = (existingTab?.items ?? []).filter(i => i.totemFixed);
