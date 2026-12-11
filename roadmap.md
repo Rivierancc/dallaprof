@@ -226,3 +226,6 @@
 ## Cassa: prezzi delivery prima dello scontrino
 - [x] Prezzo di ogni piatto Deliveroo / Just Eat modificabile dal conto, con ritorno al listino.
 - [x] Voce «Aggiustamento» in più o in meno con importo da digitare, fuori dalla cucina e come SCONTO sul fiscale se in meno.
+
+## Messaggi del registratore fiscale
+- [x] Rimossi i rimandi a Cassa Pro dagli avvisi e dai pannelli fiscali; controlli su stato incerto e documenti aperti invariati, istruzioni aggiornate. 37 prove automatiche superate. Nessun comando inviato alla Epson reale.

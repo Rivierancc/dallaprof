@@ -57,7 +57,7 @@ export function CashOpening({ onOpen, error, loading, controls }: { onOpen: () =
         <LockKeyhole className="size-20 text-accent" />
         <h2 className="font-display text-6xl leading-none">{loading ? "Caricamento cassa…" : "Cassa chiusa"}</h2>
         {!loading && <ConfirmSlide onConfirm={onOpen} />}
-        <p className="text-lg text-muted-foreground">Sessione di lavoro su questo dispositivo. Apertura, chiusura e trasmissioni fiscali restano in Cassa Pro.</p>
+        <p className="text-lg text-muted-foreground">Sessione di lavoro su questo dispositivo, distinta dalla giornata fiscale del registratore.</p>
         {error && <p role="alert" className="text-lg text-destructive">{error}</p>}
       </section>
     </main>
@@ -82,7 +82,7 @@ export function CashWorkspaceMenu({
     <Dialog open={visible} onOpenChange={setVisible}>
       <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] max-w-xl overflow-y-auto">
         <DialogTitle className="font-display text-4xl">{closing ? "Chiusura sessione" : "Gestione cassa"}</DialogTitle>
-        <DialogDescription>La sessione riguarda solo questo dispositivo. La chiusura fiscale va effettuata in Cassa Pro.</DialogDescription>
+        <DialogDescription>La sessione riguarda solo questo dispositivo: chiuderla non esegue la chiusura fiscale del registratore.</DialogDescription>
         {closing ? <>
           <p className="text-xl">Gli ordini restano salvati. Dopo la chiusura compare subito lo scorrimento per riaprire.</p>
           {!busy && <ConfirmSlide closing onConfirm={onClose} />}

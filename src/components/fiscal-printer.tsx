@@ -116,7 +116,7 @@ export function FiscalPrinter({
             <Button className="h-auto min-h-12 whitespace-normal text-lg" onClick={() => run(false)}><Cable />Verifica collegamento</Button>
           </div>
           {!confirm ? <Button variant="outline" className="h-auto min-h-12 whitespace-normal text-lg" onClick={() => { setConfirm(true); setMessage(""); setError(""); }}><Printer />Prova non fiscale…</Button> : <div className="grid gap-3 border-t border-border pt-4">
-            <p className="text-lg">La prova consuma carta, ma non registra vendite. Non usare contemporaneamente Cassa Pro o la tastiera del registratore.</p>
+            <p className="text-lg">La prova consuma carta, ma non registra vendite. Non inviare altre stampe e non usare la tastiera del registratore durante la prova.</p>
             <div className="grid gap-2 sm:grid-cols-2">
               <Button className="h-auto min-h-12 whitespace-normal text-lg" onClick={() => run(true)}><Printer />Conferma prova non fiscale</Button>
               <Button variant="secondary" className="h-auto min-h-12 whitespace-normal text-lg" onClick={() => setConfirm(false)}>Annulla</Button>
@@ -131,9 +131,9 @@ export function FiscalPrinter({
           <dt>Invii in attesa</dt><dd>{status.rt.info['rtFileToSend'] || "Non indicati"}</dd>
           <dt>Invii rifiutati</dt><dd>{status.rt.info['rtFileRejected'] || "Non indicati"}</dd>
           <dt>Versione Epson</dt><dd className="break-words">{status.basic.info['cpuRel'] || "Non indicata"}</dd>
-          {status.rt.info['rtNoWorkingPeriod'] === "1" && <dd className="col-span-2 text-destructive">Il registratore segnala una chiusura richiesta dopo inattività: gestiscila in Cassa Pro.</dd>}
+          {status.rt.info['rtNoWorkingPeriod'] === "1" && <dd className="col-span-2 text-destructive">Il registratore richiede una chiusura dopo inattività: controlla il suo display e segui le istruzioni Epson.</dd>}
         </dl>}
-        <div className="flex items-start gap-3 border-t border-border pt-4 text-muted-foreground"><ShieldAlert className="mt-1 size-5 shrink-0" /><p>Chiusura giornaliera, apertura e riapertura fiscale restano in Cassa Pro. Disattiva l’interruttore in alto durante le prove per non battere scontrini reali.</p></div>
+        <div className="flex items-start gap-3 border-t border-border pt-4 text-muted-foreground"><ShieldAlert className="mt-1 size-5 shrink-0" /><p>La sessione di Cassa e la giornata fiscale del registratore sono distinte. Per la chiusura giornaliera usa i comandi fiscali del Back Office; per apertura e riapertura segui le istruzioni Epson. Disattiva l’interruttore in alto durante le prove per non battere scontrini reali.</p></div>
         <DialogClose asChild>
           <Button variant="secondary" className="h-auto min-h-12 w-full whitespace-normal text-lg"><X />Chiudi e torna alla cassa</Button>
         </DialogClose>

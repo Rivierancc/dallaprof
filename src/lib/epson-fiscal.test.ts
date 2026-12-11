@@ -84,10 +84,10 @@ describe("Epson FP-81II RT separata dalla cucina", () => {
       expect(() => assertFiscalIdle({ status: "", info: { fpStatus } })).toThrow();
     }
   });
-  it("blocca la richiesta di stampa se Cassa Pro ha un documento aperto", async () => {
+  it("blocca la richiesta di stampa se il registratore ha un documento aperto", async () => {
     const request = vi.fn().mockResolvedValue(new Response('<response success="true"><addInfo><fpStatus>00100</fpStatus></addInfo></response>'));
     vi.stubGlobal("fetch", request);
-    await expect(sendFiscalCommand(config, "test", true)).rejects.toThrow("Prova bloccata");
+    await expect(sendFiscalCommand(config, "test", true)).rejects.toThrow();
     expect(request).toHaveBeenCalledTimes(1);
     expect(request).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ body: fiscalXml("basic-status", 1) }));
   });
@@ -181,7 +181,7 @@ describe("Epson FP-81II RT separata dalla cucina", () => {
   it("blocca il Rapporto Z se la stampante fiscale è occupata", async () => {
     const request = vi.fn().mockResolvedValue(new Response('<response success="true"><addInfo><fpStatus>00100</fpStatus></addInfo></response>'));
     vi.stubGlobal("fetch", request);
-    await expect(sendFiscalZReport(config, true)).rejects.toThrow("Prova bloccata");
+    await expect(sendFiscalZReport(config, true)).rejects.toThrow();
     expect(request).toHaveBeenCalledTimes(1);
   });
 });

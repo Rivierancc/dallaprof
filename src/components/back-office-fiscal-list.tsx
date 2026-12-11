@@ -221,7 +221,7 @@ function FiscalCard({
 
       <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" checked={cfg.https} onChange={(e) => edit({ ...cfg, https: e.target.checked })} className="size-4" />
-        <span>Collegamento HTTPS (togli la spunta se SSL=0 come per Cassa Pro)</span>
+        <span>Collegamento HTTPS (togli la spunta se il registratore è configurato con SSL=0)</span>
       </label>
 
       <div className="flex flex-wrap gap-2">

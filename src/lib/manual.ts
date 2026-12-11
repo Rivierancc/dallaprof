@@ -5,10 +5,11 @@ export type ManualMode = "fast_food" | "restaurant" | "both";
 export type ManualEntry = { only?: "fast_food" | "restaurant"; title: string; where: string; steps: string[]; tips?: string[] };
 export type ManualSection = { only?: "fast_food" | "restaurant"; id: string; title: string; entries: ManualEntry[] };
 
-export const MANUAL_UPDATED = "11 dicembre 2026 (Cassa: prezzi Deliveroo e Just Eat modificabili e voce «Aggiustamento» prima dello scontrino)"
+export const MANUAL_UPDATED = "11 dicembre 2026 (Stampante fiscale: avvisi chiari sullo stato del registratore)"
 // 16/11: bandierine e icone del totem disegnate, visibili anche su Windows 7.
 
 export const MANUAL: ManualSection[] = [
+  { id: "registratore-non-pronto", title: "Registratore fiscale non pronto", entries: [{ title: "Se la stampa viene bloccata", where: "Cassa / Back Office → Stampanti & Fiscale", steps: ["Il messaggio può indicare registratore occupato, non pronto o stato non riconosciuto: non dimostra da solo che ci sia uno scontrino aperto.", "Controlla il display del registratore, la carta e il coperchio. Se compare un documento aperto, segui le istruzioni Epson per completarlo o annullarlo: non premere tasti di pagamento a caso.", "Prima di riprovare verifica che lo scontrino non sia già uscito, per evitare duplicati. L’incasso già registrato non va ripetuto; lo scontrino non emesso si recupera dagli Ordini chiusi."] }] },
   { id: "ritorno-back-office", title: "Ritorno al Back Office", entries: [
     { title: "Tornare dalle sezioni collegate", where: "Scorte, Gestione menu, Istruzioni, Riviera Fattura e Presentazione", steps: ["Usa il pulsante «Back Office» in alto per rientrare direttamente nella gestione del locale.", "Il pulsante «Cassa» riporta alla schermata di vendita.", "I collegamenti compaiono solo nei locali con la Cassa abilitata; Riviera Fattura autonoma resta indipendente."], tips: ["In Gestione menu i due pulsanti sono visibili in cima, accanto alla rotella, senza aprire le impostazioni."] },
   ] },

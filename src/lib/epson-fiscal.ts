@@ -216,7 +216,7 @@ export function assertFiscalIdle(reply: FiscalReply) {
   // Communication Protocol 8.1, H1=1 H2=074: byte 4 = 1 means no open document.
   const status = reply.info['fpStatus'];
   if (!status || status.length !== 5 || status[0] !== "0" || status[3] !== "1" || status[4] !== "0") {
-    throw new Error("Prova bloccata: stampante occupata, non pronta o stato non riconosciuto. Completa le operazioni in Cassa Pro prima di riprovare.");
+    throw new Error("Operazione bloccata: il registratore è occupato, non pronto oppure il suo stato non è riconosciuto. Controlla il display, la carta e il coperchio. Se segnala un documento aperto, segui le istruzioni Epson per completarlo o annullarlo. Prima di riprovare, verifica che lo scontrino non sia già uscito.");
   }
 }
 
