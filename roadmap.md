@@ -219,3 +219,6 @@
 - [x] Ogni categoria si chiude e si riapre (ricordato sul dispositivo), con «Chiudi tutte» / «Apri tutte» e avviso ⚠️ sulle categorie chiuse.
 - [x] Bevande, Bubble tea e Caffetteria in fondo all'elenco.
 - [x] Spostamento di una voce in un'altra categoria dalla sua tessera, con conferma a schermo.
+
+## Scorte: ingredienti mancanti
+- [x] Toccando un ingrediente «non ancora in archivio» si sceglie subito la categoria (esistente, Altro o nuova); la categoria si apre e viene portata a schermo.

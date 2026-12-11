@@ -49,6 +49,7 @@ function Scorte() {
   const [only, setOnly] = useState<string | null>(null);
   const [onlyLow, setOnlyLow] = useState(false);
   const [onlyExpiring, setOnlyExpiring] = useState(false);
+  const [placing, setPlacing] = useState<string | null>(null);
   const today = toIsoDate(new Date());
   // Le categorie chiuse a cassetto restano ricordate su questo dispositivo.
   const [closed, setClosed] = useState<string[]>([]);
@@ -99,6 +100,18 @@ function Scorte() {
   const moveTo = async (g: MenuIngredient, group: string) => {
     try { await saveIngredientInfo({ data: { group, id: g.id } }); await refresh(); toast.success(`${g.name} spostato in «${group || "Altro"}»`); } catch (e) { err(e); }
   };
+  // Voce mancante: entra subito nella categoria scelta, che si apre e viene portata a schermo.
+  const addMissing = async (name: string, group: string) => {
+    try {
+      await saveIngredient({ data: { name, group, kind: "salato", price: 0 } });
+      const shown = group || "Altro";
+      keepClosed(closed.filter((x) => x !== shown));
+      setPlacing(null);
+      await refresh();
+      toast.success(`${name} aggiunto in «${shown}»`);
+      requestAnimationFrame(() => document.querySelector(`[data-stock-group="${CSS.escape(shown)}"]`)?.scrollIntoView({ behavior: "smooth", block: "start" }));
+    } catch (e) { err(e); }
+  };
   const save = async (g: MenuIngredient, d: Info) => {
     try { await saveIngredientInfo({ data: { ...d, id: g.id } }); await refresh(); } catch (e) { err(e); }
   };
@@ -139,7 +152,7 @@ function Scorte() {
       <button disabled={groups.every((x) => closed.includes(x))} onClick={() => keepClosed([...new Set([...closed, ...groups])])} className={`${BT} ${OFF}`}>▲ Chiudi tutte</button>
       <button disabled={!groups.some((x) => closed.includes(x))} onClick={() => keepClosed([])} className={`${BT} ${OFF}`}>▼ Apri tutte</button>
     </div>}
-    {groups.map((grp) => { const rows = list.filter((g) => (g.group || "Altro") === grp); const isOpen = filtering || !closed.includes(grp); const care = rows.filter(needsCare).length; return <section key={grp} className="mb-3">
+    {groups.map((grp) => { const rows = list.filter((g) => (g.group || "Altro") === grp); const isOpen = filtering || !closed.includes(grp); const care = rows.filter(needsCare).length; return <section key={grp} data-stock-group={grp} className="mb-3 scroll-mt-4">
       <h2><button aria-expanded={isOpen} disabled={filtering} onClick={() => keepClosed(isOpen ? [...closed, grp] : closed.filter((x) => x !== grp))} className="grid w-full grid-cols-[minmax(0,1fr)_auto_auto_auto] items-center gap-3 rounded-xl border bg-card px-4 py-3 text-left text-2xl font-extrabold shadow-sm">
         <span className="min-w-0 truncate">📂 {grp}</span>
         {care > 0 ? <span className="rounded-full bg-destructive px-2.5 py-0.5 text-base font-bold text-destructive-foreground">⚠️ {care}</span> : <span />}
@@ -151,8 +164,17 @@ function Scorte() {
     {!list.length && <p className="text-lg text-muted-foreground">Nessun ingrediente trovato.</p>}
     {missing.length > 0 && !only && !q && !onlyLow && !onlyExpiring && <section className="mt-10 rounded-xl border bg-card p-4">
       <h2 className="text-2xl font-extrabold">Ingredienti dei piatti non ancora in archivio</h2>
-      <p className="mb-3 text-base text-muted-foreground">Aggiungili per segnare allergeni, gelo e scorte.</p>
-      <div className="flex flex-wrap gap-2">{missing.map((n) => <button key={n} onClick={async () => { try { await saveIngredient({ data: { name: n, kind: "salato", price: 0 } }); await refresh(); toast.success(`${n} aggiunto`); } catch (e) { err(e); } }} className={`${CHIP} ${OFF}`}>+ {n}</button>)}</div>
+      <p className="mb-3 text-base text-muted-foreground">Sono scritti nei piatti ma mancano in Scorte. Tocca un nome e scegli la categoria in cui metterlo: lo ritrovi lì, pronto per allergeni, gelo e scorte.</p>
+      <div className="flex flex-wrap gap-2">{missing.map((n) => <button key={n} aria-pressed={placing === n} onClick={() => setPlacing(placing === n ? null : n)} className={`${CHIP} ${placing === n ? ON : OFF}`}>+ {n}</button>)}</div>
+      {placing && missing.includes(placing) && <div role="group" aria-label={`Categoria per ${placing}`} className="mt-4 rounded-xl border-2 border-primary bg-background p-3">
+        <p className="mb-2 text-lg font-bold">Dove metto «{placing}»?</p>
+        <div className="flex flex-wrap gap-2">
+          {allGroups.map((x) => <button key={x} onClick={() => void addMissing(placing, x)} className={`${BT} ${OFF}`}>📂 {x}</button>)}
+          <button onClick={() => void addMissing(placing, "")} className={`${BT} ${OFF}`}>📂 Altro</button>
+          <button onClick={() => { const v = (prompt("Nome della nuova categoria") || "").trim(); if (v) void addMissing(placing, v); }} className={`${BT} ${OFF}`}>＋ Nuova categoria…</button>
+          <button onClick={() => setPlacing(null)} className={`${BT} ${OFF}`}>Annulla</button>
+        </div>
+      </div>}
     </section>}
   </main>;
 }
