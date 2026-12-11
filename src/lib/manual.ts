@@ -5,7 +5,7 @@ export type ManualMode = "fast_food" | "restaurant" | "both";
 export type ManualEntry = { only?: "fast_food" | "restaurant"; title: string; where: string; steps: string[]; tips?: string[] };
 export type ManualSection = { only?: "fast_food" | "restaurant"; id: string; title: string; entries: ManualEntry[] };
 
-export const MANUAL_UPDATED = "11 dicembre 2026 (Listini delivery a tessere in Gestione menu)"
+export const MANUAL_UPDATED = "11 dicembre 2026 (Eliminazione categorie e piatti con slide)"
 // 16/11: bandierine e icone del totem disegnate, visibili anche su Windows 7.
 
 export const MANUAL: ManualSection[] = [
@@ -117,6 +117,7 @@ export const MANUAL: ManualSection[] = [
   ]},
   { id: "cassetto-auto", title: "Apertura automatica cassetto", entries: [{ title: "Accendere o spegnere lo scatto automatico", where: "Back Office → Stampanti & Fiscale → Registratori Fiscali", steps: ["Usa l’interruttore «Apertura automatica cassetto»: la scelta si salva subito sul dispositivo che stai usando.", "Spento: dopo lo scontrino in contanti la Cassa non invia il comando di apertura. L’emissione fiscale resta invariata.", "Il pulsante «Apri cassetto» nella Cassa resta disponibile. La scelta non modifica le impostazioni interne del registratore Epson."] }] },
   { id: "menu", title: "📋 Gestione menu", entries: [
+    { title: "Eliminare senza tocchi accidentali", where: "Gestione menu → Categorie e piatti → Elimina", steps: ["Tocca «Elimina» sulla categoria o sul piatto: compare una conferma con il nome della voce scelta.", "Trascina la freccia rossa fino in fondo e rilasciala. Un semplice tocco o uno scorrimento incompleto non cancellano nulla.", "Con «Annulla» torni alla scheda senza modifiche. La cancellazione completata non può essere annullata."] },
     { title: "Schermata chiara", where: "Gestione menu → Categorie e piatti", steps: ["La pagina usa lo stesso sfondo chiaro delle Scorte: categorie quadrate con fotografia, quattro per fila su tablet e computer (due sugli schermi piccoli), e piatti in tessere quadrate bianche, con foto in alto, nome al centro e prezzo e «Apri» in basso. Tocca la tessera della categoria per aprire i suoi piatti e i comandi per nome, foto e colore, poi «Apri» sul piatto per modificarlo: la scheda di modifica si allarga per mostrare tutti i comandi.", "La grandezza del testo resta regolabile da Impostazioni; categorie, prezzi e comandi non cambiano."] },
     { title: "Foto di piatti e categorie", where: "Gestione menu → riquadro Foto", steps: ["Tocca il riquadro per scegliere una foto: si apre una finestra dove la sposti col dito e la ingrandisci con la barra, poi «✓ Fatto».", "La «✕» rossa sull'angolo della foto la toglie (chiede conferma)."] },
     { title: "Comprimere i piatti già compilati", where: "Gestione menu → piatti di una categoria", steps: ["«▲ Comprimi» su un piatto lo riduce a una riga con foto, nome e prezzo.", "«▼ Apri» (o un tocco sul nome) lo riapre.", "«▲ Comprimi tutti i piatti» in alto chiude o riapre tutta la categoria."] },

@@ -252,3 +252,6 @@
 
 ## Listini delivery in Gestione menu
 - [x] Accessi diretti Menu Deliveroo e Menu Just Eat; apertura, ritorno e palette chiara verificati a 1280 e 817 px. Tessere quadrate e modifica/annullo provati con dati temporanei nel browser, senza salvataggi reali.
+
+## Cancellazioni protette in Categorie e piatti
+- [x] Conferme con slide per tutte le categorie e tutti i piatti; tocco, trascinamento parziale e annullo verificati nel demo su computer, tablet e telefono senza eliminare dati. Completamento coperto da 10 test superati, manuale aggiornato.

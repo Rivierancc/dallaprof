@@ -21,3 +21,4 @@
 - Menu editing uses the scoped menu-page palette and square category and product grids; category tiles retain their saved image and use four columns from tablet width (two on phones); selected categories span the grid; expanded product forms span the grid, because staff must keep all editing controls without cramped cards.
 
 - Delivery catalog editing opens from separate Menu launcher tiles with an explicit initialPlatform and uses the shared menu-page palette; collapsed products are square and editing spans the grid, because platform selection must be direct without duplicating save logic.
+- Category and product deletion in Menu uses MenuDeleteButton with the shared CashDeleteSlide in a named, menu-palette dialog; why: a tap or partial drag must never trigger deletion.

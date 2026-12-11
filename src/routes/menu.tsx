@@ -8,6 +8,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { ProductRules } from "@/components/product-rules";
 import { EditOption } from "@/components/edit-option";
+import { MenuDeleteButton } from "@/components/menu-delete-button";
 import { ColorSwatchPicker } from "@/components/color-swatch-picker";
 import { defaultCategoryColor } from "@/lib/cash-bank";
 import { FIXED_TAG } from "@/lib/food-filters";
@@ -906,31 +907,6 @@ function PhotoPicker({
   );
 }
 
-// Due tocchi per eliminare: il primo chiede conferma, il secondo esegue.
-function DeleteButton({ onConfirm, small }: { onConfirm: () => void; small?: boolean }) {
-  const [sure, setSure] = useState(false);
-  const base = small ? "px-4 py-2 text-lg" : "px-5 py-3 text-xl";
-
-  if (!sure)
-    return (
-      <button onClick={() => setSure(true)} className={`tap rounded-lg bg-card font-bold text-muted-foreground ${base}`}>
-        Elimina
-      </button>
-    );
-
-  return (
-    <div className="flex items-center gap-2">
-      <span className="text-lg font-bold text-destructive">Sicuro?</span>
-      <button onClick={onConfirm} className={`tap rounded-lg bg-destructive font-bold text-destructive-foreground ${base}`}>
-        Sì, elimina
-      </button>
-      <button onClick={() => setSure(false)} className={`tap rounded-lg bg-secondary font-bold ${base}`}>
-        No
-      </button>
-    </div>
-  );
-}
-
 function CategoryRow({
   c,
   categories,
@@ -970,7 +946,7 @@ function CategoryRow({
           if (dirty && name.trim()) run(() => onRename(name.trim()));
         }} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} className="min-w-0 flex-1 rounded-lg border bg-card px-3 py-2 text-lg font-bold outline-hidden" />
         <ColorSwatchPicker value={c.cash_color} fallbackColor={fallbackColor} resetLabel="Colore automatico" title={`Colore categoria · ${c.name}`} buttonLabel="Colore" onPick={(color) => run(() => onColor(color))} />
-        <DeleteButton small onConfirm={() => void run(onDelete)} />
+        <MenuDeleteButton small name={c.name} kind="categoria" onConfirm={() => run(onDelete)} />
       </div>}
     </div>
   );
@@ -1165,7 +1141,7 @@ function ProductRow({
       </select>
       <button type="button" onClick={() => setTrOpen((o) => !o)} aria-expanded={trOpen} className={`tap rounded-xl px-4 py-3 text-xl font-bold ${trOpen ? "bg-accent text-accent-foreground" : "bg-secondary"}`} title="Traduzioni EN, FR, ES, DE, AR">🌍 Traduzioni {trOpen ? "▲" : "▼"}</button>
       <BadgeEditor p={p} onSave={(on, text, blink) => run(() => onBadge(on, text, blink))} />
-      <DeleteButton onConfirm={() => void run(onDelete)} />
+      <MenuDeleteButton name={p.name} kind="piatto" onConfirm={() => run(onDelete)} />
       {toggleBtn}
       {open && <OptionsEditor p={p} onSave={(i, e) => run(() => onOptions(i, e))} />}
       {open && <ProductRules p={p} />}
