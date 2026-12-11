@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { expiryAlert, expiryAlertKey, expiryDays, validExpiryDate, productExpirySchema, type ProductExpiry } from './product-expiry';
+import { stockExpiryAlert, validStockExpiry, expiryAlert, expiryAlertKey, expiryDays, validExpiryDate, productExpirySchema, type ProductExpiry } from './product-expiry';
 
 const item: ProductExpiry = { id: 'lot-1', product_name: 'Latte', batch: 'L1', quantity: '2 litri', expiry_date: '2026-12-10', alert_lead_days: 3, notes: '', status: 'active' };
 describe('product expiry reminders', () => {
@@ -28,4 +28,25 @@ describe('product expiry reminders', () => {
   });
   it('rejects impossible dates and handles year rollover', () => { expect(validExpiryDate('2026-02-30')).toBe(false); expect(validExpiryDate('2028-02-29')).toBe(true); expect(expiryDays('2027-01-01', '2026-12-29')).toBe(3); });
   it('strips caller supplied venue identity', () => { const { id, ...fields } = item; const parsed = productExpirySchema.parse({ ...fields, venue_id: 'other-venue' }); expect(parsed).not.toHaveProperty('venue_id'); expect(parsed.product_name).toBe('Latte'); });
+});
+
+describe('stock item expiry date', () => {
+  it('has no alert without a date or when the date is far', () => {
+    expect(stockExpiryAlert(null, '2026-12-11')).toBeNull();
+    expect(stockExpiryAlert('', '2026-12-11')).toBeNull();
+    expect(stockExpiryAlert('2026-12-15', '2026-12-11')).toBeNull();
+  });
+  it('warns in the last three days', () => {
+    expect(stockExpiryAlert('2026-12-14', '2026-12-11')).toBe('warning');
+    expect(stockExpiryAlert('2026-12-12', '2026-12-11')).toBe('warning');
+  });
+  it('turns red on the expiry day and after it', () => {
+    expect(stockExpiryAlert('2026-12-11', '2026-12-11')).toBe('danger');
+    expect(stockExpiryAlert('2026-12-01', '2026-12-11')).toBe('danger');
+  });
+  it('accepts only complete dates with a plausible year', () => {
+    expect(validStockExpiry('2027-01-15')).toBe(true);
+    expect(validStockExpiry('0202-01-15')).toBe(false);
+    expect(validStockExpiry('2027-02-30')).toBe(false);
+  });
 });

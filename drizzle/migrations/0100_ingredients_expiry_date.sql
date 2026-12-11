@@ -1,0 +1,2 @@
+alter table public.menu_ingredients add column if not exists expiry_date date;
+comment on column public.menu_ingredients.expiry_date is 'Data di scadenza facoltativa della voce di Scorte; null = non tracciata.';

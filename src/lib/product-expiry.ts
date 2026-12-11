@@ -58,3 +58,16 @@ export function expiryLabel(date: string, today: string): string {
 export function expiryAlertKey(item: ProductExpiry, today: string): string {
   return `${today}:${item.id}:${item.expiry_date}`;
 }
+
+/** Data di scadenza accettata su una voce di Scorte: una data vera con un anno plausibile, così le cifre scritte a metà non vengono salvate. */
+export function validStockExpiry(value: string): boolean {
+  return validExpiryDate(value) && value >= '2000-01-01' && value <= '2100-12-31';
+}
+
+/** Scadenza scritta su una voce di Scorte: rossa dal giorno della scadenza, gialla nei giorni di anticipo, nessun avviso se è lontana o non impostata. */
+export function stockExpiryAlert(date: string | null | undefined, today: string, leadDays = DEFAULT_EXPIRY_ALERT_DAYS): 'warning' | 'danger' | null {
+  if (!date || !validExpiryDate(date)) return null;
+  const days = expiryDays(date, today);
+  if (days <= 0) return 'danger';
+  return days <= leadDays ? 'warning' : null;
+}

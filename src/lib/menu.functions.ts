@@ -8,6 +8,7 @@ import { cleanCombo, cleanComboPrice, cleanGroups, cleanMaxExtras, cleanSuggest,
 import { cleanLanguages, cleanTranslations, type Translations } from "@/lib/customer";
 import { cleanKitchenFeatures, type KitchenFeatures } from "@/lib/kitchen";
 import { cleanAllergens } from "@/lib/allergens";
+import { validStockExpiry } from "@/lib/product-expiry";
 
 const BUCKET = "menu-photos";
 const SIGN_TTL = 60 * 60;
@@ -91,6 +92,8 @@ export type MenuIngredient = {
   stock_extra_qty: number;
   stock_min: number;
   stock_state: "ok" | "low" | "out";
+  /** Data di scadenza facoltativa (AAAA-MM-GG); null = non tracciata. Solo personale. */
+  expiry_date: string | null;
 };
 
 export type MenuProduct = {
@@ -164,7 +167,7 @@ export const getMenu = createServerFn({ method: "GET" }).handler(async (): Promi
       .order("position", { ascending: true }),
     isStaff
       ? db.from("menu_ingredients")
-          .select("id, name, name_en, name_fr, name_es, name_de, name_ar, kind, grp, price, available, position, allergens, frozen, stock_only, stock_mode, stock_qty, stock_min, stock_state, stock_pack_grams, stock_extra_qty")
+          .select("id, name, name_en, name_fr, name_es, name_de, name_ar, kind, grp, price, available, position, allergens, frozen, stock_only, stock_mode, stock_qty, stock_min, stock_state, stock_pack_grams, stock_extra_qty, expiry_date")
           .order("kind", { ascending: true })
           .order("position", { ascending: true })
           .order("name", { ascending: true })
@@ -226,6 +229,7 @@ export const getMenu = createServerFn({ method: "GET" }).handler(async (): Promi
         stock_extra_qty: isStaff ? Number(r["stock_extra_qty"]) || 0 : 0,
         stock_min: isStaff ? Number(r["stock_min"]) || 0 : 0,
         stock_state: isStaff && (r["stock_state"] === "low" || r["stock_state"] === "out") ? r["stock_state"] : "ok",
+        expiry_date: isStaff && typeof r["expiry_date"] === "string" && r["expiry_date"] ? r["expiry_date"].slice(0, 10) : null,
       };
     }),
     products: (p.data ?? []).map((r) => ({
@@ -832,7 +836,7 @@ export const saveIngredient = createServerFn({ method: "POST" })
 
 // Scorte, allergeni e gelo di un ingrediente (pagina Scorte). Solo personale.
 export const saveIngredientInfo = createServerFn({ method: "POST" })
-  .inputValidator((d: { id: string; allergens?: string[]; frozen?: boolean; stock_mode?: string; stock_qty?: number; stock_min?: number; stock_pack_grams?: number; stock_extra_qty?: number; stock_state?: string; group?: string }) => {
+  .inputValidator((d: { id: string; allergens?: string[]; frozen?: boolean; stock_mode?: string; stock_qty?: number; stock_min?: number; stock_pack_grams?: number; stock_extra_qty?: number; stock_state?: string; group?: string; expiry_date?: string | null }) => {
     const row: Database["public"]["Tables"]["menu_ingredients"]["Update"] = {};
     if (d.group !== undefined) row.grp = String(d.group).trim().slice(0, 40);
     if (d.allergens !== undefined) row.allergens = cleanAllergens(d.allergens);
@@ -844,6 +848,10 @@ export const saveIngredientInfo = createServerFn({ method: "POST" })
     if (d.stock_qty !== undefined) row.stock_qty = int(d.stock_qty);
     if (d.stock_min !== undefined) row.stock_min = int(d.stock_min);
     if (d.stock_state !== undefined) row.stock_state = ["low", "out"].includes(d.stock_state) ? d.stock_state : "ok";
+    if (d.expiry_date !== undefined) {
+      if (d.expiry_date !== null && !validStockExpiry(String(d.expiry_date))) throw new Error("Data di scadenza non valida");
+      row.expiry_date = d.expiry_date;
+    }
     return { id: String(d.id), row };
   })
   .handler(async ({ data }) => {

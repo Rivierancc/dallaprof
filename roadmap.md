@@ -1,4 +1,5 @@
 # Intervento totem
+- [x] Scorte: schermata chiara come la Cassa a tutta larghezza con tessere ordinate; data di scadenza facoltativa su ogni voce con avviso giallo/rosso e filtro «In scadenza». Provato nel locale demo su tablet, telefono e computer. Le date non entrano ancora negli avvisi email/WhatsApp dello Scadenziario.
 - [x] Cassa: «Carta» manda l’importo al SumUp Solo e aspetta l’esito, con «Annulla POS e passa a Contanti»; numerino arancione lampeggiante su Ordini aperti e tessere in attesa che pulsano. Prove automatiche superate; pagamento e annullo reali sul Solo da provare al banco.
 - [ ] Totem: un solo pulsante «Vai a pagare in cassa» al posto di Contanti/Carta; in attesa della scelta della scritta.
 - [x] Cassa: sequenza Nuovo cliente, Ordini aperti, Qui, Asporto; comandi del Back Office larghi e bassi, senza testo verticale. Verificati su tablet 816×745, telefono 390×844 e desktop: apertura Spesa e ritorno Cassa senza scritture, 38 test superati, manuale aggiornato.

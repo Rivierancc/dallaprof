@@ -793,6 +793,7 @@ export type Database = {
           allergens: NonNullable<Json>
           available: boolean
           created_at: string
+          expiry_date: string | null
           frozen: boolean
           grp: string
           id: string
@@ -819,6 +820,7 @@ export type Database = {
           allergens?: NonNullable<Json>
           available?: boolean
           created_at?: string
+          expiry_date?: string | null
           frozen?: boolean
           grp?: string
           id?: string
@@ -844,6 +846,7 @@ export type Database = {
           allergens?: NonNullable<Json>
           available?: boolean
           created_at?: string
+          expiry_date?: string | null
           frozen?: boolean
           grp?: string
           id?: string
