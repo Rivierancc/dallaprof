@@ -21,6 +21,18 @@ function Harness({ initial, verifyStaff }: { initial: FiscalConfig; verifyStaff:
 }
 
 describe("Chiusura fiscale giornaliera (Rapporto Z) e modalità prova nel Back Office", () => {
+  it("spegne e riaccende il cassetto salvando subito senza contattare Epson né spegnere il fiscale", () => {
+    const request = vi.fn(); vi.stubGlobal("fetch", request);
+    render(<Harness initial={{ ...DEFAULT_FISCAL_CONFIG, ip: "192.168.1.253", auto: true }} verifyStaff={async () => {}} />);
+    const toggle = screen.getByRole("switch", { name: "Apertura automatica cassetto" });
+    expect(toggle.getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(toggle);
+    const saved = JSON.parse(localStorage.getItem(fiscalConfigKey(window.location.pathname)) ?? "{}");
+    expect(saved.drawerAuto).toBe(false); expect(saved.auto).toBe(true); expect(saved.ip).toBe("192.168.1.253");
+    fireEvent.click(toggle);
+    expect(JSON.parse(localStorage.getItem(fiscalConfigKey(window.location.pathname)) ?? "{}").drawerAuto).toBe(true);
+    expect(request).not.toHaveBeenCalled();
+  });
   it("chiede conferma prima di inviare il Rapporto Z e trasmette solo dopo conferma", async () => {
     const verifyStaff = vi.fn().mockResolvedValue(undefined);
     const request = vi.fn()

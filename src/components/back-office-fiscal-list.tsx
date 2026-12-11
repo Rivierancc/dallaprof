@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { Cable, CircleCheck, FileCheck2, LoaderCircle, Plus, Printer, Save, ShieldAlert, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { FiscalDrawerSwitch } from "@/components/fiscal-drawer-switch";
 import { PrinterPageLink } from "@/components/printer-page-link";
 import {
   DEFAULT_FISCAL_CONFIG,
@@ -159,6 +160,8 @@ function FiscalCard({
           </span>
         </span>
       </label>
+
+      <FiscalDrawerSwitch enabled={cfg.drawerAuto !== false} disabled={busy} onChange={(drawerAuto) => saveNow({ ...cfg, drawerAuto }, drawerAuto ? "Apertura automatica cassetto attiva." : "Apertura automatica cassetto disattivata. Gli scontrini fiscali restano invariati.")} />
 
       {confirmFiscalOn && (
         <div role="alertdialog" aria-label="Conferma attivazione modalità fiscale" className="rounded-lg border-2 border-destructive/60 bg-destructive/5 p-3 space-y-2">

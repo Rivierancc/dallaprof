@@ -56,3 +56,4 @@
 - Keep invoice models browser-safe and query options in a separate module with static server-function imports; why: shared license helpers must not pull RPC implementations into the client graph.
 
 - `/cassa` is the only till; why: avoid duplicate UI.
+

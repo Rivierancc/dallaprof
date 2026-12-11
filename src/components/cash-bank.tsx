@@ -405,7 +405,7 @@ const emitAfterSettlement = async (order: FiscalOrderInput, method: FiscalMethod
   if (attempt.ok) {
     setPendingFiscal(null);
     // Il cassetto si apre solo con lo scontrino in contanti; se non scatta l'incasso e lo scontrino restano validi.
-    if (drawerOpensFor(method)) void sendFiscalDrawer(fiscalCfg, window.location.protocol === 'https:').catch(() => undefined);
+    if (drawerOpensFor(method, fiscalCfg)) void sendFiscalDrawer(fiscalCfg, window.location.protocol === 'https:').catch(() => undefined);
     return { attempted: true, ok: true, error: '' };
   }
   setPendingFiscal(paymentId ? { ...attempt.pending, paymentId, paymentKind } : attempt.pending);

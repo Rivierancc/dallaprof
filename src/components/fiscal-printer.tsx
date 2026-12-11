@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Cable, CircleCheck, LoaderCircle, Printer, Save, ShieldAlert, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { FiscalDrawerSwitch } from "@/components/fiscal-drawer-switch";
 import { StaffChip } from "@/components/staff-nav";
 import { DEFAULT_FISCAL_CONFIG, FISCAL_DEPARTMENTS, fiscalConfigKey, fiscalEndpoint, readFiscalConfig, sendFiscalCommand, type FiscalConfig, type FiscalReply } from "@/lib/epson-fiscal";
 
@@ -95,6 +96,14 @@ export function FiscalPrinter({
               </span>
             </span>
           </label>
+          <FiscalDrawerSwitch enabled={draft.drawerAuto !== false} onChange={(drawerAuto) => {
+            try {
+              const next = { ...draft, drawerAuto };
+              localStorage.setItem(fiscalConfigKey(window.location.pathname), JSON.stringify(next));
+              setDraft(next); onConfigChange?.(next);
+              setError(""); setMessage(drawerAuto ? "Apertura automatica cassetto attiva." : "Apertura automatica cassetto disattivata. Gli scontrini fiscali restano invariati.");
+            } catch { setError("Impossibile salvare la scelta su questo dispositivo."); }
+          }} />
           <label className="grid gap-2 text-lg font-bold">Indirizzo IP fiscale
             <input aria-label="Indirizzo IP fiscale" value={draft.ip} onChange={(e) => edit({ ...draft, ip: e.target.value })} inputMode="decimal" autoComplete="off" placeholder="192.168.1.50" className="w-full min-w-0 select-text rounded-md border border-input bg-muted px-3 py-3 font-normal" />
           </label>

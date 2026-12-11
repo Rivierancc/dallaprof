@@ -302,6 +302,15 @@ html:has(.stock-page), html:has(.menu-page) { font-size: calc(16px * var(--text-
  min-height: 100dvh; background: var(--background); color: var(--foreground);
  letter-spacing: 0;
 }
+/* Menu: flat stock-style cards, without changing customer product colours. */
+.menu-page * { border-color: var(--border); }
+.menu-page .tap, .menu-page .pill3d { background-image: none; box-shadow: none; transform: none; border: 1px solid var(--border); border-radius: 8px; }
+.menu-page .font-display { font-family: var(--font-sans); font-weight: 800; }
+.menu-page button:not([role="switch"]) { line-height: 1.25; }
+.menu-page .menu-dish-compact > button:last-child { justify-self: end; }
+.menu-page .menu-dish-expanded input, .menu-page .menu-dish-expanded textarea { background: var(--card); }
+.menu-page .menu-dish-expanded input { border: 1px solid var(--input); }
+.menu-page .menu-dish-expanded > button, .menu-page .menu-dish-expanded > select { border: 1px solid var(--border); font-size: 1rem; }
 .cash-bank {
  --delivery-brand: #00a5a0; --delivery-ink: #006864; --delivery-surface: #e5f6f6;
  --justeat-brand: #ff8000; --justeat-ink: #b84b00; --justeat-surface: #fff2e3;

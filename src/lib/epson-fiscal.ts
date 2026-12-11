@@ -3,7 +3,7 @@ import { cleanFiscalReference, type FiscalReference } from "@/lib/cash-receipt-v
 
 // Epson ePOS Fiscal Print Solution Development Guide Rev U, §§2.2, 5.7, 5.9.16.
 // Browser/local network only. Explicit Z report only after user confirmation; no automatic retries.
-export type FiscalConfig = { ip: string; https: boolean; operator: number; department: number; auto: boolean };
+export type FiscalConfig = { ip: string; https: boolean; operator: number; department: number; auto: boolean; drawerAuto?: boolean };
 export const DEFAULT_FISCAL_CONFIG: FiscalConfig = { ip: "", https: true, operator: 1, department: 1, auto: false };
 export const FISCAL_DEPARTMENTS: ReadonlyArray<{ id: number; label: string }> = [
   { id: 1, label: "Reparto 1 · Alimentare / Somministrazione (10%)" },
@@ -47,6 +47,7 @@ export function readFiscalConfig(value: string | null, path?: string): FiscalCon
       operator: typeof record['operator'] === "number" && Number.isInteger(record['operator']) && record['operator'] >= 1 && record['operator'] <= 12 ? record['operator'] : 1,
       department: typeof record['department'] === "number" && Number.isInteger(record['department']) && record['department'] >= 1 && record['department'] <= 99 ? record['department'] : 1,
       auto: record['auto'] === true,
+      ...(typeof record['drawerAuto'] === 'boolean' ? { drawerAuto: record['drawerAuto'] } : {}),
     };
   } catch { return defaults; }
 }
@@ -159,7 +160,7 @@ export function fiscalXReportXml(operator: number) {
 }
 
 /* Cassetto contanti collegato alla presa DK del registratore: comando a sé, mai dentro il documento fiscale. */
-export const drawerOpensFor = (method: FiscalMethod) => method === "cash";
+export const drawerOpensFor = (method: FiscalMethod, config?: Pick<FiscalConfig, "drawerAuto">) => method === "cash" && config?.drawerAuto !== false;
 
 export function fiscalDrawerXml(operator: number) {
   if (!Number.isInteger(operator) || operator < 1 || operator > 12) throw new Error("Operatore non valido");

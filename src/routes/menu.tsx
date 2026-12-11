@@ -472,13 +472,13 @@ function MenuEditor() {
   if (deliveryOpen) return <DeliverooEditor onClose={() => setDeliveryOpen(false)}/>;
 
   return (
-    <main className="menu-page min-h-screen p-6 pb-[50vh]">
+    <main className="menu-page min-h-screen p-4 md:p-6 pb-12">
       <header className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div className="flex items-center gap-4">
           <StaffFullscreenButton />
           <div>
-            <h1 className="font-display text-7xl text-primary">Gestione menu</h1>
-            <p className="mt-1 text-2xl text-muted-foreground">
+            <h1 className="text-3xl font-extrabold">Gestione menu</h1>
+            <p className="mt-1 text-base text-muted-foreground">
               Le modifiche si vedono subito sul totem e in cucina.
             </p>
           </div>
@@ -507,7 +507,7 @@ function MenuEditor() {
       </header>
 
       {view === "focus" && active ? (
-        <section className="mx-auto max-w-5xl">
+        <section className="w-full">
           <div className="mb-4 flex flex-wrap items-center gap-4">
             <button onClick={() => setSel(null)} className="tap rounded-2xl bg-secondary px-6 py-4 text-2xl font-bold">
               ← Categorie
@@ -524,28 +524,26 @@ function MenuEditor() {
               </button>
             ))}
           </div>
-          <div data-dishes={active.id} className="rounded-3xl bg-card/60 p-5">
+          <div data-dishes={active.id} className="rounded-xl border bg-background p-3 md:p-4">
             <ProductsSection active={active} products={products} h={handlers} />
           </div>
         </section>
       ) : (
-        <div className="mx-auto max-w-5xl">
+        <div className="w-full">
         {(panel || foldOpen) ? (
           <button onClick={() => { setPanel(null); setFoldOpen(false); setSel(null); }} className="tap mb-4 rounded-2xl bg-secondary px-6 py-3 text-2xl font-bold">← Torna alla selezione</button>
         ) : (
-        <div className="mb-8 grid grid-cols-2 gap-x-6 gap-y-10 py-6 sm:grid-cols-4">
+        <div className="menu-launcher mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {([
-            ["cats", "📂", "Categorie e piatti", `${cats.length}`, "oklch(0.62 0.17 245)", "oklch(0.42 0.15 250)"],
-            ["offers", "🍱", "Menu in offerta", `${menu.products.filter((p) => p.combo_items.length > 0 || p.combo_groups.length > 0 || p.combo_offer).length}`, "oklch(0.72 0.17 55)", "oklch(0.5 0.15 45)"],
-            ["salato", "🧀", "Ingredienti salati", `${menu.ingredients.filter((g) => g.kind === "salato").length}`, "oklch(0.82 0.15 90)", "oklch(0.58 0.12 80)"],
-            ["dolce", "🍫", "Ingredienti dolci", `${menu.ingredients.filter((g) => g.kind === "dolce").length}`, "oklch(0.66 0.2 0)", "oklch(0.45 0.16 5)"],
-          ] as const).map(([k, icon, label, n, c1, c2]) => (
-            <button key={k} onClick={() => { if (k === "cats") { setPanel(null); setFoldOpen(true); } else setPanel(k); }} className="group flex flex-col items-center gap-4">
-              <span className="relative grid aspect-square w-36 place-items-center rounded-full text-6xl transition-all duration-100 group-active:translate-y-1.5" style={{ background: `radial-gradient(circle at 35% 28%, color-mix(in oklch, ${c1} 55%, white), ${c1} 45%, ${c2})`, boxShadow: `inset 0 3px 6px color-mix(in oklch, white 45%, transparent), inset 0 -8px 14px color-mix(in oklch, black 30%, transparent), 0 8px 0 ${c2}, 0 14px 22px color-mix(in oklch, black 55%, transparent)` }}>
-                <span className="drop-shadow-lg">{icon}</span>
-                <span className="absolute -right-1 -top-1 grid min-w-12 place-items-center rounded-full border-2 border-background bg-background px-2 py-1 text-xl font-bold shadow-lg" style={{ color: c1 }}>{n}</span>
-              </span>
-              <span className="text-center font-display text-3xl leading-tight">{label}</span>
+            ["cats", "📂", "Categorie e piatti", `${cats.length}`],
+            ["offers", "🍱", "Menu in offerta", `${menu.products.filter((p) => p.combo_items.length > 0 || p.combo_groups.length > 0 || p.combo_offer).length}`],
+            ["salato", "🧀", "Ingredienti salati", `${menu.ingredients.filter((g) => g.kind === "salato").length}`],
+            ["dolce", "🍫", "Ingredienti dolci", `${menu.ingredients.filter((g) => g.kind === "dolce").length}`],
+          ] as const).map(([k, icon, label, n]) => (
+            <button key={k} onClick={() => { if (k === "cats") { setPanel(null); setFoldOpen(true); } else setPanel(k); }} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-xl border bg-card p-4 text-left shadow-sm">
+              <span className="text-3xl">{icon}</span>
+              <span className="text-xl font-bold">{label}</span>
+              <span className="rounded-full bg-muted px-3 py-1 text-base font-semibold">{n}</span>
             </button>
           ))}
         </div>
@@ -604,25 +602,9 @@ function MenuEditor() {
                 onDrop={() => dropCategory(c.id)}
                 className="flex items-stretch gap-2"
               >
-                <div className="flex flex-col justify-center gap-2" style={{ ["--a" as string]: `oklch(0.66 0.17 ${(i * 47 + 245) % 360})`, ["--b" as string]: `oklch(0.42 0.14 ${(i * 47 + 245) % 360})` }}>
-                  <button
-                    onClick={() => moveCategory(c.id, -1)}
-                    disabled={i === 0 || !!order}
-                    aria-label={`Sposta su ${c.name}`}
-                    style={{ background: "radial-gradient(circle at 35% 25%, color-mix(in oklch, var(--a), white 35%), var(--a) 45%, var(--b))", boxShadow: "0 4px 0 var(--b), 0 6px 10px rgb(0 0 0 / 0.4), inset 0 1px 1px rgb(255 255 255 / 0.5)" }}
-                    className="flex h-9 w-9 items-center justify-center rounded-full text-sm font-bold text-primary-foreground transition-transform active:translate-y-1 active:shadow-none disabled:opacity-25"
-                  >
-                    ▲
-                  </button>
-                  <button
-                    onClick={() => moveCategory(c.id, 1)}
-                    disabled={i === cats.length - 1 || !!order}
-                    aria-label={`Sposta giù ${c.name}`}
-                    style={{ background: "radial-gradient(circle at 35% 25%, color-mix(in oklch, var(--a), white 35%), var(--a) 45%, var(--b))", boxShadow: "0 4px 0 var(--b), 0 6px 10px rgb(0 0 0 / 0.4), inset 0 1px 1px rgb(255 255 255 / 0.5)" }}
-                    className="flex h-9 w-9 items-center justify-center rounded-full text-sm font-bold text-primary-foreground transition-transform active:translate-y-1 active:shadow-none disabled:opacity-25"
-                  >
-                    ▼
-                  </button>
+                <div className="flex shrink-0 flex-col justify-center gap-2">
+                  <button onClick={() => moveCategory(c.id, -1)} disabled={i === 0 || !!order} aria-label={`Sposta su ${c.name}`} className="grid h-11 w-11 place-items-center rounded-lg border bg-card text-lg disabled:opacity-25">▲</button>
+                  <button onClick={() => moveCategory(c.id, 1)} disabled={i === cats.length - 1 || !!order} aria-label={`Sposta giù ${c.name}`} className="grid h-11 w-11 place-items-center rounded-lg border bg-card text-lg disabled:opacity-25">▼</button>
                 </div>
                 <div className="min-w-0 flex-1">
                   <CategoryRow
@@ -639,7 +621,7 @@ function MenuEditor() {
                 </div>
               </div>
               {view === "inline" && active?.id === c.id && (
-                <div data-dishes={c.id} className="ml-8 rounded-3xl border-l-4 border-accent bg-card/40 p-5">
+                <div data-dishes={c.id} className="mt-3 rounded-xl border bg-background p-3 md:p-4">
                   <ProductsSection active={active} products={products} h={handlers} onClose={() => closeCategory(c.id)} />
                 </div>
               )}
@@ -703,7 +685,7 @@ function ProductsSection({ active, products, h, onClose }: { active: MenuCategor
   const setRecipe = useServerFn(setCategoryRecipe);
   const { data: menuData } = useSuspenseQuery(menuQueryOptions);
   const [busy, setBusy] = useState(false);
-  const [closed, setClosed] = useState<Set<string>>(new Set());
+  const [closed, setClosed] = useState<Set<string>>(() => new Set(products.map((p) => p.id)));
   const [newOpen, setNewOpen] = useState(false);
   const [newName, setNewName] = useState("");
   const [newPrice, setNewPrice] = useState("");
@@ -812,10 +794,9 @@ function ProductsSection({ active, products, h, onClose }: { active: MenuCategor
           </button>
         )}
       </div>
-      <ul className="space-y-3">
-        {products.map((p, i) => (
+      <ul className="menu-dishes grid items-start gap-3 [grid-template-columns:repeat(auto-fill,minmax(min(100%,23rem),1fr))]">
+        {products.map((p) => (
           <Fragment key={p.id}>
-            {i > 0 && <li aria-hidden className="list-none"><DividerView divider={divider} /></li>}
             <ProductRow
               p={p}
               collapsed={closed.has(p.id)}
@@ -839,7 +820,7 @@ function ProductsSection({ active, products, h, onClose }: { active: MenuCategor
           </Fragment>
         ))}
         {!products.length && <li className="text-xl text-muted-foreground">Nessun piatto: premi «+ Nuovo piatto» qui sopra.</li>}
-        <li className="list-none flex flex-wrap gap-3 pt-2">
+        <li className="col-span-full list-none flex flex-wrap gap-3 pt-2">
           {products.length > 0 && (
             <button onClick={() => { setNewOpen(true); }} className="tap pill3d bg-accent px-6 py-4 text-2xl font-bold text-accent-foreground">
               + Aggiungi altro piatto
@@ -970,36 +951,18 @@ function CategoryRow({
   const fallbackColor = defaultCategoryColor(c.id, categories);
 
   return (
-    <div className={`rounded-2xl border-4 bg-card p-3 ${selected ? "border-accent" : "border-transparent"}`}>
-      <div className="flex items-center gap-3">
-        <PhotoPicker onPick={(f) => run(() => onPhoto(f))} onRemove={() => run(() => onPhoto(null))} src={c.image} size="h-16 w-16" />
-        <input
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          onBlur={() => {
-            if (dirty && name.trim()) run(() => onRename(name.trim()));
-          }}
-          onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
-          className="w-full rounded-xl bg-muted px-3 py-2 text-2xl font-bold outline-none"
-        />
-      </div>
-      <div className="mt-3 flex flex-wrap items-center gap-2">
-        <button
-          onClick={onOpen}
-          aria-expanded={selected}
-          className={`tap rounded-lg px-5 py-3 text-xl font-bold ${selected ? "bg-accent text-accent-foreground" : "bg-secondary"}`}
-        >
-          {selected ? "Chiudi i piatti ▲" : "Apri i piatti ▼"}
-        </button>
-        <span className="mr-auto text-lg text-muted-foreground">{count} piatti</span>
-        <ColorSwatchPicker
-          value={c.cash_color}
-          fallbackColor={fallbackColor}
-          resetLabel="Colore automatico"
-          title={`Colore categoria · ${c.name}`}
-          buttonLabel="Colore"
-          onPick={(color) => run(() => onColor(color))}
-        />
+    <div className="menu-category rounded-xl border bg-card shadow-sm">
+      <h2><button onClick={onOpen} aria-expanded={selected} className="grid w-full grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 rounded-xl px-4 py-3 text-left">
+        <span className="min-w-0 break-words text-2xl font-extrabold">📂 {c.name}</span>
+        <span className="text-base font-semibold text-muted-foreground">{count} piatti</span>
+        <span aria-hidden className="text-xl">{selected ? "▲" : "▼"}</span>
+      </button></h2>
+      <div className="flex flex-wrap items-center gap-3 border-t px-4 py-3">
+        <PhotoPicker onPick={(f) => run(() => onPhoto(f))} onRemove={() => run(() => onPhoto(null))} src={c.image} size="h-12 w-12" />
+        <input aria-label={`Nome categoria ${c.name}`} value={name} onChange={(e) => setName(e.target.value)} onBlur={() => {
+          if (dirty && name.trim()) run(() => onRename(name.trim()));
+        }} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} className="min-w-0 flex-1 rounded-lg border bg-card px-3 py-2 text-lg font-bold outline-hidden" />
+        <ColorSwatchPicker value={c.cash_color} fallbackColor={fallbackColor} resetLabel="Colore automatico" title={`Colore categoria · ${c.name}`} buttonLabel="Colore" onPick={(color) => run(() => onColor(color))} />
         <DeleteButton small onConfirm={() => void run(onDelete)} />
       </div>
     </div>
@@ -1071,17 +1034,17 @@ function ProductRow({
   );
   if (collapsed) {
     return (
-      <li className="flex items-center gap-4 rounded-2xl bg-card p-3">
+      <li className="menu-dish-compact grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 rounded-xl border bg-card p-4 shadow-sm">
         {p.image ? <img src={p.image} alt="" className="h-14 w-14 shrink-0 rounded-lg object-cover" /> : <div className="h-14 w-14 shrink-0 rounded-lg bg-muted" />}
-        <button onClick={onToggle} className="min-w-0 flex-1 truncate text-left text-2xl font-bold">{p.name || "Senza nome"}</button>
-        <span className="text-2xl font-bold">€ {fmt(p.price)}</span>
+        <button onClick={onToggle} className="min-w-0 break-words text-left text-xl font-bold">{p.name || "Senza nome"}</button>
+        <span className="text-xl font-bold">€ {fmt(p.price)}</span>
         {p.sold_out && <span className="rounded-lg bg-destructive px-2 py-1 text-lg font-bold text-destructive-foreground">Esaurito</span>}
         {toggleBtn}
       </li>
     );
   }
   return (
-    <li className="flex flex-wrap items-center gap-4 rounded-2xl bg-card p-4">
+    <li className="menu-dish-expanded col-span-full flex flex-wrap items-center gap-3 rounded-xl border bg-card p-4 shadow-sm">
       <PhotoPicker onPick={(f) => run(() => onPhoto(f))} onRemove={() => run(() => onPhoto(null))} src={p.image} label="Foto" />
       <input
         value={name}

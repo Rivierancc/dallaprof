@@ -237,3 +237,8 @@
 
 ## Gestione menu chiara
 - [x] Veste chiara delle Scorte applicata a Gestione menu; apertura di Categorie e piatti verificata su computer 1280×1800 e tablet 817×745, con testi scuri e schede chiare, senza modificare i dati.
+
+## Cassetto e grafica Categorie e piatti
+- [x] Interruttore apertura automatica nel Back Office, senza modificare emissione fiscale o apertura manuale.
+- [x] Categorie a cassetti e piatti a tessere chiare a larghezza piena, senza effetti 3D.
+- [x] 36 test passati; apertura e chiusura categorie/piatti provate su computer e tablet; interruttore salvato dopo ricarica nel demo. Istruzioni aggiornate; nessuna stampa su Epson reale.

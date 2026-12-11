@@ -15,3 +15,7 @@
 - CashTextDialog owns off/once/locked Shift state and renders matching key labels; textSentenceStart supplies only sentence boundaries, with insertion auto disabled so manual lowercase always wins. Double-tap locks Shift; why: staff typing must behave like a smartphone, not force title case.
 
 - CashTextDialog keys use CashTextKey for pointer-down entry with click deduplication and keyboard fallback; only Backspace repeats, stopping on release, cancellation, lost capture, blur and unmount, because fast touch entry must not duplicate letters or keep deleting.
+
+- FiscalDrawerSwitch is shared by both fiscal settings panels and persists drawerAuto in the existing device/venue printer config; legacy omission means enabled, because disabling the drawer must never disable fiscal emission or manual opening.
+
+- Menu editing uses the scoped menu-page palette and flat category drawers/product grid; expanded product forms span the grid, because staff must keep all editing controls without cramped cards.

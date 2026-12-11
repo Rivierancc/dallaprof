@@ -5,6 +5,14 @@ const config = { ip: "192.168.1.50", https: true, operator: 1, department: 1, au
 afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); });
 
 describe("Epson FP-81II RT separata dalla cucina", () => {
+  it("rispetta l’interruttore cassetto senza spegnere il fiscale", () => {
+    const off = readFiscalConfig(JSON.stringify({ ...config, auto: true, drawerAuto: false }));
+    expect(drawerOpensFor("cash", off)).toBe(false);
+    expect(isFiscalModeActive(off)).toBe(true);
+    expect(drawerOpensFor("cash", readFiscalConfig(JSON.stringify(config)))).toBe(true);
+    expect(drawerOpensFor("cash", { drawerAuto: true })).toBe(true);
+    for (const method of ["card", "deliveroo", "justeat", "mypos"] as const) expect(drawerOpensFor(method, { drawerAuto: true })).toBe(false);
+  });
   it("myPOS è elettronico e non apre il cassetto", () => {
     expect(fiscalMethodFor('mypos')).toBe('mypos');
     expect(drawerOpensFor(fiscalMethodFor('mypos'))).toBe(false);
