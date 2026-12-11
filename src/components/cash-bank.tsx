@@ -94,7 +94,7 @@ const [retryingFiscal, setRetryingFiscal] = useState(false);
  const [capacity, setCapacity] = useState(12); const [columns, setColumns] = useState(3);
  const [lines, setLines] = useState<CashLine[]>([]); const [id, setId] = useState(''); const [revision, setRevision] = useState(0);
  const [label, setLabel] = useState(''); const [dineOption, setDineOption] = useState('qui');
- const [people,setPeople] = useState<number | null>(null); const [customerNumber,setCustomerNumber] = useState<number | null>(null);
+ const [people,setPeople] = useState<number | null>(1); const [customerNumber,setCustomerNumber] = useState<number | null>(null);
  const [invoiceClientId, setInvoiceClientId] = useState<string | null>(null);
  const [isTotemTab, setIsTotemTab] = useState(false);
  const [kitchenSentAt, setKitchenSentAt] = useState<string | null>(null);
@@ -209,7 +209,7 @@ const payButtonAmount = hasTabDiscount ? unpaidPricing.total : unpaid;
  const loadTab = (tab: CashTab | 'new', nextMessage = '', nextChannel: CashChannel = channel) => {
   setOpenAmount(null);
    if (tab === 'new') {
-     setId(''); setRevision(0); setLabel(''); setPeople(null); setCustomerNumber(null); setInvoiceClientId(null); setIsTotemTab(false); setKitchenSentAt(null); setKitchenOrderNumber(null); setLines([]);
+     setId(''); setRevision(0); setLabel(''); setPeople(1); setCustomerNumber(null); setInvoiceClientId(null); setIsTotemTab(false); setKitchenSentAt(null); setKitchenOrderNumber(null); setLines([]);
      setDineOption(deliveryDineOption(nextChannel !== 'shop', 'qui'));
      setDiscountType('none'); setDiscountValue(0); setFee(nextChannel === 'justeat' ? defaultJustEatFee : 0); setPaidPartial(0);
    } else {

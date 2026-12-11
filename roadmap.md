@@ -203,3 +203,7 @@
 - [x] «Unisci a…»: voci non pagate e residuo passano a un altro conto, incassi fermi sul conto di partenza.
 - [x] 12 prove automatiche e prova completa nella Cassa demo Iemme (comanda, evasione, aggiunta, unione, incasso in contanti da 19,00 €, cucina). Stampa della mini-comanda sulla stampante reale non provata.
 - [ ] Unione fra tavoli della Sala e da conto del banco a tavolo: non realizzata, da decidere con il titolare.
+
+## Numerazione clienti e persone in Cassa
+- [x] Nuovo conto con 1 persona di partenza.
+- [x] I numeri «Cliente N» dei conti eliminati per ultimi tornano disponibili (controllo eseguito sul locale demo); Dalla Prof riportata a Cliente 6, confermato dal titolare.

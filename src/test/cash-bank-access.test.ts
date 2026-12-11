@@ -26,6 +26,7 @@ describe('Accesso Cassa', () => {
     mocks.revisionFilter(key,value);
     return { eq:(key2:string,value2:unknown) => { mocks.revisionFilter(key2,value2); return { is: () => ({ select: () => ({ maybeSingle: async () => ({ data:null,error:null }) }) }) }; } };
    } }) };
+   if(table==='cash_payments') return { select: () => ({ eq: async () => ({ data:[],error:null }) }) };
    throw new Error('Unexpected table');
   });
  });

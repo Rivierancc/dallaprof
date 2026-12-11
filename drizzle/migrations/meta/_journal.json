@@ -687,6 +687,13 @@
       "when": 1796997359438,
       "tag": "0097_cash_kitchen_additions_and_merge",
       "breakpoints": true
+    },
+    {
+      "idx": 98,
+      "version": "7",
+      "when": 1797000699414,
+      "tag": "0098_cash_customer_number_release",
+      "breakpoints": true
     }
   ]
 }
