@@ -5,7 +5,7 @@ import { venuePageTitle } from "@/lib/page-title";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { translateDescriptions } from "@/lib/translate.functions";
 import { useServerFn } from "@tanstack/react-start";
-import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { ProductRules } from "@/components/product-rules";
 import { EditOption } from "@/components/edit-option";
 import { ColorSwatchPicker } from "@/components/color-swatch-picker";
@@ -25,6 +25,7 @@ import {
   saveCategory,
   saveProduct,
   duplicateProduct,
+  moveProductCategory,
   setSoldOut as soldOut,
   setFeatured,
   setBadge,
@@ -93,6 +94,8 @@ function MenuEditor() {
   const qc = useQueryClient();
   const { data: menu } = useSuspenseQuery(menuQueryOptions);
   const lock = useServerFn(lockKitchen);
+  const moveCategoryFn = useServerFn(moveProductCategory);
+  const moveCategoryMutation = useMutation({ mutationFn: moveCategoryFn });
   const [sel, setSel] = useState<string | null>(null);
   const [view, setView] = useState<View>("inline");
   const [jump, setJump] = useState(0);
@@ -389,6 +392,13 @@ function MenuEditor() {
     remove: removeProduct,
     move,
     categories: menu.categories,
+    relocate: async (p, categoryId) => {
+      try {
+        await moveCategoryMutation.mutateAsync({ data: { id: p.id, category_id: categoryId } });
+        await refresh();
+        toast.success(`Articolo spostato in «${menu.categories.find(c => c.id === categoryId)?.name ?? "categoria scelta"}»`);
+      } catch (e) { err(e); }
+    },
     duplicate: async (p, categoryId) => {
       try {
         await duplicateProduct({ data: { id: p.id, category_id: categoryId } });
@@ -676,6 +686,7 @@ type ProductHandlers = {
   move: (p: MenuProduct, dir: -1 | 1) => void;
   categories: MenuCategory[];
   duplicate: (p: MenuProduct, categoryId: string) => Promise<unknown>;
+  relocate: (p: MenuProduct, categoryId: string) => Promise<unknown>;
   retranslate: (p: MenuProduct) => Promise<unknown>;
   translate: (p: MenuProduct, language: "EN" | "FR" | "ES" | "DE" | "AR", description: string) => Promise<unknown>;
   describe: (p: MenuProduct, description: string) => Promise<unknown>;
@@ -815,6 +826,7 @@ function ProductsSection({ active, products, h, onClose }: { active: MenuCategor
               onDelete={() => h.remove(p)}
               categories={h.categories}
               onDuplicate={(cid) => h.duplicate(p, cid)}
+              onRelocate={(cid) => h.relocate(p, cid)}
               onMove={(dir) => h.move(p, dir)}
               onTranslation={(language, description) => h.translate(p, language, description)}
               onRetranslate={() => h.retranslate(p)}
@@ -1003,6 +1015,7 @@ function ProductRow({
   onMove,
   categories,
   onDuplicate,
+  onRelocate,
   onSoldOut,
   onFeatured,
   onBadge,
@@ -1030,6 +1043,7 @@ function ProductRow({
   onMove: (dir: -1 | 1) => void;
   categories: MenuCategory[];
   onDuplicate: (categoryId: string) => Promise<unknown>;
+  onRelocate: (categoryId: string) => Promise<unknown>;
 }) {
   const [name, setName] = useState(p.name);
   const [desc, setDesc] = useState(p.description);
@@ -1152,6 +1166,13 @@ function ProductRow({
       >
         Opzioni ({p.extras.length + removableOf(p).length + p.choice_groups.length}{p.combo_items.length ? " · 🍱" : ""}{p.suggest.on ? " · 💡" : ""}) {open ? "▲" : "▼"}
       </button>
+      <select aria-label={`Sposta ${p.name} in un’altra categoria`} value="" onChange={e => {
+        const cid = e.target.value;
+        if (cid) void run(() => onRelocate(cid));
+      }} className="tap rounded-xl bg-secondary px-4 py-3 text-xl font-bold">
+        <option value="">Sposta in…</option>
+        {categories.filter(c => c.id !== p.category_id).map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+      </select>
       <select
         value=""
         onChange={(e) => {

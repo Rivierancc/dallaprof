@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { amountToKeypad, CASH_VAT_RATES, cleanCashVat, DEFAULT_CASH_VAT, fiscalLineItems, keypadAmount, keypadPress, openCashLine, OPEN_ITEM_NAME, weightLineDesc, weightSale, readLastCashVat, vatDepartment, type KeypadKey } from './cash-open-item';
+import { amountToKeypad, openArticleCategory, CASH_VAT_RATES, cleanCashVat, DEFAULT_CASH_VAT, fiscalLineItems, keypadAmount, keypadPress, openCashLine, OPEN_ITEM_NAME, weightLineDesc, weightSale, readLastCashVat, vatDepartment, type KeypadKey } from './cash-open-item';
 import { cashTotal, priceCashLines, type CashLine } from './cash-bank';
 import { fiscalReceiptXml } from './epson-fiscal';
 
@@ -100,5 +100,22 @@ describe('vendita a peso', () => {
     const kg = (['0', ',', '3', '5', '0', '9'] as KeypadKey[]).reduce((t, k) => keypadPress(t, k, { whole: 2, decimals: 3 }), '');
     expect(kg).toBe('0,350');
     expect(keypadPress('350', ',', { whole: 5, decimals: 0 })).toBe('350');
+  });
+});
+
+
+describe('categoria degli articoli creati dalla Cassa', () => {
+  it('senza scelta usa la categoria dedicata e non la prima del menu', () => {
+    expect(openArticleCategory()).toEqual({ categoryId: '', newCategory: 'Articoli da Cassa' });
+  });
+  it('rispetta la categoria scelta', () => {
+    const id = 'e571b367-1807-41db-98e2-a11236de68c4';
+    expect(openArticleCategory(id)).toEqual({ categoryId: id, newCategory: '' });
+  });
+  it('rispetta una nuova categoria digitata', () => {
+    expect(openArticleCategory('', '  Dolci   freddi ')).toEqual({ categoryId: '', newCategory: 'Dolci freddi' });
+  });
+  it('non sostituisce una categoria invalida con quella di ripiego', () => {
+    expect(() => openArticleCategory('non-valida')).toThrow('Categoria non valida');
   });
 });

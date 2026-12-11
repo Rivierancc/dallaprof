@@ -32,3 +32,6 @@
 
 - Scorte lists its categories only through sortStockGroups (stock-groups.ts), which puts drink categories last; closed drawers are a per-device list read with closedStockGroups and forced open while a search or filter is active; why: the owner wants kitchen items first and a filter must never hide a match.
 - On Deliveroo/Just Eat tabs a line may carry a typed unit price (`custom`, honoured by customizeCashLine only when cashPriceEditable sees a delivery catalog category) and the tab may hold one `adjust` line (adjustCashLine/assertCashAdjust, positive or negative, never zeroing the tab); cashLinesToOrderItems drops it and record_cash_payment_v2 skips the platform check for it; the fiscal receipt prints a negative one as SCONTO through the existing total-vs-items difference; why: the receipt must match what the platform really charged without letting shop lines set their own price or sending a money line to the kitchen.
+
+- New till articles resolve their destination through openArticleCategory, with no first-category preselection; reuse the named fallback via saveOpenCashArticle, because uncategorized articles must remain findable.
+- Menu category transfers use moveProductCategory, updating only category and position under staff and venue checks; never duplicate or rewrite product details, because stock, VAT and visibility must survive a move.

@@ -229,3 +229,8 @@
 
 ## Messaggi del registratore fiscale
 - [x] Rimossi i rimandi a Cassa Pro dagli avvisi e dai pannelli fiscali; controlli su stato incerto e documenti aperti invariati, istruzioni aggiornate. 37 prove automatiche superate. Nessun comando inviato alla Epson reale.
+
+## Articoli creati dalla Cassa
+- [x] Scelta della categoria senza preselezione; destinazione «Articoli da Cassa» quando non specificata, coperta da test.
+- [x] Yogurt spostato in «Yogurt soft - crema caffè e Beshake»; cambio categoria senza duplicare verificato a schermo nel demo.
+- [x] Istruzioni aggiornate; 19 test passati. Scelta e spostamento provati a schermo; creazione completa non provata nel demo per limite articoli, nessun incasso o scontrino creato.

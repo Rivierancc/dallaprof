@@ -6,6 +6,13 @@ export const CASH_VAT_RATES = [10, 22, 4, 0] as const;
 export type CashVatRate = typeof CASH_VAT_RATES[number];
 export const DEFAULT_CASH_VAT: CashVatRate = 10;
 export const OPEN_ITEM_NAME = 'Importo libero';
+export const CASH_ARTICLES_CATEGORY = 'Articoli da Cassa';
+export function openArticleCategory(categoryId = '', newCategory = '') {
+  const name = newCategory.replace(/\s+/g, ' ').trim().slice(0, 40);
+  if (name) return { newCategory: name, categoryId: '' };
+  if (categoryId && !/^[a-f0-9-]{36}$/i.test(categoryId)) throw new Error('Categoria non valida.');
+  return { categoryId, newCategory: categoryId ? '' : CASH_ARTICLES_CATEGORY };
+}
 export const OPEN_ITEM_MAX = 9999.99;
 
 export const cleanCashVat = (value: unknown): CashVatRate | null => {

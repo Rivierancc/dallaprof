@@ -10,7 +10,7 @@ import { formatOrderNumber, RESET_ORDER_NUMBER } from '@/lib/order-number';
 import { computeReorderReport, extractOrderSoldLines, extractPaidCashLines, OPEN_TOTEM_WINDOW_MS, type ReorderCatalogCategory, type ReorderCatalogProduct, type ReorderReport } from '@/lib/reorder-report';
 import { receiptVoidFromRow, type ReceiptVoid } from '@/lib/cash-receipt-void';
 import { cleanCashFiscalStatus, cleanCashFiscalTarget, nextCashFiscalStatus, type CashFiscalStatus, type CashFiscalTarget } from '@/lib/cash-fiscal-status';
-import { cleanCashVat, cleanOpenName, validOpenAmount } from '@/lib/cash-open-item';
+import { cleanCashVat, cleanOpenName, openArticleCategory, validOpenAmount } from '@/lib/cash-open-item';
 import { changeableCashMethods, cleanCashMethod, cleanCashMethodTarget, orderPaymentMethod, type CashMethod, type CashMethodTarget } from '@/lib/cash-payment-method';
 
 const cleanTabDiscountType = (v: unknown): CashDiscountType =>
@@ -364,9 +364,7 @@ export const saveOpenCashArticle = createServerFn({ method: 'POST' })
    if (!name) throw new Error('Per salvare l’articolo scrivi una descrizione.');
    const vat = cleanCashVat(d.vat);
    if (vat === null) throw new Error('Aliquota IVA non valida.');
-   const newCategory = String(d.newCategory ?? '').replace(/\s+/g, ' ').trim().slice(0, 40);
-   const categoryId = String(d.categoryId ?? '');
-   if (!newCategory && !/^[a-f0-9-]{36}$/i.test(categoryId)) throw new Error('Scegli la categoria in cui salvare l’articolo.');
+   const { newCategory, categoryId } = openArticleCategory(String(d.categoryId ?? ''), String(d.newCategory ?? ''));
    return { name, price: validOpenAmount(d.price), vat, newCategory, categoryId, cashOnly: d.showOnTotem !== true };
  }).handler(async ({ data }) => {
    const db = await cashDb();

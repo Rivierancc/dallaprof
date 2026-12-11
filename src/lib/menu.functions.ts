@@ -483,6 +483,24 @@ export const deleteCategory = createServerFn({ method: "POST" })
     return { ok: true as const };
   });
 
+// Sposta solo la collocazione: prezzi, visibilità, ricetta e scorte restano intatti.
+export const moveProductCategory = createServerFn({ method: "POST" })
+  .inputValidator((d: { id: string; category_id: string }) => {
+    if (!/^[a-f0-9-]{36}$/i.test(d.id) || !/^[a-f0-9-]{36}$/i.test(d.category_id)) throw new Error("Articolo o categoria non validi.");
+    return { id: d.id, category_id: d.category_id };
+  })
+  .handler(async ({ data }) => {
+    await staffOnly();
+    const db = await admin();
+    const cat = await db.from("menu_categories").select("id").eq("id", data.category_id).maybeSingle();
+    if (cat.error || !cat.data) throw new Error("Categoria non trovata.");
+    const last = await db.from("menu_products").select("position").eq("category_id", data.category_id).order("position", { ascending: false }).limit(1);
+    if (last.error) throw new Error("Categoria non disponibile.");
+    const moved = await db.from("menu_products").update({ category_id: data.category_id, position: (last.data?.[0]?.position ?? 0) + 1 }).eq("id", data.id).select("id").maybeSingle();
+    if (moved.error || !moved.data) throw new Error("Articolo non spostato.");
+    return { id: moved.data.id };
+  });
+
 // Duplica un piatto con tutti i dettagli in fondo alla categoria scelta.
 export const duplicateProduct = createServerFn({ method: "POST" })
   .inputValidator((d: { id: string; category_id: string }) => ({ id: String(d.id), category_id: String(d.category_id) }))

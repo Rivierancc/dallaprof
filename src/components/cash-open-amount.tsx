@@ -3,6 +3,7 @@ import { BookmarkPlus, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { euro, type Category } from '@/lib/menu';
 import type { CashLine } from '@/lib/cash-bank';
+import { CASH_ARTICLES_CATEGORY, openArticleCategory } from '@/lib/cash-open-item';
 import { CashKeypad, keypadKeyFor } from '@/components/cash-keypad';
 import { CashTextField } from '@/components/cash-text-field';
 import { amountToKeypad, CASH_VAT_RATES, cashVatLabel, cleanCashVat, cleanOpenName, keypadAmount, keypadPress, OPEN_ITEM_NAME, WEIGHT_MAX_GRAMS, weightLineDesc, weightLineName, type CashVatRate, type KeypadKey } from '@/lib/cash-open-item';
@@ -30,7 +31,7 @@ export function CashOpenAmount({ line, categories, initialVat, onClose, onConfir
   const [name, setName] = useState(() => !line || line.name === OPEN_ITEM_NAME ? '' : weighed ? weightLineDesc(line.name).replace(/^A peso$/, '') : line.name);
   const [vat, setVat] = useState<CashVatRate>(() => cleanCashVat(line?.vat) ?? initialVat);
   const [saving, setSaving] = useState(false);
-  const [categoryId, setCategoryId] = useState(categories[0]?.id ?? NEW_CATEGORY);
+  const [categoryId, setCategoryId] = useState('');
   const [newCategory, setNewCategory] = useState('');
   const [showOnTotem, setShowOnTotem] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -63,7 +64,7 @@ export function CashOpenAmount({ line, categories, initialVat, onClose, onConfir
       if (categoryId === NEW_CATEGORY) {
         if (!newCategory.trim()) { setError('Scrivi il nome della nuova categoria.'); return; }
         save = { newCategory: newCategory.trim(), showOnTotem };
-      } else save = { categoryId, showOnTotem };
+      } else save = { ...openArticleCategory(categoryId), showOnTotem };
     }
     setBusy(true); setError('');
     try {
@@ -106,10 +107,12 @@ export function CashOpenAmount({ line, categories, initialVat, onClose, onConfir
         <CashTextField label="Descrizione importo libero" title={savingNow ? 'Nome dell’articolo' : 'Descrizione'} placeholder={savingNow ? 'Nome dell’articolo' : 'Descrizione (facoltativa)'} maxLength={byWeight ? 30 : 60} shortcuts={DESCRIPTION_SHORTCUTS} value={name} onChange={v => { setName(v); setError(''); }} />
         {!byWeight && <Button variant="outline" aria-pressed={saving} className="cash-open-save-toggle" onClick={() => { setSaving(v => !v); setError(''); }}><BookmarkPlus size={20} /><span>Salva anche nel menu</span></Button>}
         {savingNow && <div className="cash-open-save-fields">
-          <label className="grid gap-1 text-sm font-bold">Categoria<select className="cash-detail-input" aria-label="Categoria dell’articolo" value={categoryId} onChange={e => setCategoryId(e.target.value)}>
+          <label className="grid gap-1 text-sm font-bold">Dove vuoi salvare l’articolo?<select className="cash-detail-input" aria-label="Categoria dell’articolo" value={categoryId} onChange={e => setCategoryId(e.target.value)}>
+            <option value="">Scegli una categoria…</option>
             {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
             <option value={NEW_CATEGORY}>➕ Nuova categoria…</option>
           </select></label>
+          {!categoryId && <p className="text-sm">Se non scegli, lo trovi in «{CASH_ARTICLES_CATEGORY}». La categoria viene creata solo se manca.</p>}
           {categoryId === NEW_CATEGORY && <CashTextField label="Nome della nuova categoria" title="Nome della nuova categoria" placeholder="Nome della nuova categoria" maxLength={40} value={newCategory} onChange={v => { setNewCategory(v); setError(''); }} />}
           <label className="cash-open-totem"><input type="checkbox" checked={showOnTotem} onChange={e => setShowOnTotem(e.target.checked)} /><span>Mostra anche sul Totem dei clienti</span></label>
         </div>}
