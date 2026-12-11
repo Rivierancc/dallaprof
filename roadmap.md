@@ -188,4 +188,4 @@
 - [x] Tocco immediato senza doppie lettere, riscontro visivo e cancellazione continua: 27 prove superate; Cassa verificata su computer e tablet 817×745, con tocco simulato e micro-spostamento, senza salvare. Build OK; sensibilità sul tablet fisico da provare dopo pubblicazione.
 
 ## Riviera Fattura: guida all'invio
-- [ ] Guida in 4 passi (scarica, apri il sito, Trasmissione, trascina e invia) al posto della nuvoletta; manuale aggiornato; verifica a schermo.
+- [x] Guida in 4 passi (scarica, apri il sito, Trasmissione, trascina e invia) al posto della nuvoletta; manuale aggiornato; prove automatiche superate. Aspetto a schermo non verificato: l'unica fattura preparata è di Dalla Prof e richiede il PIN del locale.
