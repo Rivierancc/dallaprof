@@ -246,3 +246,6 @@
 
 ## Tessere delle categorie
 - [x] Categorie quadrate affiancate verificate a 1280, 817 e 390 px; apertura e chiusura dei piatti mantenute, nessuno scorrimento orizzontale.
+
+## Categorie compatte con foto
+- [x] Quattro categorie quadrate per fila verificate a 817 e 1280 px (due a 390 px); apertura mantenuta. Foto verificate con dati temporanei nel browser demo, senza modificare categorie reali.

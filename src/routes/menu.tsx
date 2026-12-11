@@ -593,7 +593,7 @@ function MenuEditor() {
               </div>
             </div>
           )}
-          <div className="grid items-start gap-4 [grid-template-columns:repeat(auto-fill,minmax(min(100%,20rem),1fr))]">
+          <div className="grid grid-cols-2 items-start gap-3 sm:grid-cols-4">
           {cats.map((c, i) => (
             <div key={c.id} data-cat={c.id} className={`min-w-0 space-y-3 ${active?.id === c.id ? "col-span-full" : ""}`}>
               <div
@@ -954,10 +954,10 @@ function CategoryRow({
 
   return (
     <div className={`menu-category overflow-hidden rounded-xl border bg-card shadow-sm ${selected ? "grid md:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]" : ""}`}>
-      <h2 className="min-w-0"><button onClick={onOpen} aria-expanded={selected} className="flex aspect-square w-full flex-col items-center justify-between gap-3 rounded-xl p-5 text-center">
-        <span aria-hidden className="text-5xl">📂</span>
-        <span className="min-w-0 break-words text-2xl font-extrabold">{c.name}</span>
-        <span className="flex w-full items-center justify-between gap-2 text-base font-semibold text-muted-foreground"><span>{count} piatti</span><span>{selected ? "▲ Chiudi" : "▼ Apri"}</span></span>
+      <h2 className="min-w-0"><button onClick={onOpen} aria-expanded={selected} className="grid aspect-square w-full min-w-0 grid-rows-[minmax(0,1fr)_auto_auto] gap-2 overflow-hidden rounded-xl p-3 text-center">
+        {c.image ? <img src={c.image} alt={`Foto ${c.name}`} width={240} height={160} loading="lazy" className="h-full min-h-0 w-full rounded-lg object-cover" /> : <span aria-hidden className="grid min-h-0 place-items-center rounded-lg bg-muted text-3xl">📂</span>}
+        <span className="line-clamp-2 min-w-0 break-words text-base font-extrabold leading-tight">{c.name}</span>
+        <span className="flex w-full items-center justify-between gap-1 text-xs font-semibold text-muted-foreground"><span>{count} piatti</span><span>{selected ? "▲ Chiudi" : "▼ Apri"}</span></span>
       </button></h2>
       {selected && <div className="flex flex-wrap content-center items-center gap-3 border-t px-4 py-3 md:border-t-0 md:border-l">
         <PhotoPicker onPick={(f) => run(() => onPhoto(f))} onRemove={() => run(() => onPhoto(null))} src={c.image} size="h-12 w-12" />
