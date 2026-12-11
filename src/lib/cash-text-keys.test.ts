@@ -4,9 +4,14 @@ import { shortcutCompletes, textKeyPress } from './cash-text-keys';
 const type = (keys: string[], max = 60) => keys.reduce((text, key) => textKeyPress(text, key, max), '');
 
 describe('Tastiera di testo a schermo della Cassa', () => {
-  it('mette la maiuscola a inizio parola e non raddoppia gli spazi', () => {
-    expect(type(['m', 'a', 'r', 'c', 'o', 'space', 'space', 'r', 'o', 's', 's', 'i'])).toBe('Marco Rossi');
+  it('mette la maiuscola solo a inizio frase e non raddoppia gli spazi', () => {
+    expect(type(['m', 'a', 'r', 'c', 'o', 'space', 'space', 'r', 'o', 's', 's', 'i'])).toBe('Marco rossi');
     expect(type(['space', 't', 'a', 'v', 'o', 'l', 'o', 'space', '4'])).toBe('Tavolo 4');
+  });
+  it('permette di disattivare la maiuscola iniziale e riparte dopo una frase', () => {
+    expect(textKeyPress('', 's', 60, false, false)).toBe('s');
+    expect(textKeyPress('Senza cipolla. ', 'g', 60)).toBe('Senza cipolla. G');
+    expect(textKeyPress('Senza ', 'c', 60)).toBe('Senza c');
   });
   it('cancella l’ultimo carattere e azzera', () => {
     expect(textKeyPress('Bibita', 'back', 60)).toBe('Bibit');

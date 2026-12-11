@@ -1,8 +1,8 @@
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { ArrowBigUp, CornerDownLeft, Delete } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { shortcutCompletes, SYMBOL_KEY_ROWS, TEXT_KEY_ROWS, textKeyPress } from '@/lib/cash-text-keys';
+import { shortcutCompletes, SYMBOL_KEY_ROWS, TEXT_KEY_ROWS, textKeyPress, textSentenceStart } from '@/lib/cash-text-keys';
 
 /**
  * Finestra con la tastiera disegnata a schermo. È un dialogo Radix portato sul body, così sta sopra anche
@@ -13,11 +13,26 @@ export function CashTextDialog({ title, initial, placeholder = '', maxLength, sh
   footer?: ReactNode; onDone: (text: string) => void; onClose: () => void;
 }) {
   const [text, setText] = useState(initial);
-  const [caps, setCaps] = useState(false);
+  const [shift, setShift] = useState<'off' | 'once' | 'locked'>(() => auto && textSentenceStart(initial) ? 'once' : 'off');
+  const lastShiftTap = useRef(0);
+  const caps = shift !== 'off';
   const [symbols, setSymbols] = useState(false);
-  const press = (key: string, upper = caps) => setText(cur => textKeyPress(cur, key, maxLength, upper, auto));
+  const press = (key: string, upper = caps) => {
+    const next = textKeyPress(text, key, maxLength, upper, false);
+    setText(next);
+    lastShiftTap.current = 0;
+    if (shift !== 'locked' && next !== text) {
+      if (/\p{L}/u.test(key) && [...key].length === 1) setShift('off');
+      else if (auto && textSentenceStart(next)) setShift('once');
+    }
+  };
+  const toggleShift = () => {
+    const now = Date.now();
+    setShift(shift === 'locked' ? 'off' : now - lastShiftTap.current < 400 ? 'locked' : caps ? 'off' : 'once');
+    lastShiftTap.current = now;
+  };
   const rows = symbols ? SYMBOL_KEY_ROWS : TEXT_KEY_ROWS;
-  const key = (ch: string) => <Button key={ch} type="button" variant="outline" className="cash-textkey" onClick={() => press(ch)}>{symbols ? ch : ch.toLocaleUpperCase('it')}</Button>;
+  const key = (ch: string) => <Button key={ch} type="button" variant="outline" className="cash-textkey" onClick={() => press(ch)}>{caps ? ch.toLocaleUpperCase('it') : ch}</Button>;
   return <Dialog.Root open onOpenChange={open => { if (!open) onClose(); }}><Dialog.Portal>
     <Dialog.Overlay className="cash-screenkeys-overlay" />
     <Dialog.Content aria-label={title} aria-describedby={undefined} className="cash-screenkeys cash-keydialog cash-textdialog"
@@ -43,7 +58,7 @@ export function CashTextDialog({ title, initial, placeholder = '', maxLength, sh
       </div>}
       <div className="cash-textkeys" role="group" aria-label="Tastiera">
         {rows.map((row, i) => <div key={row} className="cash-textkeys-row">
-          {i === 3 && <Button type="button" variant={caps ? 'default' : 'outline'} aria-pressed={caps} aria-label="Maiuscole" className="cash-textkey cash-textkey-tool" onClick={() => setCaps(v => !v)}><ArrowBigUp size={22} /></Button>}
+          {i === 3 && <Button type="button" variant={caps ? 'default' : 'outline'} aria-pressed={caps} aria-label="Maiuscole" title={shift === 'locked' ? 'Maiuscole bloccate: tocca per disattivare' : 'Maiuscola: doppio tocco per bloccare'} className="cash-textkey cash-textkey-tool" onClick={toggleShift}><ArrowBigUp size={22} />{shift === 'locked' && <span aria-hidden="true">•</span>}</Button>}
           {[...row].map(key)}
           {i === 3 && <Button type="button" variant="outline" aria-label="Cancella ultima lettera" className="cash-textkey cash-textkey-tool" onClick={() => press('back')}><Delete size={22} /></Button>}
         </div>)}

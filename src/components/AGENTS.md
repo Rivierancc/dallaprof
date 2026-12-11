@@ -11,3 +11,5 @@
 - Which open accounts blink (orange count on «Ordini aperti», pulsing card) comes only from cashAwaitsDecision/cashAwaitingCount (cash-bank.ts), and the header count excludes the account open on the till; why: the alert must mean «someone is waiting», not the sale being typed.
 
 - myPOS in CashPaymentScreen freezes the quoted payload in a Radix dialog and uses CashDeleteSlide purpose=confirm; only a full slide sends myposConfirmed, never the selection tap, because the bank outcome is declared by staff rather than verified automatically.
+
+- CashTextDialog owns off/once/locked Shift state and renders matching key labels; textSentenceStart supplies only sentence boundaries, with insertion auto disabled so manual lowercase always wins. Double-tap locks Shift; why: staff typing must behave like a smartphone, not force title case.

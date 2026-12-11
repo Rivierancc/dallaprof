@@ -180,3 +180,6 @@
 - [x] Metodo in Cassa con conferma della transazione tramite slide completo, mai un semplice tocco.
 - [x] Incassi e storni separati in Resoconto, Quadratura e Prima Nota; etichette nello storico e fiscale elettronico senza apertura cassetto.
 - [x] Test e verifica a schermo su computer e telefono senza addebiti reali, manuale aggiornato. Stampa e pagamento reali da verificare nel locale.
+
+# Tastiera stile smartphone
+- [x] Maiuscola iniziale disattivabile, ritorno al minuscolo, doppio tocco per bloccare; 18 prove superate, verifica nella Cassa su computer e tablet senza salvataggi, manuale aggiornato.
