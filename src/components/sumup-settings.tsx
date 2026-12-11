@@ -12,6 +12,8 @@ import {
   saveSumupKey,
   selectSumupReader,
   testSumupConnection,
+  pairSumupSolo,
+  checkSumupSolo,
 } from "@/lib/sumup.functions";
 
 export function SumupSettings() {
@@ -24,6 +26,9 @@ export function SumupSettings() {
   const testFn = useServerFn(testSumupConnection);
   const selectReaderFn = useServerFn(selectSumupReader);
   const disconnectFn = useServerFn(disconnectSumup);
+  const pairFn = useServerFn(pairSumupSolo);
+  const checkSoloFn = useServerFn(checkSumupSolo);
+  const [pairingCode, setPairingCode] = useState('');
 
   const [apiKey, setApiKey] = useState("");
   const [busy, setBusy] = useState(false);
@@ -70,7 +75,7 @@ export function SumupSettings() {
       } else {
         setReaders(res.readers);
         qc.setQueryData(["sumup-status"], res.status);
-        setMessage(`SumUp risponde correttamente (${res.status.merchantName ?? res.status.merchantCode}).`);
+        setMessage(res.readers.length ? 'Account SumUp verificato. Controlla il Solo con «Controlla POS».' : 'Account SumUp verificato, ma nessun Solo abbinato: inserisci il codice del lettore.');
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Verifica non riuscita. Riprova.");
@@ -93,6 +98,37 @@ export function SumupSettings() {
     } finally {
       setBusy(false);
     }
+  }
+
+  async function handlePair(e: React.FormEvent) {
+    e.preventDefault();
+    if (busy) return;
+    setBusy(true); setError(''); setMessage('');
+    try {
+      const res = await pairFn({ data: { code: pairingCode } });
+      if (!res.ok) setError(res.error);
+      else {
+        setPairingCode(''); setReaders(res.readers);
+        qc.setQueryData(['sumup-status'], res.status);
+        setMessage('Solo abbinato e selezionato. Premi «Controlla POS» per leggere il suo stato.');
+      }
+    } catch (err) { setError(err instanceof Error ? err.message : 'Abbinamento non riuscito.'); }
+    finally { setBusy(false); }
+  }
+
+  async function handleCheckSolo() {
+    if (busy) return;
+    setBusy(true); setError(''); setMessage('');
+    try {
+      const res = await checkSoloFn();
+      if (!res.ok) setError(res.error);
+      else {
+        const info = res.value;
+        const state = info.state === 'IDLE' ? 'pronto' : info.state === 'UPDATING_FIRMWARE' ? 'aggiornamento in corso' : info.state ? 'operazione in corso' : 'stato operativo non disponibile';
+        setMessage(`Ultimo stato comunicato da SumUp: ${info.online ? `Solo online · ${state}` : 'Solo offline'}${info.battery !== null ? ` · Batteria ${info.battery}%` : ''}${info.lastActivity ? ` · Ultima attività ${new Date(info.lastActivity).toLocaleString('it-IT')}` : ''}. Nessun addebito o scontrino inviato.`);
+      }
+    } catch (err) { setError(err instanceof Error ? err.message : 'Controllo non riuscito.'); }
+    finally { setBusy(false); }
   }
 
   async function handleDisconnect() {
@@ -201,6 +237,20 @@ export function SumupSettings() {
                 Incolla qui sotto la tua chiave API segreta di SumUp. La chiave viene salvata al sicuro sul server e non viene mai mostrata ai clienti.
               </p>
             </div>
+          )}
+
+          {configured && (
+            <form onSubmit={handlePair} className="space-y-3 border-t border-border pt-6">
+              <h3 className="font-display text-3xl">Abbina SumUp Solo</h3>
+              <label className="flex flex-col gap-2 text-lg">
+                Codice di abbinamento
+                <input aria-label="Codice di abbinamento" value={pairingCode} onChange={e => setPairingCode(e.target.value.toUpperCase())} maxLength={9} autoComplete="off" spellCheck={false} disabled={busy} className="min-h-14 w-full rounded-lg border border-border bg-background px-4 font-mono text-xl" />
+              </label>
+              <div className="flex flex-wrap gap-3">
+                <Button type="submit" disabled={busy || !/^[A-Z0-9]{8,9}$/.test(pairingCode.trim())} className="min-h-14 gap-2 text-lg"><PlugZap className="size-5" />Abbina Solo</Button>
+                <Button type="button" variant="secondary" disabled={busy || !status?.selectedReaderId} onClick={handleCheckSolo} className="min-h-14 gap-2 text-lg"><CheckCircle2 className="size-5" />Controlla POS</Button>
+              </div>
+            </form>
           )}
 
           <form className="space-y-4 border-t border-border pt-6" onSubmit={handleSave}>

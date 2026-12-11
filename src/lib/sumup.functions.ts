@@ -7,6 +7,7 @@ import {
   type SumupStatus,
 } from "@/lib/sumup";
 import type { SumupRow } from "@/lib/sumup.server";
+import { cleanPairingCode } from '@/lib/sumup-reader';
 
 function emptyStatus(hasPassword: boolean, unlocked: boolean): SumupStatus {
   return {
@@ -217,6 +218,31 @@ export const selectSumupReader = createServerFn({ method: "POST" })
     const next = updated as SumupRow | null;
     return toStatus(next, { hasPassword: !!next?.owner_password_hash, unlocked: true });
   });
+
+export const pairSumupSolo = createServerFn({ method: 'POST' })
+  .inputValidator((data: { code: string }) => ({ code: cleanPairingCode(data.code) }))
+  .handler(async ({ data }): Promise<SumupActionResult> => {
+    const { requireSumupOwner, SUMUP_SELECT } = await import('@/lib/sumup.server');
+    const row = await requireSumupOwner();
+    if (!row?.api_key || !row.merchant_code) return { ok: false, error: 'Verifica prima il collegamento dell’account SumUp.' };
+    const { pairSolo } = await import('@/lib/sumup-reader');
+    const paired = await pairSolo(row.api_key, row.merchant_code, data.code);
+    if (!paired.ok) return paired;
+    const { venueAdmin } = await import('@/lib/venue.server');
+    const { data: saved, error } = await (await venueAdmin()).from('venue_sumup')
+      .update({ selected_reader_id: paired.value.id, updated_at: new Date().toISOString() })
+      .select(SUMUP_SELECT).single();
+    if (error) return { ok: false, error: 'Solo abbinato a SumUp, ma non selezionato nel gestionale. Premi Verifica collegamento e selezionalo dall’elenco.' };
+    return { ok: true, status: toStatus(saved as SumupRow, { hasPassword: !!row.owner_password_hash, unlocked: true }), readers: [paired.value] };
+  });
+
+export const checkSumupSolo = createServerFn({ method: 'POST' }).handler(async () => {
+  const { requireSumupOwner } = await import('@/lib/sumup.server');
+  const row = await requireSumupOwner();
+  if (!row?.api_key || !row.merchant_code || !row.selected_reader_id) return { ok: false as const, error: 'Abbina o seleziona prima un Solo dall’elenco.' };
+  const { readSoloStatus } = await import('@/lib/sumup-reader');
+  return readSoloStatus(row.api_key, row.merchant_code, row.selected_reader_id);
+});
 
 export const disconnectSumup = createServerFn({ method: "POST" }).handler(async (): Promise<SumupStatus> => {
   const { requireSumupOwner, SUMUP_SELECT } = await import("@/lib/sumup.server");

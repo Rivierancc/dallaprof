@@ -164,3 +164,9 @@
 
 # Terminale POS nel Back Office
 - [x] Riunite SumUp e Air in Terminale POS tra Stampanti & Fiscale e Scontrino di emergenza, rimossi i vecchi accessi; manuale aggiornato, 12 test superati e apertura verificata nel vero Back Office Iemme senza modificare impostazioni o incassi.
+
+# SumUp Solo: abbinamento e controllo
+- [x] Campo codice temporaneo e abbinamento protetto nel Back Office; controllo ultimo stato senza addebiti o stampe, manuale aggiornato.
+- [x] Nove test automatici superati, anteprima senza errori; accesso e apertura della sezione verificati nel Back Office Iemme senza modifiche.
+- [ ] Prova a schermo del codice e del controllo con account SumUp configurato: serve l’accesso titolare del locale; Iemme non ha un account collegato.
+- [ ] Abbinamento e controllo sul Solo reale: serve il codice generato sul dispositivo e accesso del titolare.
