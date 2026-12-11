@@ -214,3 +214,8 @@
 - [x] Scalo anche dalle vendite Deliveroo e Just Eat (bibite, bubble tea, toast, patatine, hamburger), regolabile dal cassetto di ogni voce; provato sul locale demo con un ordine di prova (10 → 4 → 10) e a schermo.
 - [x] Voci solo magazzino fuori dai «Crea il tuo»; manuale aggiornato; 36 prove superate.
 - [ ] Da confermare col titolare: cialde per ogni bevanda di caffetteria, vino a bottiglia, «Patate Fritte» Just Eat a 200 g; Prosecco, Spritz e Analcolico non contati.
+
+## Scorte: categorie a cassetto
+- [x] Ogni categoria si chiude e si riapre (ricordato sul dispositivo), con «Chiudi tutte» / «Apri tutte» e avviso ⚠️ sulle categorie chiuse.
+- [x] Bevande, Bubble tea e Caffetteria in fondo all'elenco.
+- [x] Spostamento di una voce in un'altra categoria dalla sua tessera, con conferma a schermo.

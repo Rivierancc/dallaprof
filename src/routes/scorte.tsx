@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -14,6 +14,9 @@ import { bannerQueryOptions } from "@/components/display-banner";
 import { ALLERGENS, dishNames, infoFlags, searchKey } from "@/lib/allergens";
 import { expiryLabel, stockExpiryAlert, validStockExpiry } from "@/lib/product-expiry";
 import { toIsoDate } from "@/lib/reservations";
+import { closedStockGroups, sortStockGroups } from "@/lib/stock-groups";
+
+const CLOSED_KEY = "stock_closed_groups";
 
 export const Route = createFileRoute("/scorte")({
   loader: () => kitchenStatus(),
@@ -47,6 +50,10 @@ function Scorte() {
   const [onlyLow, setOnlyLow] = useState(false);
   const [onlyExpiring, setOnlyExpiring] = useState(false);
   const today = toIsoDate(new Date());
+  // Le categorie chiuse a cassetto restano ricordate su questo dispositivo.
+  const [closed, setClosed] = useState<string[]>([]);
+  useEffect(() => { try { setClosed(closedStockGroups(localStorage.getItem(CLOSED_KEY))); } catch { /* memoria non disponibile */ } }, []);
+  const keepClosed = (next: string[]) => { setClosed(next); try { localStorage.setItem(CLOSED_KEY, JSON.stringify(next)); } catch { /* vale solo per questa sessione */ } };
   const refresh = () => Promise.all([qc.invalidateQueries({ queryKey: ["menu"] }), qc.invalidateQueries({ queryKey: ["delivery-stock"] })]);
   const lib = (menu?.ingredients ?? []) as MenuIngredient[];
   const products = (menu?.products ?? []) as MenuProduct[];
@@ -74,8 +81,11 @@ function Scorte() {
     .filter((g) => !onlyLow || low(g))
     .filter((g) => !onlyExpiring || stockExpiryAlert(g.expiry_date, today) !== null);
   const expiring = lib.filter((g) => stockExpiryAlert(g.expiry_date, today) !== null).length;
-  const allGroups = [...new Set(lib.map((g) => g.group).filter(Boolean))].sort((a, b) => a.localeCompare(b));
-  const groups = [...new Set(list.map((g) => g.group || "Altro"))].sort((a, b) => a.localeCompare(b));
+  const allGroups = sortStockGroups(lib.map((g) => g.group).filter(Boolean));
+  const groups = sortStockGroups(list.map((g) => g.group || "Altro"));
+  // Con una ricerca o un filtro acceso i cassetti si aprono tutti: nessun risultato resta nascosto.
+  const filtering = !!searchKey(q) || !!only || onlyLow || onlyExpiring;
+  const needsCare = (g: MenuIngredient) => low(g) || stockExpiryAlert(g.expiry_date, today) !== null;
   const dishesOf = (g: MenuIngredient): Dish[] => {
     const name = g.name.toLowerCase();
     return [
@@ -85,6 +95,9 @@ function Scorte() {
   };
   const setUse = async (g: MenuIngredient, productId: string, qty: number) => {
     try { await setProductStockUse({ data: { productId, ingredientId: g.id, qty } }); await refresh(); } catch (e) { err(e); }
+  };
+  const moveTo = async (g: MenuIngredient, group: string) => {
+    try { await saveIngredientInfo({ data: { group, id: g.id } }); await refresh(); toast.success(`${g.name} spostato in «${group || "Altro"}»`); } catch (e) { err(e); }
   };
   const save = async (g: MenuIngredient, d: Info) => {
     try { await saveIngredientInfo({ data: { ...d, id: g.id } }); await refresh(); } catch (e) { err(e); }
@@ -122,9 +135,18 @@ function Scorte() {
       {ALLERGENS.map((a) => <button key={a.id} onClick={() => setOnly(only === a.id ? null : a.id)} className={`${CHIP} ${only === a.id ? ON : OFF}`}>{a.icon} {a.IT}</button>)}
       <button onClick={() => setOnly(only === "gelo" ? null : "gelo")} className={`${CHIP} ${only === "gelo" ? ON : OFF}`}>❄️ Gelo</button>
     </div>
-    {groups.map((grp) => { const rows = list.filter((g) => (g.group || "Altro") === grp); return <section key={grp} className="mb-8">
-      <h2 className="mb-3 flex items-baseline gap-2 text-2xl font-extrabold">{grp}<span className="text-base font-semibold text-muted-foreground">{rows.length}</span></h2>
-      <ul className="grid items-start gap-3 [grid-template-columns:repeat(auto-fill,minmax(min(100%,23rem),1fr))]">{rows.map((g) => <Row key={g.id} today={today} groupsAll={allGroups} g={g} low={low(g)} used={dishesOf(g).map((d) => d.name)} dishes={dishesOf(g)} products={choices} setUse={(id, qty) => setUse(g, id, qty)} save={(d) => save(g, d)} remove={() => remove(g)} />)}</ul>
+    {!filtering && groups.length > 1 && <div className="mb-3 flex flex-wrap gap-2">
+      <button disabled={groups.every((x) => closed.includes(x))} onClick={() => keepClosed([...new Set([...closed, ...groups])])} className={`${BT} ${OFF}`}>▲ Chiudi tutte</button>
+      <button disabled={!groups.some((x) => closed.includes(x))} onClick={() => keepClosed([])} className={`${BT} ${OFF}`}>▼ Apri tutte</button>
+    </div>}
+    {groups.map((grp) => { const rows = list.filter((g) => (g.group || "Altro") === grp); const isOpen = filtering || !closed.includes(grp); const care = rows.filter(needsCare).length; return <section key={grp} className="mb-3">
+      <h2><button aria-expanded={isOpen} disabled={filtering} onClick={() => keepClosed(isOpen ? [...closed, grp] : closed.filter((x) => x !== grp))} className="grid w-full grid-cols-[minmax(0,1fr)_auto_auto_auto] items-center gap-3 rounded-xl border bg-card px-4 py-3 text-left text-2xl font-extrabold shadow-sm">
+        <span className="min-w-0 truncate">📂 {grp}</span>
+        {care > 0 ? <span className="rounded-full bg-destructive px-2.5 py-0.5 text-base font-bold text-destructive-foreground">⚠️ {care}</span> : <span />}
+        <span className="text-base font-semibold text-muted-foreground">{rows.length} {rows.length === 1 ? "voce" : "voci"}</span>
+        <span aria-hidden className="text-xl">{filtering ? "" : isOpen ? "▲" : "▼"}</span>
+      </button></h2>
+      {isOpen && <ul className="mt-3 mb-5 grid items-start gap-3 [grid-template-columns:repeat(auto-fill,minmax(min(100%,23rem),1fr))]">{rows.map((g) => <Row key={g.id} today={today} groupsAll={allGroups} g={g} low={low(g)} used={dishesOf(g).map((d) => d.name)} dishes={dishesOf(g)} products={choices} setUse={(id, qty) => setUse(g, id, qty)} save={(d) => save(g, d)} moveTo={(group) => moveTo(g, group)} remove={() => remove(g)} />)}</ul>}
     </section>; })}
     {!list.length && <p className="text-lg text-muted-foreground">Nessun ingrediente trovato.</p>}
     {missing.length > 0 && !only && !q && !onlyLow && !onlyExpiring && <section className="mt-10 rounded-xl border bg-card p-4">
@@ -150,7 +172,7 @@ const FIELD = "rounded-lg border border-muted-foreground/40 bg-card text-foregro
 const NUM = `${FIELD} px-2 text-center font-bold`;
 const STEP = `${BTN} ${OFF} w-11 shrink-0 px-0 text-2xl`;
 
-function Row({ g, low, used, save, groupsAll, remove, dishes, products, setUse, today }: { today: string; dishes: Dish[]; products: { id: string; name: string }[]; setUse: (productId: string, qty: number) => Promise<void>; remove: () => void; groupsAll: string[]; g: MenuIngredient; low: boolean; used: string[]; save: (d: Info) => Promise<void> }) {
+function Row({ g, low, used, save, moveTo, groupsAll, remove, dishes, products, setUse, today }: { moveTo: (group: string) => Promise<void>; today: string; dishes: Dish[]; products: { id: string; name: string }[]; setUse: (productId: string, qty: number) => Promise<void>; remove: () => void; groupsAll: string[]; g: MenuIngredient; low: boolean; used: string[]; save: (d: Info) => Promise<void> }) {
   const [open, setOpen] = useState(false);
   const [useOpen, setUseOpen] = useState(false);
   const [packs, setPacks] = useState("");
@@ -191,13 +213,15 @@ function Row({ g, low, used, save, groupsAll, remove, dishes, products, setUse, 
         {([["ok", "🟢 Disponibile", "border-success bg-success text-success-foreground"], ["low", "🟡 Sta finendo", WARN], ["out", "🔴 Finito", "border-destructive bg-destructive text-destructive-foreground"]] as const).map(([v, l, c]) =>
           <button key={v} aria-pressed={g.stock_state === v} onClick={() => save({ stock_state: v })} className={`${BTN} px-1 text-sm ${g.stock_state === v ? c : OFF}`}>{l}</button>)}
       </div>}
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-[auto_minmax(0,1fr)] items-end gap-2">
         <button aria-pressed={g.frozen} onClick={() => save({ frozen: !g.frozen })} className={`${BT} ${g.frozen ? ON : OFF}`}>❄️ {g.frozen ? "Gelo" : "Fresco"}</button>
-        <select aria-label={`Categoria ${g.name}`} value={g.group || ""} onChange={(e) => { let v = e.target.value; if (v === "__new") { v = (prompt("Nome della nuova categoria") || "").trim(); if (!v) return; } void save({ group: v }); }} className={`${FIELD} min-h-11 min-w-0 px-2 text-base font-bold`}>
-          <option value="">📂 Altro</option>
-          {groupsAll.map((x) => <option key={x} value={x}>📂 {x}</option>)}
-          <option value="__new">＋ Nuova categoria…</option>
-        </select>
+        <label className="grid min-w-0 gap-0.5 text-xs font-semibold text-muted-foreground">Sposta in un'altra categoria
+          <select aria-label={`Categoria ${g.name}`} value={g.group || ""} onChange={(e) => { let v = e.target.value; if (v === "__new") { v = (prompt("Nome della nuova categoria") || "").trim(); if (!v) return; } if (v !== (g.group || "")) void moveTo(v); }} className={`${FIELD} min-h-11 min-w-0 px-2 text-base font-bold`}>
+            <option value="">📂 Altro</option>
+            {groupsAll.map((x) => <option key={x} value={x}>📂 {x}</option>)}
+            <option value="__new">＋ Nuova categoria…</option>
+          </select>
+        </label>
       </div>
       <div className="grid gap-1">
         <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2">
