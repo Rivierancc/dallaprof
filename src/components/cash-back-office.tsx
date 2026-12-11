@@ -10,6 +10,7 @@ import {
   BookOpen,
   Building2,
   ClipboardList,
+  CreditCard,
   ExternalLink,
   FileText,
   History,
@@ -30,6 +31,9 @@ import { BackOfficeColors } from '@/components/back-office-colors';
 import { BackOfficeEmergency } from '@/components/back-office-emergency';
 import { BackOfficeDelivery } from '@/components/back-office-delivery';
 import { BackOfficePrinters } from '@/components/back-office-printers';
+import { BackOfficeSumupAir } from '@/components/back-office-sumup-air';
+import { SumupSettings } from '@/components/sumup-settings';
+import { FoldPresentation } from '@/components/fold';
 import { CashCloseModal } from '@/components/cash-close-modal';
 import { CashSoldHistory } from '@/components/cash-sold-history';
 import { CashReorderReport } from '@/components/cash-reorder-report';
@@ -40,7 +44,7 @@ import { bannerQueryOptions } from '@/components/display-banner';
 import { menuQueryOptions } from '@/lib/menu';
 import { BackOfficeExpiries } from '@/components/back-office-expiries';
 
-type TabKey = 'quadratura' | 'prima-nota' | 'resoconto' | 'venduti' | 'riordino' | 'scadenze' | 'scorte' | 'menu' | 'colori' | 'delivery' | 'stampanti' | 'emergenza' | 'accesso';
+type TabKey = 'quadratura' | 'prima-nota' | 'resoconto' | 'venduti' | 'riordino' | 'scadenze' | 'scorte' | 'menu' | 'colori' | 'delivery' | 'stampanti' | 'pos' | 'emergenza' | 'accesso';
 
 const TABS: { key: TabKey; label: string; icon: typeof Wallet }[] = [
   { key: 'quadratura', label: 'Quadratura cassetto', icon: Wallet },
@@ -54,6 +58,7 @@ const TABS: { key: TabKey; label: string; icon: typeof Wallet }[] = [
   { key: 'colori', label: 'Colori tessere', icon: Palette },
   { key: 'delivery', label: 'Canali Delivery', icon: Bike },
   { key: 'stampanti', label: 'Stampanti & Fiscale', icon: Printer },
+  { key: 'pos', label: 'Terminale POS', icon: CreditCard },
   { key: 'emergenza', label: 'Scontrino di emergenza', icon: LifeBuoy },
   { key: 'accesso', label: 'Accesso Cassa', icon: KeyRound },
 ];
@@ -247,6 +252,13 @@ export function CashBackOffice({ name, invoicesEnabled = false, showExpiries = f
           )}
 
           {tab === 'stampanti' && <BackOfficePrinters menu={menu} />}
+
+          {tab === 'pos' && (
+            <div className="space-y-6">
+              <FoldPresentation.Provider value="content"><SumupSettings /></FoldPresentation.Provider>
+              <BackOfficeSumupAir />
+            </div>
+          )}
 
           {tab === 'emergenza' && <BackOfficeEmergency name={name} />}
 

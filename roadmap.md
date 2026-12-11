@@ -161,3 +161,6 @@
 - [x] Scalo automatico delle scorte alla vendita: Pancarrè a fette (2 toast normali, 3 Plus) e pannello «Scalo automatico» in Scorte per ogni piatto. Provato nel locale demo: 10 → 4 con 3 porzioni, 8 dopo la modifica, 10 dopo l'annullo; pannello provato a schermo. Da inserire le fette in magazzino a Dalla Prof.
 - [x] Scorte «A peso» per tutti gli ingredienti: carico a sacchi, soglia in kg e grammi scalati per piatto in un cassetto; Patatine fritte di Dalla Prof impostate (260/200/100 g, sacco 2,5 kg). Provato nel locale demo a schermo (10 kg, +1 sacco = 12,5 kg) e con una vendita annullata (12,5 → 11,75 → 12,5 kg). Da inserire i sacchi in magazzino a Dalla Prof; le patatine aggiunte come extra non scalano.
 - [x] Patatine come extra: campo «➕ Aggiunto come extra» nel cassetto di ogni voce (100 g per le Patatine fritte di Dalla Prof), toast tolti dall'elenco dei piatti; «Fuori frigo» tolto dalle due acque minerali.
+
+# Terminale POS nel Back Office
+- [x] Riunite SumUp e Air in Terminale POS tra Stampanti & Fiscale e Scontrino di emergenza, rimossi i vecchi accessi; manuale aggiornato, 12 test superati e apertura verificata nel vero Back Office Iemme senza modificare impostazioni o incassi.
