@@ -949,31 +949,6 @@ const fiscalBanner = pendingFiscal ? (
     <aside className="cash-receipt border-l bg-card" aria-label="Conto">
       <div className="cash-receipt-heading"><ReceiptText size={20}/><strong>{revision ? 'Conto aperto' : 'Nuovo conto'}</strong>{isTotemTab && <span className="cash-totem-tag"><Monitor size={14}/>Totem {formatOrderNumber(customerNumber)}</span>}{kitchenSentAt && <span className="cash-kitchen-tag cash-kitchen-sent"><ChefHat size={13}/>In cucina{kitchenOrderNumber != null ? ` #${formatOrderNumber(kitchenOrderNumber)}` : ''}</span>}<span className="cash-receipt-count text-sm text-muted-foreground">{lines.length} prodotti · {lines.reduce((n,l) => n+l.qty,0)} pezzi</span></div>
       <div className="cash-reference-fields"><label><span>Riferimento</span><CashTextField label="Nome del conto" title="Riferimento del conto" className="cash-label-input text-left" shortcuts={REFERENCE_SHORTCUTS} placeholder={cashReference('',customerNumber ?? data.nextNumber)} value={label} maxLength={80} onChange={v => { setLabel(v); setDirty(true); }}/></label><label><span>Persone</span><CashKeypadField label="Numero di persone" className="cash-label-input text-left" decimals={false} min={1} max={999} value={people} onChange={n=>{setPeople(n);setDirty(true);}} onClear={()=>{setPeople(null);setDirty(true);}}/></label></div>
-     {data.channels.invoicesEnabled && !effectiveDelivery && (data.invoiceClients?.length ?? 0) > 0 && (
-       <label className="mt-2 grid gap-1 text-xs font-semibold text-muted-foreground">
-         <span>Cliente fattura / commessa</span>
-         <select
-           aria-label="Cliente fattura"
-           className="cash-label-input"
-           value={invoiceClientId ?? ''}
-           onChange={e => {
-             const nextId = e.target.value || null;
-             const prevName = data.invoiceClients.find(c => c.id === invoiceClientId)?.name ?? '';
-             const nextClient = data.invoiceClients.find(c => c.id === nextId);
-             setInvoiceClientId(nextId);
-             if (nextClient && (!label.trim() || label.trim() === prevName)) {
-               setLabel(nextClient.name.slice(0, 80));
-             }
-             setDirty(true);
-           }}
-         >
-           <option value="">Nessuno (nome libero)</option>
-           {data.invoiceClients.map(c => (
-             <option key={c.id} value={c.id}>{c.city ? `${c.name} · ${c.city}` : c.name}</option>
-           ))}
-         </select>
-       </label>
-     )}
       <CashReceiptScroll accountId={id}>
        {!lines.length && <div className="cash-empty"><ReceiptText size={42}/><p>Conto vuoto</p></div>}
        {lines.map(l => <div key={l.id} className={`cash-line border-b${l.paid ? ' cash-line-paid' : ''}`}>{l.paid ? <div className="cash-paid-row"><strong className="min-w-0 flex-1">{l.qty} × {l.name}</strong><span className="cash-paid-tag">{l.free ? 'OMAGGIO' : 'PAGATO'}</span><strong className="whitespace-nowrap">{euro(l.price * l.qty)}</strong></div> : <>
