@@ -177,6 +177,6 @@
 - [x] Nel carrello del Totem un solo pulsante «Conferma l'ordine e vai a pagare in cassa» in sei lingue; contanti o carta si scelgono in Cassa e il talloncino non riporta più il metodo.
 
 # myPOS BCC
-- [ ] Metodo in Cassa con conferma della transazione tramite slide completo, mai un semplice tocco.
-- [ ] Incassi e storni separati in Resoconto, Quadratura e Prima Nota; etichette nello storico e fiscale elettronico senza apertura cassetto.
-- [ ] Test e verifica a schermo senza addebiti reali, manuale aggiornato.
+- [x] Metodo in Cassa con conferma della transazione tramite slide completo, mai un semplice tocco.
+- [x] Incassi e storni separati in Resoconto, Quadratura e Prima Nota; etichette nello storico e fiscale elettronico senza apertura cassetto.
+- [x] Test e verifica a schermo su computer e telefono senza addebiti reali, manuale aggiornato. Stampa e pagamento reali da verificare nel locale.

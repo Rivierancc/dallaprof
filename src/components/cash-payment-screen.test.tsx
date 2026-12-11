@@ -17,7 +17,7 @@ describe('myPOS confermato con slide', () => {
     for(let i=0;i<5;i++) fireEvent.keyDown(slider,{key:'ArrowRight'});
     fireEvent.keyDown(slider,{key:'Enter'});
     expect(submit).not.toHaveBeenCalled(); expect(solo).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button',{name:'Annulla',exact:true}));
+    fireEvent.click(screen.getByRole('button',{name:/^Annulla$/}));
     expect(screen.queryByRole('dialog')).toBeNull(); expect(submit).not.toHaveBeenCalled();
   });
   it('slide completo conferma una volta il pagamento esatto senza SumUp', async () => {
