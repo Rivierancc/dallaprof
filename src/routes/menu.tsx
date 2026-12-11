@@ -794,7 +794,7 @@ function ProductsSection({ active, products, h, onClose }: { active: MenuCategor
           </button>
         )}
       </div>
-      <ul className="menu-dishes grid items-start gap-3 [grid-template-columns:repeat(auto-fill,minmax(min(100%,23rem),1fr))]">
+      <ul className="menu-dishes grid items-start gap-3 [grid-template-columns:repeat(auto-fill,minmax(min(100%,18rem),1fr))]">
         {products.map((p) => (
           <Fragment key={p.id}>
             <ProductRow
@@ -1034,12 +1034,16 @@ function ProductRow({
   );
   if (collapsed) {
     return (
-      <li className="menu-dish-compact grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 rounded-xl border bg-card p-4 shadow-sm">
-        {p.image ? <img src={p.image} alt="" className="h-14 w-14 shrink-0 rounded-lg object-cover" /> : <div className="h-14 w-14 shrink-0 rounded-lg bg-muted" />}
-        <button onClick={onToggle} className="min-w-0 break-words text-left text-xl font-bold">{p.name || "Senza nome"}</button>
-        <span className="text-xl font-bold">€ {fmt(p.price)}</span>
-        {p.sold_out && <span className="rounded-lg bg-destructive px-2 py-1 text-lg font-bold text-destructive-foreground">Esaurito</span>}
-        {toggleBtn}
+      <li className="menu-dish-compact grid aspect-square min-w-0 grid-rows-[auto_1fr_auto] gap-3 rounded-xl border bg-card p-4 shadow-sm">
+        <div className="flex items-start justify-between gap-2">
+          {p.image ? <img src={p.image} alt="" className="h-16 w-16 shrink-0 rounded-lg object-cover" /> : <div className="h-16 w-16 shrink-0 rounded-lg bg-muted" />}
+          {p.sold_out && <span className="rounded-lg bg-destructive px-2 py-1 text-sm font-bold text-destructive-foreground">Esaurito</span>}
+        </div>
+        <button onClick={onToggle} aria-expanded="false" className="min-w-0 break-words text-left text-xl font-bold">{p.name || "Senza nome"}</button>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-xl font-bold">€ {fmt(p.price)}</span>
+          {toggleBtn}
+        </div>
       </li>
     );
   }
