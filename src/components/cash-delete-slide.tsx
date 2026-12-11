@@ -1,9 +1,10 @@
 import { useRef, useState, type CSSProperties } from 'react';
-import { ArrowRight, Trash2 } from 'lucide-react';
+import { ArrowRight, Check, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 export function CashDeleteSlide({
   disabled,
+  purpose = 'delete',
   busy = false,
   onConfirm,
   label = 'Elimina definitivamente',
@@ -11,6 +12,7 @@ export function CashDeleteSlide({
   readyLabel = 'Pronto: rilascia per confermare',
 }: {
   disabled: boolean;
+  purpose?: 'delete' | 'confirm';
   busy?: boolean;
   onConfirm: () => void;
   label?: string;
@@ -28,11 +30,11 @@ export function CashDeleteSlide({
     setConfirmed(true);
     onConfirm();
   };
-  return <div ref={track} className="cash-delete-slide" data-busy={busy || disabled || confirmed} style={{ '--slide-progress': progress } as CSSProperties}>
+  return <div ref={track} className={`cash-delete-slide${purpose === 'confirm' ? ' cash-confirm-slide' : ''}`} data-busy={busy || disabled || confirmed} style={{ '--slide-progress': progress } as CSSProperties}>
     <span className="cash-delete-slide-label">{busy || confirmed ? busyLabel : label}</span>
-    <Trash2 className="cash-delete-slide-destination" size={22} aria-hidden="true" />
+    {purpose === 'confirm' ? <Check className="cash-delete-slide-destination" size={22} aria-hidden="true" /> : <Trash2 className="cash-delete-slide-destination" size={22} aria-hidden="true" />}
     <Button
-      variant="destructive"
+      variant={purpose === 'confirm' ? 'default' : 'destructive'}
       role="slider"
       aria-label={label}
       aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}

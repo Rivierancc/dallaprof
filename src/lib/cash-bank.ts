@@ -72,7 +72,7 @@ export const cashTotal = (items: CashLine[]) => items.reduce((sum, item) => sum 
 export const cashPaidTotal = (items: CashLine[]) => cashTotal(items.filter(item => item.paid));
 export const cashUnpaidTotal = (items: CashLine[]) => cashTotal(items.filter(item => !item.paid));
 export const unpaidLineIds = (items: CashLine[]) => items.filter(item => !item.paid).map(item => item.id);
-export const cashMethodLabel = (method: string) => method === 'deliveroo' ? 'Deliveroo' : method === 'justeat' ? 'Just Eat' : method === 'carta' ? 'Carta' : 'Contanti';
+export const cashMethodLabel = (method: string) => method === 'deliveroo' ? 'Deliveroo' : method === 'justeat' ? 'Just Eat' : method === 'mypos' ? 'myPOS BCC' : method === 'carta' || method === 'card' ? 'Carta' : 'Contanti';
 export const cashIsTotemTab = (tab: { source?: string; order_id?: string | null }) => tab.source === 'totem';
 export const cashIsInKitchen = (tab: { kitchen_sent_at?: string | null }) => Boolean(tab.kitchen_sent_at);
 /** Conto che aspetta una decisione del banco: non ancora mandato in cucina (Paga dopo) né incassato. */

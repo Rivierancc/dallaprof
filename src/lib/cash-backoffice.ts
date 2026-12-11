@@ -28,11 +28,13 @@ export type DeliveryChannelsSettings = {
 export type RevenueSummary = {
   cash: number;
   card: number;
+  mypos: number;
   deliveroo: number;
   justeat: number;
   total: number;
   cashCount: number;
   cardCount: number;
+  myposCount: number;
   deliverooCount: number;
   justeatCount: number;
   totalCount: number;
@@ -120,10 +122,12 @@ export function cleanDeliveryChannels(input: {
 export function summarizeRevenue(entries: readonly { method: string; amount: number }[]): RevenueSummary {
   let cash = 0;
   let card = 0;
+  let mypos = 0;
   let deliveroo = 0;
   let justeat = 0;
   let cashCount = 0;
   let cardCount = 0;
+  let myposCount = 0;
   let deliverooCount = 0;
   let justeatCount = 0;
 
@@ -137,6 +141,9 @@ export function summarizeRevenue(entries: readonly { method: string; amount: num
     } else if (m === 'justeat') {
       justeat += amount;
       justeatCount += 1;
+    } else if (m === 'mypos') {
+      mypos += amount;
+      myposCount += 1;
     } else if (m === 'carta' || m === 'card') {
       card += amount;
       cardCount += 1;
@@ -146,18 +153,20 @@ export function summarizeRevenue(entries: readonly { method: string; amount: num
     }
   }
 
-  const total = round2(cash + card + deliveroo + justeat);
+  const total = round2(cash + card + mypos + deliveroo + justeat);
   return {
     cash: round2(cash),
     card: round2(card),
+    mypos: round2(mypos),
     deliveroo: round2(deliveroo),
     justeat: round2(justeat),
     total,
     cashCount,
     cardCount,
+    myposCount,
     deliverooCount,
     justeatCount,
-    totalCount: cashCount + cardCount + deliverooCount + justeatCount,
+    totalCount: cashCount + cardCount + myposCount + deliverooCount + justeatCount,
   };
 }
 
@@ -167,6 +176,7 @@ export function applyRevenueVoids(
 ): RevenueSummary {
   let cash = revenue.cash;
   let card = revenue.card;
+  let mypos = revenue.mypos;
   let deliveroo = revenue.deliveroo;
   let justeat = revenue.justeat;
   for (const v of voids) {
@@ -175,6 +185,7 @@ export function applyRevenueVoids(
     const m = v.method.trim().toLowerCase();
     if (m === 'deliveroo') deliveroo -= amount;
     else if (m === 'justeat') justeat -= amount;
+    else if (m === 'mypos') mypos -= amount;
     else if (m === 'carta' || m === 'card') card -= amount;
     else cash -= amount;
   }
@@ -182,9 +193,10 @@ export function applyRevenueVoids(
     ...revenue,
     cash: round2(cash),
     card: round2(card),
+    mypos: round2(mypos),
     deliveroo: round2(deliveroo),
     justeat: round2(justeat),
-    total: round2(cash + card + deliveroo + justeat),
+    total: round2(cash + card + mypos + deliveroo + justeat),
   };
 }
 

@@ -58,6 +58,16 @@ describe('Accesso Cassa', () => {
   await expect(deliveryData()).rejects.toThrow('PIN');
   expect(mocks.from).not.toHaveBeenCalled();
  });
+ it('myPOS senza dichiarazione esplicita non registra alcun incasso', async () => {
+  expect(() => payCashTab({data:{id:'00000000-0000-0000-0000-000000000099',revision:1,method:'mypos',lineIds:['one']}})).toThrow('slide');
+  expect(mocks.rpc).not.toHaveBeenCalled();
+ });
+ it('myPOS confermato registra il metodo distinto e non avvia SumUp', async () => {
+  mocks.rpc.mockResolvedValue({data:{amount:13,method:'mypos',revision:2,paymentId:'pay',createdAt:'2026-12-11T10:00:00Z',remaining:4,lines:[]},error:null});
+  const result = await payCashTab({data:{id:'00000000-0000-0000-0000-000000000099',revision:1,method:'mypos',myposConfirmed:true,lineIds:['one']}});
+  expect(mocks.rpc).toHaveBeenCalledWith('record_cash_payment_v2',expect.objectContaining({p_method:'mypos'}));
+  expect(result.method).toBe('mypos'); expect(result.amount).toBe(13);
+ });
  it('registra il metodo Deliveroo senza convertirlo in contanti', async () => {
   mocks.rpc.mockResolvedValue({ data:{amount:13,method:'deliveroo',revision:2,paymentId:'pay',createdAt:'2026-12-03T13:00:00Z',remaining:0,lines:[]},error:null });
   const result = await payCashTab({data:{id:'00000000-0000-0000-0000-000000000099',revision:1,method:'deliveroo',lineIds:['one']}});

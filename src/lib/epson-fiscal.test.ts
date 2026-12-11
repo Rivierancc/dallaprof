@@ -5,6 +5,13 @@ const config = { ip: "192.168.1.50", https: true, operator: 1, department: 1, au
 afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); });
 
 describe("Epson FP-81II RT separata dalla cucina", () => {
+  it("myPOS è elettronico e non apre il cassetto", () => {
+    expect(fiscalMethodFor('mypos')).toBe('mypos');
+    expect(drawerOpensFor(fiscalMethodFor('mypos'))).toBe(false);
+    const xml = fiscalReceiptXml({items:[{name:'Articolo',qty:1,price:10}],total:10},fiscalMethodFor('mypos'),1,1);
+    expect(xml).toContain('description="myPOS BCC"');
+    expect(xml).toContain('paymentType="2"');
+  });
   it("considera fiscale attiva solo l’emissione automatica con indirizzo configurato", () => {
     expect(isFiscalModeActive({ ...config, auto: true })).toBe(true);
     expect(isFiscalModeActive(config)).toBe(false);

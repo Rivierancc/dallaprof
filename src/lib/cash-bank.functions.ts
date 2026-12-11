@@ -1,3 +1,4 @@
+import { assertMyposConfirmed } from '@/lib/cash-payment-method';
 import { createServerFn, createServerOnlyFn } from '@tanstack/react-start';
 import { cashLinesToOrderItems, cashReference, cashTotal, cleanCashMode, cashTotemTab, priceCashLines, validCashColor, type CashCustomCategory, type CashIngredient, type CashLine, type CashTab, type TotemOrderRow } from '@/lib/cash-bank';
 import { computeCashTotals, deliveryCatalog, type CashDiscountType, type DeliveryProduct } from '@/lib/deliveroo';
@@ -618,6 +619,7 @@ export const payCashTab = createServerFn({ method: 'POST' })
    id: string;
    revision: number;
    method: string;
+   myposConfirmed?: boolean;
    splitMode?: PaymentSplitMode;
    selections?: PaymentLineSelection[];
    lineIds?: string[];
@@ -630,7 +632,8 @@ export const payCashTab = createServerFn({ method: 'POST' })
   sumupPos?: { txCode?: string; foreignTxId?: string; expectedAmount?: number };
  }) => {
    if (!/^[a-f0-9-]{36}$/i.test(d.id) || !Number.isInteger(d.revision) || d.revision < 0) throw new Error('Conto non valido.');
-   if (!['contanti', 'carta', 'deliveroo', 'justeat'].includes(d.method)) throw new Error('Metodo di pagamento non valido.');
+   if (!['contanti', 'carta', 'mypos', 'deliveroo', 'justeat'].includes(d.method)) throw new Error('Metodo di pagamento non valido.');
+   assertMyposConfirmed(d.method, d.myposConfirmed);
    const splitMode: PaymentSplitMode = d.splitMode === 'genovese' || d.splitMode === 'romana' ? d.splitMode : 'full';
    const discountType: PaymentDiscountType = d.discountType === 'percent' || d.discountType === 'amount' || d.discountType === 'ten_for_one' ? d.discountType : 'none';
    const discountValue = Number(d.discountValue ?? 0);
@@ -729,7 +732,7 @@ export const payCashTab = createServerFn({ method: 'POST' })
              discount: Math.round(totalDisc * 100) / 100,
              status: 'preparing',
              paid_at: String(r['createdAt'] ?? new Date().toISOString()),
-             payment_method: data.method === 'carta' ? 'card' : 'cash',
+             payment_method: orderPaymentMethod(data.method as CashMethod),
            })
            .select('id,order_number,created_at')
            .single();

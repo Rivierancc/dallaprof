@@ -628,6 +628,8 @@ button.cash-drawer-tile:hover { border-color:var(--foreground); }
 .cash-delete-actions { display: grid; grid-template-columns: 1fr; gap: 16px; }
 .cash-bank .cash-delete-back { min-height: 58px; width: 100%; font-size: 18px; font-weight: 800; background: var(--secondary); color: var(--secondary-foreground); }
 .cash-delete-slide { position: relative; height: 72px; width: 100%; border: 2px solid var(--destructive); border-radius: 8px; background: color-mix(in srgb,var(--destructive) 12%,var(--card)); color: var(--destructive); overflow: hidden; }
+.cash-bank.cash-mypos-dialog { min-height: 0; max-height: calc(100dvh - 32px); overflow-y: auto; }
+.cash-confirm-slide { border-color: var(--primary); background: color-mix(in srgb,var(--primary) 12%,var(--card)); color: var(--primary); }
 .cash-delete-slide-label { position: absolute; inset: 0 38px 0 68px; display: grid; place-items: center; text-align: center; font-size: 16px; font-weight: 800; line-height: 1.15; opacity: calc(1 - var(--slide-progress)); pointer-events: none; }
 .cash-delete-slide-destination { position: absolute; right: 12px; top: 23px; }
 .cash-bank .cash-delete-slide-handle { position: absolute; top: 4px; left: calc(4px + (100% - 68px) * var(--slide-progress)); width: 60px; height: 60px; padding: 0; touch-action: none; user-select: none; cursor: grab; box-shadow: var(--cash-shadow); }
@@ -668,6 +670,7 @@ button.cash-drawer-tile:hover { border-color:var(--foreground); }
 .cash-bank .cash-open-card.cash-open-card-tap:active { transform:scale(.985); }
 .cash-bank .cash-open-card.cash-open-card-tap:focus-visible { outline:3px solid var(--ring); outline-offset:2px; }
 .cash-pay-row { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.cash-pay-row button:last-child:nth-child(3) { grid-column: 1 / -1; }
 .cash-pay-row button { height:54px; font-size:16px; justify-content:space-between; }
 .cash-pay-amount { font-weight:800; }
 .cash-paid-summary { display:flex; justify-content:space-between; gap:10px; font-size:14px; font-weight:700; }

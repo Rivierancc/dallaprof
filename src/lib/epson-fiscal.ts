@@ -93,16 +93,17 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
 
 /* Metodo con cui lo scontrino viene chiuso: per il fisco esistono solo contante (0) ed elettronico (2),
    ma la dicitura stampata e mostrata sul display distingue POS, Deliveroo e Just Eat. */
-export type FiscalMethod = "cash" | "card" | "deliveroo" | "justeat";
+export type FiscalMethod = "cash" | "card" | "mypos" | "deliveroo" | "justeat";
 const FISCAL_PAYMENT: Record<FiscalMethod, { description: string; type: "0" | "2" }> = {
   cash: { description: "CONTANTI", type: "0" },
   card: { description: "CARTA DI CREDITO", type: "2" },
+  mypos: { description: "myPOS BCC", type: "2" },
   deliveroo: { description: "DELIVEROO", type: "2" },
   justeat: { description: "JUST EAT", type: "2" },
 };
 /** Dal metodo salvato sull'incasso (contanti, carta, deliveroo, justeat) a quello dello scontrino; un valore sconosciuto resta elettronico generico. */
 export const fiscalMethodFor = (method: string): FiscalMethod =>
-  method === "contanti" || method === "cash" ? "cash" : method === "deliveroo" ? "deliveroo" : method === "justeat" ? "justeat" : "card";
+  method === "contanti" || method === "cash" ? "cash" : method === "mypos" ? "mypos" : method === "deliveroo" ? "deliveroo" : method === "justeat" ? "justeat" : "card";
 
 export function fiscalReceiptXml(order: FiscalOrderInput, method: FiscalMethod, operator: number, department: number, labels?: string[]) {
   if (!Number.isInteger(operator) || operator < 1 || operator > 12) throw new Error("Operatore non valido");

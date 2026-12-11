@@ -45,7 +45,7 @@ export function CashVoidModal({
     if (isFiscalModeActive(cfg)) setMode('fiscal');
   }, []);
 
-  const isCard = entry.method === 'carta' || entry.method === 'card';
+  const isCard = entry.method === 'mypos' || entry.method === 'carta' || entry.method === 'card';
   const fiscalActive = fiscalCfg ? isFiscalModeActive(fiscalCfg) : false;
   const fiscalRefValid = (() => {
     if (mode !== 'fiscal') return true;
@@ -129,7 +129,7 @@ export function CashVoidModal({
           {isCard && (
             <div className="flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-foreground">
               <AlertTriangle size={18} className="mt-0.5 shrink-0 text-amber-600" />
-              <p>Pagamento con carta: l’eventuale rimborso sul POS SumUp va eseguito separatamente.</p>
+              <p>Pagamento con carta: l’eventuale rimborso sul servizio POS usato va eseguito separatamente.</p>
             </div>
           )}
 

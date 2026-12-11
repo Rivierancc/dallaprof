@@ -659,6 +659,13 @@
       "when": 1796927785337,
       "tag": "0093_ingredients_stock_extra",
       "breakpoints": true
+    },
+    {
+      "idx": 94,
+      "version": "7",
+      "when": 1796986629199,
+      "tag": "0094_cash_mypos_method",
+      "breakpoints": true
     }
   ]
 }

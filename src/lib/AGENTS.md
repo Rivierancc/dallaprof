@@ -18,3 +18,5 @@
 
 - Solo pairing and status checks use owner-gated server functions with the saved venue credentials; status checks read only the last reported device state and never create a checkout or fiscal document, because account connectivity is not proof of device readiness or payment.
 - A Cassa card payment on the Solo is started, polled and cancelled only through sumup-cash.functions (staff cash access, never the owner password) and its outcome is decided only by soloStep (sumup-reader.ts): a SUCCESSFUL transaction is always recorded, even after cancel, and a cancellation counts only on a failed transaction or a reader idle on consecutive reads; why: terminate has no confirmation, so the till must never drop a charged card nor record an unpaid one.
+
+- The mypos cash method stays distinct in payments, linked orders, revenue and void totals; payCashTab requires an explicit staff confirmation and fiscalMethodFor maps it to electronic payment without drawer opening, because myPOS has no automatic outcome integration.

@@ -1,3 +1,5 @@
+import { CashDeleteSlide } from '@/components/cash-delete-slide';
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { useEffect, useRef, useState } from 'react';
 import { AlertTriangle, Banknote, Check, ChevronLeft, CreditCard, Gift, Minus, Percent, Plus, ReceiptText, Tag, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -20,7 +22,7 @@ import type { CashChannel, CashDiscountType } from '@/lib/deliveroo';
 import { euro } from '@/lib/menu';
 
 export type CashPaySubmit = {
-  method: 'contanti' | 'carta' | 'deliveroo' | 'justeat';
+  method: 'contanti' | 'carta' | 'mypos' | 'deliveroo' | 'justeat';
   splitMode: PaymentSplitMode;
   selections: PaymentLineSelection[];
   romanaPeople: number;
@@ -29,6 +31,7 @@ export type CashPaySubmit = {
   discountValue: number;
   fee: number;
   note: string;
+  myposConfirmed?: boolean;
 };
 
 type Props = {
@@ -60,6 +63,8 @@ export type CashSoloTx = { phase: 'starting' | 'waiting' | 'cancelling' | 'recor
 
 export function CashPaymentScreen(props: Props) {
   const { reference, channel, people, lines, paidPartial, busy, message, sumupAirReady, posError, onClearPosError, onLaunchSumupAir, soloReady, soloTx, soloCancelTick = 0, onLaunchSolo, onCancelSolo, onBack, onSubmit } = props;
+  const [myposQuote, setMyposQuote] = useState<{ payload: CashPaySubmit; amount: number } | null>(null);
+  const myposSubmitting = useRef(false);
   const isDelivery = channel !== 'shop';
   const unpaidLines = lines.filter(l => !l.paid);
   const paidLines = lines.filter(l => l.paid);
@@ -75,7 +80,7 @@ export function CashPaymentScreen(props: Props) {
   );
   const [discountValue, setDiscountValue] = useState(props.initialDiscountValue);
   const [fee, setFee] = useState(channel === 'justeat' ? props.initialFee : 0);
-  const [method, setMethod] = useState<'contanti' | 'carta' | 'deliveroo' | 'justeat'>(
+  const [method, setMethod] = useState<'contanti' | 'carta' | 'mypos' | 'deliveroo' | 'justeat'>(
     channel === 'deliveroo' ? 'deliveroo' : channel === 'justeat' ? 'justeat' : posError ? 'carta' : 'contanti',
   );
 
@@ -183,6 +188,10 @@ export function CashPaymentScreen(props: Props) {
   const handleConfirm = async (forceManual = false) => {
     if (!canConfirm) return;
     const payload = buildPayload();
+    if (method === 'mypos') {
+      setMyposQuote({ payload, amount: totals.total });
+      return;
+    }
     if (useSolo && !forceManual && onLaunchSolo) {
       onClearPosError?.();
       onLaunchSolo(payload, totals.total);
@@ -195,6 +204,10 @@ export function CashPaymentScreen(props: Props) {
     }
     await onSubmit(payload);
 
+    resetAfterPayment();
+  };
+
+  const resetAfterPayment = () => {
     // Aggiorna le quote rimaste per il commensale successivo
     if (splitMode === 'romana') {
       const nextPeople = Math.max(1, romanaPeople - romanaShares);
@@ -391,6 +404,7 @@ export function CashPaymentScreen(props: Props) {
               <div className="cash-pay-row">
                 <Button variant={method === 'contanti' ? 'default' : 'outline'} aria-pressed={method === 'contanti'} onClick={() => { setMethod('contanti'); onClearPosError?.(); }}><Banknote size={20}/>Contanti</Button>
                 <Button variant={method === 'carta' ? 'default' : 'outline'} aria-pressed={method === 'carta'} onClick={() => setMethod('carta')}><CreditCard size={20}/>Carta{soloReady || sumupAirReady ? ' · POS' : ''}</Button>
+                <Button variant={method === 'mypos' ? 'default' : 'outline'} aria-pressed={method === 'mypos'} onClick={() => { setMethod('mypos'); onClearPosError?.(); }}><CreditCard size={20}/>myPOS BCC</Button>
               </div>
             )}
             {useSolo && (
@@ -424,11 +438,14 @@ export function CashPaymentScreen(props: Props) {
 
           {message && <p role="status" className="text-sm text-destructive">{message}</p>}
 
+          {method === 'mypos' && <p className="text-sm text-muted-foreground">Incassa prima nell’app myPOS. La Cassa non verifica automaticamente l’esito e non avvia il SumUp.</p>}
           <Button className="cash-pay-confirm" disabled={!canConfirm} onClick={() => void handleConfirm()}>
             {busy
               ? 'Registrazione…'
               : totals.total === 0
                 ? 'Conferma omaggio · 0,00 €'
+                : method === 'mypos'
+                  ? `Conferma transazione myPOS · ${euro(totals.total)}`
                 : useSolo
                   ? `Invia al POS · ${euro(totals.total)}`
                 : useAutoPos
@@ -442,6 +459,18 @@ export function CashPaymentScreen(props: Props) {
           )}
         </aside>
       </main>
+      <Dialog open={Boolean(myposQuote)} onOpenChange={open => { if (!open && !busy && !myposSubmitting.current) setMyposQuote(null); }}>
+        <DialogContent className="cash-bank cash-mypos-dialog bg-card">
+          <DialogTitle>Transazione myPOS già approvata?</DialogTitle>
+          <DialogDescription>Controlla nell’app myPOS che il pagamento di {euro(myposQuote?.amount ?? 0)} sia riuscito. Trascina fino in fondo solo dopo la conferma. Questo gesto registra l’incasso e richiede lo scontrino fiscale, se attivo e raggiungibile.</DialogDescription>
+          {myposQuote && <CashDeleteSlide purpose="confirm" disabled={busy} busy={busy} label="Transazione approvata: conferma" busyLabel="Registrazione pagamento…" onConfirm={() => {
+            if (myposSubmitting.current) return;
+            myposSubmitting.current = true;
+            void onSubmit({ ...myposQuote.payload, myposConfirmed: true, note: [myposQuote.payload.note, 'myPOS: transazione approvata confermata dal personale'].filter(Boolean).join(' · ') }).then(resetAfterPayment).finally(() => { myposSubmitting.current = false; setMyposQuote(null); });
+          }} />}
+          <Button variant="outline" disabled={busy} onClick={() => setMyposQuote(null)}>Annulla</Button>
+        </DialogContent>
+      </Dialog>
       {soloTx && (
         <div className="cash-modal-backdrop">
           <section role="alertdialog" aria-modal="true" aria-label="Pagamento con carta sul POS" className="cash-modal cash-solo-wait bg-card">

@@ -390,6 +390,7 @@ const emitAfterSettlement = async (order: FiscalOrderInput, method: FiscalMethod
          id: targetId,
          revision: targetRevision,
          method: payload.method,
+         ...(payload.myposConfirmed ? { myposConfirmed: true } : {}),
          splitMode: payload.splitMode,
          selections: payload.selections,
          romanaPeople: payload.romanaPeople,

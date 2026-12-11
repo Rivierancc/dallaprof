@@ -171,6 +171,11 @@ export function BackOfficeBook({ section }: { section: BackOfficeBookSection }) 
         <p className="py-12 text-center text-destructive">Impossibile caricare il resoconto.</p>
       ) : (
         <>
+          {rev.myposCount > 0 && <section className="cash-bo-card bg-card space-y-2" aria-label="Incassi myPOS BCC">
+            <h2 className="text-xl font-bold">myPOS BCC</h2>
+            <strong className="text-2xl font-extrabold">{euro(rev.mypos)}</strong>
+            <p className="text-sm text-muted-foreground">{rev.myposCount} incassi nel periodo · separati da Carta / POS e dai contanti in cassetto.</p>
+          </section>}
           {showRevenue && <section id="back-office-revenue" className="space-y-3">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h2 className="text-xl font-bold">Resoconto incassi del periodo</h2>

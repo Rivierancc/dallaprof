@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  applyRevenueVoids,
   cleanCashBookInput,
   cleanCashBookUpdate,
   singleCashBookEntry,
@@ -9,6 +10,20 @@ import {
 } from './cash-backoffice';
 
 describe('cash-backoffice', () => {
+  it('separa myPOS da carta e contanti e include il totale generale', () => {
+    const res = summarizeRevenue([{method:'mypos',amount:12},{method:'mypos',amount:8},{method:'carta',amount:30},{method:'contanti',amount:10}]);
+    expect(res.mypos).toBe(20);
+    expect(res.myposCount).toBe(2);
+    expect(res.card).toBe(30);
+    expect(res.cash).toBe(10);
+    expect(res.total).toBe(60);
+    expect(res.totalCount).toBe(4);
+    expect(computeCashDrawerBalance(res.cash, []).expectedInDrawer).toBe(10);
+  });
+  it('uno storno myPOS non sottrae né contanti né SumUp', () => {
+    const res = applyRevenueVoids(summarizeRevenue([{method:'mypos',amount:20},{method:'carta',amount:30},{method:'contanti',amount:10}]), [{method:'mypos',amount:5}]);
+    expect(res.mypos).toBe(15); expect(res.card).toBe(30); expect(res.cash).toBe(10); expect(res.total).toBe(55);
+  });
   it('summarizes revenue by payment method (cash, card, deliveroo, justeat)', () => {
     const res = summarizeRevenue([
       { method: 'contanti', amount: 15.5 },
