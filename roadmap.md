@@ -243,3 +243,6 @@
 - [x] Interruttore apertura automatica nel Back Office, senza modificare emissione fiscale o apertura manuale.
 - [x] Categorie a cassetti e piatti a tessere chiare a larghezza piena, senza effetti 3D.
 - [x] 36 test passati; apertura e chiusura categorie/piatti provate su computer e tablet; interruttore salvato dopo ricarica nel demo. Istruzioni aggiornate; nessuna stampa su Epson reale.
+
+## Tessere delle categorie
+- [x] Categorie quadrate affiancate verificate a 1280, 817 e 390 px; apertura e chiusura dei piatti mantenute, nessuno scorrimento orizzontale.

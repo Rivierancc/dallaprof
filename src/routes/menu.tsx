@@ -593,16 +593,17 @@ function MenuEditor() {
               </div>
             </div>
           )}
+          <div className="grid items-start gap-4 [grid-template-columns:repeat(auto-fill,minmax(min(100%,20rem),1fr))]">
           {cats.map((c, i) => (
-            <div key={c.id} data-cat={c.id} className="space-y-3">
+            <div key={c.id} data-cat={c.id} className={`min-w-0 space-y-3 ${active?.id === c.id ? "col-span-full" : ""}`}>
               <div
                 draggable
                 onDragStart={() => setDragId(c.id)}
                 onDragOver={(e) => e.preventDefault()}
                 onDrop={() => dropCategory(c.id)}
-                className="flex items-stretch gap-2"
+                className="flex flex-col-reverse gap-2"
               >
-                <div className="flex shrink-0 flex-col justify-center gap-2">
+                <div className="flex shrink-0 justify-end gap-2">
                   <button onClick={() => moveCategory(c.id, -1)} disabled={i === 0 || !!order} aria-label={`Sposta su ${c.name}`} className="grid h-11 w-11 place-items-center rounded-lg border bg-card text-lg disabled:opacity-25">▲</button>
                   <button onClick={() => moveCategory(c.id, 1)} disabled={i === cats.length - 1 || !!order} aria-label={`Sposta giù ${c.name}`} className="grid h-11 w-11 place-items-center rounded-lg border bg-card text-lg disabled:opacity-25">▼</button>
                 </div>
@@ -627,6 +628,7 @@ function MenuEditor() {
               )}
             </div>
           ))}
+          </div>
           {!menu.categories.length && <p className="text-xl text-muted-foreground">Nessuna categoria: crea la prima.</p>}
         </div></Fold>}</div>
       )}
@@ -951,20 +953,20 @@ function CategoryRow({
   const fallbackColor = defaultCategoryColor(c.id, categories);
 
   return (
-    <div className="menu-category rounded-xl border bg-card shadow-sm">
-      <h2><button onClick={onOpen} aria-expanded={selected} className="grid w-full grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 rounded-xl px-4 py-3 text-left">
-        <span className="min-w-0 break-words text-2xl font-extrabold">📂 {c.name}</span>
-        <span className="text-base font-semibold text-muted-foreground">{count} piatti</span>
-        <span aria-hidden className="text-xl">{selected ? "▲" : "▼"}</span>
+    <div className={`menu-category overflow-hidden rounded-xl border bg-card shadow-sm ${selected ? "grid md:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]" : ""}`}>
+      <h2 className="min-w-0"><button onClick={onOpen} aria-expanded={selected} className="flex aspect-square w-full flex-col items-center justify-between gap-3 rounded-xl p-5 text-center">
+        <span aria-hidden className="text-5xl">📂</span>
+        <span className="min-w-0 break-words text-2xl font-extrabold">{c.name}</span>
+        <span className="flex w-full items-center justify-between gap-2 text-base font-semibold text-muted-foreground"><span>{count} piatti</span><span>{selected ? "▲ Chiudi" : "▼ Apri"}</span></span>
       </button></h2>
-      <div className="flex flex-wrap items-center gap-3 border-t px-4 py-3">
+      {selected && <div className="flex flex-wrap content-center items-center gap-3 border-t px-4 py-3 md:border-t-0 md:border-l">
         <PhotoPicker onPick={(f) => run(() => onPhoto(f))} onRemove={() => run(() => onPhoto(null))} src={c.image} size="h-12 w-12" />
         <input aria-label={`Nome categoria ${c.name}`} value={name} onChange={(e) => setName(e.target.value)} onBlur={() => {
           if (dirty && name.trim()) run(() => onRename(name.trim()));
         }} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} className="min-w-0 flex-1 rounded-lg border bg-card px-3 py-2 text-lg font-bold outline-hidden" />
         <ColorSwatchPicker value={c.cash_color} fallbackColor={fallbackColor} resetLabel="Colore automatico" title={`Colore categoria · ${c.name}`} buttonLabel="Colore" onPick={(color) => run(() => onColor(color))} />
         <DeleteButton small onConfirm={() => void run(onDelete)} />
-      </div>
+      </div>}
     </div>
   );
 }
