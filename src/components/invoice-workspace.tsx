@@ -29,6 +29,7 @@ import {
   cashInvoiceSeed,
   FISCAL_REGIMES,
   VAT_COMPARTMENTS,
+  invoiceFileName,
   invoiceTotals,
   EMPTY_PARTY,
   INVOICE_SEED_KEY,
@@ -79,7 +80,7 @@ function download(doc: InvoiceDocument) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `IT${doc.payload.seller.vat}_${((Number(doc.year) - 2020) * 1000000 + Number(doc.number)).toString(36).toUpperCase()}.xml`;
+  a.download = invoiceFileName(doc);
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
@@ -1015,7 +1016,7 @@ export function InvoiceWorkspace({ name, cashLink }: { name: string; cashLink: b
                     Copia di cortesia
                   </Button>
                 </div>
-                <InvoiceSdiHelp key={doc.id} doc={doc} />
+                <InvoiceSdiHelp key={doc.id} doc={doc} onDownload={() => download(doc)} />
                 <InvoicePreview doc={doc} />
                 <section className="invoice-no-print mt-8 max-w-2xl border-t pt-6">
                   <h3 className="mb-4 font-display text-3xl">Esito dal portale SdI</h3>

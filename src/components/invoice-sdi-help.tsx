@@ -1,12 +1,26 @@
-import { useState } from "react";
-import { Copy, ExternalLink, HelpCircle, X } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { Copy, Download, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { type InvoiceDocument } from "@/lib/invoices";
+import { invoiceFileName, type InvoiceDocument } from "@/lib/invoices";
 
-export function InvoiceSdiHelp({ doc }: { doc: InvoiceDocument }) {
-  const [open, setOpen] = useState(false);
+const PORTAL = "https://ivaservizi.agenziaentrate.gov.it/portale/";
+
+function Step({ n, title, children }: { n: number; title: string; children: ReactNode }) {
+  return (
+    <li className="grid grid-cols-[auto_minmax(0,1fr)] gap-3">
+      <span aria-hidden className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary font-display text-2xl leading-none text-primary-foreground">{n}</span>
+      <div className="min-w-0">
+        <h4 className="text-lg font-bold leading-tight">{title}</h4>
+        <div className="mt-1 grid gap-2 text-base">{children}</div>
+      </div>
+    </li>
+  );
+}
+
+/** Guida in quattro passi per inviare a mano l'XML sul portale dell'Agenzia: l'app non invia né legge esiti. */
+export function InvoiceSdiHelp({ doc, onDownload }: { doc: InvoiceDocument; onDownload: () => void }) {
   const [copyMessage, setCopyMessage] = useState("");
+  const fileName = invoiceFileName(doc);
   const details = [
     `Fattura RF-${doc.number}/${doc.year}`,
     `Data fattura: ${doc.payload.date}`,
@@ -18,52 +32,53 @@ export function InvoiceSdiHelp({ doc }: { doc: InvoiceDocument }) {
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(details);
-      setCopyMessage("Estremi copiati. Sul portale usa il dato richiesto dal singolo campo, non tutto il testo insieme.");
+      setCopyMessage("Dati copiati.");
     } catch {
-      setCopyMessage("Copia non disponibile su questo dispositivo: puoi selezionare gli estremi qui sotto e copiarli manualmente.");
-      setOpen(true);
+      setCopyMessage("Copia non riuscita su questo dispositivo: leggi i dati qui sotto.");
     }
   };
   return (
-    <div className="invoice-no-print mb-6 min-w-0 border-y py-4">
-      <div className="flex flex-wrap items-center gap-3">
-        <Popover open={open} onOpenChange={setOpen}>
-          <PopoverTrigger asChild>
-            <Button variant="outline" className="h-auto min-h-11 whitespace-normal text-left">
-              <HelpCircle size={18} className="shrink-0" />
-              Verifica su Agenzia Entrate
+    <section className="invoice-no-print mb-6 min-w-0 rounded-md border bg-card p-5" aria-labelledby="invoice-send-title">
+      <h3 id="invoice-send-title" className="font-display text-3xl leading-tight">Come inviare la fattura all’Agenzia delle Entrate</h3>
+      <p className="mt-1 text-base text-muted-foreground">La fattura non parte da sola: la invii tu dal sito dell’Agenzia. Bastano 4 passi.</p>
+      <ol className="mt-5 grid gap-5">
+        <Step n={1} title="Scarica il file della fattura">
+          <div><Button onClick={onDownload}><Download size={18} />Scarica XML</Button></div>
+          <p>Il file si chiama <strong className="break-all">{fileName}</strong> e finisce nella cartella <strong>Download</strong> (su iPad: app <strong>File</strong> → Download).</p>
+        </Step>
+        <Step n={2} title="Apri il sito dell’Agenzia ed entra">
+          <div>
+            <Button asChild variant="outline" className="h-auto min-h-10 whitespace-normal">
+              <a href={PORTAL} target="_blank" rel="noopener noreferrer"><ExternalLink size={18} className="shrink-0" />Apri Fatture e Corrispettivi</a>
             </Button>
-          </PopoverTrigger>
-          <PopoverContent align="start" className="w-[min(36rem,calc(100vw-2rem))] max-h-[min(44rem,75dvh)] overflow-y-auto p-5" aria-label="Guida alla verifica della fattura">
-            <div className="mb-3 flex items-start justify-between gap-3">
-              <h3 className="font-display text-2xl">Come controllare l’esito</h3>
-              <Button variant="ghost" size="icon" aria-label="Chiudi spiegazioni" onClick={() => setOpen(false)}><X size={18} /></Button>
-            </div>
-            <p className="mb-4 text-sm">Il pulsante qui sotto apre il sito ufficiale in una nuova scheda. Riviera Fattura resta aperta: non invia la fattura e non riceve automaticamente l’esito.</p>
-            <ol className="list-decimal space-y-3 pl-5 text-sm">
-              <li><strong>Accedi con SPID.</strong> Tocca «Apri Fatture e Corrispettivi», scegli SPID e il tuo gestore, poi conferma l’accesso come di consueto. Inserisci le credenziali solo sul sito ufficiale o su quello del gestore SPID, mai in Riviera Fattura. Se hai già una sessione attiva, l’accesso potrebbe non essere richiesto.</li>
-              <li><strong>Scegli per chi operare.</strong> Se il portale lo chiede, seleziona l’utenza di lavoro e la Partita IVA dell’attività che ha emesso questa fattura. Devi avere i permessi per operare per quell’attività.</li>
-              <li><strong>Apri le ricevute.</strong> Cerca «Consultazione» e «Monitoraggio delle ricevute dei file trasmessi», quindi la voce relativa alle fatture elettroniche tramite SdI. Le diciture possono variare: non scegliere il monitoraggio dei corrispettivi.</li>
-              <li><strong>Cerca l’invio.</strong> Imposta il periodo della data di trasmissione, che può essere diversa dalla data della fattura. Se disponibile, usa l’Identificativo SdI della ricevuta. «Copia estremi fattura» ti aiuta a confrontare numero, data e cliente; non compila la ricerca automaticamente.</li>
-              <li><strong>Apri il dettaglio e la notifica.</strong> Controlla che il documento sia quello giusto e scarica la ricevuta. Se è «In elaborazione», riprova più tardi. Se non lo trovi, verifica periodo, Partita IVA e che l’XML sia stato realmente inviato: prepararlo nell’app non basta.</li>
-              <li><strong>Leggi l’esito.</strong> «Ricevuta di consegna»: SdI ha superato i controlli e recapitato la fattura. «Mancata consegna / impossibilità di recapito»: non è uno scarto; la fattura è messa a disposizione nell’area riservata del destinatario e occorre informarlo. «Ricevuta di scarto»: la fattura non è stata emessa; conserva la motivazione e concorda correzione e nuovo invio con il commercialista. Il superamento dei controlli SdI non certifica la correttezza fiscale di ogni dato.</li>
-              <li><strong>Torna in Riviera Fattura.</strong> Nella sezione «Esito dal portale SdI» puoi annotare manualmente l’invio oppure lo scarto e il riferimento della ricevuta. «Invio dichiarato» non significa «Accettata»: l’app non verifica né aggiorna lo stato da sola.</li>
-            </ol>
-            <div className="mt-5 flex flex-wrap gap-3">
-              <Button asChild className="h-auto min-h-11 whitespace-normal">
-                <a href="https://ivaservizi.agenziaentrate.gov.it/portale/" target="_blank" rel="noopener noreferrer"><ExternalLink size={18} className="shrink-0" />Apri Fatture e Corrispettivi</a>
-              </Button>
-              <Button variant="outline" onClick={() => void copy()}><Copy size={18} />Copia estremi fattura</Button>
-            </div>
-            <p className="mt-3 text-sm text-muted-foreground">Se non si apre una scheda, controlla se il browser blocca le nuove finestre. Chiudi la scheda dell’Agenzia per tornare qui.</p>
-            <pre className="mt-4 whitespace-pre-wrap break-words rounded-md border bg-muted p-3 font-sans text-sm">{details}</pre>
-            {copyMessage && <p role="status" className="mt-3 text-sm">{copyMessage}</p>}
-          </PopoverContent>
-        </Popover>
-        <Button variant="outline" className="h-auto min-h-11 whitespace-normal" onClick={() => void copy()}><Copy size={18} />Copia estremi fattura</Button>
-      </div>
-      <p className="mt-3 text-sm text-muted-foreground">Apri le spiegazioni, poi accedi con il tuo SPID sul portale ufficiale per leggere la ricevuta.</p>
-      {copyMessage && !open && <p role="status" className="mt-3 text-sm">{copyMessage}</p>}
-    </div>
+          </div>
+          <p>Entra con <strong>SPID</strong> o <strong>CIE</strong>. Se te lo chiede, scegli la tua <strong>Partita IVA</strong>.</p>
+        </Step>
+        <Step n={3} title="Vai su «Trasmissione»">
+          <p>Entra nel riquadro <strong>«Fatturazione elettronica e Conservazione»</strong> e scegli <strong>«Trasmissione»</strong>.</p>
+        </Step>
+        <Step n={4} title="Trascina il file e invia">
+          <p>Premi <strong>«Invia il file»</strong>, trascina nel riquadro il file scaricato al passo 1 e conferma l’invio.</p>
+          <p className="text-muted-foreground">Su tablet o telefono non si trascina: tocca il riquadro e scegli il file dalla cartella Download.</p>
+        </Step>
+      </ol>
+      <p className="mt-5 rounded-md border border-primary/40 bg-primary/10 p-3 text-base"><strong>Fatto?</strong> Torna qui e segnalo più sotto, in «Esito dal portale SdI», così ricordi che è stata inviata.</p>
+      <details className="mt-4 border-t pt-4">
+        <summary className="cursor-pointer text-lg font-bold">Dopo qualche giorno: controlla la ricevuta</summary>
+        <div className="mt-3 grid gap-3 text-base">
+          <p>Sullo stesso sito apri <strong>«Consultazione»</strong> → <strong>«Monitoraggio delle ricevute dei file trasmessi»</strong> → <strong>«Fatture emesse»</strong> e cerca la fattura.</p>
+          <ul className="grid gap-2">
+            <li><strong>Consegna:</strong> tutto a posto.</li>
+            <li><strong>Mancata consegna:</strong> la fattura è valida; avvisa il cliente che la trova nella sua area riservata dell’Agenzia.</li>
+            <li><strong>Scarto:</strong> la fattura non risulta emessa. Va corretta e inviata di nuovo: senti il commercialista.</li>
+          </ul>
+          <p className="text-muted-foreground">Ti servono i dati della fattura per riconoscerla? Eccoli:</p>
+          <pre className="whitespace-pre-wrap break-words rounded-md border bg-muted p-3 font-sans text-sm">{details}</pre>
+          <div><Button variant="outline" onClick={() => void copy()}><Copy size={18} />Copia dati fattura</Button></div>
+          {copyMessage && <p role="status" className="text-sm">{copyMessage}</p>}
+        </div>
+      </details>
+      <p className="mt-4 text-sm text-muted-foreground">Le scritte del sito possono cambiare leggermente. SPID e password si inseriscono solo sul sito dell’Agenzia, mai qui.</p>
+    </section>
   );
 }

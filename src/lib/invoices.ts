@@ -355,3 +355,6 @@ export function cashInvoiceSeed(
   });
   return { lines: rows, source: source.slice(0, 150) };
 }
+/** Nome del file XML scaricato: Partita IVA dell'emittente e progressivo unico per anno e numero. */
+export const invoiceFileName = (doc: Pick<InvoiceDocument, "year" | "number" | "payload">) =>
+  `IT${doc.payload.seller.vat}_${((Number(doc.year) - 2020) * 1000000 + Number(doc.number)).toString(36).toUpperCase()}.xml`;
