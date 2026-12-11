@@ -1013,6 +1013,7 @@ export type Database = {
       }
       orders: {
         Row: {
+          cash_tab_id: string | null
           checked_items: NonNullable<Json>
           created_at: string
           customer_id: string | null
@@ -1033,6 +1034,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          cash_tab_id?: string | null
           checked_items?: NonNullable<Json>
           created_at?: string
           customer_id?: string | null
@@ -1052,6 +1054,7 @@ export type Database = {
           venue_id?: string
         }
         Update: {
+          cash_tab_id?: string | null
           checked_items?: NonNullable<Json>
           created_at?: string
           customer_id?: string | null
@@ -1071,6 +1074,13 @@ export type Database = {
           venue_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "orders_cash_tab_id_fkey"
+            columns: ["cash_tab_id"]
+            isOneToOne: false
+            referencedRelation: "cash_tabs"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "orders_customer_id_fkey"
             columns: ["customer_id"]
@@ -1610,6 +1620,16 @@ export type Database = {
       license_allows_orders_v: { Args: { v: string }; Returns: boolean }
       license_state: { Args: Record<PropertyKey, never>; Returns: Json }
       license_state_v: { Args: { v: string }; Returns: Json }
+      merge_cash_tabs: {
+        Args: {
+          p_source: string
+          p_source_revision: number
+          p_target: string
+          p_target_revision: number
+          p_venue: string
+        }
+        Returns: Json
+      }
       order_stock_usage: {
         Args: { p_items: Json; p_venue: string }
         Returns: Json

@@ -1,6 +1,6 @@
 import { assertMyposConfirmed } from '@/lib/cash-payment-method';
 import { createServerFn, createServerOnlyFn } from '@tanstack/react-start';
-import { cashLinesToOrderItems, cashReference, cashTotal, cleanCashMode, cashTotemTab, priceCashLines, validCashColor, type CashCustomCategory, type CashIngredient, type CashLine, type CashTab, type TotemOrderRow } from '@/lib/cash-bank';
+import { cashHasOtherTickets, cashLinesToOrderItems, cashMainLines, cashMarkMainSent, cashReference, cashTotal, cleanCashMode, cashTotemTab, priceCashLines, validCashColor, type CashCustomCategory, type CashIngredient, type CashLine, type CashTab, type TotemOrderRow } from '@/lib/cash-bank';
 import { computeCashTotals, deliveryCatalog, type CashDiscountType, type DeliveryProduct } from '@/lib/deliveroo';
 import type { PaymentDiscountType, PaymentLineSelection, PaymentSplitMode } from '@/lib/cash-payment';
 import { cleanComboPrice, cleanExtras, cleanGroups, cleanMaxExtras } from '@/lib/options';
@@ -327,7 +327,7 @@ export const saveCashTab = createServerFn({ method: 'POST' })
    if (existingTab?.order_id) {
      await db
        .from('orders')
-      .update({ items: cashLinesToOrderItems(items), dine_option: row.dine_option, total: computedTotal, discount: computedTotals.discount })
+      .update({ items: cashLinesToOrderItems(cashMainLines(items)), dine_option: row.dine_option, total: computedTotal, discount: computedTotals.discount })
        .eq('id', existingTab.order_id)
        .eq('status', 'awaiting_payment');
    }
@@ -403,6 +403,11 @@ export const archiveCashTab = createServerFn({ method: 'POST' })
    if (tab.order_id) {
      await db.from('orders').update({ status: 'cancelled' }).eq('id', tab.order_id).is('paid_at', null).in('status', ['awaiting_payment', 'preparing']);
    }
+   // Le aggiunte agganciate si annullano solo se il conto non ha incassi: su un conto saldato sono già vendute.
+   const paidRows = await db.from('cash_payments').select('id').eq('tab_id', tab.id).limit(1);
+   if (!paidRows.error && !(paidRows.data ?? []).length) {
+     await db.from('orders').update({ status: 'cancelled' }).eq('cash_tab_id', tab.id).is('paid_at', null).in('status', ['awaiting_payment', 'preparing']);
+   }
   const { currentVenueId } = await import('@/lib/venue.server');
   const { bumpVenueUsage } = await import('@/lib/usage-metrics.server');
   await bumpVenueUsage(await currentVenueId(), 'cassa_banco', { tabCloses: 1 });
@@ -449,6 +454,7 @@ export const deleteCashTab = createServerFn({ method: 'POST' })
       const { data: linked } = await db.from('orders').select('id,paid_at').eq('id', tab.order_id).maybeSingle();
       if (linked?.paid_at) throw new Error('Questo conto ha un ordine già pagato e non può essere eliminato.');
     }
+    await db.from('orders').delete().eq('cash_tab_id', tab.id).is('paid_at', null);
     const { error: delTabErr } = await db.from('cash_tabs').delete().eq('id', tab.id);
     if (delTabErr) throw new Error('Eliminazione conto non riuscita.');
     if (tab.order_id) {
@@ -467,6 +473,10 @@ export type SendKitchenResult = {
   dineOption: string;
   total: number;
   items: ReturnType<typeof cashLinesToOrderItems>;
+  /** Righe del conto con i segni di cucina aggiornati. */
+  lines: CashLine[];
+  /** Vero quando è partita una mini-comanda agganciata e non la comanda intera. */
+  addition: boolean;
 };
 
 export const sendCashTabToKitchen = createServerFn({ method: 'POST' })
@@ -480,7 +490,7 @@ export const sendCashTabToKitchen = createServerFn({ method: 'POST' })
     const db = await cashDb();
     const { data: tab, error } = await db
       .from('cash_tabs')
-      .select('id,order_id,source,kitchen_sent_at,kitchen_order_number,dine_option,items,total,revision')
+      .select('id,order_id,source,kitchen_sent_at,kitchen_order_number,dine_option,items,total,revision,label,customer_number')
       .eq('id', data.id)
       .eq('revision', data.revision)
       .is('closed_at', null)
@@ -489,53 +499,41 @@ export const sendCashTabToKitchen = createServerFn({ method: 'POST' })
     const lines = Array.isArray(tab.items) ? (tab.items as unknown as CashLine[]) : [];
     if (!lines.length) throw new Error('Aggiungi almeno un prodotto prima di inviare in Cucina.');
 
-    const kitchenItems = cashLinesToOrderItems(lines);
     const now = new Date().toISOString();
     const nextRev = tab.revision + 1;
     const total = Number(tab.total ?? 0);
-
-    if (!tab.order_id) {
-      const { currentVenueId } = await import('@/lib/venue.server');
-      const inserted = await db
-        .from('orders')
-        .insert({
-          venue_id: await currentVenueId(),
-          dine_option: tab.dine_option,
-          items: kitchenItems as never,
-          total,
-          status: 'preparing',
-        })
-        .select('id,order_number,created_at')
-        .single();
-      if (inserted.error || !inserted.data) throw new Error('Impossibile inviare la comanda in Cucina.');
-
-      const upd = await db
-        .from('cash_tabs')
-        .update({
-          order_id: inserted.data.id,
-          kitchen_sent_at: now,
-          kitchen_order_number: inserted.data.order_number,
-          revision: nextRev,
-          updated_at: now,
-        })
-        .eq('id', tab.id)
-        .eq('revision', tab.revision)
-        .select('id')
-        .maybeSingle();
-      if (upd.error || !upd.data) throw new Error('Conto modificato altrove.');
-
+    const { currentVenueId } = await import('@/lib/venue.server');
+    const { sendPendingToKitchen } = await import('@/lib/cash-kitchen.server');
+    const tabRow = {
+      id: tab.id,
+      order_id: tab.order_id ?? null,
+      kitchen_order_number: tab.kitchen_order_number != null ? Number(tab.kitchen_order_number) : null,
+      kitchen_sent_at: tab.kitchen_sent_at ?? null,
+      dine_option: tab.dine_option,
+      label: tab.label,
+      customer_number: Number(tab.customer_number),
+      total,
+      items: lines,
+    };
+    const sendPart = async (emptyMessage: string): Promise<SendKitchenResult> => {
+      const sent = await sendPendingToKitchen(db, await currentVenueId(), tabRow, { revision: tab.revision });
+      if (!sent) throw new Error(emptyMessage);
       return {
-        orderId: inserted.data.id,
-        orderNumber: Number(inserted.data.order_number),
-        createdAt: inserted.data.created_at,
+        orderId: sent.ticket.id,
+        orderNumber: sent.ticket.order_number,
+        createdAt: sent.ticket.created_at,
         revision: nextRev,
-        kitchenSentAt: now,
+        kitchenSentAt: tab.kitchen_sent_at ?? now,
         updated: false,
-        dineOption: tab.dine_option,
-        total,
-        items: kitchenItems,
+        dineOption: sent.ticket.dine_option,
+        total: sent.ticket.total,
+        items: sent.ticket.items,
+        lines: sent.lines,
+        addition: sent.addition,
       };
-    }
+    };
+
+    if (!tab.order_id) return sendPart('Tutte le voci di questo conto sono già in Cucina.');
 
     const existingOrder = await db
       .from('orders')
@@ -545,6 +543,14 @@ export const sendCashTabToKitchen = createServerFn({ method: 'POST' })
     if (existingOrder.error || !existingOrder.data || existingOrder.data.status === 'cancelled') {
       throw new Error('Ordine non disponibile o già annullato.');
     }
+    // Comanda già evasa (o conto con altre comande agganciate): partono solo le voci nuove, come mini-comanda.
+    const stillCooking = existingOrder.data.status === 'awaiting_payment' || existingOrder.data.status === 'preparing';
+    if (!stillCooking || cashHasOtherTickets(lines)) {
+      return sendPart('Conto salvato. La comanda è già stata evasa: in Cucina partono solo le voci aggiunte.');
+    }
+
+    const kitchenItems = cashLinesToOrderItems(lines);
+    const marked = cashMarkMainSent(lines);
     const wasAlreadyInKitchen = existingOrder.data.status !== 'awaiting_payment';
     const orderUpdate = await db
       .from('orders')
@@ -561,6 +567,7 @@ export const sendCashTabToKitchen = createServerFn({ method: 'POST' })
     const upd = await db
       .from('cash_tabs')
       .update({
+        items: marked as never,
         kitchen_sent_at: kitchenSentAt,
         kitchen_order_number: existingOrder.data.order_number,
         revision: nextRev,
@@ -582,6 +589,61 @@ export const sendCashTabToKitchen = createServerFn({ method: 'POST' })
       dineOption: tab.dine_option,
       total,
       items: kitchenItems,
+      lines: marked,
+      addition: false,
+    };
+  });
+
+/** Unisce due conti aperti: le voci non pagate e il residuo passano al conto scelto, gli incassi restano sul conto di partenza. */
+export const mergeCashTabs = createServerFn({ method: 'POST' })
+  .inputValidator((d: { sourceId: string; sourceRevision: number; targetId: string; targetRevision: number }) => {
+    const uuid = /^[a-f0-9-]{36}$/i;
+    if (!uuid.test(d?.sourceId ?? '') || !uuid.test(d?.targetId ?? '') || d.sourceId === d.targetId) throw new Error('Scegli un conto diverso da quello aperto.');
+    if (!Number.isInteger(d.sourceRevision) || d.sourceRevision < 1 || !Number.isInteger(d.targetRevision) || d.targetRevision < 1) throw new Error('Salva i conti prima di unirli.');
+    return { sourceId: d.sourceId, sourceRevision: d.sourceRevision, targetId: d.targetId, targetRevision: d.targetRevision };
+  })
+  .handler(async ({ data }): Promise<{ tab: CashTab; moved: number; from: string }> => {
+    const db = await cashDb();
+    const { currentVenueId } = await import('@/lib/venue.server');
+    const { data: merged, error } = await db.rpc('merge_cash_tabs', {
+      p_venue: await currentVenueId(),
+      p_source: data.sourceId,
+      p_source_revision: data.sourceRevision,
+      p_target: data.targetId,
+      p_target_revision: data.targetRevision,
+    });
+    if (error || !merged) throw new Error(/modificato altrove/i.test(error?.message ?? '') ? 'Uno dei due conti è stato modificato altrove. Riaprili dagli ordini aperti e riprova.' : (error?.message || 'Unione dei conti non riuscita.'));
+    const info = merged as Record<string, unknown>;
+    const fresh = await db
+      .from('cash_tabs')
+      .select('id,order_id,source,kitchen_sent_at,kitchen_order_number,label,dine_option,items,total,revision,updated_at,people,customer_number,discount_type,discount_value,fee,paid_partial,invoice_client_id')
+      .eq('id', data.targetId)
+      .single();
+    if (fresh.error || !fresh.data) throw new Error('Conti uniti, ma il conto non si è riaperto: cercalo negli ordini aperti.');
+    const t = fresh.data;
+    const items = Array.isArray(t.items) ? (t.items as unknown as CashLine[]) : [];
+    if (t.order_id) {
+      // Ordine del Totem non ancora confermato: la sua comanda deve contenere anche le voci appena arrivate.
+      await db.from('orders').update({ items: cashLinesToOrderItems(cashMainLines(items)) as never, total: Number(t.total) }).eq('id', t.order_id).eq('status', 'awaiting_payment');
+    }
+    return {
+      moved: Number(info['moved'] ?? 0),
+      from: String(info['from'] ?? ''),
+      tab: {
+        ...t,
+        order_id: t.order_id ?? null,
+        invoice_client_id: t.invoice_client_id ?? null,
+        source: t.source === 'totem' ? 'totem' : 'banco',
+        kitchen_sent_at: t.kitchen_sent_at ?? null,
+        kitchen_order_number: t.kitchen_order_number != null ? Number(t.kitchen_order_number) : null,
+        customer_number: Number(t.customer_number),
+        total: Number(t.total),
+        discount_type: cleanTabDiscountType(t.discount_type),
+        discount_value: Number(t.discount_value ?? 0),
+        fee: Number(t.fee ?? 0),
+        paid_partial: Number(t.paid_partial ?? 0),
+        items,
+      },
     };
   });
 
@@ -713,54 +775,21 @@ export const payCashTab = createServerFn({ method: 'POST' })
     await bumpVenueUsage(await currentVenueId(), 'cassa_banco', { tabCloses: 1 });
      const tabCheck = await db
        .from('cash_tabs')
-       .select('id,order_id,kitchen_sent_at,kitchen_order_number,dine_option')
+       .select('id,order_id,kitchen_sent_at,kitchen_order_number,dine_option,label,customer_number,total,items')
        .eq('id', data.id)
        .maybeSingle();
      if (tabCheck.data) {
-       if (!tabCheck.data.order_id && resultItems.length > 0) {
-         const paymentsSum = await db.from('cash_payments').select('amount,discount').eq('tab_id', data.id);
-         const paidTotal = (paymentsSum.data ?? []).reduce((s, p) => s + Number(p.amount ?? 0), 0);
-         const totalDisc = (paymentsSum.data ?? []).reduce((s, p) => s + Number(p.discount ?? 0), 0);
-         const kitchenItems = cashLinesToOrderItems(resultItems);
-         const inserted = await db
-           .from('orders')
-           .insert({
-             venue_id: await currentVenueId(),
-             dine_option: tabCheck.data.dine_option,
-             items: kitchenItems as never,
-             total: Math.round(paidTotal * 100) / 100,
-             discount: Math.round(totalDisc * 100) / 100,
-             status: 'preparing',
-             paid_at: String(r['createdAt'] ?? new Date().toISOString()),
-             payment_method: orderPaymentMethod(data.method as CashMethod),
-           })
-           .select('id,order_number,created_at')
-           .single();
-         if (!inserted.error && inserted.data) {
-           await db
-             .from('cash_tabs')
-             .update({
-               order_id: inserted.data.id,
-               kitchen_sent_at: new Date().toISOString(),
-               kitchen_order_number: inserted.data.order_number,
-             })
-             .eq('id', data.id);
-           sentToKitchen = true;
-           kitchenOrderNumber = Number(inserted.data.order_number);
-           kitchenTicket = {
-             id: inserted.data.id,
-             order_number: kitchenOrderNumber,
-             dine_option: tabCheck.data.dine_option,
-             total: Math.round(paidTotal * 100) / 100,
-             created_at: inserted.data.created_at,
-             items: kitchenItems,
-           };
-         }
-       } else if (tabCheck.data.order_id) {
-         kitchenOrderNumber = tabCheck.data.kitchen_order_number != null ? Number(tabCheck.data.kitchen_order_number) : null;
-         alreadyInKitchen = !sentToKitchen && Boolean(tabCheck.data.kitchen_sent_at);
-         if (sentToKitchen && resultItems.length > 0) {
-           const ord = await db.from('orders').select('id,order_number,dine_option,total,created_at').eq('id', tabCheck.data.order_id).maybeSingle();
+       const row = tabCheck.data;
+       const venueId = await currentVenueId();
+       const paymentsSum = await db.from('cash_payments').select('amount,discount').eq('tab_id', data.id);
+       const paidTotal = Math.round((paymentsSum.data ?? []).reduce((s, p) => s + Number(p.amount ?? 0), 0) * 100) / 100;
+       const totalDisc = Math.round((paymentsSum.data ?? []).reduce((s, p) => s + Number(p.discount ?? 0), 0) * 100) / 100;
+       let mainOrderId = row.order_id ?? null;
+       kitchenOrderNumber = row.kitchen_order_number != null ? Number(row.kitchen_order_number) : null;
+       if (sentToKitchen && mainOrderId) {
+         // Ordine del Totem appena liberato dal pagamento: la comanda intera parte adesso.
+         if (resultItems.length > 0) {
+           const ord = await db.from('orders').select('id,order_number,dine_option,total,created_at,items').eq('id', mainOrderId).maybeSingle();
            if (ord.data) {
              kitchenOrderNumber = Number(ord.data.order_number);
              kitchenTicket = {
@@ -769,10 +798,38 @@ export const payCashTab = createServerFn({ method: 'POST' })
                dine_option: ord.data.dine_option,
                total: Number(ord.data.total),
                created_at: ord.data.created_at,
-               items: cashLinesToOrderItems(resultItems),
+               items: (Array.isArray(ord.data.items) ? ord.data.items : []) as unknown as ReturnType<typeof cashLinesToOrderItems>,
              };
            }
          }
+       } else if (resultItems.length > 0) {
+         // Tutto ciò che non è ancora partito va in Cucina con il saldo: prima comanda oppure mini-comanda agganciata.
+         const { sendPendingToKitchen } = await import('@/lib/cash-kitchen.server');
+         const sent = await sendPendingToKitchen(db, venueId, {
+           id: row.id,
+           order_id: mainOrderId,
+           kitchen_order_number: kitchenOrderNumber,
+           kitchen_sent_at: row.kitchen_sent_at ?? null,
+           dine_option: row.dine_option,
+           label: row.label,
+           customer_number: Number(row.customer_number),
+           total: Number(row.total ?? 0),
+           items: Array.isArray(row.items) ? (row.items as unknown as CashLine[]) : resultItems,
+         }, mainOrderId ? {} : { paid: { at: String(r['createdAt'] ?? new Date().toISOString()), method: orderPaymentMethod(data.method as CashMethod), total: paidTotal, discount: totalDisc } }).catch(() => null);
+         if (sent) {
+           sentToKitchen = true;
+           kitchenOrderNumber = sent.ticket.order_number;
+           kitchenTicket = sent.ticket;
+           if (!sent.addition) mainOrderId = sent.ticket.id;
+         } else {
+           alreadyInKitchen = Boolean(row.kitchen_sent_at);
+         }
+       }
+       if (mainOrderId) {
+         // Le comande agganciate tengono il proprio importo: la comanda principale porta solo il resto dell'incasso.
+         const extras = await db.from('orders').select('id,total').eq('cash_tab_id', data.id).neq('status', 'cancelled');
+         const extraSum = (extras.data ?? []).filter(o => o.id !== mainOrderId).reduce((s, o) => s + Number(o.total ?? 0), 0);
+         if (extraSum > 0) await db.from('orders').update({ total: Math.max(0, Math.round((paidTotal - extraSum) * 100) / 100) }).eq('id', mainOrderId);
        }
      }
    }
@@ -1100,7 +1157,7 @@ export const cashReorderReport = createServerFn({ method: 'GET' })
       db.from('menu_products').select('id,category_id,name,description,ingredients,combo_name').limit(1500),
       db.from('cash_delivery_products').select('id,category,name,description').limit(1500),
       db.from('cash_payments').select('tab_id').gte('created_at', data.fromIso).lte('created_at', data.toIso).limit(2000),
-      db.from('orders').select('id,items').in('status', ['preparing', 'ready', 'done']).gte('created_at', data.fromIso).lte('created_at', data.toIso).limit(2000),
+      db.from('orders').select('id,items').in('status', ['preparing', 'ready', 'done']).is('cash_tab_id', null).gte('created_at', data.fromIso).lte('created_at', data.toIso).limit(2000),
     ]);
     if (catsRes.error || prodsRes.error || delivRes.error || paymentsRes.error || ordersRes.error) {
       throw new Error('Impossibile calcolare il report riordino.');

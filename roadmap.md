@@ -197,3 +197,9 @@
 ## Numerazione annuale Riviera Fattura
 - [x] Ripartenza da 1 negli anni successivi; nuove casse senza numero iniziale e blocco prima della prima fattura. Dalla Prof conserva anno iniziale 2026 e numero 3; gli altri locali restano non configurati.
 - [x] 12 controlli SQL sulla funzione effettiva e 21 prove su fatture e guida superati; manuale aggiornato, build OK. Campo con tastierino non verificato sul tablet fisico.
+
+## Aggiunte in cucina e unione conti
+- [x] Mini-comanda agganciata al conto quando la comanda è già evasa: riquadro «Aggiunta», invio delle sole voci nuove, conto e scontrino unici; invio automatico al pagamento.
+- [x] «Unisci a…»: voci non pagate e residuo passano a un altro conto, incassi fermi sul conto di partenza.
+- [x] 12 prove automatiche e prova completa nella Cassa demo Iemme (comanda, evasione, aggiunta, unione, incasso in contanti da 19,00 €, cucina). Stampa della mini-comanda sulla stampante reale non provata.
+- [ ] Unione fra tavoli della Sala e da conto del banco a tavolo: non realizzata, da decidere con il titolare.

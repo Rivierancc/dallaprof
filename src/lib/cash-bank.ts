@@ -4,7 +4,7 @@ export const cleanCashMode = (value: unknown): CashMode => value === 'alongside'
 import { basePrice, canAddExtra, groupsValid, isCombo, menuName, removableOf, type ChoiceGroup } from './options';
 import { formatOrderNumber } from './order-number';
 import { cleanCashVat, openCashLine } from './cash-open-item';
-export type CashLine = { id: string; productId: string; dishId?: string; asMenu?: boolean; customCategoryId?: string; open?: boolean; vat?: number; grams?: number; perKg?: number; name: string; price: number; qty: number; note: string; extras?: string[]; removed?: string[]; picks?: Record<string,string[]>; paid?: boolean; free?: boolean; totemFixed?: boolean; totemOriginId?: string };
+export type CashLine = { id: string; productId: string; dishId?: string; asMenu?: boolean; customCategoryId?: string; open?: boolean; vat?: number; grams?: number; perKg?: number; name: string; price: number; qty: number; note: string; extras?: string[]; removed?: string[]; picks?: Record<string,string[]>; paid?: boolean; free?: boolean; totemFixed?: boolean; totemOriginId?: string; sent?: number; kb?: number; from?: string };
 export type CashInvoiceClient = { id: string; name: string; city: string };
 export type CashTab = { id: string; label: string; dine_option: string; items: CashLine[]; total: number; revision: number; updated_at: string; people: number | null; customer_number: number; discount_type?: 'none' | 'ten_for_one' | 'percent' | 'amount'; discount_value?: number; fee?: number; paid_partial?: number; source?: 'banco' | 'totem'; order_id?: string | null; kitchen_sent_at?: string | null; kitchen_order_number?: number | null; invoice_client_id?: string | null };
 export type CashProduct = { id: string; name: string; price: number; sold_out: boolean; ingredients?: string[]; description?: string; food_tags?: string[]; extras?: {name:string;price:number}[]; max_extras?: number; choice_groups?: ChoiceGroup[]; combo_items?: string[]; combo_price?: number | null; combo_name?: string; combo_alts?: string[]; combo_groups?: ChoiceGroup[]; combo_extras?: {name:string;price:number;to?: 'dish'|'side'|'drink'|undefined}[]; vat_rate?: number | null };
@@ -79,8 +79,9 @@ export const cashIsInKitchen = (tab: { kitchen_sent_at?: string | null }) => Boo
 export const cashAwaitsDecision = (tab: { kitchen_sent_at?: string | null }) => !cashIsInKitchen(tab);
 export const cashAwaitingCount = (tabs: { id: string; kitchen_sent_at?: string | null }[], currentId = '') => tabs.filter(tab => tab.id !== currentId && cashAwaitsDecision(tab)).length;
 export const canDeleteCashTab = (paidAmount: number) => paidAmount <= 0;
-export function cashKitchenButtonLabel(state: { kitchenSentAt: string | null; dirty: boolean }): string {
+export function cashKitchenButtonLabel(state: { kitchenSentAt: string | null; dirty: boolean; pending?: boolean }): string {
   if (!state.kitchenSentAt) return 'Invia in cucina (Paga dopo)';
+  if (state.pending) return 'Invia aggiunta in cucina';
   return state.dirty ? 'Aggiorna comanda cucina' : 'Già in cucina · Da saldare';
 }
 export function cashPayButtonLabel(channel: 'shop' | 'deliveroo' | 'justeat'): string {
@@ -180,7 +181,82 @@ export function cashLinesToOrderItems(lines: CashLine[]) {
   });
 }
 export function splitCashLine(items: CashLine[], id: string, makeId: () => string = () => crypto.randomUUID()): CashLine[] {
-  return items.flatMap(item => item.id === id && item.qty > 1 ? Array.from({ length: item.qty }, () => ({ ...item, id: makeId(), qty: 1, ...(item.totemFixed ? { totemOriginId: item.totemOriginId ?? item.id } : {}) })) : [item]);
+  return items.flatMap(item => {
+    if (item.id !== id || item.qty <= 1) return [item];
+    const sent = cashSentQty(item);
+    return Array.from({ length: item.qty }, (_, i) => {
+      const row: CashLine = { ...item, id: makeId(), qty: 1, ...(item.totemFixed ? { totemOriginId: item.totemOriginId ?? item.id } : {}) };
+      // I pezzi già partiti in cucina restano segnati uno a uno: gli altri tornano da inviare.
+      if (i < sent) row.sent = 1; else delete row.sent;
+      return row;
+    });
+  });
+}
+/* Segni di cucina su una riga del conto: `sent` = pezzi già partiti, `kb` = comanda del conto (1 la prima, 2+ le aggiunte), `from` = conto unito da cui arriva. */
+type KitchenMarked = Pick<CashLine, 'qty' | 'sent' | 'kb'>;
+const cashBatch = (line: Pick<CashLine, 'kb'>) => { const n = Math.floor(Number(line.kb) || 0); return n >= 1 ? n : 0; };
+export const cashSentQty = (line: KitchenMarked) => Math.min(line.qty, Math.max(0, Math.floor(Number(line.sent) || 0)));
+export const cashPendingQty = (line: KitchenMarked) => line.qty - cashSentQty(line);
+export const cashHasPending = (lines: readonly CashLine[]) => lines.some(line => cashPendingQty(line) > 0);
+/** Righe che appartengono alla prima comanda del conto: le altre sono già su un'altra comanda di cucina. */
+export const cashMainLines = (lines: readonly CashLine[]) => lines.filter(line => cashBatch(line) <= 1);
+export const cashHasOtherTickets = (lines: readonly CashLine[]) => lines.some(line => cashBatch(line) > 1);
+export const cashMarkMainSent = (lines: readonly CashLine[]): CashLine[] => lines.map(line => cashBatch(line) <= 1 ? { ...line, sent: line.qty, kb: 1 } : line);
+export function withKitchenMarks(out: CashLine, src: CashLine): CashLine {
+  const next: CashLine = { ...out };
+  delete next.sent; delete next.kb; delete next.from;
+  const sent = Math.floor(Number(src.sent) || 0);
+  const kb = cashBatch(src);
+  const from = String(src.from ?? '').trim().slice(0, 40);
+  if (sent > 0) next.sent = Math.min(sent, 99);
+  if (kb > 0) next.kb = Math.min(kb, 999);
+  if (from) next.from = from;
+  return next;
+}
+/** Mini-comanda: prende solo i pezzi non ancora partiti; una riga partita in parte viene divisa, così il totale del conto non cambia. */
+export function cashKitchenAddition(lines: readonly CashLine[], makeId: () => string = () => crypto.randomUUID(), forcedBatch?: number): { lines: CashLine[]; added: CashLine[]; batch: number } {
+  const batch = forcedBatch ?? Math.max(1, ...lines.map(cashBatch)) + 1;
+  const added: CashLine[] = [];
+  const next = lines.flatMap(line => {
+    const sent = cashSentQty(line);
+    const pending = line.qty - sent;
+    if (pending <= 0) return [line];
+    if (sent === 0) { const row: CashLine = { ...line, sent: line.qty, kb: batch }; added.push(row); return [row]; }
+    const extra: CashLine = { ...line, id: makeId(), qty: pending, sent: pending, kb: batch, ...(line.totemFixed ? { totemOriginId: line.totemOriginId ?? line.id } : {}) };
+    added.push(extra);
+    return [{ ...line, qty: sent, sent }, extra];
+  });
+  return { lines: next, added, batch };
+}
+export const cashAdditionDineOption = (orderNumber: number | null, reference: string, dineOption: string) =>
+  `Aggiunta ${orderNumber != null ? `#${formatOrderNumber(orderNumber)}` : reference.replace(/·/g, ' ').trim().slice(0, 30)} · ${dineOption === 'asporto' ? 'asporto' : 'qui'}`;
+/** Testo della comanda stampata: le aggiunte dicono a quale ordine si agganciano. */
+export function kitchenDineLabel(dineOption: string): string {
+  const addition = /^(Aggiunta[^·]*)·\s*(qui|asporto)$/.exec(dineOption);
+  const place = (addition ? addition[2] : dineOption) === 'qui' ? 'MANGIA QUI' : 'ASPORTO';
+  return addition ? `${(addition[1] ?? '').trim().toUpperCase()} - ${place}` : place;
+}
+export type CashLineGroup = { key: string; kind: 'main' | 'addition' | 'merged' | 'pending'; title: string; lines: CashLine[] };
+/** Raggruppa le voci del conto: prima comanda, aggiunte già in cucina, voci arrivate da un conto unito e aggiunte ancora da inviare. */
+export function cashLineGroups(lines: readonly CashLine[], inKitchen: boolean): CashLineGroup[] {
+  const groups = new Map<string, CashLineGroup & { rank: number }>();
+  for (const line of lines) {
+    const kb = cashBatch(line);
+    const sent = cashSentQty(line) > 0;
+    const meta: Omit<CashLineGroup, 'lines'> & { rank: number } = line.from
+      ? { key: `from:${line.from}:${sent ? kb : 0}`, kind: 'merged', title: `Da ${line.from}${sent ? ' · già in cucina' : inKitchen ? ' · da inviare' : ''}`, rank: sent ? Math.max(2, kb) : 9000 }
+      : kb > 1
+        ? { key: `kb:${kb}`, kind: 'addition', title: `Aggiunta ${kb - 1} · in cucina`, rank: kb }
+        : inKitchen && !sent
+          ? { key: 'pending', kind: 'pending', title: 'Aggiunta da inviare in cucina', rank: 9999 }
+          : { key: 'main', kind: 'main', title: inKitchen ? 'Comanda · in cucina' : 'Comanda', rank: 0 };
+    const group = groups.get(meta.key) ?? { ...meta, lines: [] };
+    group.lines.push(line);
+    groups.set(meta.key, group);
+  }
+  const sorted = [...groups.values()].sort((a, b) => a.rank - b.rank).map(({ rank: _rank, ...group }) => group);
+  const only = sorted[0];
+  return sorted.length === 1 && only && only.kind === 'main' ? [{ ...only, title: '' }] : sorted;
 }
 export function pageProducts<T>(items: T[], capacity: number): T[][] {
   const size = Math.max(1, Math.floor(capacity));
@@ -205,7 +281,7 @@ export function cashLeaveAction(draft: { dirty: boolean; revision: number; lines
 export function priceCashLines(items: CashLine[], products: CashProduct[], unavailable: string[] = [], library: CashIngredient[] = [], customCategories: CashCustomCategory[] = [], preservedFixed: CashLine[] = []): CashLine[] {
   if (!items.length || items.length > 200) throw new Error('Aggiungi almeno un prodotto (massimo 200 righe).');
   const ids = new Set<string>();
-  return items.map(item => {
+  return items.map(item => withKitchenMarks(((): CashLine => {
     if (!item.id || ids.has(item.id) || !Number.isInteger(item.qty) || item.qty < 1 || item.qty > 99) throw new Error('Quantità o riga non valida.');
     ids.add(item.id);
     const clean = { ...item, id: item.id.slice(0, 80), note: String(item.note ?? '').trim().slice(0, 300) };
@@ -224,5 +300,5 @@ export function priceCashLines(items: CashLine[], products: CashProduct[], unava
     const product = products.find(p => p.id === item.productId);
     if (!product || product.sold_out) throw new Error('Un prodotto non è più disponibile.');
     return customizeCashLine(clean, product, unavailable, products, library);
-  });
+  })(), item));
 }

@@ -680,6 +680,13 @@
       "when": 1796993275641,
       "tag": "0096_verify_invoice_annual_numbering",
       "breakpoints": true
+    },
+    {
+      "idx": 97,
+      "version": "7",
+      "when": 1796997359438,
+      "tag": "0097_cash_kitchen_additions_and_merge",
+      "breakpoints": true
     }
   ]
 }

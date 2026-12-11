@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
 import { ArrowLeft, Banknote, ChefHat, CreditCard, Monitor, Users, Utensils } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { cashAwaitsDecision, cashIsInKitchen, cashIsTotemTab, cashLineNotes, type CashTab } from '@/lib/cash-bank';
+import { cashAwaitsDecision, cashHasPending, cashIsInKitchen, cashIsTotemTab, cashLineNotes, type CashTab } from '@/lib/cash-bank';
 import { formatOrderNumber } from '@/lib/order-number';
 import { euro, type Product } from '@/lib/menu';
 import { isCashMenu } from '@/lib/cash-menu-detail';
@@ -132,6 +132,7 @@ export function CashOpenTabs({
                 {cashIsInKitchen(tab)
                   ? <span className="cash-kitchen-tag cash-kitchen-sent"><ChefHat size={14}/>In cucina{tab.kitchen_order_number != null ? ` #${formatOrderNumber(tab.kitchen_order_number)}` : ''} · Da saldare</span>
                   : <span className="cash-kitchen-tag cash-kitchen-pending">In cassa · Da inviare</span>}
+                {cashIsInKitchen(tab) && cashHasPending(tab.items) && <span className="cash-kitchen-tag cash-kitchen-addition">➕ Aggiunta da inviare</span>}
               </div>
               <h2 className="cash-open-title">{tab.label}</h2>
               <p className="text-xs text-muted-foreground">{tab.people ? `${tab.people} persone · ` : ''}{tabCh !== 'shop' || tab.dine_option === 'asporto' ? 'Asporto' : 'Qui'} · {new Date(tab.updated_at).toLocaleTimeString('it', { hour: '2-digit', minute: '2-digit' })}</p>

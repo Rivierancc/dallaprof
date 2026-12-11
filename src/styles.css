@@ -549,6 +549,17 @@ html:has(.cash-bank) { font-size: 16px; }
 .cash-empty { display: flex; height: 100%; min-height: 140px; align-items: center; justify-content: center; flex-direction: column; gap: 14px; color: var(--muted-foreground); }
 .cash-line { padding: 8px 0; font-size: 15px; }
 .cash-line strong { overflow-wrap: anywhere; }
+.cash-line-group { display: flex; align-items: center; gap: 6px; margin-top: 8px; padding: 5px 8px; border-radius: 6px; background: var(--secondary); font-size: 12px; font-weight: 800; letter-spacing: .02em; text-transform: uppercase; color: var(--muted-foreground); }
+.cash-line-group > strong { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cash-line-group-addition, .cash-line-group-merged { border-left: 4px solid color-mix(in srgb, var(--accent) 70%, var(--border)); color: var(--foreground); }
+.cash-line-group-pending { border-left: 4px solid var(--cash-wait); background: color-mix(in srgb, var(--cash-wait) 14%, var(--card)); color: var(--foreground); }
+.cash-line-appendix { margin-left: 4px; padding-left: 10px; border-left: 2px dashed var(--border); }
+.cash-line-pending { margin-top: 4px; font-size: 12px; font-weight: 800; color: var(--cash-wait); }
+.cash-kitchen-addition { background: color-mix(in srgb, var(--cash-wait) 16%, var(--card)); color: var(--foreground); border: 1px solid var(--cash-wait); }
+.cash-bank .cash-kitchen-btn-pending { border-color: var(--cash-wait); box-shadow: inset 0 0 0 2px var(--cash-wait); }
+.cash-merge-btn { border: 1px solid var(--border); }
+.cash-merge-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.cash-merge-choice { width: 100%; height: auto; min-height: 60px; padding: 10px 14px; gap: 12px; justify-content: space-between; white-space: normal; }
 .cash-line-controls { display: flex; align-items: center; gap: 5px; margin-top: 6px; }
 .cash-line-controls > span:first-child { margin-right: auto; }
 .cash-line-controls button { width: 30px; height: 30px; padding: 0; flex-shrink: 0; }

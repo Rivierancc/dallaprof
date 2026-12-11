@@ -4,6 +4,7 @@ import type { CartItem, Order } from "@/lib/menu";
 import { isCombo } from "@/lib/options";
 import { orderLines, productOf, type MenuData } from "@/lib/order-lines";
 import { formatOrderNumber } from "@/lib/order-number";
+import { kitchenDineLabel } from "@/lib/cash-bank";
 import { loadLogoRaster, solidRuleRaster, type EposRasterImage } from "@/lib/epson-logo";
 
 const KEY = "epson-printer";
@@ -152,7 +153,7 @@ export function ticketXml(o: Order, menu?: MenuData) {
 <text lang="it" smooth="true" align="center"/>
 ${t("COMANDA CUCINA", ' width="2" height="1" em="true"')}
 ${t(formatOrderNumber(o.order_number), ' width="6" height="6" em="true"')}
-${t(`${o.dine_option === "qui" ? "MANGIA QUI" : "ASPORTO"}  -  ${time}`, ' width="1" height="1" em="true"')}
+${t(`${kitchenDineLabel(o.dine_option)}  -  ${time}`, ' width="1" height="1" em="true"')}
 <feed line="1"/>
 <text align="left"/>
 ${lines}
