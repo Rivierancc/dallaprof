@@ -687,11 +687,12 @@ export const saveLanguages = createServerFn({ method: "POST" })
   });
 
 export const createKioskOrder = createServerFn({ method: "POST" })
-  .inputValidator((d: { dine_option: string; items: unknown[]; total: number; discount: number; payment_method?: string; secure?: boolean; partitioned?: boolean }) => {
+  .inputValidator((d: { dine_option: string; items: unknown[]; total: number; discount: number; payment_method?: string | null; secure?: boolean; partitioned?: boolean }) => {
     if (!["qui", "asporto"].includes(d?.dine_option)) throw new Error("Modalità di consumo non valida");
     const items = Array.isArray(d?.items) ? d.items.slice(0, 80) : [];
     if (!items.length) throw new Error("Carrello vuoto");
-    const payment_method = d?.payment_method === "card" ? "card" : "cash";
+    // Il Totem non sceglie più il metodo: resta vuoto finché la Cassa incassa.
+    const payment_method = d?.payment_method === "card" ? "card" : d?.payment_method === "cash" ? "cash" : null;
     return { dine_option: d.dine_option, items, payment_method, secure: !!d?.secure, partitioned: !!d?.partitioned };
   })
   .handler(async ({ data }) => {

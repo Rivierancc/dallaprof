@@ -26,7 +26,7 @@ import { getLoyalty, linkOrderCustomer } from "@/lib/loyalty.functions"
 import { discountFor } from "@/lib/loyalty"
 import { playBirthdaySong } from "@/lib/sounds"
 import { productOf, splitMenu } from "@/lib/order-lines"
-import { copy, translatedFor, customTitleFor, descriptionFor, orderPayload, type PaymentMethod } from "@/lib/customer"
+import { copy, translatedFor, customTitleFor, descriptionFor, orderPayload } from "@/lib/customer"
 
 export const Route = createFileRoute("/")({
   head: ({ matches }) => ({
@@ -196,9 +196,9 @@ function TotemMain({ simulate, limit }: { simulate: boolean; limit: number | nul
   const partyBanner = party && loyalty ? <div role="status" onClick={() => setParty(false)} className="fixed inset-0 z-[80] grid place-items-center bg-background/70 p-10"><p className="animate-pulse rounded-[3rem] border-8 border-accent bg-card px-12 py-16 text-center font-display text-8xl text-accent shadow-2xl">🎂 {loyalty.birthday_msg}{member ? ` ${member.firstName}!` : ""}</p></div> : null
 
   const createOrder = useMutation({
-    mutationFn: async (method: PaymentMethod) => {
+    mutationFn: async () => {
       setOrderError("")
-      const payload = { ...orderPayload(dineOption, priced, method), total: toPay, discount: disc.amount }
+      const payload = { ...orderPayload(dineOption, priced), total: toPay, discount: disc.amount }
       if (simulate) return null
       const order = await createKioskOrder({ data: { ...payload, ...gateFlags() } })
       if (member) await linkOrderCustomer({ data: { orderId: order.id, customerId: member.id } }).catch(() => undefined)
@@ -354,9 +354,8 @@ function TotemMain({ simulate, limit }: { simulate: boolean; limit: number | nul
           <p className="font-display text-7xl text-accent sm:text-9xl">{euro(toPay)}</p>
         </div>
         {orderError && <p role="alert" className="mt-3 text-2xl text-destructive">{orderError}</p>}
-        <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Button disabled={createOrder.isPending || !dineOption || cart.length === 0} onClick={() => createOrder.mutate("cash")} className="whitespace-normal tap h-24 rounded-2xl bg-accent font-display text-5xl text-accent-foreground sm:h-28">{createOrder.isPending ? t.sending : t.cash}</Button>
-          <Button disabled={createOrder.isPending || !dineOption || cart.length === 0} onClick={() => createOrder.mutate("card")} className="whitespace-normal tap h-24 rounded-2xl font-display text-5xl sm:h-28">{createOrder.isPending ? t.sending : t.card}</Button>
+        <div className="mt-5">
+          <Button disabled={createOrder.isPending || !dineOption || cart.length === 0} onClick={() => createOrder.mutate()} className="whitespace-normal tap h-auto min-h-28 w-full rounded-2xl bg-accent px-6 py-4 font-display text-5xl leading-tight text-accent-foreground">{createOrder.isPending ? t.sending : t.payAtTill}</Button>
         </div>
       </div>
     </main>

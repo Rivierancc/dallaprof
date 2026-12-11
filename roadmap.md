@@ -172,3 +172,6 @@
 - [x] Nove test automatici superati, anteprima senza errori; accesso e apertura della sezione verificati nel Back Office Iemme senza modifiche.
 - [ ] Prova a schermo del codice e del controllo con account SumUp configurato: serve l’accesso titolare del locale; Iemme non ha un account collegato.
 - [ ] Abbinamento e controllo sul Solo reale: serve il codice generato sul dispositivo e accesso del titolare.
+
+# Totem: pulsante unico
+- [x] Nel carrello del Totem un solo pulsante «Conferma l'ordine e vai a pagare in cassa» in sei lingue; contanti o carta si scelgono in Cassa e il talloncino non riporta più il metodo.

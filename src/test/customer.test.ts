@@ -3,9 +3,9 @@ import { canExitKiosk, CONFIRMATION_DELAY, descriptionFor, EXIT_TAPS, isPaidOrde
 
 describe("Customer rules", () => {
   const items = [{ id: "1", name: "Database product", price: 7, qty: 2 }];
-  it("requires an order type before checkout", () => { expect(() => orderPayload(null, items, "cash")).toThrow(); });
-  it("does not send an unpaid order to the kitchen", () => { expect(orderPayload("qui", items, "cash")).toEqual({ dine_option: "qui", items, total: 14, payment_method: "cash", status: "awaiting_payment" }); });
-  it("records card payment choice without treating it as paid", () => { expect(orderPayload("asporto", items, "card").payment_method).toBe("card"); expect(isPaidOrder({ status: "awaiting_payment", paid_at: null })).toBe(false); });
+  it("requires an order type before checkout", () => { expect(() => orderPayload(null, items)).toThrow(); });
+  it("does not send an unpaid order to the kitchen", () => { expect(orderPayload("qui", items)).toEqual({ dine_option: "qui", items, total: 14, payment_method: null, status: "awaiting_payment" }); });
+  it("leaves cash or card to the till and never treats the order as paid", () => { expect(orderPayload("asporto", items).payment_method).toBeNull(); expect(isPaidOrder({ status: "awaiting_payment", paid_at: null })).toBe(false); });
   it("shows preparation only after staff payment confirmation", () => { expect(isPaidOrder({ status: "preparing", paid_at: "2026-10-17T19:35:00Z" })).toBe(true); expect(isPaidOrder({ status: "preparing", paid_at: null })).toBe(false); });
   it("returns home five seconds after payment confirmation", () => { expect(CONFIRMATION_DELAY).toBe(5000); });
   it("uses Italian when translated description is empty", () => { expect(descriptionFor({ description: "Ingredienti", description_en: "" }, "EN")).toBe("Ingredienti"); });
