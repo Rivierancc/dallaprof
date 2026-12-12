@@ -126,6 +126,50 @@ export function drawLabel(kind: LabelKind, recipe: NutritionRecipe): DrawnLabel 
 
 export const canvasBlob = (canvas: HTMLCanvasElement) => new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/png'));
 
+const encoder = new TextEncoder();
+
+/** Avvolge un JPEG in un PDF 1.4 di una pagina delle dimensioni esatte dell'etichetta (40 × 30 mm). */
+export function jpegToLabelPdfBytes(jpeg: Uint8Array, widthPx: number, heightPx: number, widthMm: number = LABEL_MM.width, heightMm: number = LABEL_MM.height): Uint8Array<ArrayBuffer> {
+  const wPt = +(widthMm * 72 / 25.4).toFixed(2);
+  const hPt = +(heightMm * 72 / 25.4).toFixed(2);
+  const chunks: Uint8Array[] = [];
+  const offsets: number[] = [];
+  let pos = 0;
+  const pushBytes = (bytes: Uint8Array) => { chunks.push(bytes); pos += bytes.length; };
+  const pushStr = (s: string) => pushBytes(encoder.encode(s));
+  const startObj = (n: number) => { offsets[n] = pos; pushStr(`${n} 0 obj\n`); };
+
+  pushBytes(new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x34, 0x0a, 0x25, 0xe2, 0xe3, 0xcf, 0xd3, 0x0a]));
+  startObj(1); pushStr('<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+  startObj(2); pushStr('<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n');
+  startObj(3); pushStr(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${wPt} ${hPt}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>\nendobj\n`);
+  startObj(4);
+  pushStr(`<< /Type /XObject /Subtype /Image /Width ${widthPx} /Height ${heightPx} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpeg.length} >>\nstream\n`);
+  pushBytes(jpeg);
+  pushStr('\nendstream\nendobj\n');
+  const draw = `q ${wPt} 0 0 ${hPt} 0 0 cm /Im0 Do Q\n`;
+  startObj(5); pushStr(`<< /Length ${draw.length} >>\nstream\n${draw}endstream\nendobj\n`);
+
+  const xrefPos = pos;
+  pushStr('xref\n0 6\n0000000000 65535 f \n');
+  for (let i = 1; i <= 5; i++) pushStr(`${String(offsets[i] ?? 0).padStart(10, '0')} 00000 n \n`);
+  pushStr(`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xrefPos}\n%%EOF\n`);
+
+  const out = new Uint8Array(new ArrayBuffer(pos));
+  let cursor = 0;
+  for (const chunk of chunks) { out.set(chunk, cursor); cursor += chunk.length; }
+  return out;
+}
+
+export const jpegToLabelPdf = (jpeg: Uint8Array, widthPx: number, heightPx: number, widthMm: number = LABEL_MM.width, heightMm: number = LABEL_MM.height) =>
+  new Blob([jpegToLabelPdfBytes(jpeg, widthPx, heightPx, widthMm, heightMm)], { type: 'application/pdf' });
+
+export async function canvasPdfBlob(canvas: HTMLCanvasElement): Promise<Blob | null> {
+  const jpeg = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.98));
+  if (!jpeg) return null;
+  return jpegToLabelPdf(new Uint8Array(await jpeg.arrayBuffer()), canvas.width, canvas.height);
+}
+
 function downloadBlob(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -147,4 +191,4 @@ export async function deliverLabel(blob: Blob, filename: string) {
   downloadBlob(blob, filename);
 }
 
-export const labelFilename = (name: string, kind: LabelKind) => `${(name.trim() || 'etichetta').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'etichetta'}-${kind}-40x30.png`;
+export const labelFilename = (name: string, kind: LabelKind, ext: 'png' | 'pdf' = 'png') => `${(name.trim() || 'etichetta').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'etichetta'}-${kind}-40x30.${ext}`;

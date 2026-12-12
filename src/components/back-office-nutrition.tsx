@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
-import { AlertTriangle, ArrowLeft, Check, ChevronDown, ChevronUp, Plus, Printer, Share2, X } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Check, ChevronDown, ChevronUp, FileDown, Plus, Printer, Share2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { CashKeypadField } from '@/components/cash-keypad';
@@ -10,7 +10,7 @@ import { MenuDeleteButton } from '@/components/menu-delete-button';
 import { menuQueryOptions } from '@/lib/menu';
 import { blankRecipe, cookingLoss, finalWeight, formatEnergy, formatNutrient, ingredientList, NUTRIENT_KEYS, NUTRIENT_LABEL, nutritionPer, nutritionRecipeSchema, rawWeight, ZERO_NUTRIENTS, type NutritionIngredient, type NutritionRecipe } from '@/lib/nutrition';
 import { findFood, mergeFoods, searchFoods, type ReferenceFood } from '@/lib/nutrition-foods';
-import { canvasBlob, deliverLabel, drawLabel, LABEL_KINDS, labelFilename, type LabelKind } from '@/lib/nutrition-label';
+import { canvasBlob, canvasPdfBlob, deliverLabel, drawLabel, LABEL_KINDS, labelFilename, type LabelKind } from '@/lib/nutrition-label';
 import { nutritionRecipesQuery } from '@/lib/nutrition-query';
 import { deleteNutritionRecipe, saveNutritionRecipe } from '@/lib/nutrition.functions';
 
@@ -233,6 +233,11 @@ function LabelPanel({ draft, setDraft }: { draft: NutritionRecipe; setDraft: (re
     const blob = drawn ? await canvasBlob(drawn.canvas) : null;
     if (blob) await deliverLabel(blob, labelFilename(draft.name, kind));
   };
+  const downloadPdf = async () => {
+    const drawn = drawLabel(kind, draft);
+    const blob = drawn ? await canvasPdfBlob(drawn.canvas) : null;
+    if (blob) await deliverLabel(blob, labelFilename(draft.name, kind, 'pdf'));
+  };
 
   return <div className="cash-bo-card space-y-4 bg-card">
     <h3 className="text-xl font-bold">Etichetta adesiva 40 × 30 mm</h3>
@@ -247,10 +252,11 @@ function LabelPanel({ draft, setDraft }: { draft: NutritionRecipe; setDraft: (re
       <img src={preview.url} alt={`Anteprima etichetta ${draft.name}`} width={400} height={300} className="nutrition-label-preview" />
       {preview.small && <p role="alert" className="flex items-start gap-2 font-semibold text-destructive"><AlertTriangle size={20} className="mt-0.5 shrink-0" />Il testo è troppo per una sola etichetta: i caratteri scendono sotto la misura minima di legge. Usa due etichette («Ingredienti» e «Valori»).</p>}
       <div className="flex flex-wrap gap-3">
-        <Button type="button" onClick={() => void share()}><Share2 size={18} />Condividi o scarica etichetta</Button>
+        <Button type="button" onClick={() => void downloadPdf()}><FileDown size={18} />Scarica PDF (40 × 30 mm)</Button>
+        <Button type="button" variant="outline" onClick={() => void share()}><Share2 size={18} />Immagine (Galleria / Condividi)</Button>
         <Button type="button" variant="outline" onClick={() => setPrinting(true)}><Printer size={18} />Stampa</Button>
       </div>
-      <p className="text-sm text-muted-foreground">Sull’iPad «Condividi» passa l’immagine all’app della stampante per etichette; «Stampa» usa le stampanti che l’iPad vede direttamente.</p>
+      <p className="text-sm text-muted-foreground">Su Mac «Scarica PDF» salva il file 40 × 30 mm pronto per il programma della stampante; su iPad «Immagine» apre Condividi per salvarla in Galleria o passarla all’app.</p>
     </> : <p className="text-muted-foreground">Scrivi i grammi degli ingredienti per vedere l’etichetta.</p>}
     {printing && preview && createPortal(<div className="nutrition-print-sheet"><img src={preview.url} alt="" /></div>, document.body)}
   </div>;

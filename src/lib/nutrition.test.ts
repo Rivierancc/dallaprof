@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { cleanNutritionRecipe, cookingLoss, energyOf, formatNutrient, ingredientList, linearNutrition, nutritionPer, nutritionRecipeSchema, ZERO_NUTRIENTS, type NutritionRecipe } from './nutrition';
-import { labelBlocks, tableRows } from './nutrition-label';
+import { jpegToLabelPdf, jpegToLabelPdfBytes, labelBlocks, labelFilename, tableRows } from './nutrition-label';
 import { findFood, mergeFoods, REFERENCE_FOODS, searchFoods } from './nutrition-foods';
 
 const food = (name: string) => {
@@ -84,6 +84,16 @@ describe('testi dell’etichetta', () => {
     expect(tableRows(per100, null).map(r => r[0])).toEqual(['Energia', '', 'Grassi', 'di cui saturi', 'Carboidrati', 'di cui zuccheri', 'Fibre', 'Proteine', 'Sale']);
     expect(tableRows(per100, null).every(r => r.length === 2)).toBe(true);
     expect(tableRows(per100, nutritionPer(biscotti, 12)).every(r => r.length === 3)).toBe(true);
+  });
+  it('crea un PDF 40 × 30 mm valido con il nome file corretto', () => {
+    const bytes = jpegToLabelPdfBytes(new Uint8Array([0xff, 0xd8, 0xff, 0xd9]), 960, 720);
+    expect(jpegToLabelPdf(new Uint8Array([0xff, 0xd8, 0xff, 0xd9]), 960, 720).type).toBe('application/pdf');
+    const text = new TextDecoder('latin1').decode(bytes);
+    expect(text.startsWith('%PDF-1.4\n')).toBe(true);
+    expect(text).toContain('/MediaBox [0 0 113.39 85.04]');
+    expect(text).toContain('/Filter /DCTDecode');
+    expect(text.trimEnd().endsWith('%%EOF')).toBe(true);
+    expect(labelFilename('Biscotti da tè', 'compatta', 'pdf')).toBe('biscotti-da-te-compatta-40x30.pdf');
   });
 });
 
