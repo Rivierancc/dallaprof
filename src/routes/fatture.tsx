@@ -4,6 +4,7 @@ import { invoiceQueryOptions } from "@/lib/invoices-query";
 import { InvoiceWorkspace } from "@/components/invoice-workspace";
 import { PinPad } from "@/components/pin-pad";
 export const Route = createFileRoute("/fatture")({
+  validateSearch: (s: Record<string, unknown>): { section?: "clients" } => s["section"] === "clients" ? { section: "clients" } : {},
   loader: async ({ context }) => {
     const status = await invoiceStatus();
     if (status.enabled && status.unlocked)
@@ -32,6 +33,7 @@ export const Route = createFileRoute("/fatture")({
 });
 function FatturePage() {
   const status = Route.useLoaderData();
+  const { section } = Route.useSearch();
   if (!status.enabled)
     return (
       <main className="riviera-fattura flex min-h-screen items-center justify-center p-8">
@@ -44,5 +46,5 @@ function FatturePage() {
         <PinPad title="Riviera Fattura" mode="manager" />
       </div>
     );
-  return <InvoiceWorkspace name={status.name} cashLink={status.cashLink} />;
+  return <InvoiceWorkspace key={section ?? "archive"} name={status.name} cashLink={status.cashLink} initialTab={section ?? "archive"} />;
 }

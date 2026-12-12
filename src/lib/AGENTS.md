@@ -36,3 +36,5 @@
 - New till articles resolve their destination through openArticleCategory, with no first-category preselection; reuse the named fallback via saveOpenCashArticle, because uncategorized articles must remain findable.
 - Menu category transfers use moveProductCategory, updating only category and position under staff and venue checks; never duplicate or rewrite product details, because stock, VAT and visibility must survive a move.
 - Nutrition labels: a recipe (venue_nutrition_recipes, payload JSON read through cleanNutritionRecipe) stores only grams per 100 g of each ingredient; energy, per-100 g values on the cooked weight, EU rounding and the allergen-uppercase ingredient list come only from nutrition.ts, label texts from labelBlocks/tableRows and the pixel size from LABEL_MM in nutrition-label.ts; why: a label is a legal declaration, so screen, image and print must never compute or round differently.
+
+- DDT uses venue_ddt_documents with manager-checked server functions and annual numbering under the license lock; issued snapshots are immutable and cancellations retain their number, because transport documents must not alter revenue or stock.

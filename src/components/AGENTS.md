@@ -23,3 +23,5 @@
 - Delivery catalog editing opens from separate Menu launcher tiles with an explicit initialPlatform and uses the shared menu-page palette; collapsed products are square and editing spans the grid, because platform selection must be direct without duplicating save logic.
 - Category and product deletion in Menu uses MenuDeleteButton with the shared CashDeleteSlide in a named, menu-palette dialog; why: a tap or partial drag must never trigger deletion.
 - BackOfficeNutrition is a Back Office workspace of its own (tab `etichette`): recipes are square tiles, numbers go through CashKeypadField and deletion through MenuDeleteButton kind `ricetta`; why: it must follow the same tile, keypad and slide rules as the rest of the till.
+
+- DdtWorkspace shares invoice_clients and the invoice seller snapshot, with direct links beside Fatture; a draft must be saved before issuing or downloading and issuance requires a second confirmation, because retries must not create duplicate transport numbers.

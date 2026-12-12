@@ -15,6 +15,7 @@ import { Route as CassaRouteImport } from './routes/cassa'
 import { Route as CercaPiattiRouteImport } from './routes/cerca-piatti'
 import { Route as ClientiRouteImport } from './routes/clienti'
 import { Route as CucinaRouteImport } from './routes/cucina'
+import { Route as DdtRouteImport } from './routes/ddt'
 import { Route as DisplayRouteImport } from './routes/display'
 import { Route as FattureRouteImport } from './routes/fatture'
 import { Route as ManualeRouteImport } from './routes/manuale'
@@ -62,6 +63,11 @@ const ClientiRoute = ClientiRouteImport.update({
 const CucinaRoute = CucinaRouteImport.update({
   id: '/cucina',
   path: '/cucina',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DdtRoute = DdtRouteImport.update({
+  id: '/ddt',
+  path: '/ddt',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DisplayRoute = DisplayRouteImport.update({
@@ -163,6 +169,7 @@ export interface FileRoutesByFullPath {
   '/cerca-piatti': typeof CercaPiattiRoute
   '/clienti': typeof ClientiRoute
   '/cucina': typeof CucinaRoute
+  '/ddt': typeof DdtRoute
   '/display': typeof DisplayRoute
   '/fatture': typeof FattureRoute
   '/manuale': typeof ManualeRoute
@@ -189,6 +196,7 @@ export interface FileRoutesByTo {
   '/cerca-piatti': typeof CercaPiattiRoute
   '/clienti': typeof ClientiRoute
   '/cucina': typeof CucinaRoute
+  '/ddt': typeof DdtRoute
   '/display': typeof DisplayRoute
   '/fatture': typeof FattureRoute
   '/manuale': typeof ManualeRoute
@@ -216,6 +224,7 @@ export interface FileRoutesById {
   '/cerca-piatti': typeof CercaPiattiRoute
   '/clienti': typeof ClientiRoute
   '/cucina': typeof CucinaRoute
+  '/ddt': typeof DdtRoute
   '/display': typeof DisplayRoute
   '/fatture': typeof FattureRoute
   '/manuale': typeof ManualeRoute
@@ -244,6 +253,7 @@ export interface FileRouteTypes {
     | '/cerca-piatti'
     | '/clienti'
     | '/cucina'
+    | '/ddt'
     | '/display'
     | '/fatture'
     | '/manuale'
@@ -270,6 +280,7 @@ export interface FileRouteTypes {
     | '/cerca-piatti'
     | '/clienti'
     | '/cucina'
+    | '/ddt'
     | '/display'
     | '/fatture'
     | '/manuale'
@@ -296,6 +307,7 @@ export interface FileRouteTypes {
     | '/cerca-piatti'
     | '/clienti'
     | '/cucina'
+    | '/ddt'
     | '/display'
     | '/fatture'
     | '/manuale'
@@ -323,6 +335,7 @@ export interface RootRouteChildren {
   CercaPiattiRoute: typeof CercaPiattiRoute
   ClientiRoute: typeof ClientiRoute
   CucinaRoute: typeof CucinaRoute
+  DdtRoute: typeof DdtRoute
   DisplayRoute: typeof DisplayRoute
   FattureRoute: typeof FattureRoute
   ManualeRoute: typeof ManualeRoute
@@ -385,6 +398,13 @@ declare module '@tanstack/react-router' {
       path: '/cucina'
       fullPath: '/cucina'
       preLoaderRoute: typeof CucinaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ddt': {
+      id: '/ddt'
+      path: '/ddt'
+      fullPath: '/ddt'
+      preLoaderRoute: typeof DdtRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/display': {
@@ -523,6 +543,7 @@ const rootRouteChildren: RootRouteChildren = {
   CercaPiattiRoute: CercaPiattiRoute,
   ClientiRoute: ClientiRoute,
   CucinaRoute: CucinaRoute,
+  DdtRoute: DdtRoute,
   DisplayRoute: DisplayRoute,
   FattureRoute: FattureRoute,
   ManualeRoute: ManualeRoute,

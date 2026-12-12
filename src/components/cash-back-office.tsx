@@ -155,12 +155,15 @@ export function CashBackOffice({ name, invoicesEnabled = false, showExpiries = f
               </Button>
             );
           })}
-          <p className="cash-section-label mt-4">STRUMENTI E GUIDE</p>
+          <p className="cash-section-label mt-4">DOCUMENTI E GUIDE</p>
           {invoicesEnabled && (
             <Button asChild variant="outline" className="cash-bo-tile">
               <Link to="/fatture"><FileText size={20} className="shrink-0" /><span>Riviera Fattura</span></Link>
             </Button>
           )}
+          <Button asChild variant="outline" className="cash-bo-tile">
+            <Link to="/ddt"><ClipboardList size={20} className="shrink-0" /><span>DDT · Documenti di trasporto</span></Link>
+          </Button>
           <Button asChild variant="outline" className="cash-bo-tile">
             <Link to="/manuale" hash="cassa-banco"><BookOpen size={20} className="shrink-0" /><span>Istruzioni</span></Link>
           </Button>

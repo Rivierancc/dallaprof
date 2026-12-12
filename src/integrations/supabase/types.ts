@@ -1308,6 +1308,54 @@ export type Database = {
           },
         ]
       }
+      venue_ddt_documents: {
+        Row: {
+          created_at: string
+          document_date: string
+          id: string
+          number: number | null
+          payload: NonNullable<Json>
+          revision: number
+          status: string
+          updated_at: string
+          venue_id: string
+          year: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          document_date: string
+          id?: string
+          number?: number | null
+          payload?: NonNullable<Json>
+          revision?: number
+          status?: string
+          updated_at?: string
+          venue_id: string
+          year?: number | null
+        }
+        Update: {
+          created_at?: string
+          document_date?: string
+          id?: string
+          number?: number | null
+          payload?: NonNullable<Json>
+          revision?: number
+          status?: string
+          updated_at?: string
+          venue_id?: string
+          year?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "venue_ddt_documents_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       venue_menu_templates: {
         Row: {
           categories: NonNullable<Json>

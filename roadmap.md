@@ -257,3 +257,9 @@
 
 ## Cancellazioni protette in Categorie e piatti
 - [x] Conferme con slide per tutte le categorie e tutti i piatti; tocco, trascinamento parziale e annullo verificati nel demo su computer, tablet e telefono senza eliminare dati. Completamento coperto da 10 test superati, manuale aggiornato.
+
+## DDT per consegne
+- [x] Sezione dedicata accanto a Riviera Fattura e passaggio diretto tra documenti.
+- [x] Anagrafica clienti ed emittente condivisa con le fatture; PDF A4, bozze e numerazione annuale protetta.
+- [x] 35 test superati, accesso protetto verificato, download reale PDF A4 e schermata provati con dati temporanei su Mac, tablet e telefono; numerazione, annullamento e cambio anno verificati con operazioni annullate alla fine. Istruzioni aggiornate.
+- [ ] Prova di salvataggio e rilettura nel vero DDT sbloccato dal Titolare e stampa su Mac: richiede il codice Titolare e la stampante dell’utente.

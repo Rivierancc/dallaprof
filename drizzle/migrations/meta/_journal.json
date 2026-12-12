@@ -722,6 +722,20 @@
       "when": 1797083113393,
       "tag": "0102_nutrition_recipes",
       "breakpoints": true
+    },
+    {
+      "idx": 103,
+      "version": "7",
+      "when": 1797088676258,
+      "tag": "0103_venue_ddt_documents",
+      "breakpoints": true
+    },
+    {
+      "idx": 104,
+      "version": "7",
+      "when": 1797088956543,
+      "tag": "0104_ddt_restrict_direct_access",
+      "breakpoints": true
     }
   ]
 }

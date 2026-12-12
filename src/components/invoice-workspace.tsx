@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useBlocker } from "@tanstack/react-router";
+import { Link, useBlocker } from "@tanstack/react-router";
 import { invoiceQueryOptions } from "@/lib/invoices-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
@@ -20,7 +20,7 @@ import {
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { StaffChip } from "@/components/staff-nav";
+import { StaffChip, staffChipClass } from "@/components/staff-nav";
 import { CashReturnLinks } from "@/components/cash-return-links";
 import { InvoiceCashPicker } from "@/components/invoice-cash-picker";
 import { InvoiceSdiHelp } from "@/components/invoice-sdi-help";
@@ -240,7 +240,7 @@ function InvoicePreview({ doc }: { doc: InvoiceDocument }) {
     </section>
   );
 }
-export function InvoiceWorkspace({ name, cashLink }: { name: string; cashLink: boolean }) {
+export function InvoiceWorkspace({ name, cashLink, initialTab = "archive" }: { name: string; cashLink: boolean; initialTab?: "archive" | "clients" }) {
   const { index: textIndex, change: changeText } = useTextScale();
   const { data } = useSuspenseQuery(invoiceQueryOptions);
   const qc = useQueryClient();
@@ -249,7 +249,7 @@ export function InvoiceWorkspace({ name, cashLink }: { name: string; cashLink: b
     saveProfile = useServerFn(saveInvoiceProfile),
     remove = useServerFn(deleteInvoiceDraft),
     delivery = useServerFn(updateInvoiceDelivery);
-  const [tab, setTab] = useState<"archive" | "clients" | "settings">("archive");
+  const [tab, setTab] = useState<"archive" | "clients" | "settings">(initialTab);
   const [doc, setDoc] = useState<InvoiceDocument | null>(null);
   const [profile, setProfile] = useState<InvoiceSeller | null>(null);
   const [editingClient, setEditingClient] = useState<{ id?: string; profile: InvoiceParty } | null>(null);
@@ -440,6 +440,7 @@ export function InvoiceWorkspace({ name, cashLink }: { name: string; cashLink: b
             <FileText size={16} />
             Fatture
           </StaffChip>
+          <Link to="/ddt" className={staffChipClass}><ReceiptText size={16} />DDT</Link>
           <StaffChip onClick={() => go("clients")}>
             <Users size={16} />
             Clienti
