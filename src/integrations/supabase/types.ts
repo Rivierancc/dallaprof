@@ -1311,6 +1311,7 @@ export type Database = {
       venue_ddt_documents: {
         Row: {
           created_at: string
+          custom_number: number | null
           document_date: string
           id: string
           number: number | null
@@ -1324,6 +1325,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           created_at?: string
+          custom_number?: number | null
           document_date: string
           id?: string
           number?: number | null
@@ -1336,6 +1338,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          custom_number?: number | null
           document_date?: string
           id?: string
           number?: number | null
