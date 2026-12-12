@@ -21,6 +21,7 @@ import {
   Palette,
   Presentation,
   Printer,
+  Tag,
   UtensilsCrossed,
   Wallet,
 } from 'lucide-react';
@@ -43,8 +44,9 @@ import { companyQuery } from '@/components/company-identity';
 import { bannerQueryOptions } from '@/components/display-banner';
 import { menuQueryOptions } from '@/lib/menu';
 import { BackOfficeExpiries } from '@/components/back-office-expiries';
+import { BackOfficeNutrition } from '@/components/back-office-nutrition';
 
-type TabKey = 'quadratura' | 'prima-nota' | 'resoconto' | 'venduti' | 'riordino' | 'scadenze' | 'scorte' | 'menu' | 'colori' | 'delivery' | 'stampanti' | 'pos' | 'emergenza' | 'accesso';
+type TabKey = 'quadratura' | 'prima-nota' | 'resoconto' | 'venduti' | 'riordino' | 'scadenze' | 'etichette' | 'scorte' | 'menu' | 'colori' | 'delivery' | 'stampanti' | 'pos' | 'emergenza' | 'accesso';
 
 const TABS: { key: TabKey; label: string; icon: typeof Wallet }[] = [
   { key: 'quadratura', label: 'Quadratura cassetto', icon: Wallet },
@@ -54,6 +56,7 @@ const TABS: { key: TabKey; label: string; icon: typeof Wallet }[] = [
   { key: 'riordino', label: 'Riordino materie prime', icon: ClipboardList },
   { key: 'scorte', label: 'Scorte & Giacenze', icon: Package },
   { key: 'scadenze', label: 'Scadenziario prodotti', icon: AlertTriangle },
+  { key: 'etichette', label: 'Valori nutrizionali & Etichette', icon: Tag },
   { key: 'menu', label: 'Gestione Menu', icon: UtensilsCrossed },
   { key: 'colori', label: 'Colori tessere', icon: Palette },
   { key: 'delivery', label: 'Canali Delivery', icon: Bike },
@@ -182,6 +185,7 @@ export function CashBackOffice({ name, invoicesEnabled = false, showExpiries = f
 
           {(tab === 'quadratura' || tab === 'prima-nota' || tab === 'resoconto') && <BackOfficeBook key={tab} section={tab} />}
           {tab === 'scadenze' && <BackOfficeExpiries />}
+          {tab === 'etichette' && <BackOfficeNutrition />}
 
           {tab === 'venduti' && (
             <CashSoldHistory embedded onClose={() => setTab(null)} onReprint={reprint} />

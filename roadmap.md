@@ -1,4 +1,6 @@
 # Intervento totem
+- [x] Back Office: «Valori nutrizionali & Etichette» per qualsiasi prodotto: ingredienti con grammi, peso dopo la cottura, valori per 100 g e per pezzo, elenco ingredienti con allergeni in maiuscolo, etichetta 40 × 30 mm (unica, oppure Ingredienti + Valori) da condividere, scaricare o stampare. Ricette salvate per locale.
+- [ ] Etichette: prova sull’iPad reale del passaggio dell’immagine all’app della stampantina Orgsta T003 e della stampa sull’adesivo 40 × 30 mm; QR code sull’etichetta proposto ma non realizzato.
 - [x] Scorte: schermata chiara come la Cassa a tutta larghezza con tessere ordinate; data di scadenza facoltativa su ogni voce con avviso giallo/rosso e filtro «In scadenza». Provato nel locale demo su tablet, telefono e computer. Le date non entrano ancora negli avvisi email/WhatsApp dello Scadenziario.
 - [x] Cassa: «Carta» manda l’importo al SumUp Solo e aspetta l’esito, con «Annulla POS e passa a Contanti»; numerino arancione lampeggiante su Ordini aperti e tessere in attesa che pulsano. Prove automatiche superate; pagamento e annullo reali sul Solo da provare al banco.
 - [ ] Totem: un solo pulsante «Vai a pagare in cassa» al posto di Contanti/Carta; in attesa della scelta della scritta.

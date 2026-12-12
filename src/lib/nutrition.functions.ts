@@ -29,7 +29,7 @@ export const saveNutritionRecipe = createServerFn({ method: 'POST' })
     const db = await nutritionDb(true);
     if (!db) throw new Error('Accesso non autorizzato.');
     const { id, name, ...rest } = data;
-    const fields = { name, payload: rest as unknown as Json, updated_at: new Date().toISOString() };
+    const fields = { name, payload: rest as unknown as { [key: string]: Json }, updated_at: new Date().toISOString() };
     if (id) {
       const { data: row, error } = await db.from('venue_nutrition_recipes').update(fields).eq('id', id).select('id').maybeSingle();
       if (error || !row) throw new Error('Impossibile aggiornare la ricetta.');

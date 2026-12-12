@@ -874,3 +874,13 @@ html:has(.riviera-fattura) { font-size: calc(16px * var(--text-scale, 1)); }
   .emergency-sheet .emergency-note { margin-top:3pt; font-size:8.5pt; line-height:1.25; }
   .emergency-sheet .emergency-footer { margin-top:0; font-size:8pt; }
 }
+
+/* Etichette nutrizionali: anteprima a grandezza leggibile e foglio di stampa 40 × 30 mm. */
+.nutrition-label-preview { width:min(100%,400px); height:auto; aspect-ratio:4 / 3; border:1.5px solid var(--border); border-radius:6px; background:#fff; image-rendering:auto; }
+.nutrition-print-sheet { display:none; }
+@page nutrition-label { size:40mm 30mm; margin:0; }
+@media print {
+  body:has(.nutrition-print-sheet) > :not(.nutrition-print-sheet) { display:none !important; }
+  .nutrition-print-sheet { display:block; page:nutrition-label; margin:0; padding:0; background:#fff; }
+  .nutrition-print-sheet img { display:block; width:40mm; height:30mm; }
+}
