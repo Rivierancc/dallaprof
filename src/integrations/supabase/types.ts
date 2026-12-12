@@ -1330,6 +1330,42 @@ export type Database = {
         }
         Relationships: []
       }
+      venue_nutrition_recipes: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          payload: NonNullable<Json>
+          updated_at: string
+          venue_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          payload?: NonNullable<Json>
+          updated_at?: string
+          venue_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          payload?: NonNullable<Json>
+          updated_at?: string
+          venue_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "venue_nutrition_recipes_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       venue_product_expiries: {
         Row: {
           alert_lead_days: number

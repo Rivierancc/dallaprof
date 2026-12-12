@@ -715,6 +715,13 @@
       "when": 1797007793238,
       "tag": "0101_cash_delivery_adjustment_line",
       "breakpoints": true
+    },
+    {
+      "idx": 102,
+      "version": "7",
+      "when": 1797083113393,
+      "tag": "0102_nutrition_recipes",
+      "breakpoints": true
     }
   ]
 }
