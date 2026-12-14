@@ -25,3 +25,5 @@
 - BackOfficeNutrition is a Back Office workspace of its own (tab `etichette`): recipes are square tiles, numbers go through CashKeypadField and deletion through MenuDeleteButton kind `ricetta`; why: it must follow the same tile, keypad and slide rules as the rest of the till.
 
 - DdtWorkspace shares invoice_clients and the invoice seller snapshot, with direct links beside Fatture; a draft must be saved before issuing or downloading and issuance requires a second confirmation, because retries must not create duplicate transport numbers. Drafts show the number they will take (ddtDraftNumber with ddtNextNumberQuery) and every deletion, from the editor or an archive tile, goes through one CashDeleteSlide dialog.
+
+- CategoryChoices owns an explicit-save draft and reuses GroupEditor with keypad prices and slide deletion; sellingMenuQueryOptions supplies Cassa, while menuQueryOptions stays raw for editing, because inherited groups must never be saved into individual products.

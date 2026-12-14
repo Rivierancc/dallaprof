@@ -63,6 +63,7 @@ export type MenuCategory = {
   name_tr: Translations;
   strip: number;
   cash_color: string;
+  choice_groups?: ChoiceGroup[];
 };
 
 export type CustomKind = "none" | "dolce" | "salato" | "entrambi";
@@ -158,7 +159,7 @@ export const getMenu = createServerFn({ method: "GET" }).handler(async (): Promi
   const isStaff = (await staffStatus()).unlocked;
   const [c, p, g, b] = await Promise.all([
     db.from("menu_categories")
-      .select("id, slug, name, image_path, position, custom_kind, custom_price, custom_title, custom_title_en, custom_title_fr, custom_title_es, custom_title_de, custom_title_ar, custom_excluded, name_tr, strip, cash_color")
+      .select("id, slug, name, image_path, position, custom_kind, custom_price, custom_title, custom_title_en, custom_title_fr, custom_title_es, custom_title_de, custom_title_ar, custom_excluded, name_tr, strip, cash_color, choice_groups")
       .eq("active", true)
       .order("position", { ascending: true }),
     db.from("menu_products")
@@ -204,6 +205,7 @@ export const getMenu = createServerFn({ method: "GET" }).handler(async (): Promi
       name_tr: cleanTranslations(r.name_tr),
       strip: Number(r.strip) || 0,
       cash_color: r.cash_color ?? "",
+      choice_groups: cleanGroups(r.choice_groups),
     })),
     ingredients: (g.data ?? []).map((raw) => {
       const r = raw as unknown as Record<string, unknown>;
@@ -304,17 +306,33 @@ export const setProductOptions = createServerFn({ method: "POST" })
     return { ok: true as const };
   });
 
+export const setCategoryChoices = createServerFn({ method: "POST" })
+  .inputValidator((d: { id: string; groups: ChoiceGroup[] }) => {
+    if (!/^[a-f0-9-]{36}$/i.test(d.id)) throw new Error("Categoria non valida.");
+    const groups = cleanGroups(d.groups);
+    if (groups.some(g => !g.options.length)) throw new Error("Aggiungi le opzioni prima di salvare.");
+    if (new Set(groups.map(g => g.name.toLocaleLowerCase('it'))).size !== groups.length) throw new Error("I gruppi devono avere nomi diversi.");
+    return { id: d.id, groups };
+  })
+  .handler(async ({ data }) => {
+    await staffOnly();
+    const db = await admin();
+    const { data: category, error } = await db.from("menu_categories").update({ choice_groups: data.groups as never }).eq("id", data.id).select("id").maybeSingle();
+    if (error || !category) throw new Error("Scelte della categoria non salvate.");
+    return { ok: true as const };
+  });
+
 export const setProductRules = createServerFn({ method: "POST" })
-  .inputValidator((d: { id: string; maxExtras: number; groups: ChoiceGroup[]; combo: string[]; comboPrice?: number | null; suggest: Suggest; comboGroups?: ChoiceGroup[]; comboExtras?: { name: string; price: number }[]; comboAlts?: string[] }) => ({
-    ...(d.comboAlts ? { combo_alts: cleanCombo(d.comboAlts).filter((x) => x !== String(d.id)) } : {}),
-    ...(d.comboGroups ? { combo_groups: cleanGroups(d.comboGroups) } : {}),
-    ...(d.comboExtras ? { combo_extras: cleanExtras(d.comboExtras) } : {}),
-    combo_price: cleanComboPrice(d.comboPrice),
+  .inputValidator((d: { id: string; maxExtras?: number; groups?: ChoiceGroup[]; combo?: string[]; comboPrice?: number | null; suggest?: Suggest; comboGroups?: ChoiceGroup[]; comboExtras?: { name: string; price: number }[]; comboAlts?: string[] }) => ({
     id: String(d.id),
-    max_extras: cleanMaxExtras(d.maxExtras),
-    choice_groups: cleanGroups(d.groups),
-    combo_items: cleanCombo(d.combo).filter((x) => x !== String(d.id)),
-    suggest: cleanSuggest(d.suggest),
+    ...(d.comboAlts !== undefined ? { combo_alts: cleanCombo(d.comboAlts).filter(x => x !== String(d.id)) } : {}),
+    ...(d.comboGroups !== undefined ? { combo_groups: cleanGroups(d.comboGroups) } : {}),
+    ...(d.comboExtras !== undefined ? { combo_extras: cleanExtras(d.comboExtras) } : {}),
+    ...(d.comboPrice !== undefined ? { combo_price: cleanComboPrice(d.comboPrice) } : {}),
+    ...(d.maxExtras !== undefined ? { max_extras: cleanMaxExtras(d.maxExtras) } : {}),
+    ...(d.groups !== undefined ? { choice_groups: cleanGroups(d.groups) } : {}),
+    ...(d.combo !== undefined ? { combo_items: cleanCombo(d.combo).filter(x => x !== String(d.id)) } : {}),
+    ...(d.suggest !== undefined ? { suggest: cleanSuggest(d.suggest) } : {}),
   }))
   .handler(async ({ data }) => {
     await staffOnly();
@@ -728,8 +746,8 @@ export const createKioskOrder = createServerFn({ method: "POST" })
     if (!allowed) throw new Error("Ordini non abilitati per questo locale");
 
     const [{ data: prods }, { data: cats }, { data: ings }, { data: bannerRow }] = await Promise.all([
-      db.from("menu_products").select("id, name, price, sold_out, extras, choice_groups, combo_items, combo_price, combo_name, combo_alts, combo_groups, combo_extras, suggest").eq("active", true),
-      db.from("menu_categories").select("id, name, custom_kind, custom_price, custom_title, custom_excluded").eq("active", true),
+      db.from("menu_products").select("id, category_id, name, price, sold_out, extras, choice_groups, combo_items, combo_price, combo_name, combo_alts, combo_groups, combo_extras, suggest").eq("active", true),
+      db.from("menu_categories").select("id, name, custom_kind, custom_price, custom_title, custom_excluded, choice_groups").eq("active", true),
       db.from("menu_ingredients").select("id, name, kind, price, available, stock_only"),
       db.from("kiosk_banner").select("loyalty").maybeSingle(),
     ]);

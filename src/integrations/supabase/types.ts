@@ -717,6 +717,7 @@ export type Database = {
         Row: {
           active: boolean
           cash_color: string
+          choice_groups: NonNullable<Json>
           custom_excluded: NonNullable<Json>
           custom_kind: string
           custom_price: number
@@ -739,6 +740,7 @@ export type Database = {
         Insert: {
           active?: boolean
           cash_color?: string
+          choice_groups?: NonNullable<Json>
           custom_excluded?: NonNullable<Json>
           custom_kind?: string
           custom_price?: number
@@ -760,6 +762,7 @@ export type Database = {
         Update: {
           active?: boolean
           cash_color?: string
+          choice_groups?: NonNullable<Json>
           custom_excluded?: NonNullable<Json>
           custom_kind?: string
           custom_price?: number
@@ -1666,6 +1669,10 @@ export type Database = {
       cash_business_day: { Args: Record<PropertyKey, never>; Returns: string }
       cash_next_customer_number_v: { Args: { v: string }; Returns: number }
       cash_reset_customer_number_v: { Args: { v: string }; Returns: number }
+      category_individual_choices: {
+        Args: { individual: Json; shared: Json }
+        Returns: Json
+      }
       confirm_cash_receipt_void: {
         Args: { confirmation_evidence: string; v: string; void_id: string }
         Returns: Json

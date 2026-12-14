@@ -743,6 +743,20 @@
       "when": 1797097737296,
       "tag": "0105_ddt_custom_number",
       "breakpoints": true
+    },
+    {
+      "idx": 106,
+      "version": "7",
+      "when": 1797286469729,
+      "tag": "0106_category_choice_groups",
+      "breakpoints": true
+    },
+    {
+      "idx": 107,
+      "version": "7",
+      "when": 1797286963036,
+      "tag": "0107_category_choices_preserve_individual",
+      "breakpoints": true
     }
   ]
 }

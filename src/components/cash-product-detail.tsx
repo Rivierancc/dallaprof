@@ -37,7 +37,7 @@ export function CashProductDetail({product,allProducts,line,ingredients,initialA
  const archiveExtras = ingredients.filter(i => i.available && !directExtras.some(e => e.name === i.name));
  const filteredArchive = ingSearch.trim() ? archiveExtras.filter(i => i.name.toLocaleLowerCase('it').includes(ingSearch.trim().toLocaleLowerCase('it'))) : archiveExtras;
  const allExtraOptions = [...directExtras, ...archiveExtras.map(i => ({ name: i.name, price: i.price }))];
- const cleanGroups = (gs: ChoiceGroup[]) => gs.map(g => ({ ...g, options: g.options.filter(o => !ingredientOff(o.name, ingredients) && !allProducts.some(x => x.name === o.name && x.sold_out)) })).filter(g => g.options.length);
+ const cleanGroups = (gs: ChoiceGroup[]) => gs.map(g => ({ ...g, options: g.options.filter(o => !ingredientOff(o.name, ingredients) && !allProducts.some(x => x.name === o.name && x.sold_out)) })).filter(g => g.options.length || g.min > 0);
  const dishGroups = cleanGroups(dish.choice_groups);
  const menuGroups = menuOn ? cleanGroups(product.combo_groups) : [];
  const subGroups = (g: ChoiceGroup) => (picks[g.name] ?? []).flatMap(o => { const x = allProducts.find(y => y.name === o); return x ? cleanGroups(x.choice_groups).map(sg => ({ ...sg, name: `${g.name} › ${sg.name}` })) : []; });

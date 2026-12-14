@@ -1,9 +1,11 @@
+import { sellingProducts } from "./category-choices";
 import { customIngredients, type CartItem } from "@/lib/menu";
 import { basePrice, cleanCombo, cleanComboPrice, cleanGroups, cleanSuggest, isCombo, menuName, suggestPrice } from "@/lib/options";
 import { customTitleFor } from "@/lib/customer";
 import { discountFor, type Loyalty } from "@/lib/loyalty";
 
 export type PricingProductRow = {
+  category_id?: string;
   id: string;
   name: string;
   price: number;
@@ -20,6 +22,7 @@ export type PricingProductRow = {
 };
 
 export type PricingCategoryRow = {
+  choice_groups?: unknown;
   id: string;
   name: string;
   custom_kind: string;
@@ -79,8 +82,9 @@ export function priceKioskOrder(params: {
   const { rawItems, products, categories, ingredients, loyalty, member } = params;
   if (!Array.isArray(rawItems) || rawItems.length === 0) throw new Error("Carrello vuoto");
 
-  const prodById = new Map(products.map((p) => [p.id, p]));
-  const prodByName = new Map(products.map((p) => [p.name, p]));
+  const effectiveProducts = sellingProducts(products, categories);
+  const prodById = new Map(effectiveProducts.map((p) => [p.id, p]));
+  const prodByName = new Map(effectiveProducts.map((p) => [p.name, p]));
   const catById = new Map(categories.map((c) => [c.id, c]));
   const usedGiftIds = new Set<string>();
 
@@ -153,7 +157,7 @@ export function priceKioskOrder(params: {
         if (!extraMap.has(e.name)) extraMap.set(e.name, e.price);
       }
 
-      const dishGroups = cleanGroups(dish.choice_groups);
+      const dishGroups = (Array.isArray(dish.choice_groups) ? dish.choice_groups : []).flatMap(g => cleanGroups([g]));
       const menuGroupsList = menuOn ? comboGroups : [];
       const optionMap = new Map<string, number>();
       for (const g of [...dishGroups, ...menuGroupsList]) {
@@ -162,7 +166,7 @@ export function priceKioskOrder(params: {
           if (menuOn) {
             const subProd = prodByName.get(o.name);
             if (subProd) {
-              for (const sg of cleanGroups(subProd.choice_groups)) {
+              for (const sg of (Array.isArray(subProd.choice_groups) ? subProd.choice_groups : []).flatMap(g => cleanGroups([g]))) {
                 for (const so of sg.options) {
                   optionMap.set(`${g.name} › ${sg.name}: ${so.name}`, so.price);
                 }
@@ -170,6 +174,21 @@ export function priceKioskOrder(params: {
             }
           }
         }
+      }
+
+      // Validate mandatory selections against the saved menu, not the browser's edit state.
+      const selectedGroups = [...dishGroups, ...menuGroupsList];
+      for (const g of menuGroupsList) {
+        for (const o of g.options) {
+          if (!extrasIn.includes(`${g.name}: ${o.name}`)) continue;
+          const sub = prodByName.get(o.name);
+          if (sub) selectedGroups.push(...(Array.isArray(sub.choice_groups) ? sub.choice_groups : []).flatMap(sg => cleanGroups([sg])).map(sg => ({ ...sg, name: `${g.name} › ${sg.name}` })));
+        }
+      }
+      for (const g of selectedGroups) {
+        const selected = extrasIn.filter(entry => g.options.some(o => entry === `${g.name}: ${o.name}`));
+        if (new Set(selected).size !== selected.length || selected.length < g.min || selected.length > g.max) throw new Error(`Completa la scelta «${g.name}».`);
+        if (selected.some(entry => g.options.some(o => entry === `${g.name}: ${o.name}` && ingredients.some(i => i.name.toLowerCase() === o.name.toLowerCase() && !i.available)))) throw new Error("Scelta non disponibile.");
       }
 
       let extraSum = 0;

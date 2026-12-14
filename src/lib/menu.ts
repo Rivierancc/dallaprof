@@ -1,3 +1,4 @@
+import { sellingMenu } from "@/lib/category-choices";
 import type { ChoiceGroup, Suggest } from "@/lib/options";
 import { queryOptions } from "@tanstack/react-query";
 import { getMenu } from "@/lib/menu.functions";
@@ -82,6 +83,7 @@ export type Category = {
   name_tr: import("@/lib/customer").Translations;
   strip: number;
   cash_color: string;
+  choice_groups?: ChoiceGroup[];
 };
 
 export type Ingredient = {
@@ -127,7 +129,8 @@ export const menuQueryOptions = queryOptions({
 });
 
 /** Menu per le pagine dei clienti: stessa lettura, senza gli articoli riservati alla Cassa. */
-export const customerMenuQueryOptions = queryOptions({ ...menuQueryOptions, select: customerMenu });
+export const sellingMenuQueryOptions = queryOptions({ ...menuQueryOptions, select: sellingMenu });
+export const customerMenuQueryOptions = queryOptions({ ...menuQueryOptions, select: (menu) => sellingMenu(customerMenu(menu)) });
 
 export type Order = {
   id: string;

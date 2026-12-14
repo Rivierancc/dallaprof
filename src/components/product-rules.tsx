@@ -1,3 +1,5 @@
+import { CashKeypadField } from "./cash-keypad";
+import { MenuDeleteButton } from "./menu-delete-button";
 import { useState, type ReactNode } from "react";
 import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -24,7 +26,7 @@ export function ProductRules({ p }: { p: MenuProduct }) {
   const run = async (patch: Partial<{ maxExtras: number; groups: ChoiceGroup[]; combo: string[]; comboPrice: number | null; suggest: Suggest }>, msg = "Salvato") => {
     setBusy(true);
     try {
-      await save({ data: { id: p.id, maxExtras: p.max_extras, groups: p.choice_groups, combo: p.combo_items, comboPrice: p.combo_price, suggest: p.suggest, ...patch } });
+      await save({ data: { id: p.id, ...patch } });
       await qc.invalidateQueries({ queryKey: ["menu"] });
       toast.success(msg);
     } catch (e) {
@@ -33,6 +35,7 @@ export function ProductRules({ p }: { p: MenuProduct }) {
       setBusy(false);
     }
   };
+  const shared = menu.categories.find(c => c.id === p.category_id)?.choice_groups ?? [];
   const groups = p.choice_groups;
   const setGroups = (g: ChoiceGroup[]) => run({ groups: g });
   const [gName, setGName] = useState("");
@@ -58,6 +61,7 @@ export function ProductRules({ p }: { p: MenuProduct }) {
         <button type="button" onClick={() => setChOpen((o) => !o)} aria-expanded={chOpen} className="tap w-full rounded-xl bg-secondary px-4 py-3 text-left text-xl font-bold">📋 Scelte del cliente <span className="font-normal text-muted-foreground">({chSummary})</span> {chOpen ? "▲" : "▼"}</button>
         {chOpen && <div className="mt-3">
         <h3 className="mb-1 text-2xl font-bold">Scelte del cliente (es. salse, condimenti)</h3>
+        {shared.length > 0 && <p className="mb-3 rounded-lg bg-secondary p-3 text-lg">Scelte condivise della categoria: {shared.map(g => g.name).join(", ")}. Si modificano nella categoria; sui gruppi con lo stesso nome prevale la categoria.</p>}
         <p className="mb-3 text-lg text-muted-foreground">Con «minimo» 1 o più la scelta è obbligatoria: il totem non aggiunge il piatto finché il cliente non sceglie.</p>
         <div className="grid gap-3">
           {groups.map((g, gi) => (
@@ -108,7 +112,7 @@ export function ProductRules({ p }: { p: MenuProduct }) {
   );
 }
 
-export function GroupEditor({ g, disabled, menu, onChange, onDelete }: { g: ChoiceGroup; disabled: boolean; menu: { categories: { id: string; name: string }[]; products: { id: string; name: string; category_id: string }[] }; onChange: (g: ChoiceGroup) => void; onDelete: () => void }) {
+export function GroupEditor({ g, disabled, menu, onChange, onDelete, keypad = false, safeDelete = false }: { g: ChoiceGroup; disabled: boolean; keypad?: boolean; safeDelete?: boolean; menu: { categories: { id: string; name: string }[]; products: { id: string; name: string; category_id: string }[] }; onChange: (g: ChoiceGroup) => void; onDelete: () => void }) {
   const addNames = (names: string[]) => {
     const fresh = names.filter((v) => !g.options.some((o) => o.name === v)).map((v) => ({ name: v.slice(0, 40), price: 0 }));
     const options = [...g.options, ...fresh].slice(0, 20);
@@ -132,13 +136,13 @@ export function GroupEditor({ g, disabled, menu, onChange, onDelete }: { g: Choi
     onChange(next);
   };
   return (
-    <div className="rounded-xl bg-card p-3">
+    <div className="min-w-0 rounded-xl bg-card p-3">
       <div className="flex flex-wrap items-center gap-3">
-        <strong className="text-2xl">{g.name}</strong>
+        <strong className="min-w-0 break-words text-2xl">{g.name}</strong>
         <span className={`rounded-full px-3 py-1 text-base font-bold ${g.min > 0 ? "bg-destructive text-destructive-foreground" : "bg-secondary"}`}>{g.min > 0 ? "Obbligatoria" : "Facoltativa"}</span>
         <span className="flex items-center gap-1 text-xl">minimo <button disabled={disabled} onClick={() => step("min", -1)} className={`${btn} bg-secondary`}>−</button><b className="w-6 text-center">{g.min}</b><button disabled={disabled} onClick={() => step("min", 1)} className={`${btn} bg-secondary`}>+</button></span>
         <span className="flex items-center gap-1 text-xl">massimo <button disabled={disabled} onClick={() => step("max", -1)} className={`${btn} bg-secondary`}>−</button><b className="w-6 text-center">{g.max}</b><button disabled={disabled} onClick={() => step("max", 1)} className={`${btn} bg-secondary`}>+</button></span>
-        <button disabled={disabled} onClick={() => confirm(`Eliminare il gruppo «${g.name}»?`) && onDelete()} className={`${btn} ml-auto bg-destructive text-destructive-foreground`}>Elimina gruppo</button>
+        {safeDelete ? <MenuDeleteButton small name={g.name} kind="gruppo" onConfirm={async () => { onDelete(); }} /> : <button disabled={disabled} onClick={() => confirm(`Eliminare il gruppo «${g.name}»?`) && onDelete()} className={`${btn} ml-auto bg-destructive text-destructive-foreground`}>Elimina gruppo</button>}
       </div>
       <div className="mt-3 flex flex-wrap gap-2">
         {g.options.map((o, oi) => (
@@ -148,13 +152,13 @@ export function GroupEditor({ g, disabled, menu, onChange, onDelete }: { g: Choi
         ))}
         {!n && <span className="text-lg text-muted-foreground">Aggiungi le opzioni qui sotto</span>}
       </div>
-      <div className="mt-2 flex gap-2">
-        <input value={name} list="ing-lib" onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && add()} placeholder="es. Ketchup" className={`${box} min-w-0 flex-1`} />
-        <input value={price} inputMode="decimal" onChange={(e) => setPrice(e.target.value)} placeholder="€ 0" className={`${box} w-24 text-center`} />
+      <div className={`mt-2 flex min-w-0 gap-2 ${keypad ? "flex-wrap" : ""}`}>
+        <input value={name} list="ing-lib" onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && add()} placeholder="es. Ketchup" className={`${box} min-w-0 flex-1 ${keypad ? "basis-full sm:basis-0" : ""}`} />
+        {keypad ? <CashKeypadField label={`Prezzo nuova opzione ${g.name}`} value={price ? num(price) : 0} onChange={n => setPrice(fmt(n))} className="cash-keyfield-inline" /> : <input value={price} inputMode="decimal" onChange={(e) => setPrice(e.target.value)} placeholder="€ 0" className={`${box} w-24 text-center`} />}
         <button disabled={disabled} onClick={add} className={`${btn} bg-primary text-primary-foreground`}>+ Opzione</button>
       </div>
-      <div className="mt-2 flex flex-wrap gap-2">
-        <select disabled={disabled} value="" onChange={(e) => e.target.value && addNames([e.target.value])} className={`${box} min-w-0 flex-1`}>
+      <div className="mt-2 flex min-w-0 flex-wrap gap-2">
+        <select disabled={disabled} value="" onChange={(e) => e.target.value && addNames([e.target.value])} className={`${box} w-0 min-w-0 flex-1`}>
           <option value="">🍱 Aggiungi un articolo del menu…</option>
           {menu.categories.map((c) => (
             <optgroup key={c.id} label={c.name}>
@@ -162,7 +166,7 @@ export function GroupEditor({ g, disabled, menu, onChange, onDelete }: { g: Choi
             </optgroup>
           ))}
         </select>
-        <select disabled={disabled} value="" onChange={(e) => e.target.value && addNames(menu.products.filter((x) => x.category_id === e.target.value).map((x) => x.name))} className={`${box} min-w-0 flex-1`}>
+        <select disabled={disabled} value="" onChange={(e) => e.target.value && addNames(menu.products.filter((x) => x.category_id === e.target.value).map((x) => x.name))} className={`${box} w-0 min-w-0 flex-1`}>
           <option value="">📂 Aggiungi tutta una categoria…</option>
           {menu.categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
         </select>

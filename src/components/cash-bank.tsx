@@ -25,7 +25,7 @@ import { SOLO_POLL_MS, soloStep, type SoloPoll } from '@/lib/sumup-reader';
 import type { CashSoloTx } from '@/components/cash-payment-screen';
 import { CashCloseModal } from '@/components/cash-close-modal';
 import { CashPaymentScreen, type CashPaySubmit } from '@/components/cash-payment-screen';
-import { customIngredients, menuQueryOptions, euro, type CartItem, type Category, type Product } from '@/lib/menu';
+import { customIngredients, sellingMenuQueryOptions, menuQueryOptions, euro, type CartItem, type Category, type Product } from '@/lib/menu';
 import { customTitleFor } from '@/lib/customer';
 import { isCombo, menuName } from '@/lib/options';
 import { cashQueryOptions } from '@/lib/cash-bank-query';
@@ -61,7 +61,7 @@ import type { ReservationRecord } from '@/lib/reservations';
 const REFERENCE_SHORTCUTS = ['Tavolo ', 'Asporto', 'Banco', 'Cliente '] as const;
 export function CashBank({ name }: { name: string }) {
  const navigate = useNavigate();
- const { data: baseMenu } = useSuspenseQuery(menuQueryOptions);
+ const { data: baseMenu } = useSuspenseQuery(sellingMenuQueryOptions);
  const { data } = useSuspenseQuery(cashQueryOptions);
  const [channel, setChannel] = useState<CashChannel>('shop');
  const deliverooMenu = deliveryCatalog(data.delivery, baseMenu.products, 'deliveroo');

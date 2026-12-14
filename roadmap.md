@@ -267,3 +267,6 @@
 ## DDT: numero visibile, modificabile ed eliminazione
 - [x] Numero progressivo mostrato in compilazione, campo per sceglierlo, «Cambia numero» sui confermati.
 - [x] Eliminazione con slide in compilazione e dalle tessere dell’archivio.
+
+- [x] Scelte condivise per categoria in Gestione menu, eredità sul Totem e in Cassa e scelta wurstel degli Hot dog predisposta senza duplicazioni. Pannello provato con dati isolati su computer/tablet/telefono; Totem reale, controlli di prezzo e accesso verificati; 675 prove superate e manuale aggiornato.
+- [ ] Scelte categorie: prova del salvataggio dalla Gestione menu reale con PIN personale; il browser di prova non dispone del PIN.

@@ -1,0 +1,27 @@
+import { describe, expect, it } from 'vitest';
+import { effectiveChoiceGroups, sellingMenu, sellingProducts } from './category-choices';
+import { groupsValid, type ChoiceGroup } from './options';
+import { priceKioskOrder, type PricingProductRow } from './kiosk-pricing';
+import { customizeCashLine, type CashLine } from './cash-bank';
+import { DEFAULT_LOYALTY } from './loyalty';
+const wurstel: ChoiceGroup = { name: 'Scelta wurstel', min: 1, max: 1, options: [{ name: 'Suino', price: 0 }, { name: 'Pollo/tacchino', price: 0 }] };
+const category = { id: 'hotdog', name: 'Hot dog', choice_groups: [wurstel], custom_kind: 'none', custom_price: 0, custom_title: '', custom_excluded: [] };
+const product: PricingProductRow & { category_id: string } = { id: 'marconi', category_id: category.id, name: 'Marconi', price: 5.5, sold_out: false, choice_groups: [], extras: [], combo_items: [], combo_price: null, combo_name: '', combo_alts: [], combo_groups: [], combo_extras: [], suggest: {} };
+const kiosk = (extras: string[], cats = [category], prods = [product]) => priceKioskOrder({ rawItems: [{ id: 'line', productId: product.id, qty: 1, extras }], products: prods, categories: cats, ingredients: [], loyalty: DEFAULT_LOYALTY, member: null });
+const cash = (picks: Record<string, string[]>, groups = [wurstel]) => customizeCashLine({ id: 'line', productId: product.id, name: '', price: 0, qty: 1, note: '', picks } satisfies CashLine, { id: product.id, name: product.name, price: product.price, sold_out: false, choice_groups: groups });
+describe('Scelte condivise per categoria', () => {
+ it('un nuovo piatto eredita la scelta senza copiarla nel menu salvato', () => { const menu = { categories: [category], products: [product, { ...product, id: 'new' }] }; const view = sellingMenu(menu); expect(view.products.map(p => p.choice_groups)).toEqual([[wurstel], [wurstel]]); expect(menu.products.map(p => p.choice_groups)).toEqual([[], []]); });
+ it('non applica le scelte a un’altra categoria', () => { expect(sellingProducts([{ ...product, category_id: 'pizze' }], [category])[0]?.choice_groups).toEqual([]); });
+ it('la categoria prevale sul gruppo omonimo senza duplicarlo', () => { expect(effectiveChoiceGroups([wurstel], [{ ...wurstel, min: 0, name: 'scelta wurstel' }])).toEqual([wurstel]); });
+ it('mantiene le scelte aggiuntive del piatto', () => { const sauce = { ...wurstel, name: 'Salsa', min: 0 }; expect(effectiveChoiceGroups([wurstel], [sauce])).toEqual([wurstel, sauce]); });
+ it('minimo 1 richiede la selezione e massimo 1 impedisce due wurstel', () => { expect(groupsValid([wurstel], {})).toBe(false); expect(groupsValid([wurstel], { 'Scelta wurstel': ['Suino'] })).toBe(true); expect(groupsValid([wurstel], { 'Scelta wurstel': ['Suino', 'Pollo/tacchino'] })).toBe(false); });
+ it('minimo 0 permette di saltare una scelta facoltativa', () => { expect(groupsValid([{ ...wurstel, min: 0 }], {})).toBe(true); expect(kiosk([], [{ ...category, choice_groups: [{ ...wurstel, min: 0 }] }]).total).toBe(5.5); });
+ it('il Totem rifiuta un ordine privo della scelta obbligatoria', () => { expect(() => kiosk([])).toThrow('Completa la scelta'); });
+ it('il Totem accetta entrambi i tipi senza cambiare il prezzo', () => { expect(kiosk(['Scelta wurstel: Suino']).total).toBe(5.5); expect(kiosk(['Scelta wurstel: Pollo/tacchino']).total).toBe(5.5); });
+ it('il Totem rifiuta due scelte o la stessa scelta ripetuta', () => { expect(() => kiosk(['Scelta wurstel: Suino', 'Scelta wurstel: Pollo/tacchino'])).toThrow('Completa'); expect(() => kiosk(['Scelta wurstel: Suino', 'Scelta wurstel: Suino'])).toThrow('Completa'); });
+ it('il Totem non accetta un’opzione estranea come scelta obbligatoria', () => { expect(() => kiosk(['Scelta wurstel: inesistente'])).toThrow('Completa'); });
+ it('il prezzo della scelta condivisa è ricalcolato dal menu', () => { const priced = { ...wurstel, options: [{ name: 'Suino', price: 1 }] }; expect(kiosk(['Scelta wurstel: Suino'], [{ ...category, choice_groups: [priced] }]).total).toBe(6.5); });
+ it('la Cassa richiede esattamente una scelta', () => { expect(() => cash({})).toThrow('Completa'); expect(cash({ 'Scelta wurstel': ['Suino'] }).price).toBe(5.5); expect(() => cash({ 'Scelta wurstel': ['Suino', 'Pollo/tacchino'] })).toThrow('Completa'); });
+ it('la Cassa include il supplemento della categoria', () => { expect(cash({ 'Scelta wurstel': ['Suino'] }, [{ ...wurstel, options: [{ name: 'Suino', price: 1 }] }]).price).toBe(6.5); });
+ it('un gruppo obbligatorio senza opzioni non diventa facoltativo', () => { expect(groupsValid([{ ...wurstel, options: [] }], {})).toBe(false); });
+});

@@ -89,7 +89,7 @@ function ComboEditor({ p, onCollapse }: { p: MenuProduct; onCollapse: () => void
     catch (e) { toast.error(e instanceof Error ? e.message : "Errore"); }
     finally { setBusy(false); }
   };
-  const rules = (patch: { combo?: string[]; comboPrice?: number | null; comboGroups?: ChoiceGroup[]; comboExtras?: ChoiceOption[]; comboAlts?: string[] }) => go(() => saveRules({ data: { id: p.id, maxExtras: p.max_extras, groups: p.choice_groups, combo: p.combo_items, comboPrice: p.combo_price, suggest: p.suggest, ...patch } }));
+  const rules = (patch: { combo?: string[]; comboPrice?: number | null; comboGroups?: ChoiceGroup[]; comboExtras?: ChoiceOption[]; comboAlts?: string[] }) => go(() => saveRules({ data: { id: p.id, ...patch } }));
   return (
     <div className={`grid gap-4 rounded-2xl bg-background/40 p-4 ${busy ? "opacity-60" : ""}`}>
       <div className="flex flex-wrap items-center gap-3">

@@ -5,7 +5,7 @@ import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/compone
 
 export function MenuDeleteButton({ name, kind, onConfirm, small }: {
   name: string;
-  kind: 'categoria' | 'piatto' | 'ricetta';
+  kind: 'categoria' | 'piatto' | 'ricetta' | 'gruppo';
   onConfirm: () => Promise<unknown>;
   small?: boolean;
 }) {

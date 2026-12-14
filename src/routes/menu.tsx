@@ -1,3 +1,4 @@
+import { CategoryChoices } from "@/components/category-choices";
 import { DeliverooEditor } from "@/components/deliveroo-editor";
 import { deliveryQueryOptions } from "@/lib/deliveroo.functions";
 import { StaffFullscreenButton } from "@/components/staff-display";
@@ -947,6 +948,7 @@ function CategoryRow({
         }} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} className="min-w-0 flex-1 rounded-lg border bg-card px-3 py-2 text-lg font-bold outline-hidden" />
         <ColorSwatchPicker value={c.cash_color} fallbackColor={fallbackColor} resetLabel="Colore automatico" title={`Colore categoria · ${c.name}`} buttonLabel="Colore" onPick={(color) => run(() => onColor(color))} />
         <MenuDeleteButton small name={c.name} kind="categoria" onConfirm={() => run(onDelete)} />
+        <CategoryChoices category={c} />
       </div>}
     </div>
   );

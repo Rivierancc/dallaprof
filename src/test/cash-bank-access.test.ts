@@ -20,6 +20,7 @@ describe('Accesso Cassa', () => {
   mocks.from.mockImplementation((table:string) => {
    if(table==='license') return { update:mocks.licenseUpdate, select: () => ({ single: async () => ({ data:{ cash_mode:mocks.mode, status:'active', expires_at:null, cash_slide_unlock:mocks.slide },error:null }) }) };
    if(table==='menu_products') return { update:mocks.write, select: () => ({ eq: () => ({ limit: async () => ({ data:[{ id:'p',name:'Panino',price:7,sold_out:false }],error:null }) }) }) };
+   if(table==='menu_categories') return { select:()=>({limit:async()=>({data:[],error:null})}) };
    if(table==='menu_ingredients') return { select:()=>({limit:async()=>({data:[],error:null})}) };
    if(table==='cash_delivery_products') return { select:()=>({order:()=>({limit:async()=>({data:[],error:null})})}) };
    if(table==='cash_tabs') return { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { id:'00000000-0000-0000-0000-000000000099',customer_number:3,order_id:null,source:'banco',items:[],kitchen_sent_at:null,kitchen_order_number:null,dine_option:'qui' },error:null }) }) }), update: () => ({ eq: (key:string,value:unknown) => {
@@ -99,4 +100,26 @@ describe('Accesso Cassa', () => {
   expect(mocks.write).toHaveBeenCalledWith(expect.objectContaining({people:null,label:''}));
   expect(saved.label).toBe('Cliente 4');
  });
+ it('la Cassa rifiuta una riga senza la scelta obbligatoria della categoria', async () => {
+  const base=mocks.from.getMockImplementation();
+  mocks.from.mockImplementation((table:string)=> {
+   if(table==='menu_products') return {select:()=>({eq:()=>({limit:async()=>({data:[{id:'p',category_id:'hotdog',name:'Panino',price:7,sold_out:false,choice_groups:[]}],error:null})})})};
+   if(table==='menu_categories') return {select:()=>({limit:async()=>({data:[{id:'hotdog',name:'Hot dog',choice_groups:[{name:'Wurstel',min:1,max:1,options:[{name:'Suino',price:0}]}]}],error:null})})};
+   return base?.(table);
+  });
+  await expect(saveCashTab({data:{id:'00000000-0000-0000-0000-000000000099',revision:0,label:'',dineOption:'qui',items:[{id:'line',productId:'p',name:'Panino',price:7,qty:1,note:''}]}})).rejects.toThrow('Completa le scelte');
+  expect(mocks.write).not.toHaveBeenCalled();
+ });
+ it('la Cassa salva il prezzo ricalcolato con la scelta condivisa', async () => {
+  const base=mocks.from.getMockImplementation();
+  mocks.from.mockImplementation((table:string)=> {
+   if(table==='menu_products') return {select:()=>({eq:()=>({limit:async()=>({data:[{id:'p',category_id:'hotdog',name:'Panino',price:7,sold_out:false,choice_groups:[]}],error:null})})})};
+   if(table==='menu_categories') return {select:()=>({limit:async()=>({data:[{id:'hotdog',name:'Hot dog',choice_groups:[{name:'Wurstel',min:1,max:1,options:[{name:'Suino',price:1}]}]}],error:null})})};
+   if(table==='cash_tabs') return {insert:(row:unknown)=>{mocks.write(row); return {select:()=>({single:async()=>({data:{id:'00000000-0000-0000-0000-000000000099',label:'Cliente 1',customer_number:1},error:null})})};}};
+   return base?.(table);
+  });
+  await saveCashTab({data:{id:'00000000-0000-0000-0000-000000000099',revision:0,label:'',dineOption:'qui',items:[{id:'line',productId:'p',name:'Panino',price:0.01,qty:1,note:'',picks:{Wurstel:['Suino']}}]}});
+  expect(mocks.write).toHaveBeenCalledWith(expect.objectContaining({total:8,items:[expect.objectContaining({price:8,picks:{Wurstel:['Suino']}})]}));
+ });
+
 });

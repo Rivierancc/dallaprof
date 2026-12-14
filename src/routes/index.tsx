@@ -582,7 +582,7 @@ function Customize({ product, startDish, initial, menuFirst, all, lib, onSwitch,
     setPicks((cur) => Object.fromEntries(Object.entries(cur).filter(([k]) => !own.has(k) && (keep.has(k) || [...keep].some((g) => k.startsWith(`${g} › `))))))
   }
   const offers = [...dish.extras, ...(menuOn ? product.combo_extras.filter((e) => !dish.extras.some((x) => x.name === e.name)) : [])].filter((e) => !ingredientOff(e.name, lib))
-  const clean = (gs: typeof dish.choice_groups) => gs.map((g) => ({ ...g, options: g.options.filter((o) => !ingredientOff(o.name, lib) && !all.some((x) => x.name === o.name && x.sold_out)) })).filter((g) => g.options.length)
+  const clean = (gs: typeof dish.choice_groups) => gs.map((g) => ({ ...g, options: g.options.filter((o) => !ingredientOff(o.name, lib) && !all.some((x) => x.name === o.name && x.sold_out)) })).filter((g) => g.options.length || g.min > 0)
   const dishGroups = clean(dish.choice_groups)
   const menuGroups = menuOn ? clean(product.combo_groups) : []
   // Opzioni del prodotto scelto in una scelta del menu (es. salse del contorno): subito sotto.
