@@ -45,4 +45,4 @@
 
 - The Totem top strip is shown through bannerTextFor (banner-text.ts): translations live in the banner settings beside the Italian text with the source they were made from, written only by translateBanner as a patch; why: a translation of an older text must never be shown, and other settings saves must not drop it.
 
-- Kiosk loyalty uses phone-only recognition, never email-only public lookup; phone-recognized profiles always omit name, favourites and last-order history (including on staff tablets), while staff checks remain required for private lists and edits, because a known phone number is not identity proof. Existing PIN hashes are retained but unused.
+- Kiosk loyalty uses phone-only recognition, never email-only public lookup, and the recognised profile shows first name, favourites and last paid order (owner's choice); createKioskOrder writes customer_id itself from the kiosk member session and consumes the birthday through memberBirthdayUse, with no second client call, because a separate link step silently left every order unlinked and repeated the welcome discount. Existing PIN hashes are retained but unused.
