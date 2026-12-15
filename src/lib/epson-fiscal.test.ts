@@ -120,8 +120,15 @@ describe("Epson FP-81II RT separata dalla cucina", () => {
 
     const cardXml = fiscalReceiptXml({ items: [{ name: "Menù Classico", price: 12, qty: 1 }], total: 10 }, "card", 2, 3);
     expect(cardXml).toContain('<printRecItem operator="2" description="Menu Classico" quantity="1" unitPrice="12.00" department="3" justification="1" />');
-    expect(cardXml).toContain('<printRecSubtotalAdjustment operator="2" description="SCONTO" amount="2.00" adjustmentType="0" justification="1" />');
+    expect(cardXml).toContain('<printRecSubtotalAdjustment operator="2" description="SCONTO" amount="2.00" adjustmentType="1" justification="1" />');
     expect(cardXml).toContain('<printRecTotal operator="2" description="CARTA DI CREDITO" payment="10.00" paymentType="2" index="1" justification="1" />');
+  });
+  it("lo sconto sul conto usa un tipo ammesso sul subtotale e precede il totale pagato", () => {
+    const xml = fiscalReceiptXml({ items: [{ name: "Pirandello", price: 9, qty: 2 }, { name: "Acqua", price: 1.5, qty: 2 }, { name: "Caffè", price: 1.3, qty: 2 }], total: 21.6 }, "card", 1, 1);
+    const adjust = /<printRecSubtotalAdjustment [^>]*amount="2\.00" adjustmentType="(\d+)"/.exec(xml);
+    expect(["1", "2"]).toContain(adjust?.[1]);
+    expect(xml.indexOf("printRecSubtotalAdjustment")).toBeLessThan(xml.indexOf("printRecTotal"));
+    expect(xml).toContain('payment="21.60" paymentType="2"');
   });
   it("Just Eat e Deliveroo hanno la propria dicitura e restano pagamenti elettronici, senza aprire il cassetto", () => {
     const order = { items: [{ name: "Panino", price: 18.5, qty: 1 }], total: 18.5 };

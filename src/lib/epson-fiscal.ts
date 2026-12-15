@@ -106,6 +106,9 @@ const FISCAL_PAYMENT: Record<FiscalMethod, { description: string; type: "0" | "2
 export const fiscalMethodFor = (method: string): FiscalMethod =>
   method === "contanti" || method === "cash" ? "cash" : method === "mypos" ? "mypos" : method === "deliveroo" ? "deliveroo" : method === "justeat" ? "justeat" : "card";
 
+/** Sconto a importo sul subtotale, con stampa del subtotale (printRecSubtotalAdjustment). */
+export const FISCAL_SUBTOTAL_DISCOUNT = "1";
+
 export function fiscalReceiptXml(order: FiscalOrderInput, method: FiscalMethod, operator: number, department: number, labels?: string[]) {
   if (!Number.isInteger(operator) || operator < 1 || operator > 12) throw new Error("Operatore non valido");
   if (!Number.isInteger(department) || department < 1 || department > 99) throw new Error("Reparto non valido");
@@ -126,7 +129,9 @@ export function fiscalReceiptXml(order: FiscalOrderInput, method: FiscalMethod, 
     lines.push(`<printRecItem operator="${operator}" description="CONSUMAZIONE" quantity="1" unitPrice="${total.toFixed(2)}" department="${department}" justification="1" />`);
   } else if (itemsSum > total + 0.005) {
     const discount = round2(itemsSum - total);
-    lines.push(`<printRecSubtotalAdjustment operator="${operator}" description="SCONTO" amount="${discount.toFixed(2)}" adjustmentType="0" justification="1" />`);
+    // Sul subtotale la Epson accetta solo 1/2 (sconto, con o senza stampa del subtotale) e 6/7 (maggiorazione):
+    // lo 0 vale solo per printRecItemAdjustment e qui lascia lo scontrino aperto prima del totale.
+    lines.push(`<printRecSubtotalAdjustment operator="${operator}" description="SCONTO" amount="${discount.toFixed(2)}" adjustmentType="${FISCAL_SUBTOTAL_DISCOUNT}" justification="1" />`);
   } else if (total > itemsSum + 0.005) {
     const diff = round2(total - itemsSum);
     lines.push(`<printRecItem operator="${operator}" description="SUPPLEMENTO" quantity="1" unitPrice="${diff.toFixed(2)}" department="${department}" justification="1" />`);
