@@ -298,7 +298,7 @@ function TotemMain({ simulate, limit }: { simulate: boolean; limit: number | nul
     <main className="min-h-screen p-8 pt-24">
       <h1 className="mb-8 font-display text-7xl">💡 {t.suggestTitle}</h1>
       {maxSuggestions > 0 && <p className="mb-6 text-3xl" role="status">{suggestionCountCopy[language].replace('{n}', String(selectedSuggestions)).replace('{max}', String(maxSuggestions))}</p>}
-      <div className="grid grid-cols-2 gap-6 md:grid-cols-3">
+      <div className="grid grid-cols-3 gap-3 md:grid-cols-4 md:gap-4">
         {suggestions.map((p) => {
           const offer = suggestPrice(p.price, p.suggest, spent)
           const missing = p.suggest.price !== null && spent < p.suggest.min ? p.suggest.min - spent : 0
@@ -308,16 +308,16 @@ function TotemMain({ simulate, limit }: { simulate: boolean; limit: number | nul
               if (!suggestionsFit(cart, maxSuggestions, 1)) return
               if (p.choice_groups.length || p.extras.length || removableOf(p).length) { setOfferPick(true); setCustom(p); setShowSuggest(false); setShowCart(false) }
               else setCart((c) => suggestionsFit(c, maxSuggestions, 1) ? [...c, { id: crypto.randomUUID(), productId: p.id, name: p.name, price: p.price, qty: 1, offer: true }] : c)
-            }} className="whitespace-normal tap relative flex h-auto flex-col overflow-hidden rounded-3xl border-4 border-accent bg-card p-0 text-left hover:bg-secondary! hover:text-foreground!">
-              {p.image ? <img src={p.image} alt={p.name} className="aspect-square w-full object-cover" /> : <div className="grid aspect-square w-full place-items-center bg-muted text-7xl"><HereIcon /></div>}
-              <div className="p-4">
-                <h3 className="font-display text-4xl leading-tight">{p.name}</h3>
-                <div className="mt-2 flex flex-wrap items-center gap-3">
-                  {offer < p.price && <s className="font-display text-3xl text-muted-foreground">{euro(p.price)}</s>}
-                  <span className="rounded-full bg-primary px-4 py-1 font-display text-3xl text-primary-foreground">{offer === 0 ? t.free : euro(offer)}</span>
+            }} className="whitespace-normal tap relative flex h-auto flex-col items-stretch justify-start overflow-hidden rounded-2xl border-4 border-accent bg-card p-0 text-left hover:bg-secondary! hover:text-foreground!">
+              {p.image ? <img src={p.image} alt={p.name} className="aspect-3/2 w-full object-cover" /> : <div className="grid aspect-3/2 w-full place-items-center bg-muted text-5xl"><HereIcon /></div>}
+              <div className="w-full min-w-0 p-2 md:p-3">
+                <h3 className="font-display text-2xl leading-tight text-balance wrap-break-word md:text-3xl">{p.name}</h3>
+                <div className="mt-1 flex flex-wrap items-center gap-2">
+                  {offer < p.price && <s className="font-display text-xl text-muted-foreground md:text-2xl">{euro(p.price)}</s>}
+                  <span className="rounded-full bg-primary px-3 py-0.5 font-display text-xl text-primary-foreground md:text-2xl">{offer === 0 ? t.free : euro(offer)}</span>
                 </div>
-                {missing > 0 && <p className="mt-2 text-xl text-accent">{label(p.suggest.price === 0 ? t.spendMoreFree : t.spendMore)}</p>}
-                <p className="mt-2 font-display text-3xl text-success">+ {t.add}</p>
+                {missing > 0 && <p className="mt-1 text-base leading-tight text-accent md:text-lg">{label(p.suggest.price === 0 ? t.spendMoreFree : t.spendMore)}</p>}
+                <p className="mt-1 font-display text-xl text-success md:text-2xl">+ {t.add}</p>
               </div>
             </Button>
           )
