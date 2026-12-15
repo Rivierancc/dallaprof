@@ -427,7 +427,7 @@ function TotemMain({ simulate, limit }: { simulate: boolean; limit: number | nul
               {isOffers && [p, ...p.combo_alts.map((id) => products.find((x) => x.id === id)).filter((x): x is Product => !!x && !x.sold_out)].map((d) => (
                 <div key={d.id} data-dish={d.id} className="mt-1">
                   <p className="font-display text-2xl leading-tight text-accent sm:text-3xl">🍔 {d.name}</p>
-                  {descriptionFor(d, language) && <p style={{ fontSize: `${dt.desc}rem`, display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: Math.min(2, dt.lines), overflow: "hidden" }} className="leading-snug text-muted-foreground">{descriptionFor(d, language)}</p>}
+                  {descriptionFor(d, language) && <p style={{ fontSize: `${dt.desc}rem`, display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: dt.lines, overflow: "hidden" }} className="leading-snug text-muted-foreground">{descriptionFor(d, language)}</p>}
                 </div>
               ))}
               {!isOffers && descriptionFor(p, language) && <p style={{ fontSize: `${dt.desc}rem`, display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: dt.lines, overflow: "hidden" }} className="mt-1 leading-snug text-muted-foreground">{descriptionFor(p, language)}</p>}
