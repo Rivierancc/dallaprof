@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getBanner, saveBanner } from "@/lib/menu.functions";
+import { translateBanner } from "@/lib/translate.functions";
+import { bannerTextFor, cleanBannerTranslations } from "@/lib/banner-text";
+import { LANGUAGES, type Language } from "@/lib/customer";
 import { Button } from "@/components/ui/button";
 
 export type BannerEffect = "none" | "blink" | "fade" | "scroll";
@@ -10,6 +13,8 @@ export type Banner = {
   color: string; bg: string; effect: BannerEffect; speed: number;
   /** Secondi di inattività prima che il totem torni all'inizio; 0 = mai. */
   idle?: number;
+  /** Traduzioni automatiche del testo e italiano da cui sono nate. */
+  text_tr?: unknown; text_tr_src?: unknown;
 };
 const KEY = "display_banner";
 const DEFAULT: Banner = { on: false, text: "Benvenuti!", bold: true, italic: false, underline: false, size: "m", align: "center", color: "#ffd84d", bg: "#b3261e", effect: "none", speed: 2 };
@@ -34,19 +39,44 @@ export function BannerSettings() {
   if (!draft) return null;
   const save = async () => {
     setMsg("Salvo…");
-    try { await saveBanner({ data: { settings: draft } }); await qc.invalidateQueries({ queryKey: ["banner"] }); setMsg("Salvato ✓"); }
+    try {
+      await saveBanner({ data: { settings: draft } });
+      let note = "Salvato ✓";
+      // Il testo è cambiato (o non è mai stato tradotto): si aggiornano le altre lingue.
+      if (draft.text.trim() && (draft.text_tr_src !== draft.text.trim() || !Object.keys(cleanBannerTranslations(draft.text_tr)).length)) {
+        setMsg("Salvato ✓ · traduco nelle altre lingue…");
+        const res = await translateBanner().catch(() => null);
+        if (res?.ok) { setDraft((d) => d ? { ...d, text_tr: res.tr, text_tr_src: res.text } : d); note = "Salvato ✓ · tradotta nelle altre lingue"; }
+        else note = "Salvato ✓ · traduzione non riuscita: nelle altre lingue resta in italiano. Premi di nuovo «Salva scritta» per riprovare.";
+      }
+      await qc.invalidateQueries({ queryKey: ["banner"] });
+      setMsg(note);
+    }
     catch (e) { setMsg(e instanceof Error ? e.message : "Errore nel salvataggio"); }
   };
   return <BannerEditor banner={draft} set={(p) => { setMsg(""); setDraft({ ...draft, ...p }); }} onSave={save} msg={msg} />;
 }
 
-export function BannerView({ banner }: { banner: Banner }) {
+export function BannerView({ banner, language = "IT" }: { banner: Banner; language?: Language }) {
   if (!banner.on || !banner.text.trim()) return null;
+  const text = bannerTextFor(banner, language);
   const duration = `${durations[banner.effect] / banner.speed}s`;
   const anim = banner.effect === "none" ? undefined : { animation: `banner-${banner.effect} ${duration} ${banner.effect === "scroll" ? "linear" : "ease-in-out"} infinite` };
   const style = { color: banner.color, fontWeight: banner.bold ? 700 : 400, fontStyle: banner.italic ? "italic" : "normal", textDecoration: banner.underline ? "underline" : "none" };
   return <div className="overflow-hidden px-6 py-4" style={{ backgroundColor: banner.bg, textAlign: banner.align }}>
-    <p className={`${sizes[banner.size]} whitespace-nowrap font-sans leading-tight ${banner.effect === "scroll" ? "inline-block" : ""}`} style={{ ...style, ...anim }}>{banner.text}</p>
+    <p className={`${sizes[banner.size]} whitespace-nowrap font-sans leading-tight ${banner.effect === "scroll" ? "inline-block" : ""}`} style={{ ...style, ...anim }}>{text}</p>
+  </div>;
+}
+
+/** Mostra al personale come i clienti leggono la scritta quando cambiano lingua. */
+function BannerTranslationsList({ banner }: { banner: Banner }) {
+  const fresh = typeof banner.text_tr_src === "string" && banner.text_tr_src.trim() === banner.text.trim();
+  const tr = fresh ? cleanBannerTranslations(banner.text_tr) : {};
+  const rows = LANGUAGES.filter((l) => l.code !== "IT" && tr[l.code as keyof typeof tr]);
+  return <div className="rounded-lg bg-muted/50 p-3 text-lg">
+    <p className="text-muted-foreground">Sul totem la scritta cambia con la lingua scelta dal cliente. La traduzione si aggiorna da sola quando premi «Salva scritta».</p>
+    {rows.length > 0 ? <ul className="mt-2 space-y-1">{rows.map((l) => <li key={l.code} dir={l.code === "AR" ? "rtl" : "ltr"}><span className="font-bold">{l.code}</span> · {tr[l.code as keyof typeof tr]}</li>)}</ul>
+      : <p className="mt-2">Non ancora tradotta: per ora compare in italiano in tutte le lingue.</p>}
   </div>;
 }
 
@@ -71,6 +101,7 @@ function BannerEditor({ banner, set, onSave, msg }: { banner: Banner; set: (p: P
       {banner.effect !== "none" && <label className="block"><span className="text-muted-foreground">Velocità: {banner.speed < 1.5 ? "lenta" : banner.speed > 2.5 ? "veloce" : "normale"}</span>
         <input type="range" min={0.5} max={4} step={0.5} value={banner.speed} onChange={(e) => set({ speed: Number(e.target.value) })} className="w-full" /></label>}
       <div className="rounded-lg border border-border"><BannerView banner={{ ...banner, on: true }} /></div>
+      <BannerTranslationsList banner={banner} />
       <div className="flex items-center gap-4"><Button onClick={onSave}>Salva scritta</Button>{msg && <span role="status" className="text-xl">{msg}</span>}</div>
     </div>
   </div>;

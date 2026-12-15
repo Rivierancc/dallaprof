@@ -62,7 +62,7 @@ export function LoyaltyDialog({ language, onClose, onMember }: { language: Langu
   };
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-background/90" onClick={onClose}>
-      <div dir="ltr" className="max-h-[92vh] w-full max-w-[52rem] overflow-auto rounded-t-3xl bg-card p-8" onClick={(e) => e.stopPropagation()}>
+      <div dir="ltr" className="max-h-[92vh] w-full max-w-[52rem] overflow-auto rounded-t-3xl bg-card p-8 pb-24" onClick={(e) => e.stopPropagation()}>
         <div className="mb-5 grid grid-cols-2 gap-3">
           <Button type="button" variant={step === "phone" ? "default" : "secondary"} onClick={() => { setStep("phone"); setErr(""); }} className="tap h-16 rounded-2xl font-display text-3xl">{t.loginTab}</Button>
           <Button type="button" variant={step === "join" ? "default" : "secondary"} onClick={() => { setStep("join"); setErr(""); }} className="tap h-16 rounded-2xl font-display text-3xl">{t.joinTab}</Button>

@@ -273,3 +273,6 @@
 
 ## Limite suggerimenti Totem
 - [x] Impostazione in Gestione menu, limite totale di pezzi suggeriti anche nel carrello, ritorno automatico dopo le scelte; prove Totem con risposte simulate (1 e 2, quantità, opzioni, prezzi), pannello isolato a 1280 e 390 px (salvataggi 2 e 7). Salvataggio reale dalla Gestione menu protetta da provare con il PIN del personale.
+
+## Benvenuto del Totem
+- [x] Striscia in alto tradotta nella lingua scelta (Dalla Prof già tradotta), «Sei registrato?» discreto nel benvenuto e nel carrello, «Mangia qui» accanto alle lingue; provato sul Totem a 1080 e 440 px. Da provare con il PIN: la traduzione automatica al «Salva scritta» in Admin.

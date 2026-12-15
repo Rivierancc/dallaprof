@@ -91,3 +91,21 @@ export const translateIngredients = createServerFn({ method: "POST" }).handler(a
   }
   return { done, failed };
 });
+
+/** Traduce la striscia in alto del Totem nelle altre lingue e la salva accanto al testo italiano. */
+export const translateBanner = createServerFn({ method: "POST" }).handler(async () => {
+  const { requireStaff } = await import("@/lib/staff.server");
+  await requireStaff();
+  const { BANNER_TR_KEY, BANNER_TR_SRC_KEY, cleanBannerTranslations } = await import("@/lib/banner-text");
+  const { data, error } = await (await admin()).from("kiosk_banner").select("settings").maybeSingle();
+  if (error) throw new Error(error.message);
+  const settings = (data?.settings && typeof data.settings === "object" ? data.settings : {}) as Record<string, unknown>;
+  const text = typeof settings["text"] === "string" ? settings["text"].trim() : "";
+  if (!text) return { ok: false, text: "", tr: {} };
+  let tr = {};
+  try { tr = cleanBannerTranslations(await translateOne(text, Object.keys(COLS) as Lang[])); }
+  catch (e) { console.error("translate banner failed", e); return { ok: false, text, tr: {} }; }
+  const { writeBannerSettings } = await import("@/lib/banner-settings.server");
+  await writeBannerSettings({ [BANNER_TR_KEY]: tr, [BANNER_TR_SRC_KEY]: text }, false, true);
+  return { ok: Object.keys(tr).length > 0, text, tr };
+});

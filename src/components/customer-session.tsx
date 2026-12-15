@@ -1,5 +1,6 @@
 import { Flag } from "@/components/compat-icons";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { CustomerContext } from "@/lib/customer-context";
 import { useRouterState } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
@@ -95,10 +96,13 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
     {children}
     {customerPage && <>
       <Clock onTap={tapCorner} />
-      {shown.length > 1 && <div dir="ltr" className="fixed right-2 top-2 z-[100] flex max-w-[calc(100vw-7.5rem)] flex-wrap justify-end gap-1 rounded-2xl border-2 border-border bg-card p-1 sm:right-3 sm:top-3 sm:max-w-none sm:gap-2 sm:p-2" aria-label="Lingua">
+      <div dir="ltr" className="fixed right-2 top-2 z-[100] flex max-w-[calc(100vw-7.5rem)] flex-wrap-reverse items-stretch justify-end gap-2 sm:right-3 sm:top-3 sm:max-w-none">
+      <div id={TOP_SLOT_ID} className="contents" />
+      {shown.length > 1 && <div className="flex flex-wrap justify-end gap-1 rounded-2xl border-2 border-border bg-card p-1 sm:gap-2 sm:p-2" role="group" aria-label="Lingua">
         {shown.map(({ code }) =>
           <Button key={code} title={code} aria-label={code} aria-pressed={language === code} variant={language === code ? "default" : "ghost"} onClick={() => setLanguage(code)} className="tap h-10 min-w-10 gap-2 rounded-xl px-1.5 sm:h-16 sm:min-w-16 sm:px-3"><span aria-hidden="true" className="text-2xl leading-none sm:text-4xl"><Flag code={code} /></span><span className="hidden font-sans text-xl font-bold sm:inline">{code}</span></Button>)}
       </div>}
+      </div>
     </>}
     {!customerPage && fullscreen && <Button aria-label="Accesso uscita chiosco" variant="ghost" className="fixed left-0 top-0 z-[100] h-12 w-12" onClick={tapCorner}>•</Button>}
     {exitPrompt && <div className="fixed inset-0 z-[150] grid place-items-center bg-background/90 p-6">
@@ -110,6 +114,14 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
       </form>
     </div>}
   </CustomerContext.Provider>;
+}
+
+const TOP_SLOT_ID = "customer-top-slot";
+/** Mette un comando della pagina cliente accanto alla scelta della lingua, in alto a destra. */
+export function CustomerTopSlot({ children }: { children: ReactNode }) {
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  useEffect(() => { setSlot(document.getElementById(TOP_SLOT_ID)); }, []);
+  return slot ? createPortal(children, slot) : null;
 }
 
 function Clock({ onTap }: { onTap: () => void }) {

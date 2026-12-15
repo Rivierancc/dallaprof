@@ -19,6 +19,7 @@ import { customerMenuQueryOptions, type Category, type CartItem, type CartEdit, 
 import { useQuery } from "@tanstack/react-query"
 import { isTotemPausedByCash, licenseQueryOptions, realOrders } from "@/lib/license"
 import { useCustomer } from "@/lib/customer-context"
+import { CustomerTopSlot } from "@/components/customer-session"
 import { Button } from "@/components/ui/button"
 import { suggestionLimit, suggestionCount, suggestionsFit, suggestionCountCopy, suggestedBasePrice } from '@/lib/suggestion-limit'
 import { basePrice, canAddExtra, groupsValid, isCombo, menuName, removableOf, suggestPrice } from "@/lib/options"
@@ -149,9 +150,8 @@ function TotemMain({ simulate, limit }: { simulate: boolean; limit: number | nul
   const { data: loyalty } = useQuery({ queryKey: ["loyalty"], queryFn: () => getLoyalty(), staleTime: 30_000 })
   const [member, setMember] = useState<NonNullable<Member> | null>(null)
   const [askMember, setAskMember] = useState(false)
-  useEffect(() => { if (!dineOption) setMember(null) }, [dineOption])
   // Inattività: dopo il tempo scelto in Admin il totem torna alla schermata iniziale.
-  const busy = language !== "IT" || !!dineOption || cart.length > 0 || !!custom || activeCat !== null
+  const busy = language !== "IT" || !!dineOption || cart.length > 0 || !!custom || activeCat !== null || !!member || askMember
   useEffect(() => {
     if (!busy || !idle || idle <= 0) return
     let timer = setTimeout(go, idle * 1000)
@@ -201,6 +201,15 @@ function TotemMain({ simulate, limit }: { simulate: boolean; limit: number | nul
   ) : (
     <Button variant="ghost" onClick={() => setAskMember(true)} className="tap mb-6 h-auto w-full whitespace-normal rounded-3xl border-4 border-dashed border-accent bg-card py-5 font-display text-4xl text-accent hover:bg-secondary! hover:text-accent!">{lt.ask}</Button>
   )) : null
+  // Schermata di benvenuto: accesso discreto sopra la descrizione del locale.
+  const memberHome = loyalty?.on ? (member ? (
+    <p className="flex flex-wrap items-center justify-center gap-3 rounded-full border-2 border-success px-5 py-2 font-display text-3xl text-success [@media(max-height:900px)]:text-xl">
+      {member.firstOrder ? lt.welcome : lt.hi} {member.firstName}! {member.birthday && loyalty.birthday_pct > 0 ? "🎂" : "🎉"}
+      <Button variant="ghost" onClick={() => { setMember(null); setCart((c) => c.filter((i) => !i.gift)) }} className="tap h-auto rounded-full bg-secondary px-4 py-1 font-sans text-lg text-secondary-foreground">✕ {lt.out}</Button>
+    </p>
+  ) : (
+    <Button variant="ghost" onClick={() => setAskMember(true)} className="tap h-auto max-w-full whitespace-normal rounded-full border border-border bg-transparent px-6 py-2 font-sans text-2xl font-medium text-muted-foreground hover:bg-secondary! hover:text-foreground! [@media(max-height:900px)]:px-4 [@media(max-height:900px)]:py-1 [@media(max-height:900px)]:text-base">{lt.ask}</Button>
+  )) : null
   const memberDialog = askMember ? <LoyaltyDialog language={language} onClose={() => setAskMember(false)} onMember={(m) => { setMember(m); setAskMember(false); addGifts(m); if (m.greet) { setParty(true); setTimeout(() => setParty(false), 6000); if (loyalty?.birthday_song) playBirthdaySong() } }} /> : null
   const partyBanner = party && loyalty ? <div role="status" onClick={() => setParty(false)} className="fixed inset-0 z-[80] grid place-items-center bg-background/70 p-10"><p className="animate-pulse rounded-[3rem] border-8 border-accent bg-card px-12 py-16 text-center font-display text-8xl text-accent shadow-2xl">🎂 {loyalty.birthday_msg}{member ? ` ${member.firstName}!` : ""}</p></div> : null
 
@@ -214,7 +223,7 @@ function TotemMain({ simulate, limit }: { simulate: boolean; limit: number | nul
       return order
     },
     onSuccess: (order) => {
-      if (!order) { setCart([]); setSuggestSeen(false); setShowCart(false); setDemoDone(true); return }
+      if (!order) { setCart([]); setSuggestSeen(false); setShowCart(false); setMember(null); setDemoDone(true); return }
       queryClient.invalidateQueries({ queryKey: ["orders"] })
       try { localStorage.setItem("last_order_id", order.id) } catch { /* Navigation also carries the order ID. */ }
       setCart([])
@@ -238,11 +247,13 @@ function TotemMain({ simulate, limit }: { simulate: boolean; limit: number | nul
   if (!dineOption) return (
     <main className="flex min-h-dvh flex-col px-6 pb-6 pt-28">
       <div className="-mx-6 mb-4"><HomeBanner /></div>
+      {memberDialog}
+      {partyBanner}
       <div className="flex-1" />
       
       <div className="mx-auto w-full max-w-[62rem] text-center">
         <div className="relative">
-          <CompanyIdentity />
+          <CompanyIdentity above={memberHome} />
           <KioskButton />
         </div>
         <ThemeGreeting className="mb-6 [@media(max-height:900px)]:mb-2" />
@@ -437,7 +448,7 @@ function TotemMain({ simulate, limit }: { simulate: boolean; limit: number | nul
       <div className={sidebarMode ? "sticky top-0 z-30 -mx-4 -mt-6 mb-4 border-b border-border/40 bg-background px-4 pt-6 pb-3 sm:-mx-6 sm:px-6" : activeCat !== null ? "sticky top-0 z-30 -mx-8 -mt-8 mb-6 bg-background px-8 pt-8 pb-2" : ""}>
       <header className="mb-6 flex flex-wrap items-center justify-between gap-4 pt-20">
         {sidebarMode ? <h1 className="font-display text-4xl leading-none text-accent sm:text-5xl">{currentCatTitle.toUpperCase()}</h1> : <span />}
-        <Button variant="ghost" onClick={() => { setActiveCat(null); setFoodFilter(null); resetCustomer() }} className="whitespace-normal tap rounded-full bg-secondary px-6 py-3 font-display text-3xl uppercase">{dineOption === "qui" ? <><HereIcon /> {t.here}</> : <><TakeawayIcon /> {t.takeaway}</>} ▼</Button>
+        <CustomerTopSlot><Button variant="ghost" onClick={() => { setActiveCat(null); setFoodFilter(null); resetCustomer() }} className="tap h-auto rounded-2xl border-2 border-border bg-secondary px-3 py-1 font-display text-xl uppercase sm:px-6 sm:text-3xl">{dineOption === "qui" ? <><HereIcon /> {t.here}</> : <><TakeawayIcon /> {t.takeaway}</>} ▼</Button></CustomerTopSlot>
       </header>
       {!sidebarMode && activeCat !== null && <>
           <Button variant="ghost" onClick={() => setActiveCat(null)} className="whitespace-normal tap mb-4 rounded-full bg-accent px-8 py-4 font-display text-4xl text-accent-foreground">← {t.back} · {isOffers ? translatedFor(data?.offersTitle ?? "", data?.offersTitleTr, language) : ffCat ? `${ffCat.emoji} ${ffCat.label}` : cat && translatedFor(cat.name, cat.name_tr, language)}</Button>
@@ -459,7 +470,7 @@ function TotemMain({ simulate, limit }: { simulate: boolean; limit: number | nul
       </div>
       {memberDialog}
       {partyBanner}
-      {(sidebarMode || activeCat === null) && memberBar}
+      {(sidebarMode || activeCat === null) && member && memberBar}
 
       {sidebarMode ? (
         <div className="flex items-start gap-4 sm:gap-6">
@@ -820,7 +831,7 @@ function Badge({ p, pos = "right-3 top-3" }: { p: Product; pos?: string }) {
   )
 }
 
-function HomeBanner() { return <BannerView banner={useBanner()} /> }
+function HomeBanner() { const { language } = useCustomer(); return <BannerView banner={useBanner()} language={language} /> }
 function KioskButton() {
   const { fullscreen, enterKiosk, kioskError } = useCustomer()
   const { data: kb } = useQuery(bannerQueryOptions)

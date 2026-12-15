@@ -27,3 +27,5 @@
 - DdtWorkspace shares invoice_clients and the invoice seller snapshot, with direct links beside Fatture; a draft must be saved before issuing or downloading and issuance requires a second confirmation, because retries must not create duplicate transport numbers. Drafts show the number they will take (ddtDraftNumber with ddtNextNumberQuery) and every deletion, from the editor or an archive tile, goes through one CashDeleteSlide dialog.
 
 - CategoryChoices owns an explicit-save draft and reuses GroupEditor with keypad prices and slide deletion; sellingMenuQueryOptions supplies Cassa, while menuQueryOptions stays raw for editing, because inherited groups must never be saved into individual products.
+
+- Totem: the order-type control on the category page is portaled next to the language flags through CustomerTopSlot (customer-session.tsx); the loyalty invite is shown only on the welcome screen (CompanyIdentity `above`) and in the cart, and the member survives going back to welcome (cleared by idle reset, order sent or Esci); why: the owner wants the category page free of it and sign-in offered before ordering and again at payment.

@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ImagePlus, Trash2, Save, Bold, Italic, Underline, AlignLeft, AlignCenter, AlignRight, Circle, Heart, Image, RotateCcw } from "lucide-react";
 import { getCompany, saveCompany, uploadCompanyLogo } from "@/lib/menu.functions";
@@ -13,7 +13,7 @@ const textSizes = ["text-lg", "text-2xl", "text-3xl", "text-4xl", "text-5xl", "t
 const textColors: Record<string, string> = { foreground: "text-foreground", accent: "text-accent", primary: "text-primary", success: "text-success", muted: "text-muted-foreground", destructive: "text-destructive" };
 const alignments = { left: "text-left", center: "text-center", right: "text-right" };
 
-function IdentityView({ company, preview = false }: { company: Company; preview?: boolean }) {
+function IdentityView({ company, preview = false, above }: { company: Company; preview?: boolean; above?: ReactNode }) {
   const id = `company-heart-${useId().replace(/:/g, "")}`;
   const s = company.style;
   const shape = s.logoShape === "original" ? "aspect-[12/5]" : s.logoShape === "oval" ? "aspect-[3/2] rounded-full bg-secondary" : s.logoShape === "round" ? "aspect-square rounded-full bg-secondary" : "aspect-square bg-secondary";
@@ -22,14 +22,16 @@ function IdentityView({ company, preview = false }: { company: Company; preview?
     {company.logo && <div className={`relative overflow-hidden ${logoSizes[s.logoSize - 1]} max-w-full shrink-0 ${shape}`} style={s.logoShape === "heart" ? { clipPath: `url(#${id})` } : undefined}>
       <img src={company.logo} alt={preview ? "Anteprima logo azienda" : "Logo azienda"} draggable={false} className={`absolute inset-0 h-full w-full ${s.logoShape === "original" ? "object-contain" : "object-cover"}`} style={{ transform: `translate(${s.logoX}%, ${s.logoY}%) scale(${s.logoZoom / 100})` }} />
     </div>}
+    {above}
     {company.description && <p className={`w-full ${s.textSize >= 7 ? "max-w-6xl" : "max-w-3xl"} whitespace-pre-wrap break-words leading-snug ${textSizes[s.textSize - 1]} ${textColors[s.color] ?? ""} ${alignments[s.align]} ${s.bold ? "font-bold" : "font-normal"} ${s.italic ? "italic" : "not-italic"} ${s.underline ? "underline" : "no-underline"}`} style={s.color.startsWith("#") ? { color: s.color } : undefined}>{company.description}</p>}
   </section>;
 }
 
-export function CompanyIdentity() {
+/** `above` compare tra il logo e la descrizione (es. l'accesso clienti registrati del Totem). */
+export function CompanyIdentity({ above }: { above?: ReactNode } = {}) {
   const { data } = useQuery(companyQuery);
-  if (!data || (!data.logo && !data.description)) return null;
-  return <IdentityView company={data} />;
+  if (!data || (!data.logo && !data.description)) return above ? <div className="mb-6 flex justify-center">{above}</div> : null;
+  return <IdentityView company={data} above={above} />;
 }
 
 export function CompanySettings() {
