@@ -540,8 +540,8 @@ function MenuEditor() {
           {([
             ["cats", "📂", "Categorie e piatti", `${cats.length}`],
             ["offers", "🍱", "Menu in offerta", `${menu.products.filter((p) => p.combo_items.length > 0 || p.combo_groups.length > 0 || p.combo_offer).length}`],
-            ["salato", "🧀", "Ingredienti salati", `${menu.ingredients.filter((g) => g.kind === "salato").length}`],
-            ["dolce", "🍫", "Ingredienti dolci", `${menu.ingredients.filter((g) => g.kind === "dolce").length}`],
+            ["salato", "🧀", "Ingredienti salati", `${menu.ingredients.filter((g) => !g.stock_only && g.kind === "salato").length}`],
+            ["dolce", "🍫", "Ingredienti dolci", `${menu.ingredients.filter((g) => !g.stock_only && g.kind === "dolce").length}`],
           ] as const).map(([k, icon, label, n]) => (
             <button key={k} onClick={() => { if (k === "cats") { setPanel(null); setFoldOpen(true); } else setPanel(k); }} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-xl border bg-card p-4 text-left shadow-sm">
               <span className="text-3xl">{icon}</span>

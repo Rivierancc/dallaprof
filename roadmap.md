@@ -285,5 +285,6 @@
 - [ ] Quadratura: rilettura della schermata con dati reali dopo accesso del Titolare; il browser di prova non dispone del PIN.
 
 ## Ingredienti Crea il tuo
+- [x] Bevande e articoli di solo magazzino esclusi dagli elenchi salati/dolci e dai conteggi, senza modificare Scorte; 11 prove automatiche superate e compilazione OK.
 - [x] Escluso il gruppo Pane in tutte le categorie e nei controlli Totem/Cassa, senza modificare scorte o ricette.
 - [x] Ricerca per nome/gruppo nelle impostazioni e nei prezzi: 36 prove automatiche superate; Totem verificato su Burger, Toast, Schiacciate, Crêpe salate, Piadine, Hot dog e Pan Porchetta.

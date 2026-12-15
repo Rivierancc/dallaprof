@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { CategoryCustom } from "@/components/ingredients-panel";
+import { CategoryCustom, IngredientsPanel } from "@/components/ingredients-panel";
 import type { MenuCategory, MenuIngredient } from "@/lib/menu.functions";
 
 vi.mock("@/lib/menu.functions", () => ({}));
@@ -18,6 +18,29 @@ const food = (name: string, extra: Partial<MenuIngredient> = {}): MenuIngredient
   kind: "salato", group: "", price: 1, available: true, position: 0, allergens: [], frozen: false,
   stock_only: false, stock_mode: "pezzi", stock_qty: 0, stock_min: 0, stock_state: "ok",
   stock_pack_grams: 0, stock_extra_qty: 0, expiry_date: null, ...extra,
+});
+
+describe("elenchi ingredienti separati dal magazzino", () => {
+  it.each(["salato", "dolce"] as const)("nasconde gli articoli di magazzino nell'elenco %s senza nascondere ingredienti non disponibili", (kind) => {
+    render(<IngredientsPanel only={kind} ingredients={[
+      food("Ingrediente disponibile", { kind }),
+      food("Ingrediente esaurito", { kind, available: false }),
+      food("Acqua minerale", { kind, stock_only: true }),
+      food("Cialda caffè", { kind, stock_only: true }),
+    ]} refresh={vi.fn()} />);
+    expect(screen.getByText("Ingrediente disponibile · € 1,00")).toBeDefined();
+    expect(screen.getByText("Ingrediente esaurito · € 1,00")).toBeDefined();
+    expect(screen.queryByText(/Acqua minerale/)).toBeNull();
+    expect(screen.queryByText(/Cialda caffè/)).toBeNull();
+  });
+  it("esclude il magazzino anche dalla visualizzazione con entrambi gli elenchi", () => {
+    render(<IngredientsPanel ingredients={[
+      food("Acqua minerale", { stock_only: true }),
+      food("Cialda caffè", { kind: "dolce", stock_only: true }),
+    ]} refresh={vi.fn()} />);
+    expect(screen.queryByText(/Acqua minerale/)).toBeNull();
+    expect(screen.queryByText(/Cialda caffè/)).toBeNull();
+  });
 });
 
 describe("ingredienti configurabili delle crêpe salate", () => {

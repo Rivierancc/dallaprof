@@ -241,7 +241,8 @@ function TranslateIngredientsButton({ refresh }: { refresh: () => Promise<unknow
 export function IngredientsPanel({ ingredients, refresh, only }: { categories?: MenuCategory[]; ingredients: MenuIngredient[]; refresh: () => Promise<unknown>; only?: "salato" | "dolce" }) {
   if (only) return (
     <div className="grid gap-4">
-      <KindList bare kind={only} title={only === "salato" ? "🧀 Ingredienti salati" : "🍫 Ingredienti dolci"} items={ingredients.filter((g) => g.kind === only)} refresh={refresh} />
+      <KindList bare kind={only} title={only === "salato" ? "🧀 Ingredienti salati" : "🍫 Ingredienti dolci"} items={ingredients.filter((g) => !g.stock_only && g.kind === only)} refresh={refresh} />
+      <p className="text-lg text-muted-foreground">Bevande e articoli di solo magazzino si gestiscono in Scorte e giacenze.</p>
       <p className="text-lg text-muted-foreground">Scrivi ogni ingrediente una volta, con il nome nelle lingue e il prezzo. Usa gli stessi nomi italiani nelle opzioni dei piatti: sul totem compariranno tradotti. "Non disponibile" lo nasconde ovunque sul totem.</p>
       <FillPricesButton refresh={refresh} />
       <TranslateIngredientsButton refresh={refresh} />
@@ -249,8 +250,9 @@ export function IngredientsPanel({ ingredients, refresh, only }: { categories?: 
   );
   return (
     <div className="mt-10 grid gap-6">
-      <KindList kind="salato" title="🧀 Ingredienti salati" items={ingredients.filter((g) => g.kind === "salato")} refresh={refresh} />
-      <KindList kind="dolce" title="🍫 Ingredienti dolci" items={ingredients.filter((g) => g.kind === "dolce")} refresh={refresh} />
+      <KindList kind="salato" title="🧀 Ingredienti salati" items={ingredients.filter((g) => !g.stock_only && g.kind === "salato")} refresh={refresh} />
+      <KindList kind="dolce" title="🍫 Ingredienti dolci" items={ingredients.filter((g) => !g.stock_only && g.kind === "dolce")} refresh={refresh} />
+      <p className="text-lg text-muted-foreground">Bevande e articoli di solo magazzino si gestiscono in Scorte e giacenze.</p>
       <FillPricesButton refresh={refresh} />
       <TranslateIngredientsButton refresh={refresh} />
     </div>
