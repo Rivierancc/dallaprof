@@ -44,3 +44,5 @@
 - Suggested offer quantities share suggestion-limit.ts across Totem and priceKioskOrder, counting all offer pieces (not normal purchases); the venue limit is patched into kiosk_banner.settings only by saveSuggestionLimit after staff verification and preserved by other settings writes, because cart quantities and server settlement must enforce the same per-order cap.
 
 - The Totem top strip is shown through bannerTextFor (banner-text.ts): translations live in the banner settings beside the Italian text with the source they were made from, written only by translateBanner as a patch; why: a translation of an older text must never be shown, and other settings saves must not drop it.
+
+- Kiosk loyalty uses phone-only recognition, never email-only public lookup; phone-recognized profiles always omit name, favourites and last-order history (including on staff tablets), while staff checks remain required for private lists and edits, because a known phone number is not identity proof. Existing PIN hashes are retained but unused.

@@ -81,67 +81,52 @@ const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,24}$/i;
 const cleanEmail = (v: unknown) => String(v ?? "").trim().toLowerCase().slice(0, 254);
 /** Chi si iscrive solo con l'email ha un cellulare segnaposto unico, mai mostrato né cercato. */
 const mailKey = (e: string) => `mail:${e}`;
-const COLS = "id, name, birth_day, birth_month, birthday_gift, birthday_verified, pin_hash";
-const CUSTOMER_PIN_RE = /^\d{4,6}$/;
+const COLS = "id, name, birth_day, birth_month, birthday_gift, birthday_verified";
 
-/** Il totem riconosce il cliente dal cellulare/email + PIN personale (o tramite sessione staff). */
+/** Il totem riconosce il cellulare senza esporre dati personali, anche su dispositivi staff. */
 export const findCustomer = createServerFn({ method: "POST" })
-  .inputValidator((d: { phone?: string; email?: string; pin?: string; secure?: boolean; partitioned?: boolean }) => ({
+  .inputValidator((d: { phone?: string; email?: string; secure?: boolean; partitioned?: boolean }) => ({
     phone: normalizePhone(d?.phone ?? ""),
     email: cleanEmail(d?.email),
-    pin: String(d?.pin ?? "").replace(/\D/g, "").slice(0, 6),
     secure: !!d?.secure,
     partitioned: !!d?.partitioned,
   }))
   .handler(async ({ data }) => {
-    const { staffStatus, verifyHash } = await import("@/lib/staff.server");
-    const isStaff = (await staffStatus()).unlocked;
-    if (!isStaff && !CUSTOMER_PIN_RE.test(data.pin)) return null;
     const q = await db();
-    let c: { id: string; name: string; birth_day: number | null; birth_month: number | null; birthday_gift: unknown; birthday_verified: boolean; pin_hash: string | null } | null = null;
-    if (EMAIL.test(data.email)) {
-      const res = await q.from("venue_customers").select(COLS).ilike("email", data.email).maybeSingle();
-      c = res.data;
-    } else if (validPhone(data.phone)) {
+    let c: { id: string; name: string; birth_day: number | null; birth_month: number | null; birthday_gift: unknown; birthday_verified: boolean } | null = null;
+    if (validPhone(data.phone)) {
       const res = await q.from("venue_customers").select(COLS).eq("phone", data.phone).maybeSingle();
       c = res.data;
     }
     if (!c) return null;
-    if (!isStaff) {
-      if (!c.pin_hash || !(await verifyHash(data.pin, c.pin_hash))) return null;
-    }
     const { useSession } = await import("@tanstack/react-start/server");
     const s = await useSession<{ memberId?: string }>(await kioskMemberSessionConfig(data));
     await s.update({ memberId: c.id });
-    return profile(c, true);
+    return profile(c, false);
   });
 
 export const registerCustomer = createServerFn({ method: "POST" })
-  .inputValidator((d: { phone?: string; email?: string; pin?: string; name: string; surname?: string; day?: unknown; month?: unknown; consent: boolean; secure?: boolean; partitioned?: boolean }) => {
+  .inputValidator((d: { phone?: string; email?: string; name: string; surname?: string; day?: unknown; month?: unknown; consent: boolean; secure?: boolean; partitioned?: boolean }) => {
     const rawPhone = normalizePhone(d?.phone ?? "");
     const email = cleanEmail(d?.email);
-    const pin = String(d?.pin ?? "").replace(/\D/g, "").slice(0, 6);
     const name = String(d?.name ?? "").trim().replace(/\s+/g, " ").slice(0, 60);
     const surname = String(d?.surname ?? "").trim().replace(/\s+/g, " ").slice(0, 60);
     if (rawPhone && !validPhone(rawPhone)) throw new Error("Numero di cellulare non valido");
     if (email && !EMAIL.test(email)) throw new Error("Email non valida");
     if (!rawPhone) throw new Error("Serve il numero di cellulare");
-    if (!CUSTOMER_PIN_RE.test(pin)) throw new Error("Scegli un PIN personale di 4 cifre");
     if (name.length < 2) throw new Error("Scrivi il tuo nome");
     if (d?.consent !== true) throw new Error("Serve il consenso privacy");
     const b = d.day || d.month ? validBirthday(d.day, d.month) : null;
     if ((d.day || d.month) && !b) throw new Error("Data di nascita non valida");
-    return { phone: rawPhone, email, pin, name, surname, b, secure: !!d?.secure, partitioned: !!d?.partitioned };
+    return { phone: rawPhone, email, name, surname, b, secure: !!d?.secure, partitioned: !!d?.partitioned };
   })
   .handler(async ({ data }) => {
-    const GENERIC_ERR = "Impossibile completare l'iscrizione. Se sei già iscritto, accedi con il tuo PIN.";
+    const GENERIC_ERR = "Impossibile completare l'iscrizione. Se sei già iscritto, accedi con il tuo cellulare.";
     const q = await db();
     if (data.email) {
       const { data: e } = await q.from("venue_customers").select("id").ilike("email", data.email).maybeSingle();
       if (e) throw new Error(GENERIC_ERR);
     }
-    const { hashPin } = await import("@/lib/staff.server");
-    const pinHash = await hashPin(data.pin);
     const { data: c, error } = await q
       .from("venue_customers")
       .insert({
@@ -152,7 +137,6 @@ export const registerCustomer = createServerFn({ method: "POST" })
         birth_day: data.b?.day ?? null,
         birth_month: data.b?.month ?? null,
         birthday_verified: false,
-        pin_hash: pinHash,
       } as never)
       .select(COLS)
       .single();
