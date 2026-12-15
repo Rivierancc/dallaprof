@@ -5,7 +5,7 @@ export type ManualMode = "fast_food" | "restaurant" | "both";
 export type ManualEntry = { only?: "fast_food" | "restaurant"; title: string; where: string; steps: string[]; tips?: string[] };
 export type ManualSection = { only?: "fast_food" | "restaurant"; id: string; title: string; entries: ManualEntry[] };
 
-export const MANUAL_UPDATED = "15 dicembre 2026 (Totem: nome, preferiti e ultimo ordine dopo il cellulare)"
+export const MANUAL_UPDATED = "15 dicembre 2026 (Addobbi dei temi visibili anche con le animazioni di Windows spente)"
 // 16/11: bandierine e icone del totem disegnate, visibili anche su Windows 7.
 
 export const MANUAL: ManualSection[] = [

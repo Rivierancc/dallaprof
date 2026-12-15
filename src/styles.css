@@ -158,7 +158,7 @@ html.customer-no-copy, html.customer-no-copy body { user-select: none; -webkit-u
 .theme-fall, .theme-float { position: absolute; top: 0; animation-timing-function: linear; animation-iteration-count: infinite; animation-fill-mode: both; }
 .theme-fall { animation-name: theme-fall; }
 .theme-float { animation-name: theme-float; }
-@media (prefers-reduced-motion: reduce) { .theme-fall, .theme-float { animation: none; display: none; } }
+/* Gli addobbi restano animati anche con «Effetti animazione» spenti in Windows: il mini PC del Totem li ha disattivati e il titolare li vuole vedere. */
 
 /* Scritta del display clienti */
 @keyframes banner-blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
