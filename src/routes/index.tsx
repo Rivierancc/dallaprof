@@ -256,16 +256,14 @@ function TotemMain({ simulate, limit }: { simulate: boolean; limit: number | nul
           <CompanyIdentity above={memberHome} />
           <KioskButton />
         </div>
-        <ThemeGreeting className="mb-6 [@media(max-height:900px)]:mb-2" />
+        <CustomerTopSlot center><ThemeGreeting className="max-w-full text-balance px-3! py-1! text-3xl! leading-tight sm:px-6! sm:text-4xl!" /></CustomerTopSlot>
         <h1 className="font-display text-8xl leading-none [@media(max-height:900px)]:text-6xl">{t.where}</h1>
         {custom ? (
           <p className="mt-5 flex flex-wrap items-center justify-center gap-4 font-display text-5xl text-accent [@media(max-height:900px)]:mt-2 [@media(max-height:900px)]:text-3xl">
             ⭐ {t.chosen} {custom.name}
             <Button variant="ghost" aria-label={t.close} onClick={() => setCustom(null)} className="tap rounded-full bg-secondary px-5 py-1 font-display text-3xl text-secondary-foreground [@media(max-height:900px)]:text-xl">✕</Button>
           </p>
-        ) : (
-          <p className="mt-3 text-2xl text-muted-foreground [@media(max-height:900px)]:text-lg">{t.pickFirst}</p>
-        )}
+        ) : null}
         <div className="mt-10 grid grid-cols-2 gap-6 [@media(max-height:900px)]:mt-4 [@media(max-height:900px)]:gap-3">
           <Button variant="ghost" onClick={() => setDineOption("qui")} className={`whitespace-normal tap flex h-28 items-center justify-center gap-4 rounded-3xl border-4 border-accent bg-card px-4 [@media(max-height:900px)]:h-16 [@media(max-height:900px)]:gap-2 ${custom ? "glow ring-4 ring-accent" : ""}`}>
             <span className="text-5xl [@media(max-height:900px)]:text-3xl"><HereIcon /></span><span className="font-display text-5xl [@media(max-height:900px)]:text-3xl">{t.here}</span>

@@ -94,16 +94,17 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
   };
   return <CustomerContext.Provider value={{ language, setLanguage, orderType, setOrderType, reset, fullscreen, enterKiosk, exitKiosk, kioskError, changeExitPin }}>
     {children}
-    {customerPage && <>
+    {customerPage && <div dir="ltr" className="pointer-events-none fixed inset-x-2 top-2 z-[100] flex items-start gap-2 sm:inset-x-3 sm:top-3">
       <Clock onTap={tapCorner} />
-      <div dir="ltr" className="fixed right-2 top-2 z-[100] flex max-w-[calc(100vw-7.5rem)] flex-wrap-reverse items-stretch justify-end gap-2 sm:right-3 sm:top-3 sm:max-w-none">
+      <div id={TOP_CENTER_ID} className="flex min-w-0 flex-1 justify-center self-center" />
+      <div className="pointer-events-auto flex max-w-[calc(100vw-7.5rem)] shrink-0 flex-wrap-reverse items-stretch justify-end gap-2 sm:max-w-none">
       <div id={TOP_SLOT_ID} className="contents" />
       {shown.length > 1 && <div className="flex flex-wrap justify-end gap-1 rounded-2xl border-2 border-border bg-card p-1 sm:gap-2 sm:p-2" role="group" aria-label="Lingua">
         {shown.map(({ code }) =>
           <Button key={code} title={code} aria-label={code} aria-pressed={language === code} variant={language === code ? "default" : "ghost"} onClick={() => setLanguage(code)} className="tap h-10 min-w-10 gap-2 rounded-xl px-1.5 sm:h-16 sm:min-w-16 sm:px-3"><span aria-hidden="true" className="text-2xl leading-none sm:text-4xl"><Flag code={code} /></span><span className="hidden font-sans text-xl font-bold sm:inline">{code}</span></Button>)}
       </div>}
       </div>
-    </>}
+    </div>}
     {!customerPage && fullscreen && <Button aria-label="Accesso uscita chiosco" variant="ghost" className="fixed left-0 top-0 z-[100] h-12 w-12" onClick={tapCorner}>•</Button>}
     {exitPrompt && <div className="fixed inset-0 z-[150] grid place-items-center bg-background/90 p-6">
       <form onSubmit={(event) => { event.preventDefault(); if (canExitKiosk(pin, exitPin)) void exitKiosk(); else { setPinError(true); setPin(""); } }} className="w-full max-w-sm space-y-4 rounded-lg border border-border bg-card p-6">
@@ -117,17 +118,19 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
 }
 
 const TOP_SLOT_ID = "customer-top-slot";
+/** Spazio libero tra orologio e lingue: `center` ci mette il contenuto, centrato. */
+const TOP_CENTER_ID = "customer-top-center";
 /** Mette un comando della pagina cliente accanto alla scelta della lingua, in alto a destra. */
-export function CustomerTopSlot({ children }: { children: ReactNode }) {
+export function CustomerTopSlot({ children, center = false }: { children: ReactNode; center?: boolean }) {
   const [slot, setSlot] = useState<HTMLElement | null>(null);
-  useEffect(() => { setSlot(document.getElementById(TOP_SLOT_ID)); }, []);
+  useEffect(() => { setSlot(document.getElementById(center ? TOP_CENTER_ID : TOP_SLOT_ID)); }, [center]);
   return slot ? createPortal(children, slot) : null;
 }
 
 function Clock({ onTap }: { onTap: () => void }) {
   const [now, setNow] = useState<Date | null>(null);
   useEffect(() => { setNow(new Date()); const timer = setInterval(() => setNow(new Date()), 1_000); return () => clearInterval(timer); }, []);
-  return <Button aria-label="Orologio" variant="secondary" onClick={onTap} className="fixed left-2 top-2 z-[100] h-auto flex-col items-start gap-0.5 rounded-lg border border-border px-2 py-1 font-mono sm:left-3 sm:top-3 sm:gap-1 sm:px-3 sm:py-2">
+  return <Button aria-label="Orologio" variant="secondary" onClick={onTap} className="pointer-events-auto h-auto shrink-0 flex-col items-start gap-0.5 rounded-lg border border-border px-2 py-1 font-mono sm:gap-1 sm:px-3 sm:py-2">
     <span className="text-[11px] uppercase text-muted-foreground">{now?.toLocaleDateString("it-IT", { weekday: "short", day: "2-digit", month: "2-digit", year: "numeric" }) ?? "—"}</span>
     <span className="text-[13px] font-bold sm:text-[15px]">{now?.toLocaleTimeString("it-IT") ?? "—:—:—"}</span>
   </Button>;
