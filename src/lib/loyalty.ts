@@ -86,3 +86,15 @@ export function favourites(orders: { items: unknown }[], limit = 3) {
 }
 
 export const PAID_STATUSES = ["preparing", "ready", "done"];
+
+/** Nuovo valore di birthday_gift quando un ordine consuma regalo o sconto di compleanno; null se non cambia nulla. */
+export function memberBirthdayUse(raw: unknown, use: { year: number; usedGift: boolean; usedDiscount: boolean }): Record<string, unknown> | null {
+  const o = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
+  const hasGift = Array.isArray(o["ids"]);
+  if (!(hasGift && use.usedGift) && !use.usedDiscount) return null;
+  return {
+    ...o,
+    ...(hasGift ? { used: o["used"] === true || use.usedGift } : { ids: [] }),
+    ...(use.usedDiscount ? { disc_year: use.year } : {}),
+  };
+}

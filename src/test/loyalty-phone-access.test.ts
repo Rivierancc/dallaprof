@@ -24,9 +24,10 @@ it('riconosce il cliente dal solo cellulare senza PIN', async () => {
  expect(m.filter).toHaveBeenCalledWith('phone', '3331234567');
  expect(m.update).toHaveBeenCalledWith({ memberId: r?.id });
 });
-it('il cellulare non rivela nome, preferiti e ordine precedente', async () => {
+it('dopo il cellulare mostra nome, preferiti e ultimo ordine', async () => {
  const r = await findCustomer({ data: { phone: '3331234567' } });
- expect(r).toMatchObject({ firstName: '', favourites: [], lastOrder: [] });
+ expect(r).toMatchObject({ firstName: 'Nome', favourites: ['secret'], firstOrder: false });
+ expect(r?.lastOrder[0]).toMatchObject({ name: 'Ordine privato', qty: 1, price: 7 });
 });
 it('un numero sconosciuto non apre una sessione', async () => {
  m.found = false;
@@ -45,9 +46,4 @@ it('iscrizione senza PIN mantiene nome e consenso obbligatori', async () => {
  expect(m.insert.mock.calls[0]?.[0]).not.toHaveProperty('pin_hash');
  await expect(registerCustomer({ data: { phone: '3331234567', name: 'Prova', consent: false } })).rejects.toThrow('consenso');
  await expect(registerCustomer({ data: { phone: '3331234567', name: '', consent: true } })).rejects.toThrow('nome');
-});
-
-it("anche su un tablet staff il riconoscimento telefonico non rivela lo storico", async () => {
- m.staff = true;
- expect(await findCustomer({ data: { phone: "3331234567" } })).toMatchObject({ firstName: "", favourites: [], lastOrder: [] });
 });

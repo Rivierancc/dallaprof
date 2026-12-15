@@ -761,6 +761,8 @@ export const createKioskOrder = createServerFn({ method: "POST" })
     const ms = await useSession<{ memberId?: string }>({ ...staffSessionConfig(), name: `kiosk-member-${currentSlug()}`, maxAge: 60 * 30 });
 
     let memberPricing: import("@/lib/kiosk-pricing").PricingMember | null = null;
+    // Cliente riconosciuto dalla sessione del Totem: l'ordine nasce già collegato a lui, senza una seconda chiamata.
+    let linkedMember: { id: string; gift: unknown; canBirthday: boolean; hasGift: boolean } | null = null;
     if (ms.data.memberId && loyalty.on) {
       const { data: cust } = await db
         .from("venue_customers")
@@ -782,6 +784,8 @@ export const createKioskOrder = createServerFn({ method: "POST" })
           ? rawGift.ids.filter((x): x is string => typeof x === "string")
           : [];
         memberPricing = { firstOrder: !anyOrders, birthday: canBirthday, allowedGiftIds };
+        // Il compleanno si consuma solo se questo ordine lo usa davvero: lo decide memberBirthdayUse a ordine salvato.
+        linkedMember = { id: cust.id, gift: cust.birthday_gift, canBirthday: canBirthday && loyalty.birthday_pct > 0, hasGift: allowedGiftIds.length > 0 };
       }
     }
 
@@ -807,9 +811,14 @@ export const createKioskOrder = createServerFn({ method: "POST" })
       payment_method: data.payment_method,
       status: "awaiting_payment",
       paid_at: null,
-      customer_id: null,
+      customer_id: linkedMember?.id ?? null,
     } as never);
     if (error) throw new Error("Impossibile inviare l'ordine");
+    if (linkedMember) {
+      const { memberBirthdayUse } = await import("@/lib/loyalty");
+      const next = memberBirthdayUse(linkedMember.gift, { year: new Date().getFullYear(), usedGift: linkedMember.hasGift && priced.items.some((i) => (i as { gift?: unknown }).gift === true), usedDiscount: linkedMember.canBirthday && priced.discount > 0 });
+      if (next) await db.from("venue_customers").update({ birthday_gift: next as never }).eq("id", linkedMember.id);
+    }
     const s = await useSession<{ orderId?: string }>(await kioskOrderSessionConfig(data));
     await s.update({ orderId: newId });
     return { id: newId };

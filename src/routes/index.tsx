@@ -24,7 +24,7 @@ import { Button } from "@/components/ui/button"
 import { suggestionLimit, suggestionCount, suggestionsFit, suggestionCountCopy, suggestedBasePrice } from '@/lib/suggestion-limit'
 import { basePrice, canAddExtra, groupsValid, isCombo, menuName, removableOf, suggestPrice } from "@/lib/options"
 import { LoyaltyDialog, loyaltyCopy, type Member } from "@/components/loyalty-kiosk"
-import { getLoyalty, linkOrderCustomer } from "@/lib/loyalty.functions"
+import { getLoyalty } from "@/lib/loyalty.functions"
 import { discountFor } from "@/lib/loyalty"
 import { playBirthdaySong } from "@/lib/sounds"
 import { productOf, splitMenu } from "@/lib/order-lines"
@@ -219,7 +219,6 @@ function TotemMain({ simulate, limit }: { simulate: boolean; limit: number | nul
       const payload = { ...orderPayload(dineOption, priced), total: toPay, discount: disc.amount }
       if (simulate) return null
       const order = await createKioskOrder({ data: { ...payload, ...gateFlags() } })
-      if (member) await linkOrderCustomer({ data: { orderId: order.id, customerId: member.id } }).catch(() => undefined)
       return order
     },
     onSuccess: (order) => {

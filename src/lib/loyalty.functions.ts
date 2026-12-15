@@ -37,9 +37,9 @@ const cleanGift = (v: unknown): Gift | null => { const o = v as Partial<Gift> | 
 const giftYear = () => new Date().getFullYear();
 /** Anno in cui il cliente ha già usato lo sconto compleanno (salvato accanto al regalo). */
 const discYear = (v: unknown) => Number((v as { disc_year?: unknown } | null)?.disc_year) || 0;
+/** Profilo mostrato al Totem dopo il cellulare: nome, preferiti e ultimo ordine pagato (scelta del titolare, 15/12/2026). */
 async function profile(
   c: { id: string; name: string; birth_day: number | null; birth_month: number | null; birthday_gift?: unknown; birthday_verified?: boolean; created_at?: string },
-  includePrivateHistory = false,
 ): Promise<Found> {
   const rules = cleanLoyalty((await (await db()).from("kiosk_banner").select("loyalty").maybeSingle()).data?.loyalty);
   const { data: orders } = await (await db()).from("orders").select("items").eq("customer_id", c.id).in("status", PAID_STATUSES).order("created_at", { ascending: false }).limit(50);
@@ -52,13 +52,13 @@ async function profile(
   const canBirthday = verifiedBirthday && hasPaidHistory && near && discYear(c.birthday_gift) !== giftYear();
   return {
     id: c.id,
-    firstName: includePrivateHistory ? (c.name.trim().split(/\s+/)[0] ?? "") : "",
-    favourites: includePrivateHistory ? favourites(orders ?? []) : [],
+    firstName: c.name.trim().split(/\s+/)[0] ?? "",
+    favourites: favourites(orders ?? []),
     firstOrder: !count,
     birthday: canBirthday,
     greet: verifiedBirthday && hasPaidHistory && (birthdayNear(c.birth_day, c.birth_month, 0) || canBirthday),
     gifts: verifiedBirthday && hasPaidHistory ? giftsFor(c, rules.birthday_days) : [],
-    lastOrder: includePrivateHistory ? lastOrderOf(orders?.[0]?.items) : [],
+    lastOrder: lastOrderOf(orders?.[0]?.items),
   };
 }
 /** Ultimo ordine pagato, voce per voce con scelte, aggiunte ed esclusioni (bevande comprese). */
@@ -83,7 +83,7 @@ const cleanEmail = (v: unknown) => String(v ?? "").trim().toLowerCase().slice(0,
 const mailKey = (e: string) => `mail:${e}`;
 const COLS = "id, name, birth_day, birth_month, birthday_gift, birthday_verified";
 
-/** Il totem riconosce il cellulare senza esporre dati personali, anche su dispositivi staff. */
+/** Il totem riconosce il cliente dal solo cellulare e gli mostra nome, preferiti e ultimo ordine. */
 export const findCustomer = createServerFn({ method: "POST" })
   .inputValidator((d: { phone?: string; email?: string; secure?: boolean; partitioned?: boolean }) => ({
     phone: normalizePhone(d?.phone ?? ""),
@@ -102,7 +102,7 @@ export const findCustomer = createServerFn({ method: "POST" })
     const { useSession } = await import("@tanstack/react-start/server");
     const s = await useSession<{ memberId?: string }>(await kioskMemberSessionConfig(data));
     await s.update({ memberId: c.id });
-    return profile(c, false);
+    return profile(c);
   });
 
 export const registerCustomer = createServerFn({ method: "POST" })
@@ -144,41 +144,7 @@ export const registerCustomer = createServerFn({ method: "POST" })
     const { useSession } = await import("@tanstack/react-start/server");
     const s = await useSession<{ memberId?: string }>(await kioskMemberSessionConfig(data));
     await s.update({ memberId: c.id });
-    return profile(c, false);
-  });
-
-/** Collega al cliente l'ordine appena creato dal totem (solo se nuovo e non ancora pagato). */
-export const linkOrderCustomer = createServerFn({ method: "POST" })
-  .inputValidator((d: { orderId: string; customerId: string }) => {
-    if (!UUID.test(d?.orderId) || !UUID.test(d?.customerId)) throw new Error("Dati non validi");
-    return d;
-  })
-  .handler(async ({ data }) => {
-    const { staffStatus } = await import("@/lib/staff.server");
-    const isStaff = (await staffStatus()).unlocked;
-    if (!isStaff) {
-      const { useSession } = await import("@tanstack/react-start/server");
-      const os = await useSession<{ orderId?: string }>(await kioskOrderSessionConfig());
-      const ms = await useSession<{ memberId?: string }>(await kioskMemberSessionConfig());
-      if (os.data.orderId !== data.orderId || ms.data.memberId !== data.customerId) {
-        throw new Error("Sessione ordine non valida");
-      }
-    }
-    const q = await db();
-    const { data: c } = await q.from("venue_customers").select("id, birth_day, birth_month, birthday_gift, birthday_verified").eq("id", data.customerId).maybeSingle();
-    if (!c) return { ok: false };
-    const { data: linked } = await q.from("orders").update({ customer_id: c.id }).eq("id", data.orderId).is("customer_id", null).eq("status", "awaiting_payment").gte("created_at", new Date(Date.now() - 10 * 60_000).toISOString()).select("items, discount");
-    const g = cleanGift(c.birthday_gift);
-    const verifiedBirthday = c.birthday_verified === true;
-    const usedGift = verifiedBirthday && (linked ?? []).some((o) => (Array.isArray(o.items) ? o.items : []).some((i) => (i as { gift?: unknown }).gift === true));
-    const rules = cleanLoyalty((await q.from("kiosk_banner").select("loyalty").maybeSingle()).data?.loyalty);
-    // Nel periodo del compleanno lo sconto è sempre quello di compleanno: un ordine scontato lo consuma per quest'anno.
-    const usedDisc = verifiedBirthday && rules.birthday_pct > 0 && discYear(c.birthday_gift) !== giftYear() && birthdayNear(c.birth_day, c.birth_month, rules.birthday_days) && (linked ?? []).some((o) => Number(o.discount) > 0);
-    if ((g && usedGift) || usedDisc) {
-      const raw = (c.birthday_gift && typeof c.birthday_gift === "object" ? c.birthday_gift : {}) as Record<string, unknown>;
-      await q.from("venue_customers").update({ birthday_gift: { ...raw, ...(g ? { ...g, used: g.used || usedGift } : { ids: [] }), ...(usedDisc ? { disc_year: giftYear() } : {}) } as never }).eq("id", c.id);
-    }
-    return { ok: true };
+    return profile(c);
   });
 
 export type CustomerRow = { id: string; name: string; surname: string; phone: string; email: string; birth_day: number | null; birth_month: number | null; created_at: string; gift: Gift | null; bdayUsed: boolean; orders: number; spent: number; last: string | null; history: { at: string; total: number; items: { name: string; qty: number }[] }[]; top: { name: string; qty: number }[] };
