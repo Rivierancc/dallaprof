@@ -4,11 +4,12 @@ export const cleanCashMode = (value: unknown): CashMode => value === 'alongside'
 import { basePrice, canAddExtra, groupsValid, isCombo, menuName, removableOf, type ChoiceGroup } from './options';
 import { formatOrderNumber } from './order-number';
 import { cleanCashVat, openCashLine } from './cash-open-item';
+import { fillingAllowed } from './custom-fillings';
 export type CashLine = { id: string; productId: string; dishId?: string; asMenu?: boolean; customCategoryId?: string; open?: boolean; vat?: number; grams?: number; perKg?: number; name: string; price: number; qty: number; note: string; extras?: string[]; removed?: string[]; picks?: Record<string,string[]>; paid?: boolean; free?: boolean; totemFixed?: boolean; totemOriginId?: string; sent?: number; kb?: number; from?: string; custom?: number; adjust?: boolean };
 export type CashInvoiceClient = { id: string; name: string; city: string };
 export type CashTab = { id: string; label: string; dine_option: string; items: CashLine[]; total: number; revision: number; updated_at: string; people: number | null; customer_number: number; discount_type?: 'none' | 'ten_for_one' | 'percent' | 'amount'; discount_value?: number; fee?: number; paid_partial?: number; source?: 'banco' | 'totem'; order_id?: string | null; kitchen_sent_at?: string | null; kitchen_order_number?: number | null; invoice_client_id?: string | null };
 export type CashProduct = { id: string; category_id?: string; name: string; price: number; sold_out: boolean; ingredients?: string[]; description?: string; food_tags?: string[]; extras?: {name:string;price:number}[]; max_extras?: number; choice_groups?: ChoiceGroup[]; combo_items?: string[]; combo_price?: number | null; combo_name?: string; combo_alts?: string[]; combo_groups?: ChoiceGroup[]; combo_extras?: {name:string;price:number;to?: 'dish'|'side'|'drink'|undefined}[]; vat_rate?: number | null };
-export type CashIngredient = { id?: string; name: string; price: number; available: boolean; kind?: 'dolce' | 'salato' };
+export type CashIngredient = { id?: string; name: string; price: number; available: boolean; kind?: 'dolce' | 'salato'; group?: string; stock_only?: boolean };
 export type CashCustomCategory = { id: string; name: string; custom_kind: 'none' | 'dolce' | 'salato' | 'entrambi'; custom_price: number; custom_title: string; custom_excluded: string[] };
 export const cashReference = (label: string, number: number) => label.trim().slice(0,80) || `Cliente ${number}`;
 export const cashLineNotes = (line: CashLine) => [...(line.removed ?? []).map(n => `Senza ${n}`), ...(line.extras ?? []).map(n => `+ ${n}`), ...Object.values(line.picks ?? {}).flat()];
@@ -60,7 +61,7 @@ export function customizeCashLine(item: CashLine, product: CashProduct, unavaila
 }
 export function customizeCustomCashLine(item: CashLine, category: CashCustomCategory, library: CashIngredient[]): CashLine {
   if (category.custom_kind === 'none') throw new Error('Composizione non attiva per questa categoria.');
-  const allowed = library.filter(g => g.available && !(category.custom_excluded ?? []).includes(g.id ?? '') && (category.custom_kind === 'entrambi' || g.kind === category.custom_kind));
+  const allowed = library.filter(g => g.available && fillingAllowed(g) && !(category.custom_excluded ?? []).includes(g.id ?? '') && (category.custom_kind === 'entrambi' || g.kind === category.custom_kind));
   const extras = [...new Set(item.extras ?? [])];
   if (!extras.length) throw new Error('Scegli almeno un ingrediente.');
   let cents = Math.round(Number(category.custom_price) * 100);

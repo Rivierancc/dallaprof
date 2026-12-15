@@ -49,3 +49,5 @@
 
 - Drawer closing balance and carry-forward come only from cash_drawer_balance_v (service-role-only, invoker SQL aggregates scoped by venue); period figures exclude the carry-forward, and linked till orders never count as a second receipt, because the cumulative balance must include all history without row caps or duplicate payments.
 - A bill discount on the fiscal receipt is sent as printRecSubtotalAdjustment with FISCAL_SUBTOTAL_DISCOUNT (epson-fiscal.ts), never type 0; why: the Epson accepts only subtotal types there and an invalid one leaves the receipt open before the total.
+
+- Crea il tuo uses fillingAllowed (custom-fillings.ts) in editing, customer selection and Totem/Cassa pricing; preserve the library group through pricing adapters and exclude the Pane group without deleting stock or altering fixed recipes, because bread is a base rather than a filling. Ingredient search uses fillingMatches for names and groups without accents or whitespace.

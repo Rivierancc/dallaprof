@@ -21,6 +21,21 @@ const food = (name: string, extra: Partial<MenuIngredient> = {}): MenuIngredient
 });
 
 describe("ingredienti configurabili delle crêpe salate", () => {
+  it("nasconde tutti i pani e filtra anche i prezzi per nome o gruppo", () => {
+    render(<CategoryCustom c={category} ingredients={[
+      food("Pane hamburger", { group: "Pane" }), food("Piadina", { group: "Pane" }),
+      food("Brie", { group: "Formaggi" }), food("Prosciutto", { group: "Salumi" }),
+    ]} refresh={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "▼ Apri" }));
+    expect(screen.queryByLabelText("Prezzo Pane hamburger")).toBeNull();
+    expect(screen.queryByLabelText("Prezzo Piadina")).toBeNull();
+    fireEvent.change(screen.getByLabelText("Cerca ingrediente o gruppo"), { target: { value: "FORMAGGI" } });
+    expect(screen.getByLabelText("Prezzo Brie")).toBeDefined();
+    expect(screen.queryByLabelText("Prezzo Prosciutto")).toBeNull();
+    fireEvent.change(screen.getByLabelText("Cerca ingrediente o gruppo"), { target: { value: "prosciutto" } });
+    expect(screen.getByLabelText("Prezzo Prosciutto")).toBeDefined();
+    expect(screen.queryByLabelText("Prezzo Brie")).toBeNull();
+  });
   it("esclude le bevande di magazzino senza perdere farciture escluse o non disponibili", () => {
     render(<CategoryCustom c={{ ...category, custom_excluded: ["Brie"] }} ingredients={[
       food("Stracchino"), food("Brie", { available: false }),

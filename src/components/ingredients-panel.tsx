@@ -5,6 +5,7 @@ import { Fold } from "@/components/fold";
 import { TranslationsEditor } from "@/components/translations-editor";
 import { translateIngredients } from "@/lib/translate.functions";
 import { Button } from "@/components/ui/button";
+import { fillingAllowed, fillingMatches } from "@/lib/custom-fillings";
 
 const fmt = (n: number) => n.toFixed(2).replace(".", ",");
 const err = (e: unknown) => toast.error(e instanceof Error ? e.message : "Operazione non riuscita");
@@ -94,7 +95,9 @@ export function CategoryCustom({ c, ingredients, refresh }: { c: MenuCategory; i
   const save = async (kind: string, p = price, ex = excluded) => {
     try { await setCategoryCustom({ data: { id: c.id, kind, price: p, excluded: ex } }); await refresh(); toast.success("Salvato"); } catch (e) { err(e); }
   };
-  const offered = ingredients.filter((g) => !g.stock_only && (c.custom_kind === "entrambi" || g.kind === c.custom_kind)).sort((a, b) => (a.group || "~").localeCompare(b.group || "~") || a.name.localeCompare(b.name));
+  const [search, setSearch] = useState("");
+  const offered = ingredients.filter((g) => fillingAllowed(g) && (c.custom_kind === "entrambi" || g.kind === c.custom_kind)).sort((a, b) => (a.group || "~").localeCompare(b.group || "~") || a.name.localeCompare(b.name));
+  const visible = offered.filter((g) => fillingMatches(g, search));
   const toggle = (id: string) => setExcluded(excluded.includes(id) ? excluded.filter((x) => x !== id) : [...excluded, id]);
   const [open, setOpen] = useState(false);
   const [newKind, setNewKind] = useState<"salato" | "dolce">("salato");
@@ -129,8 +132,10 @@ export function CategoryCustom({ c, ingredients, refresh }: { c: MenuCategory; i
         {on && (
           <div className="mt-4">
             <p className="mb-2 text-xl font-bold">Ingredienti che il cliente può scegliere — tocca per escludere o rimettere:</p>
+            <input aria-label="Cerca ingrediente o gruppo" placeholder="🔎 Cerca ingrediente o gruppo (es. brie, formaggi)" value={search} onChange={(e) => setSearch(e.target.value)} className={`${field} mb-3 w-full`} />
+            <p className="mb-2 text-lg text-muted-foreground">Pane e bevande sono esclusi automaticamente. La ricerca filtra anche i prezzi qui sotto.</p>
             <div className="flex flex-wrap gap-2">
-              {offered.map((g) => {
+              {visible.map((g) => {
                 const out = excluded.includes(g.id);
                 return (
                   <button key={g.id} onClick={() => toggle(g.id)} className={`tap rounded-full px-4 py-2 text-lg font-bold ${out ? "bg-secondary text-muted-foreground line-through" : "bg-success text-success-foreground"}`}>
@@ -139,11 +144,12 @@ export function CategoryCustom({ c, ingredients, refresh }: { c: MenuCategory; i
                 );
               })}
               {!offered.length && <p className="text-lg text-muted-foreground">Nessun ingrediente in archivio di questo tipo.</p>}
+              {offered.length > 0 && !visible.length && <p className="text-lg text-muted-foreground">Nessun ingrediente trovato.</p>}
             </div>
             <Fold title="💶 Prezzi e nuovi ingredienti" hint="archivio unico">
               <p className="mb-2 text-lg text-muted-foreground">I prezzi sono quelli dell'archivio generale: se li cambi qui cambiano ovunque. 0 = gratis, incluso nel prezzo base.</p>
               <div className="grid gap-2 sm:grid-cols-2">
-                {offered.map((g) => <PriceRow key={g.id + g.price} g={g} refresh={refresh} />)}
+                {visible.map((g) => <PriceRow key={g.id + g.price} g={g} refresh={refresh} />)}
               </div>
               <p className="mb-2 mt-4 text-xl font-bold">＋ Nuovo ingrediente (va nell'archivio generale)</p>
               {c.custom_kind === "entrambi" && (

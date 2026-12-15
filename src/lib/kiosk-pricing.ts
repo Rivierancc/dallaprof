@@ -38,6 +38,8 @@ export type PricingCategoryRow = {
 };
 
 export type PricingIngredientRow = {
+  grp?: string;
+  stock_only?: boolean;
   id: string;
   name: string;
   kind: string;
@@ -238,7 +240,8 @@ export function priceKioskOrder(params: {
       (["dolce", "salato", "entrambi"].includes(cat.custom_kind) ? cat.custom_kind : "none") as "none" | "dolce" | "salato" | "entrambi",
       ingredients.map((g) => ({
         id: g.id, name: g.name, name_en: "", name_fr: "", name_es: "", name_de: "", name_ar: "",
-        kind: g.kind === "dolce" ? "dolce" : "salato", group: "", price: Number(g.price) || 0,
+        kind: g.kind === "dolce" ? "dolce" : "salato", group: g.grp ?? "", price: Number(g.price) || 0,
+        stock_only: !!g.stock_only,
         available: !!g.available, position: 0, allergens: [], frozen: false,
       })),
       excluded,

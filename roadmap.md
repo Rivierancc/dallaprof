@@ -283,3 +283,7 @@
 - [x] Prove contabili in sola lettura (riporto, prelievi, storni, oltre 2000 righe, niente duplicati), test del servizio e schermo Oggi/Ieri/Mese con dati simulati a 1280 e 885 px; istruzioni aggiornate.
 
 - [ ] Quadratura: rilettura della schermata con dati reali dopo accesso del Titolare; il browser di prova non dispone del PIN.
+
+## Ingredienti Crea il tuo
+- [x] Escluso il gruppo Pane in tutte le categorie e nei controlli Totem/Cassa, senza modificare scorte o ricette.
+- [x] Ricerca per nome/gruppo nelle impostazioni e nei prezzi: 36 prove automatiche superate; Totem verificato su Burger, Toast, Schiacciate, Crêpe salate, Piadine, Hot dog e Pan Porchetta.

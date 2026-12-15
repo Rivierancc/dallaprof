@@ -34,4 +34,4 @@
 
 - Customer screens block zoom through lockZoom (zoom-lock.ts) plus `touch-action: pan-x pan-y` on `html.customer-no-copy`; why: desktop Chrome ignores the viewport meta and `manipulation` still allows pinch.
 
-- CategoryCustom excludes stock_only entries from both ingredient choices and price editing, matching the customer filter while preserving unavailable and category-excluded food entries for staff editing; why: warehouse drinks must not appear as fillings.
+- CategoryCustom uses fillingAllowed to exclude stock_only entries and the Pane group from both ingredient choices and price editing, matching the customer filter while preserving unavailable and category-excluded food entries for staff editing; why: warehouse drinks must not appear as fillings.

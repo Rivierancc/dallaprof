@@ -3,6 +3,7 @@ import type { ChoiceGroup, Suggest } from "@/lib/options";
 import { queryOptions } from "@tanstack/react-query";
 import { getMenu } from "@/lib/menu.functions";
 import { customerMenu } from "@/lib/menu-visibility";
+import { fillingAllowed } from "./custom-fillings";
 
 // id = riga del carrello (piatto + scelte); price = prezzo unitario già con gli extra.
 export type CartItem = {
@@ -117,7 +118,7 @@ export const ingredientOff = (name: string, list: Ingredient[]) =>
   list.some((x) => x.name.toLowerCase() === name.toLowerCase() && !x.available);
 // Ingredienti offerti nel «Crea il tuo» di una categoria: spento = nessuno; gli esclusi della categoria e le voci solo di magazzino non compaiono.
 export const customIngredients = (kind: Category["custom_kind"], list: Ingredient[], excluded: string[] = []) =>
-  kind === "none" ? [] : list.filter((g) => g.available && !g.stock_only && !excluded.includes(g.id) && (kind === "entrambi" || g.kind === kind));
+  kind === "none" ? [] : list.filter((g) => g.available && fillingAllowed(g) && !excluded.includes(g.id) && (kind === "entrambi" || g.kind === kind));
 
 export const euro = (n: number) => `€ ${n.toFixed(2).replace(".", ",")}`;
 

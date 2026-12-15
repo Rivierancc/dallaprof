@@ -750,7 +750,7 @@ export const createKioskOrder = createServerFn({ method: "POST" })
     const [{ data: prods }, { data: cats }, { data: ings }, { data: bannerRow }] = await Promise.all([
       db.from("menu_products").select("id, category_id, name, price, sold_out, extras, choice_groups, combo_items, combo_price, combo_name, combo_alts, combo_groups, combo_extras, suggest").eq("active", true),
       db.from("menu_categories").select("id, name, custom_kind, custom_price, custom_title, custom_excluded, choice_groups").eq("active", true),
-      db.from("menu_ingredients").select("id, name, kind, price, available, stock_only"),
+      db.from("menu_ingredients").select("id, name, kind, grp, price, available, stock_only"),
       db.from("kiosk_banner").select("loyalty, settings").maybeSingle(),
     ]);
 
