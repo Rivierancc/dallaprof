@@ -1,0 +1,39 @@
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { CategoryCustom } from "@/components/ingredients-panel";
+import type { MenuCategory, MenuIngredient } from "@/lib/menu.functions";
+
+vi.mock("@/lib/menu.functions", () => ({}));
+vi.mock("@/lib/translate.functions", () => ({}));
+vi.mock("@/components/translations-editor", () => ({ TranslationsEditor: () => null }));
+
+const category: MenuCategory = {
+  id: "crepe", slug: "crepe", name: "Crepe salate", image: "", image_path: "", position: 0,
+  custom_kind: "salato", custom_price: 5, custom_title: "Crea la tua crêpe salata",
+  custom_title_en: "", custom_title_fr: "", custom_title_es: "", custom_title_de: "", custom_title_ar: "",
+  custom_excluded: [], name_tr: {}, strip: 0, cash_color: "",
+};
+const food = (name: string, extra: Partial<MenuIngredient> = {}): MenuIngredient => ({
+  id: name, name, name_en: "", name_fr: "", name_es: "", name_de: "", name_ar: "",
+  kind: "salato", group: "", price: 1, available: true, position: 0, allergens: [], frozen: false,
+  stock_only: false, stock_mode: "pezzi", stock_qty: 0, stock_min: 0, stock_state: "ok",
+  stock_pack_grams: 0, stock_extra_qty: 0, expiry_date: null, ...extra,
+});
+
+describe("ingredienti configurabili delle crêpe salate", () => {
+  it("esclude le bevande di magazzino senza perdere farciture escluse o non disponibili", () => {
+    render(<CategoryCustom c={{ ...category, custom_excluded: ["Brie"] }} ingredients={[
+      food("Stracchino"), food("Brie", { available: false }),
+      food("Coca cola", { stock_only: true }), food("Acqua minerale", { stock_only: true }),
+      food("Birra", { stock_only: true }), food("Nutella", { kind: "dolce" }),
+    ]} refresh={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "▼ Apri" }));
+    expect(screen.getByRole("button", { name: /✓ Stracchino/, hidden: true })).toBeDefined();
+    expect(screen.getByRole("button", { name: /✕ Brie/, hidden: true })).toBeDefined();
+    for (const name of ["Coca cola", "Acqua minerale", "Birra", "Nutella"]) {
+      expect(screen.queryByRole("button", { name: new RegExp(name), hidden: true })).toBeNull();
+      expect(screen.queryByLabelText(`Prezzo ${name}`)).toBeNull();
+    }
+    expect(screen.getByLabelText("Prezzo Stracchino")).toBeDefined();
+  });
+});

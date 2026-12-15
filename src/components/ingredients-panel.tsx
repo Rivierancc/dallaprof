@@ -94,7 +94,7 @@ export function CategoryCustom({ c, ingredients, refresh }: { c: MenuCategory; i
   const save = async (kind: string, p = price, ex = excluded) => {
     try { await setCategoryCustom({ data: { id: c.id, kind, price: p, excluded: ex } }); await refresh(); toast.success("Salvato"); } catch (e) { err(e); }
   };
-  const offered = ingredients.filter((g) => c.custom_kind === "entrambi" || g.kind === c.custom_kind).sort((a, b) => (a.group || "~").localeCompare(b.group || "~") || a.name.localeCompare(b.name));
+  const offered = ingredients.filter((g) => !g.stock_only && (c.custom_kind === "entrambi" || g.kind === c.custom_kind)).sort((a, b) => (a.group || "~").localeCompare(b.group || "~") || a.name.localeCompare(b.name));
   const toggle = (id: string) => setExcluded(excluded.includes(id) ? excluded.filter((x) => x !== id) : [...excluded, id]);
   const [open, setOpen] = useState(false);
   const [newKind, setNewKind] = useState<"salato" | "dolce">("salato");

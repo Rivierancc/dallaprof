@@ -33,3 +33,5 @@
 - Totem: the order-type control on the category page is portaled next to the language flags through CustomerTopSlot (customer-session.tsx); the welcome screen portals the theme greeting into the centred slot between clock and flags (CustomerTopSlot `center`) and shows no hint under «Dove mangi?»; the loyalty invite is shown only on the welcome screen (CompanyIdentity `above`) and in the cart, and the member survives going back to welcome (cleared by idle reset, order sent or Esci); why: the owner wants the category page free of it and sign-in offered before ordering and again at payment.
 
 - Customer screens block zoom through lockZoom (zoom-lock.ts) plus `touch-action: pan-x pan-y` on `html.customer-no-copy`; why: desktop Chrome ignores the viewport meta and `manipulation` still allows pinch.
+
+- CategoryCustom excludes stock_only entries from both ingredient choices and price editing, matching the customer filter while preserving unavailable and category-excluded food entries for staff editing; why: warehouse drinks must not appear as fillings.
