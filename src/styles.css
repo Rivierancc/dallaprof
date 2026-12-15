@@ -114,6 +114,8 @@
 
 /* La copia resta bloccata solo sugli schermi dedicati ai clienti, anche nei dialoghi. */
 html.customer-no-copy, html.customer-no-copy body { user-select: none; -webkit-user-select: none; }
+/* Schermate clienti fisse: "manipulation" lascerebbe il pizzico a due dita, qui resta solo lo scorrimento. */
+html.customer-no-copy, html.customer-no-copy body { touch-action: pan-x pan-y; }
 
 @utility tap {
   transition: transform 100ms ease, box-shadow 100ms ease, filter 100ms ease;

@@ -5,7 +5,7 @@ export type ManualMode = "fast_food" | "restaurant" | "both";
 export type ManualEntry = { only?: "fast_food" | "restaurant"; title: string; where: string; steps: string[]; tips?: string[] };
 export type ManualSection = { only?: "fast_food" | "restaurant"; id: string; title: string; entries: ManualEntry[] };
 
-export const MANUAL_UPDATED = "15 dicembre 2026 (Scontrino fiscale con sconto: non resta più aperto a metà)"
+export const MANUAL_UPDATED = "15 dicembre 2026 (Schermata del Totem fissa: niente più ingrandimento con le dita)"
 // 16/11: bandierine e icone del totem disegnate, visibili anche su Windows 7.
 
 export const MANUAL: ManualSection[] = [
@@ -97,6 +97,7 @@ export const MANUAL: ManualSection[] = [
     { title: "Schermo intero per il personale", where: "Cassa e Cucina → Impostazioni → Schermo", steps: ["Apri l’ingranaggio «Impostazioni» e tocca «Schermo». La pagina si ingrandisce senza password.", "Tocca di nuovo lo stesso pulsantino per tornare alla finestra normale, senza password."], tips: ["L'accesso alla pagina e i comandi del personale restano protetti dal PIN. Nell'anteprima alcuni browser non consentono lo schermo intero: apri il sito direttamente sul dispositivo."] },
     { title: "Attivare il chiosco", where: "Totem (pulsante sotto l'orologio) oppure Admin", steps: ["Tocca «Attiva modalità chiosco»: lo schermo va a tutto schermo e il tasto destro è bloccato."], tips: ["Se il totem si avvia già a schermo intero, in Admin → Totem e schermo → Schermo e Regolazioni fisiche → «⛶ Pulsante modalità chiosco» puoi spegnerlo: non comparirà più ai clienti. In Admin il comando è il pulsantino «⛶ Chiosco» in alto, accanto alla tendina della grandezza del testo."] },
     { title: "Aggiornare il Totem", where: "Totem → Ora in alto a sinistra", steps: ["Tocca 5 volte di fila l’ora entro 2 secondi: la pagina si ricarica come premendo F5, anche quando non sei a schermo intero."], tips: ["La ricarica riporta il Totem all’inizio, in italiano, e svuota il carrello non ancora confermato. Gli ordini già inviati restano salvati."] },
+    { title: "Schermata fissa del Totem", where: "Totem, Display e Vetrina", steps: ["Le schermate per i clienti non si ingrandiscono né si rimpiccioliscono: con due dita, con Ctrl + rotella o con Ctrl + e Ctrl − non succede nulla. Resta solo lo scorrimento."], tips: ["Se la pagina era già rimasta ingrandita prima dell’aggiornamento, premi una volta Ctrl + 0 sulla tastiera del computer del Totem e poi ricarica con 5 tocchi sull’ora."] },
     { title: "Uscire dal chiosco", where: "Totem", steps: ["Tocca 5 volte di fila la data sopra l’ora in alto a sinistra (entro 2 secondi).", "Inserisci il codice di uscita (di fabbrica 1234).", "In alternativa: pulsante «Esci da chiosco» in Admin oppure tasto ESC."], tips: ["Il codice di uscita vale solo per quel dispositivo e si cambia in Admin → Password e codici."] },
   ]},
   { id: "cassa", title: "💶 Cassa unica", entries: [

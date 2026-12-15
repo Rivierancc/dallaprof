@@ -8,6 +8,7 @@ import { useQuery } from "@tanstack/react-query";
 import { getLanguages } from "@/lib/menu.functions";
 import { canExitKiosk, EXIT_TAPS, EXIT_WINDOW, isRtl, LANGUAGES, isOrderType, type Language, type OrderType } from "@/lib/customer";
 import { DEFAULT_EXIT_PIN, EXIT_PIN_KEY, validatePinChange } from "@/lib/access";
+import { lockZoom } from "@/lib/zoom-lock";
 
 function store(key: string, value: string | null) {
   try { if (value === null) localStorage.removeItem(key); else localStorage.setItem(key, value); } catch { /* Storage may be disabled by the browser. */ }
@@ -65,6 +66,7 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
     document.documentElement.classList.toggle("customer-no-copy", customerScreen);
     return () => document.documentElement.classList.remove("customer-no-copy");
   }, [customerScreen]);
+  useEffect(() => (customerScreen ? lockZoom() : undefined), [customerScreen]);
   const { data: enabled } = useQuery({ queryKey: ["languages"], queryFn: () => getLanguages(), staleTime: 15_000, refetchInterval: 30_000 });
   const shown = LANGUAGES.filter((l) => l.code === "IT" || (enabled ?? []).includes(l.code));
   useEffect(() => { if (enabled && language !== "IT" && !enabled.includes(language)) setLanguage("IT"); }, [enabled, language]);
