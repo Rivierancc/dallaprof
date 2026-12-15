@@ -1667,6 +1667,17 @@ export type Database = {
     }
     Functions: {
       cash_business_day: { Args: Record<PropertyKey, never>; Returns: string }
+      cash_drawer_balance_v: {
+        Args: { from_at: string; to_at: string; v: string }
+        Returns: {
+          cash_sales: number
+          expected_in_drawer: number
+          expenses: number
+          float_in: number
+          opening_balance: number
+          withdrawals: number
+        }[]
+      }
       cash_next_customer_number_v: { Args: { v: string }; Returns: number }
       cash_reset_customer_number_v: { Args: { v: string }; Returns: number }
       category_individual_choices: {

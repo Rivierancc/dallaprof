@@ -277,3 +277,9 @@
 
 ## Benvenuto del Totem
 - [x] Striscia in alto tradotta nella lingua scelta (Dalla Prof già tradotta), «Sei registrato?» discreto nel benvenuto e nel carrello, «Mangia qui» accanto alle lingue; provato sul Totem a 1080 e 440 px. Da provare con il PIN: la traduzione automatica al «Salva scritta» in Admin.
+
+## Quadratura con saldo continuo
+- [x] Riporto automatico, saldo alla fine del periodo e movimenti del periodo distinti; aggregazione senza limiti di righe.
+- [x] Prove contabili in sola lettura (riporto, prelievi, storni, oltre 2000 righe, niente duplicati), test del servizio e schermo Oggi/Ieri/Mese con dati simulati a 1280 e 885 px; istruzioni aggiornate.
+
+- [ ] Quadratura: rilettura della schermata con dati reali dopo accesso del Titolare; il browser di prova non dispone del PIN.

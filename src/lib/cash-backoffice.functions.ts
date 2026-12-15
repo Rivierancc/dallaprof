@@ -4,7 +4,7 @@ import {
   cleanCashBookInput,
   cleanCashBookUpdate,
   cleanDeliveryChannels,
-  computeCashDrawerBalance,
+
   summarizeRevenue,
   type CashBookEntry,
   type CashBookKind,
@@ -41,7 +41,7 @@ const validateRange = (d: { fromIso: string; toIso: string }) => {
 
 export type BackOfficeSummaryData = {
   revenue: RevenueSummary;
-  drawer: CashDrawerBalance;
+  drawer: CashDrawerBalance & { openingBalance: number };
   bookEntries: CashBookEntry[];
   voidEntries: CashVoidBookEntry[];
   channels: DeliveryChannelsSettings;
@@ -99,7 +99,17 @@ export const cashBackOfficeSummary = createServerFn({ method: 'GET' })
       occurredAt: r.occurred_at,
     }));
 
-    const drawer = computeCashDrawerBalance(revenue.cash, bookEntries);
+    const venueId = await (await import('@/lib/venue.server')).currentVenueId();
+    const { data: balance, error: balanceError } = await db.rpc('cash_drawer_balance_v', {
+      v: venueId, from_at: data.fromIso, to_at: data.toIso,
+    }).single();
+    if (balanceError || !balance) throw new Error('Impossibile calcolare il saldo continuo del cassetto.');
+    const drawer = {
+      openingBalance: Number(balance.opening_balance),
+      floatIn: Number(balance.float_in), cashSales: Number(balance.cash_sales),
+      expenses: Number(balance.expenses), withdrawals: Number(balance.withdrawals),
+      expectedInDrawer: Number(balance.expected_in_drawer),
+    };
     const deliverooCount = (delivRes.data ?? []).filter(d => d.platform === 'deliveroo').length;
     const justeatCount = (delivRes.data ?? []).filter(d => d.platform === 'justeat').length;
 

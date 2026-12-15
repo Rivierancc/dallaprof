@@ -214,12 +214,17 @@ export function BackOfficeBook({ section }: { section: BackOfficeBookSection }) 
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="flex items-center gap-2 text-xl font-bold"><Wallet size={20} className="text-primary" />Quadratura cassetto contanti</h2>
-                <p className="text-sm text-muted-foreground">Fondo cassa + Incassi contanti − Acquisti in contanti − Prelievi</p>
+                <p className="text-sm text-muted-foreground">Saldo precedente + Entrate + Incassi contanti − Acquisti − Prelievi del periodo</p>
               </div>
               <div className="text-right">
-                <span className="block text-xs font-bold uppercase text-muted-foreground">Contanti attesi in cassetto</span>
+                <span className="block text-xs font-bold uppercase text-muted-foreground">Contanti attesi alla fine del periodo</span>
                 <strong className="text-3xl font-extrabold text-primary">{euro(drawer.expectedInDrawer)}</strong>
               </div>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3">
+              <span className="text-sm font-bold">Saldo riportato dai giorni precedenti</span>
+              <strong className="text-xl font-extrabold">{euro(drawer.openingBalance)}</strong>
+              <p className="w-full text-sm text-muted-foreground">Il saldo non si azzera chiudendo la cassa. Registra come prelievo il denaro che togli dal cassetto; come entrata solo quello che aggiungi, senza reinserire il saldo riportato.</p>
             </div>
             <div className="grid grid-cols-3 gap-2 border-t pt-3 print:hidden">
               <Button variant="outline" className="cash-bo-command" onClick={() => setModalKind('float')}><ArrowUpCircle size={18} /><span>Fondo cassa</span></Button>

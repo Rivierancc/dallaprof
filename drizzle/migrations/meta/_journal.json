@@ -757,6 +757,13 @@
       "when": 1797286963036,
       "tag": "0107_category_choices_preserve_individual",
       "breakpoints": true
+    },
+    {
+      "idx": 108,
+      "version": "7",
+      "when": 1797335488551,
+      "tag": "0108_cash_drawer_carry_forward",
+      "breakpoints": true
     }
   ]
 }
