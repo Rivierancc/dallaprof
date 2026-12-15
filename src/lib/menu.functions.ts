@@ -730,13 +730,15 @@ export const saveLanguages = createServerFn({ method: "POST" })
   });
 
 export const createKioskOrder = createServerFn({ method: "POST" })
-  .inputValidator((d: { dine_option: string; items: unknown[]; total: number; discount: number; payment_method?: string | null; secure?: boolean; partitioned?: boolean }) => {
+  .inputValidator((d: { dine_option: string; items: unknown[]; total: number; discount: number; payment_method?: string | null; memberId?: string | null; secure?: boolean; partitioned?: boolean }) => {
     if (!["qui", "asporto"].includes(d?.dine_option)) throw new Error("Modalità di consumo non valida");
     const items = Array.isArray(d?.items) ? d.items.slice(0, 80) : [];
     if (!items.length) throw new Error("Carrello vuoto");
     // Il Totem non sceglie più il metodo: resta vuoto finché la Cassa incassa.
     const payment_method = d?.payment_method === "card" ? "card" : d?.payment_method === "cash" ? "cash" : null;
-    return { dine_option: d.dine_option, items, payment_method, secure: !!d?.secure, partitioned: !!d?.partitioned };
+    // Il cliente che il Totem mostra come riconosciuto in questo momento: senza di lui nessuno sconto.
+    const memberId = typeof d?.memberId === "string" && /^[0-9a-f-]{36}$/i.test(d.memberId) ? d.memberId : null;
+    return { dine_option: d.dine_option, items, payment_method, memberId, secure: !!d?.secure, partitioned: !!d?.partitioned };
   })
   .handler(async ({ data }) => {
     const db = await admin();
@@ -758,16 +760,18 @@ export const createKioskOrder = createServerFn({ method: "POST" })
     const { useSession } = await import("@tanstack/react-start/server");
     const { staffSessionConfig } = await import("@/lib/staff.server");
     const { currentSlug } = await import("@/lib/venue.server");
-    const ms = await useSession<{ memberId?: string }>({ ...staffSessionConfig(), name: `kiosk-member-${currentSlug()}`, maxAge: 60 * 30 });
+    const ms = await useSession<{ memberId?: string }>({ ...staffSessionConfig(data), name: `kiosk-member-${currentSlug()}`, maxAge: 60 * 30 });
+    // Vale solo se il cliente è riconosciuto adesso sullo schermo: un accesso rimasto in memoria da prima non dà sconti.
+    const sessionMemberId = ms.data.memberId && ms.data.memberId === data.memberId ? ms.data.memberId : null;
 
     let memberPricing: import("@/lib/kiosk-pricing").PricingMember | null = null;
     // Cliente riconosciuto dalla sessione del Totem: l'ordine nasce già collegato a lui, senza una seconda chiamata.
     let linkedMember: { id: string; gift: unknown; canBirthday: boolean; hasGift: boolean } | null = null;
-    if (ms.data.memberId && loyalty.on) {
+    if (sessionMemberId && loyalty.on) {
       const { data: cust } = await db
         .from("venue_customers")
         .select("id, birth_day, birth_month, birthday_gift, birthday_verified")
-        .eq("id", ms.data.memberId)
+        .eq("id", sessionMemberId)
         .maybeSingle();
       if (cust) {
         const [{ data: paidOrders }, { count: anyOrders }] = await Promise.all([
@@ -814,6 +818,8 @@ export const createKioskOrder = createServerFn({ method: "POST" })
       customer_id: linkedMember?.id ?? null,
     } as never);
     if (error) throw new Error("Impossibile inviare l'ordine");
+    // A ordine inviato il Totem dimentica il cliente: il prossimo ordine riparte anonimo.
+    if (ms.data.memberId) await ms.clear();
     if (linkedMember) {
       const { memberBirthdayUse } = await import("@/lib/loyalty");
       const next = memberBirthdayUse(linkedMember.gift, { year: new Date().getFullYear(), usedGift: linkedMember.hasGift && priced.items.some((i) => (i as { gift?: unknown }).gift === true), usedDiscount: linkedMember.canBirthday && priced.discount > 0 });

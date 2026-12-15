@@ -105,6 +105,16 @@ export const findCustomer = createServerFn({ method: "POST" })
     return profile(c);
   });
 
+/** Esci, inattività o ordine inviato: il Totem dimentica subito il cliente, senza aspettare la scadenza. */
+export const forgetKioskMember = createServerFn({ method: "POST" })
+  .inputValidator((d: { secure?: boolean; partitioned?: boolean } | undefined) => ({ secure: !!d?.secure, partitioned: !!d?.partitioned }))
+  .handler(async ({ data }) => {
+    const { useSession } = await import("@tanstack/react-start/server");
+    const s = await useSession<{ memberId?: string }>(await kioskMemberSessionConfig(data));
+    if (s.data.memberId) await s.clear();
+    return { ok: true as const };
+  });
+
 export const registerCustomer = createServerFn({ method: "POST" })
   .inputValidator((d: { phone?: string; email?: string; name: string; surname?: string; day?: unknown; month?: unknown; consent: boolean; secure?: boolean; partitioned?: boolean }) => {
     const rawPhone = normalizePhone(d?.phone ?? "");

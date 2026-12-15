@@ -24,7 +24,7 @@ import { Button } from "@/components/ui/button"
 import { suggestionLimit, suggestionCount, suggestionsFit, suggestionCountCopy, suggestedBasePrice } from '@/lib/suggestion-limit'
 import { basePrice, canAddExtra, groupsValid, isCombo, menuName, removableOf, suggestPrice } from "@/lib/options"
 import { LoyaltyDialog, loyaltyCopy, type Member } from "@/components/loyalty-kiosk"
-import { getLoyalty } from "@/lib/loyalty.functions"
+import { forgetKioskMember, getLoyalty } from "@/lib/loyalty.functions"
 import { discountFor } from "@/lib/loyalty"
 import { playBirthdaySong } from "@/lib/sounds"
 import { productOf, splitMenu } from "@/lib/order-lines"
@@ -150,12 +150,14 @@ function TotemMain({ simulate, limit }: { simulate: boolean; limit: number | nul
   const { data: loyalty } = useQuery({ queryKey: ["loyalty"], queryFn: () => getLoyalty(), staleTime: 30_000 })
   const [member, setMember] = useState<NonNullable<Member> | null>(null)
   const [askMember, setAskMember] = useState(false)
+  // Uscita del cliente: sparisce dallo schermo e anche dalla memoria del Totem, così nessun ordine successivo eredita il suo sconto.
+  const leaveMember = () => { setMember(null); void forgetKioskMember({ data: gateFlags() }).catch(() => undefined) }
   // Inattività: dopo il tempo scelto in Admin il totem torna alla schermata iniziale.
   const busy = language !== "IT" || !!dineOption || cart.length > 0 || !!custom || activeCat !== null || !!member || askMember
   useEffect(() => {
     if (!busy || !idle || idle <= 0) return
     let timer = setTimeout(go, idle * 1000)
-    function go() { setCart([]); setCustom(null); setActiveCat(null); setLastCat(null); setFoodFilter(null); setShowCart(false); setShowSuggest(false); setSuggestSeen(false); setMember(null); setAskMember(false); setCompose(null); resetCustomer(); window.scrollTo({ top: 0 }) }
+    function go() { setCart([]); setCustom(null); setActiveCat(null); setLastCat(null); setFoodFilter(null); setShowCart(false); setShowSuggest(false); setSuggestSeen(false); leaveMember(); setAskMember(false); setCompose(null); resetCustomer(); window.scrollTo({ top: 0 }) }
     const bump = () => { clearTimeout(timer); timer = setTimeout(go, idle * 1000) }
     const evs = ["pointerdown", "keydown", "scroll", "touchstart"] as const
     evs.forEach((e) => window.addEventListener(e, bump, { passive: true, capture: true }))
@@ -186,7 +188,7 @@ function TotemMain({ simulate, limit }: { simulate: boolean; limit: number | nul
     <div className="mb-6 rounded-3xl border-4 border-success bg-card p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="font-display text-4xl text-success">{member.firstOrder ? lt.welcome : lt.hi} {member.firstName}! {member.birthday && loyalty.birthday_pct > 0 ? "🎂" : "🎉"}</p>
-        <Button variant="ghost" onClick={() => { setMember(null); setCart((c) => c.filter((i) => !i.gift)) }} className="tap rounded-full bg-secondary px-5 py-2 text-xl">✕ {lt.out}</Button>
+        <Button variant="ghost" onClick={() => { leaveMember(); setCart((c) => c.filter((i) => !i.gift)) }} className="tap rounded-full bg-secondary px-5 py-2 text-xl">✕ {lt.out}</Button>
       </div>
       {disc.amount > 0 && <p className="mt-2 text-2xl text-accent">{disc.reason === "birthday" ? lt.birthday : `${lt.discount} ${disc.reason === "welcome" ? lt.welcomeD : lt.member}`} {disc.step ? `-${euro(disc.amount)} (${euro(loyalty.step_off)} / ${euro(loyalty.step_every)})` : `-${disc.pct}%`}</p>}
       {member.gifts.length > 0 && <p className="mt-2 text-2xl text-accent">{lt.gift}: {member.gifts.map((id) => products.find((p) => p.id === id)?.name).filter(Boolean).join(", ")}</p>}
@@ -205,7 +207,7 @@ function TotemMain({ simulate, limit }: { simulate: boolean; limit: number | nul
   const memberHome = loyalty?.on ? (member ? (
     <p className="flex flex-wrap items-center justify-center gap-3 rounded-full border-2 border-success px-5 py-2 font-display text-3xl text-success [@media(max-height:900px)]:text-xl">
       {member.firstOrder ? lt.welcome : lt.hi} {member.firstName}! {member.birthday && loyalty.birthday_pct > 0 ? "🎂" : "🎉"}
-      <Button variant="ghost" onClick={() => { setMember(null); setCart((c) => c.filter((i) => !i.gift)) }} className="tap h-auto rounded-full bg-secondary px-4 py-1 font-sans text-lg text-secondary-foreground">✕ {lt.out}</Button>
+      <Button variant="ghost" onClick={() => { leaveMember(); setCart((c) => c.filter((i) => !i.gift)) }} className="tap h-auto rounded-full bg-secondary px-4 py-1 font-sans text-lg text-secondary-foreground">✕ {lt.out}</Button>
     </p>
   ) : (
     <Button variant="ghost" onClick={() => setAskMember(true)} className="tap h-auto max-w-full whitespace-normal rounded-full border border-border bg-transparent px-6 py-2 font-sans text-2xl font-medium text-muted-foreground hover:bg-secondary! hover:text-foreground! [@media(max-height:900px)]:px-4 [@media(max-height:900px)]:py-1 [@media(max-height:900px)]:text-base">{lt.ask}</Button>
@@ -218,11 +220,11 @@ function TotemMain({ simulate, limit }: { simulate: boolean; limit: number | nul
       setOrderError("")
       const payload = { ...orderPayload(dineOption, priced), total: toPay, discount: disc.amount }
       if (simulate) return null
-      const order = await createKioskOrder({ data: { ...payload, ...gateFlags() } })
+      const order = await createKioskOrder({ data: { ...payload, memberId: member?.id ?? null, ...gateFlags() } })
       return order
     },
     onSuccess: (order) => {
-      if (!order) { setCart([]); setSuggestSeen(false); setShowCart(false); setMember(null); setDemoDone(true); return }
+      if (!order) { setCart([]); setSuggestSeen(false); setShowCart(false); leaveMember(); setDemoDone(true); return }
       queryClient.invalidateQueries({ queryKey: ["orders"] })
       try { localStorage.setItem("last_order_id", order.id) } catch { /* Navigation also carries the order ID. */ }
       setCart([])
