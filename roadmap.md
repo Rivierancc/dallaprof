@@ -270,3 +270,6 @@
 
 - [x] Scelte condivise per categoria in Gestione menu, eredità sul Totem e in Cassa e scelta wurstel degli Hot dog predisposta senza duplicazioni. Pannello provato con dati isolati su computer/tablet/telefono; Totem reale, controlli di prezzo e accesso verificati; 675 prove superate e manuale aggiornato.
 - [ ] Scelte categorie: prova del salvataggio dalla Gestione menu reale con PIN personale; il browser di prova non dispone del PIN.
+
+## Limite suggerimenti Totem
+- [x] Impostazione in Gestione menu, limite totale di pezzi suggeriti anche nel carrello, ritorno automatico dopo le scelte; prove Totem con risposte simulate (1 e 2, quantità, opzioni, prezzi), pannello isolato a 1280 e 390 px (salvataggi 2 e 7). Salvataggio reale dalla Gestione menu protetta da provare con il PIN del personale.

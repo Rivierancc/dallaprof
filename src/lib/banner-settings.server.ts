@@ -1,18 +1,20 @@
 import type { Json } from '@/integrations/supabase/types';
 import { EXPIRY_EMAIL_STATE_KEY, EXPIRY_SETTINGS_KEY, publicBannerSettings, readLastExpiryEmailDate, settingsObject } from './expiry-notifications';
 import { scoped, venueAdmin } from './venue.server';
+import { SUGGESTION_LIMIT_KEY } from './suggestion-limit';
 
 /** Compare-and-swap preserves unrelated edits and keeps notification contacts private. Caller authorizes first. */
-export async function writeBannerSettings(value: Record<string, unknown>, notificationsOnly = false) {
+export async function writeBannerSettings(value: Record<string, unknown>, notificationsOnly = false, patchOnly = false) {
   const db = await venueAdmin();
   for (let attempt = 0; attempt < 3; attempt++) {
     const { data, error } = await db.from('kiosk_banner').select('settings').single();
     if (error || !data) throw new Error('Impostazioni del locale non disponibili.');
     const old = settingsObject(data.settings);
-    const next = notificationsOnly
+    const next = patchOnly ? { ...old, ...value } : notificationsOnly
       ? { ...old, [EXPIRY_SETTINGS_KEY]: value }
       : {
         ...publicBannerSettings(value),
+        ...(old[SUGGESTION_LIMIT_KEY] !== undefined ? { [SUGGESTION_LIMIT_KEY]: old[SUGGESTION_LIMIT_KEY] } : {}),
         ...(old[EXPIRY_SETTINGS_KEY] ? { [EXPIRY_SETTINGS_KEY]: old[EXPIRY_SETTINGS_KEY] } : {}),
         ...(old[EXPIRY_EMAIL_STATE_KEY] ? { [EXPIRY_EMAIL_STATE_KEY]: old[EXPIRY_EMAIL_STATE_KEY] } : {}),
       };

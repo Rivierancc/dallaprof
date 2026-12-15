@@ -1,3 +1,4 @@
+import { SuggestionLimitSettings } from "@/components/suggestion-limit-settings";
 import { CategoryChoices } from "@/components/category-choices";
 import { DeliverooEditor } from "@/components/deliveroo-editor";
 import { deliveryQueryOptions } from "@/lib/deliveroo.functions";
@@ -507,6 +508,7 @@ function MenuEditor() {
         </div>
       </header>
 
+      <SuggestionLimitSettings />
       {view === "focus" && active ? (
         <section className="w-full">
           <div className="mb-4 flex flex-wrap items-center gap-4">

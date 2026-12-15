@@ -29,4 +29,14 @@ describe('private notification settings writes', () => {
     await writeBannerSettings({ time: '07:30' }, true);
     expect(mocks.update).toHaveBeenLastCalledWith(expect.objectContaining({ settings: { text: 'new concurrent text', productExpiryNotifications: { time: '07:30' } } }));
   });
+  it('salvare il limite conserva presentazione e contatti', async () => {
+    await writeBannerSettings({ suggestion_limit: 2 }, false, true);
+    expect(mocks.update).toHaveBeenCalledWith(expect.objectContaining({ settings: { text: 'original', productExpiryNotifications: { email: 'private@example.com' }, suggestion_limit: 2 } }));
+  });
+  it('salvare altri pannelli non può cancellare il limite', async () => {
+    mocks.read.mockResolvedValueOnce({ data: { settings: { suggestion_limit: 1, text: 'original' } }, error: null });
+    await writeBannerSettings({ text: 'changed' });
+    expect(mocks.update).toHaveBeenCalledWith(expect.objectContaining({ settings: { text: 'changed', suggestion_limit: 1 } }));
+  });
+
 });

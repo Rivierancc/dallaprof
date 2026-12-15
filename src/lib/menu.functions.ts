@@ -749,7 +749,7 @@ export const createKioskOrder = createServerFn({ method: "POST" })
       db.from("menu_products").select("id, category_id, name, price, sold_out, extras, choice_groups, combo_items, combo_price, combo_name, combo_alts, combo_groups, combo_extras, suggest").eq("active", true),
       db.from("menu_categories").select("id, name, custom_kind, custom_price, custom_title, custom_excluded, choice_groups").eq("active", true),
       db.from("menu_ingredients").select("id, name, kind, price, available, stock_only"),
-      db.from("kiosk_banner").select("loyalty").maybeSingle(),
+      db.from("kiosk_banner").select("loyalty, settings").maybeSingle(),
     ]);
 
     const { cleanLoyalty, birthdayNear, PAID_STATUSES } = await import("@/lib/loyalty");
@@ -786,6 +786,7 @@ export const createKioskOrder = createServerFn({ method: "POST" })
     }
 
     const { priceKioskOrder } = await import("@/lib/kiosk-pricing");
+    const { suggestionLimit } = await import("./suggestion-limit");
     const priced = priceKioskOrder({
       rawItems: data.items,
       products: (prods ?? []).map((p) => ({ ...p, price: Number(p.price) || 0 })),
@@ -793,6 +794,7 @@ export const createKioskOrder = createServerFn({ method: "POST" })
       ingredients: (ings ?? []).filter((g) => !g.stock_only).map((g) => ({ ...g, price: Number(g.price) || 0 })),
       loyalty,
       member: memberPricing,
+      suggestionLimit: suggestionLimit(bannerRow?.settings),
     });
 
     const newId = crypto.randomUUID();

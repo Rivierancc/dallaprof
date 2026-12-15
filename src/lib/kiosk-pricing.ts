@@ -1,3 +1,4 @@
+import { suggestionsFit } from "./suggestion-limit";
 import { sellingProducts } from "./category-choices";
 import { customIngredients, type CartItem } from "@/lib/menu";
 import { basePrice, cleanCombo, cleanComboPrice, cleanGroups, cleanSuggest, isCombo, menuName, suggestPrice } from "@/lib/options";
@@ -78,6 +79,7 @@ export function priceKioskOrder(params: {
   ingredients: PricingIngredientRow[];
   loyalty: Loyalty;
   member: PricingMember | null;
+  suggestionLimit?: number;
 }): { items: CartItem[]; subtotal: number; discount: number; total: number } {
   const { rawItems, products, categories, ingredients, loyalty, member } = params;
   if (!Array.isArray(rawItems) || rawItems.length === 0) throw new Error("Carrello vuoto");
@@ -279,6 +281,7 @@ export function priceKioskOrder(params: {
     return { ...s.item, price: round2(baseOffer + s.extraSum) };
   });
 
+  if (!suggestionsFit(items, params.suggestionLimit ?? 0)) throw new Error('Hai superato il numero massimo di pezzi suggeriti per ordine');
   const subtotal = round2(items.reduce((acc, i) => acc + i.price * i.qty, 0));
   const disc = member ? discountFor(loyalty, member, subtotal) : { amount: 0 };
   const discount = round2(Math.min(subtotal, Math.max(0, disc.amount)));

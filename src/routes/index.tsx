@@ -20,6 +20,7 @@ import { useQuery } from "@tanstack/react-query"
 import { isTotemPausedByCash, licenseQueryOptions, realOrders } from "@/lib/license"
 import { useCustomer } from "@/lib/customer-context"
 import { Button } from "@/components/ui/button"
+import { suggestionLimit, suggestionCount, suggestionsFit, suggestionCountCopy, suggestedBasePrice } from '@/lib/suggestion-limit'
 import { basePrice, canAddExtra, groupsValid, isCombo, menuName, removableOf, suggestPrice } from "@/lib/options"
 import { LoyaltyDialog, loyaltyCopy, type Member } from "@/components/loyalty-kiosk"
 import { getLoyalty, linkOrderCustomer } from "@/lib/loyalty.functions"
@@ -126,6 +127,8 @@ function TotemMain({ simulate, limit }: { simulate: boolean; limit: number | nul
   const featured = useMemo(() => products.filter((p) => p.is_featured).slice(0, 3), [products])
   const [suggestSeen, setSuggestSeen] = useState(false)
   const [offerPick, setOfferPick] = useState(false)
+  const maxSuggestions = suggestionLimit(bannerSettings)
+  const selectedSuggestions = suggestionCount(cart)
   // Prodotti suggeriti: prezzo d'offerta ricalcolato sulla spesa del resto del carrello.
   const spent = cart.filter((i) => !i.offer).reduce((s, i) => s + i.price * i.qty, 0)
   const priced = cart.map((i) => {
@@ -134,8 +137,14 @@ function TotemMain({ simulate, limit }: { simulate: boolean; limit: number | nul
   })
   const total = priced.reduce((s, i) => s + i.price * i.qty, 0)
   const suggestions = products.filter((p) => p.suggest.on && !cart.some((i) => i.productId === p.id))
-  const openCart = () => { if (!suggestSeen && suggestions.length) { setSuggestSeen(true); setShowSuggest(true) } else setShowCart(true) }
+  const openCart = () => { if (!suggestSeen && suggestions.length && suggestionsFit(cart, maxSuggestions, 1)) { setSuggestSeen(true); setShowSuggest(true) } else setShowCart(true) }
   const [showSuggest, setShowSuggest] = useState(false)
+  useEffect(() => {
+    if (showSuggest && maxSuggestions > 0 && selectedSuggestions >= maxSuggestions) {
+      setShowSuggest(false)
+      setShowCart(true)
+    }
+  }, [showSuggest, maxSuggestions, selectedSuggestions])
   // Cliente registrato: riconosciuto solo in questo locale; sconto più alto tra fedeltà, benvenuto e compleanno.
   const { data: loyalty } = useQuery({ queryKey: ["loyalty"], queryFn: () => getLoyalty(), staleTime: 30_000 })
   const [member, setMember] = useState<NonNullable<Member> | null>(null)
@@ -279,6 +288,7 @@ function TotemMain({ simulate, limit }: { simulate: boolean; limit: number | nul
   if (showSuggest) return (
     <main className="min-h-screen p-8 pt-24">
       <h1 className="mb-8 font-display text-7xl">💡 {t.suggestTitle}</h1>
+      {maxSuggestions > 0 && <p className="mb-6 text-3xl" role="status">{suggestionCountCopy[language].replace('{n}', String(selectedSuggestions)).replace('{max}', String(maxSuggestions))}</p>}
       <div className="grid grid-cols-2 gap-6 md:grid-cols-3">
         {suggestions.map((p) => {
           const offer = suggestPrice(p.price, p.suggest, spent)
@@ -286,8 +296,9 @@ function TotemMain({ simulate, limit }: { simulate: boolean; limit: number | nul
           const label = (s: string) => s.replace("{x}", euro(missing)).replace("{y}", euro(p.suggest.price ?? 0))
           return (
             <Button variant="ghost" key={p.id} onClick={() => {
+              if (!suggestionsFit(cart, maxSuggestions, 1)) return
               if (p.choice_groups.length || p.extras.length || removableOf(p).length) { setOfferPick(true); setCustom(p); setShowSuggest(false); setShowCart(false) }
-              else setCart((c) => [...c, { id: crypto.randomUUID(), productId: p.id, name: p.name, price: p.price, qty: 1, offer: true }])
+              else setCart((c) => suggestionsFit(c, maxSuggestions, 1) ? [...c, { id: crypto.randomUUID(), productId: p.id, name: p.name, price: p.price, qty: 1, offer: true }] : c)
             }} className="whitespace-normal tap relative flex h-auto flex-col overflow-hidden rounded-3xl border-4 border-accent bg-card p-0 text-left hover:bg-secondary! hover:text-foreground!">
               {p.image ? <img src={p.image} alt={p.name} className="aspect-square w-full object-cover" /> : <div className="grid aspect-square w-full place-items-center bg-muted text-7xl"><HereIcon /></div>}
               <div className="p-4">
@@ -324,7 +335,11 @@ function TotemMain({ simulate, limit }: { simulate: boolean; limit: number | nul
         <div className="grid gap-4 pb-4">
           {priced.map((i) => {
             const prod = i.productId ? products.find((x) => x.id === i.productId) : undefined
-            const setQty = (q: number) => setCart((c) => q < 1 ? c.filter((x) => x.id !== i.id) : c.map((x) => x.id === i.id ? { ...x, qty: q } : x))
+            const setQty = (q: number) => setCart((c) => {
+              const current = c.find(x => x.id === i.id)
+              if (current?.offer && q > current.qty && !suggestionsFit(c, maxSuggestions, q - current.qty)) return c
+              return q < 1 ? c.filter((x) => x.id !== i.id) : c.map((x) => x.id === i.id ? { ...x, qty: q } : x)
+            })
             return (
             <div key={i.id} className="flex flex-wrap items-start justify-between gap-6 rounded-3xl bg-card p-6">
               <div className="min-w-0 flex-1"><CartDetails item={i} products={products} categories={categories} /></div>
@@ -333,7 +348,7 @@ function TotemMain({ simulate, limit }: { simulate: boolean; limit: number | nul
                 {!i.gift && <div className="flex items-center gap-3">
                   <Button variant="ghost" aria-label="-" onClick={() => setQty(i.qty - 1)} className="tap h-16 w-16 rounded-full bg-secondary font-display text-4xl">−</Button>
                   <span className="w-12 text-center font-display text-5xl">{i.qty}</span>
-                  <Button variant="ghost" aria-label="+" onClick={() => setQty(i.qty + 1)} className="tap h-16 w-16 rounded-full bg-accent font-display text-4xl text-accent-foreground">+</Button>
+                  <Button variant="ghost" aria-label="+" disabled={Boolean(i.offer) && !suggestionsFit(cart, maxSuggestions, 1)} onClick={() => setQty(i.qty + 1)} className="tap h-16 w-16 rounded-full bg-accent font-display text-4xl text-accent-foreground">+</Button>
                 </div>}
                 <div className="flex items-center gap-3">
                   {i.edit && prod && <Button variant="ghost" onClick={() => { setEditing(i.id); setStartDish(i.edit!.dishId); setCustom(prod); setActiveCat(prod.category_id); setShowCart(false) }} className="tap h-16 rounded-full bg-secondary px-6 font-display text-3xl">✏️ {CX[language].edit}</Button>}
@@ -521,8 +536,9 @@ function TotemMain({ simulate, limit }: { simulate: boolean; limit: number | nul
           if (!dineOption) { setShowCart(false); return }
           const price = Math.round((base + extras.reduce((s, e) => s + e.price, 0)) * 100) / 100
           const prev = editing ? cart.find((x) => x.id === editing) : undefined
-          const row: CartItem = { id: prev?.id ?? crypto.randomUUID(), productId: custom.id, ...(asMenu && dish.id !== custom.id ? { dishId: dish.id } : {}), name: asMenu ? menuName(dish.name, custom.combo_name) : custom.name, price, qty: prev?.qty ?? 1, extras: extras.map((e) => e.name), removed, edit, ...(offerPick || prev?.offer ? { offer: true } : {}) }
-          setCart((c) => prev ? c.map((x) => x.id === prev.id ? row : x) : [...c, row])
+          const storedPrice = offerPick ? suggestedBasePrice(price, custom.price, suggestPrice(custom.price, custom.suggest, spent)) : price
+          const row: CartItem = { id: prev?.id ?? crypto.randomUUID(), productId: custom.id, ...(asMenu && dish.id !== custom.id ? { dishId: dish.id } : {}), name: asMenu ? menuName(dish.name, custom.combo_name) : custom.name, price: storedPrice, qty: prev?.qty ?? 1, extras: extras.map((e) => e.name), removed, edit, ...(offerPick || prev?.offer ? { offer: true } : {}) }
+          setCart((c) => prev ? c.map((x) => x.id === prev.id ? row : x) : row.offer && !suggestionsFit(c, maxSuggestions, row.qty) ? c : [...c, row])
           setCustom(null)
           if (prev) { setEditing(null); setShowCart(true) }
           if (offerPick) { setOfferPick(false); setShowSuggest(true) }
