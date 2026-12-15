@@ -127,11 +127,20 @@ export function CustomerTopSlot({ children, center = false }: { children: ReactN
   return slot ? createPortal(children, slot) : null;
 }
 
-function Clock({ onTap }: { onTap: () => void }) {
+export function Clock({ onTap, onRefresh = () => window.location.reload() }: { onTap: () => void; onRefresh?: () => void }) {
   const [now, setNow] = useState<Date | null>(null);
+  const refreshTaps = useRef<number[]>([]);
+  const refresh = () => {
+    const time = Date.now();
+    refreshTaps.current = [...refreshTaps.current.filter((tap) => time - tap <= EXIT_WINDOW), time];
+    if (refreshTaps.current.length >= EXIT_TAPS) {
+      refreshTaps.current = [];
+      onRefresh();
+    }
+  };
   useEffect(() => { setNow(new Date()); const timer = setInterval(() => setNow(new Date()), 1_000); return () => clearInterval(timer); }, []);
-  return <Button aria-label="Orologio" variant="secondary" onClick={onTap} className="pointer-events-auto h-auto shrink-0 flex-col items-start gap-0.5 rounded-lg border border-border px-2 py-1 font-mono sm:gap-1 sm:px-3 sm:py-2">
-    <span className="text-[11px] uppercase text-muted-foreground">{now?.toLocaleDateString("it-IT", { weekday: "short", day: "2-digit", month: "2-digit", year: "numeric" }) ?? "—"}</span>
-    <span className="text-[13px] font-bold sm:text-[15px]">{now?.toLocaleTimeString("it-IT") ?? "—:—:—"}</span>
-  </Button>;
+  return <div className="pointer-events-auto flex h-auto shrink-0 flex-col items-start gap-0.5 rounded-lg border border-border bg-secondary px-2 py-1 font-mono text-secondary-foreground sm:gap-1 sm:px-3 sm:py-2">
+    <button type="button" aria-label="Accesso uscita chiosco" onClick={onTap} className="tap text-[11px] uppercase text-muted-foreground">{now?.toLocaleDateString("it-IT", { weekday: "short", day: "2-digit", month: "2-digit", year: "numeric" }) ?? "—"}</button>
+    <button type="button" aria-label="Orologio" onClick={refresh} className="tap text-[13px] font-bold sm:text-[15px]">{now?.toLocaleTimeString("it-IT") ?? "—:—:—"}</button>
+  </div>;
 }
