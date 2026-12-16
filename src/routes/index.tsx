@@ -498,7 +498,7 @@ function TotemMain({ simulate, limit }: { simulate: boolean; limit: number | nul
 
       {sidebarMode ? (
         <div className="flex items-start gap-4 sm:gap-6">
-          <aside aria-label="Categorie" onDragStart={(e) => e.preventDefault()} className={`sticky ${foodFilters.length > 0 ? "top-56" : "top-44"} -ml-4 ${sb.aside} flex shrink-0 select-none flex-col overflow-hidden border-r-2 border-border bg-secondary pl-2 pr-3 sm:-ml-6 sm:pl-3`} style={{ height: `calc(100dvh - ${(foodFilters.length > 0 ? 29 : 26) + cartLift}rem)` }}>
+          <aside aria-label="Categorie" onDragStart={(e) => e.preventDefault()} className={`sticky ${foodFilters.length > 0 ? "top-56" : "top-44"} -ml-4 ${sb.aside} flex shrink-0 select-none flex-col overflow-hidden border-r-2 border-border bg-secondary pl-2 pr-3 sm:-ml-6 sm:pl-3`} style={{ height: `calc(100dvh - ${(foodFilters.length > 0 ? 32 : 29) + cartLift}rem)` }}>
             {offerMenus.length > 0 && (
               <div className="shrink-0 border-b border-border/60 p-1 pb-2.5">
                 <Button variant="ghost" aria-pressed={viewCat === OFFERS} onClick={() => { setActiveCat(OFFERS); window.scrollTo({ top: 0, behavior: "smooth" }) }} className={`tap flex h-auto w-full flex-col items-center whitespace-normal rounded-2xl border-2 text-center ${sb.btn} ${viewCat === OFFERS ? "border-accent bg-secondary ring-2 ring-accent/60 hover:bg-secondary! hover:text-accent!" : "border-border/60 bg-background/70 hover:border-accent/70 hover:bg-background! hover:text-foreground!"}`}>
