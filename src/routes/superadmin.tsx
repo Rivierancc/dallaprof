@@ -98,7 +98,7 @@ function Venues() {
   if (open) return <LicensePanel venueId={open} onBack={() => { setOpen(null); void refetch(); }} />;
   return <div className="superadmin-page"><main className="mx-auto flex max-w-4xl flex-col gap-6 p-6 pb-24">
     <div className="flex items-center justify-between gap-4">
-      <h1 className="font-display text-6xl text-accent">I tuoi locali</h1><p className="text-sm text-muted-foreground">Prova flusso Cloudflare</p>
+      <h1 className="font-display text-6xl text-accent">I tuoi locali</h1>
       <Button variant="secondary" onClick={async () => { await logout({ data: gateFlags() }); router.invalidate(); }}>Esci</Button>
     </div>
     <div className="flex flex-wrap gap-3">
