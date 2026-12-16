@@ -177,14 +177,16 @@ function TotemMain({ simulate, limit }: { simulate: boolean; limit: number | nul
     if (el) setSidebarScroll({ top: el.scrollTop, height: el.scrollHeight, client: el.clientHeight })
   }
   useEffect(() => {
-    const raf = requestAnimationFrame(updateSidebarScroll)
+    if (!dineOption) { if (sidebarRef.current) sidebarRef.current.scrollTop = 0; setSidebarScroll({ top: 0, height: 1, client: 1 }) }
+    const raf = requestAnimationFrame(() => requestAnimationFrame(updateSidebarScroll))
+    const timer = setTimeout(updateSidebarScroll, 350)
     window.addEventListener("resize", updateSidebarScroll)
     return () => {
-      cancelAnimationFrame(raf)
+      cancelAnimationFrame(raf); clearTimeout(timer)
       window.removeEventListener("resize", updateSidebarScroll)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [categories.length, bannerSettings, cartLift, catLayout.sidebarMode, catLayout.sidebarSize])
+  }, [categories.length, bannerSettings, cartLift, catLayout.sidebarMode, catLayout.sidebarSize, dineOption, activeCat])
   const sidebarMax = Math.max(0, sidebarScroll.height - sidebarScroll.client)
   const sidebarCanUp = sidebarScroll.top > 8
   const sidebarCanDown = sidebarScroll.top < sidebarMax - 8
@@ -529,7 +531,7 @@ function TotemMain({ simulate, limit }: { simulate: boolean; limit: number | nul
             {sidebarCanUp && <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 z-10 h-16 bg-gradient-to-b from-secondary to-transparent" />}
             {sidebarCanDown && <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-28 bg-gradient-to-t from-secondary via-secondary/85 to-transparent" />}
             {sidebarMax > 8 && (sidebarCanDown || sidebarCanUp) && (
-              <button type="button" onClick={scrollSidebar} aria-label={sidebarCanDown ? t.moreCats : t.back} className="absolute bottom-3 left-1/2 z-20 -translate-x-1/2 animate-bounce rounded-full bg-accent px-5 py-3 font-display text-2xl text-accent-foreground shadow-2xl">
+              <button type="button" onClick={scrollSidebar} aria-label={sidebarCanDown ? t.moreCats : t.back} className="absolute bottom-3 left-1/2 z-20 -translate-x-1/2 max-w-[92%] animate-bounce rounded-full bg-accent px-4 py-3 text-center font-display text-xl leading-tight text-accent-foreground shadow-2xl">
                 {sidebarCanDown ? "▼ " + t.moreCats : "▲ " + t.back}
               </button>
             )}
