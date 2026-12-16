@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { applyRevenueVoids, summarizeRevenue } from '@/lib/cash-backoffice';
-import { cleanFiscalReference, cleanVoidRequest, netHistoryAmount } from '@/lib/cash-receipt-void';
+import { cleanFiscalReference, cleanVoidRequest, netHistoryAmount , resolveReceiptVoidMode} from '@/lib/cash-receipt-void';
 import { assertFiscalVoidPrinted, fiscalVoidXml } from '@/lib/epson-fiscal';
 
 const VALID_ID = '11111111-1111-4111-8111-111111111111';
@@ -57,5 +57,14 @@ describe('Annullo scontrino e storno Prima Nota', () => {
       id: VALID_ID, status: 'confirmed', mode: 'demo', amount: 10, method: 'contanti',
       reason: 'Errore', reference: null, confirmedAt: '2026-12-04T18:00:00Z', evidence: 'OK',
     })).toBe(0);
+  });
+});
+
+describe('resolveReceiptVoidMode', () => {
+  it('sceglie la modalita secondo emissione', () => {
+    expect(resolveReceiptVoidMode({ requestedMode: 'demo', licenseStatus: 'active', fiscalStatus: 'failed' })).toBe('demo');
+    expect(resolveReceiptVoidMode({ requestedMode: 'demo', fiscalStatus: 'emitted' })).toBe('fiscal');
+    expect(resolveReceiptVoidMode({ requestedMode: 'demo', fiscalStatus: null })).toBe('fiscal');
+    expect(resolveReceiptVoidMode({ requestedMode: 'demo', licenseStatus: 'demo' })).toBe('demo');
   });
 });
