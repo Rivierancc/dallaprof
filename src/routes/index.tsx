@@ -192,9 +192,9 @@ function TotemMain({ simulate, limit }: { simulate: boolean; limit: number | nul
   const sidebarCanDown = sidebarScroll.top < sidebarMax - 8
   const sidebarThumb = Math.max(12, Math.min(100, (sidebarScroll.client / sidebarScroll.height) * 100))
   const sidebarThumbTop = sidebarMax > 0 ? (sidebarScroll.top / sidebarMax) * (100 - sidebarThumb) : 0
-  const scrollSidebar = () => {
+  const scrollSidebar = (direction: 1 | -1) => {
     const el = sidebarRef.current
-    if (el) el.scrollBy({ top: (sidebarCanDown ? 1 : -1) * el.clientHeight * 0.75, behavior: "smooth" })
+    if (el) el.scrollBy({ top: direction * el.clientHeight * 0.75, behavior: "smooth" })
   }
   const lt = loyaltyCopy(language)
   const disc = loyalty && member ? discountFor(loyalty, member, total) : { pct: 0, reason: null, amount: 0, step: false }
@@ -530,10 +530,12 @@ function TotemMain({ simulate, limit }: { simulate: boolean; limit: number | nul
             )}
             {sidebarCanUp && <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 z-10 h-16 bg-gradient-to-b from-secondary to-transparent" />}
             {sidebarCanDown && <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-28 bg-gradient-to-t from-secondary via-secondary/85 to-transparent" />}
-            {sidebarMax > 8 && (sidebarCanDown || sidebarCanUp) && (
-              <button type="button" onClick={scrollSidebar} aria-label={sidebarCanDown ? t.moreCats : t.back} className="absolute bottom-3 left-1/2 z-20 -translate-x-1/2 max-w-[92%] animate-bounce rounded-full bg-accent px-4 py-3 text-center font-display text-xl leading-tight text-accent-foreground shadow-2xl">
-                {sidebarCanDown ? "▼ " + t.moreCats : "▲ " + t.back}
-              </button>
+            {sidebarMax > 8 && (
+              <div className="absolute bottom-3 left-1/2 z-20 flex max-w-[96%] -translate-x-1/2 animate-bounce items-center gap-1 rounded-full bg-accent px-2 py-2 font-display text-accent-foreground shadow-2xl">
+                <button type="button" disabled={!sidebarCanUp} onClick={() => scrollSidebar(-1)} aria-label={t.back} className="rounded-full px-3 py-1 text-2xl leading-none disabled:opacity-35">▲</button>
+                <span className="px-1 text-center text-lg leading-tight">{t.moreCats}</span>
+                <button type="button" disabled={!sidebarCanDown} onClick={() => scrollSidebar(1)} aria-label={t.moreCats} className="rounded-full px-3 py-1 text-2xl leading-none disabled:opacity-35">▼</button>
+              </div>
             )}
           </div>
         </aside>
