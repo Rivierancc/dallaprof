@@ -531,10 +531,10 @@ function TotemMain({ simulate, limit }: { simulate: boolean; limit: number | nul
             {sidebarCanUp && <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 z-10 h-16 bg-gradient-to-b from-secondary to-transparent" />}
             {sidebarCanDown && <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-12 z-10 h-20 bg-gradient-to-t from-secondary via-secondary/85 to-transparent" />}
             {sidebarMax > 8 && (
-              <div className="mx-auto mt-2 flex w-[96%] max-w-[11rem] shrink-0 justify-between items-center gap-0 rounded-full bg-accent px-1 py-1 font-display text-accent-foreground shadow-2xl">
-                <button type="button" disabled={!sidebarCanUp} onClick={() => scrollSidebar(-1)} aria-label={t.back} className="rounded-full px-3 py-1 text-2xl leading-none shrink-0 px-2 text-2xl leading-none disabled:opacity-35">▲</button>
-                <span className="min-w-0 flex-1 px-0 text-center text-sm leading-none">{t.moreCats}</span>
-                <button type="button" disabled={!sidebarCanDown} onClick={() => scrollSidebar(1)} aria-label={t.moreCats} className="rounded-full px-3 py-1 text-2xl leading-none shrink-0 px-2 text-2xl leading-none disabled:opacity-35">▼</button>
+              <div className="mx-auto mt-2 grid h-[2.5rem] max-h-[2.5rem] min-h-[2.5rem] w-[calc(100%-4px)] shrink-0 grid-cols-[2rem_minmax(0,1fr)_2rem] items-center overflow-hidden rounded-full bg-accent px-0 py-0 font-display text-accent-foreground shadow-2xl">
+                <button type="button" disabled={!sidebarCanUp} onClick={() => scrollSidebar(-1)} aria-label={t.back} className="flex h-full w-full items-center justify-center rounded-full px-0 py-0 text-[1.5rem] leading-none disabled:opacity-35">▲</button>
+                <span className="min-w-0 overflow-hidden px-[2px] text-center text-[0.75rem] font-bold leading-[1.05] [overflow-wrap:anywhere]">{t.moreCats}</span>
+                <button type="button" disabled={!sidebarCanDown} onClick={() => scrollSidebar(1)} aria-label={t.moreCats} className="flex h-full w-full items-center justify-center rounded-full px-0 py-0 text-[1.5rem] leading-none disabled:opacity-35">▼</button>
               </div>
             )}
           </div>
