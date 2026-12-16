@@ -507,7 +507,7 @@ function TotemMain({ simulate, limit }: { simulate: boolean; limit: number | nul
                 </Button>
               </div>
             )}
-            <div className="relative flex min-h-0 flex-1">
+            <div className="relative flex min-h-0 flex-1 flex-col">
           <div ref={sidebarRef} onScroll={updateSidebarScroll} onPointerDown={onSidebarDown} onPointerMove={onSidebarMove} onPointerUp={onSidebarUp} onPointerLeave={onSidebarUp} onClickCapture={(e) => { if (sidebarDrag.current?.moved) { e.stopPropagation(); e.preventDefault() } }} className="min-h-0 flex-1 overflow-y-auto pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               <div className="flex flex-col gap-3 p-1 pt-2.5">
                 {categories.map((c: Category) => {
@@ -524,14 +524,14 @@ function TotemMain({ simulate, limit }: { simulate: boolean; limit: number | nul
               </div>
             </div>
           {sidebarMax > 8 && (
-              <div aria-hidden="true" className="pointer-events-none absolute bottom-2 right-0 top-2 z-10 w-1.5 rounded-full bg-border/50">
+              <div aria-hidden="true" className="pointer-events-none absolute bottom-14 right-0 top-2 z-10 w-1.5 rounded-full bg-border/50">
                 <div className="absolute left-0 w-full rounded-full bg-accent" style={{ height: sidebarThumb + "%", top: sidebarThumbTop + "%" }} />
               </div>
             )}
             {sidebarCanUp && <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 z-10 h-16 bg-gradient-to-b from-secondary to-transparent" />}
-            {sidebarCanDown && <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-28 bg-gradient-to-t from-secondary via-secondary/85 to-transparent" />}
+            {sidebarCanDown && <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-12 z-10 h-20 bg-gradient-to-t from-secondary via-secondary/85 to-transparent" />}
             {sidebarMax > 8 && (
-              <div className="absolute bottom-3 left-1/2 z-20 flex w-[96%] max-w-[11rem] justify-between -translate-x-1/2 animate-bounce items-center gap-0 rounded-full bg-accent px-1 py-1 font-display text-accent-foreground shadow-2xl">
+              <div className="mx-auto mt-2 flex w-[96%] max-w-[11rem] shrink-0 justify-between items-center gap-0 rounded-full bg-accent px-1 py-1 font-display text-accent-foreground shadow-2xl">
                 <button type="button" disabled={!sidebarCanUp} onClick={() => scrollSidebar(-1)} aria-label={t.back} className="rounded-full px-3 py-1 text-2xl leading-none shrink-0 px-2 text-2xl leading-none disabled:opacity-35">▲</button>
                 <span className="min-w-0 flex-1 px-0 text-center text-sm leading-none">{t.moreCats}</span>
                 <button type="button" disabled={!sidebarCanDown} onClick={() => scrollSidebar(1)} aria-label={t.moreCats} className="rounded-full px-3 py-1 text-2xl leading-none shrink-0 px-2 text-2xl leading-none disabled:opacity-35">▼</button>
