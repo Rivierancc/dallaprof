@@ -97,7 +97,7 @@ export function BackOfficeRecipes({ onNotice }: { onNotice: (message: string) =>
       setSaving(false);
     }
   }
-  function commitCalcQty(ingredient: RecipeIngredient) {
+  function changeCalcQty(ingredient: RecipeIngredient, text: string) { setQtyDrafts((old) => ({ ...old, [ingredient.id]: text })); const desired = parseQty(text); if (desired === null || desired <= 0) return; const nextFactor = scaleFactorForIngredient(ingredient, desired); if (nextFactor === null) return; setWarning(''); setFactor(nextFactor); } function commitCalcQty(ingredient: RecipeIngredient) {
     const text = qtyDrafts[ingredient.id];
     if (text === undefined) return;
     const desired = parseQty(text);
@@ -176,7 +176,7 @@ export function BackOfficeRecipes({ onNotice }: { onNotice: (message: string) =>
               <div>
                 <h3 className='font-display text-3xl'>{selected.name || 'Ricetta senza nome'}</h3>
                 {selected.notes ? <p className='mt-1 whitespace-pre-wrap opacity-80'>{selected.notes}</p> : null}
-                <p className='mt-2 text-lg'>Dosi al <strong>{formatQty(factor * 100, 'pz')}%</strong> del campione. Cambia una dose e conferma con Invio o uscendo dal campo: le altre si adeguano.</p>
+                <p className='mt-2 text-lg'>Dosi al <strong>{formatQty(factor * 100, 'pz')}%</strong> del campione. Cambia una dose: le altre si adeguano subito mentre scrivi.</p>
               </div>
             )}
 
@@ -193,7 +193,7 @@ export function BackOfficeRecipes({ onNotice }: { onNotice: (message: string) =>
                   {mode === 'edit' ? (
                     <input aria-label={`Quantità ${ingredient.name || 'ingrediente'}`} className={`${inputClass} text-right`} inputMode='decimal' key={`${ingredient.id}-${ingredient.qty}-${ingredient.unit}`} defaultValue={formatQty(ingredient.qty, ingredient.unit)} onBlur={(event) => { const qty = parseQty(event.target.value); if (qty !== null) updateIngredient(ingredient.id, { qty }); }} />
                   ) : (
-                    <input aria-label={`Quantità ${ingredient.name || 'ingrediente'}`} className={`${inputClass} text-right`} inputMode='decimal' value={qtyDrafts[ingredient.id] ?? formatQty(ingredient.qty * factor, ingredient.unit)} onChange={(event) => setQtyDrafts((old) => ({ ...old, [ingredient.id]: event.target.value }))} onBlur={() => commitCalcQty(ingredient)} onKeyDown={(event) => { if (event.key === 'Enter') event.currentTarget.blur(); }} />
+                    <input aria-label={`Quantità ${ingredient.name || 'ingrediente'}`} className={`${inputClass} text-right`} inputMode='decimal' value={qtyDrafts[ingredient.id] ?? formatQty(ingredient.qty * factor, ingredient.unit)} onFocus={(event) => event.currentTarget.select()} onChange={(event) => changeCalcQty(ingredient, event.target.value)} onBlur={() => commitCalcQty(ingredient)} onKeyDown={(event) => { if (event.key === 'Enter') event.currentTarget.blur(); }} />
                   )}
                   {mode === 'edit' ? (
                     <select aria-label='Unità' className={inputClass} value={ingredient.unit} onChange={(event) => { const unit = event.target.value as RecipeUnit; const converted = convertQty(ingredient.qty, ingredient.unit, unit); updateIngredient(ingredient.id, { unit, qty: converted ?? ingredient.qty }); }}>
