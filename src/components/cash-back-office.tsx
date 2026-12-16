@@ -59,7 +59,7 @@ const TABS: { key: TabKey; label: string; icon: typeof Wallet }[] = [
   { key: 'scadenze', label: 'Scadenziario prodotti', icon: AlertTriangle },
   { key: 'etichette', label: 'Valori nutrizionali & Etichette', icon: Tag },
   { key: 'menu', label: 'Gestione Menu', icon: UtensilsCrossed },
-  { key: 'ricette', label: 'Ricette', icon: ChefHat },
+  { key: 'ricette', label: 'Ricette e dosi', icon: ChefHat },
   { key: 'colori', label: 'Colori tessere', icon: Palette },
   { key: 'delivery', label: 'Canali Delivery', icon: Bike },
   { key: 'stampanti', label: 'Stampanti & Fiscale', icon: Printer },
