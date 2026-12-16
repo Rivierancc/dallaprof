@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { expiryAlert, expiryLabel, type ProductExpiry } from './product-expiry';
+import { RECIPES_SETTINGS_KEY } from './recipes';
 
 export const EXPIRY_SETTINGS_KEY = 'productExpiryNotifications';
 export const EXPIRY_EMAIL_STATE_KEY = 'productExpiryEmailState';
@@ -19,9 +20,9 @@ export function settingsObject(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
 }
 export function publicBannerSettings(value: unknown): Record<string, unknown> {
-  const { [EXPIRY_SETTINGS_KEY]: privateContacts, [EXPIRY_EMAIL_STATE_KEY]: privateEmailState, ...publicSettings } = settingsObject(value);
+  const { [EXPIRY_SETTINGS_KEY]: privateContacts, [EXPIRY_EMAIL_STATE_KEY]: privateEmailState, [RECIPES_SETTINGS_KEY]: privateRecipes, ...publicSettings } = settingsObject(value);
   void privateContacts;
-  void privateEmailState;
+  void privateEmailState; void privateRecipes;
   return publicSettings;
 }
 export function readLastExpiryEmailDate(settings: unknown): string | null {
