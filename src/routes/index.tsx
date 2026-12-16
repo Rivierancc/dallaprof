@@ -498,7 +498,7 @@ function TotemMain({ simulate, limit }: { simulate: boolean; limit: number | nul
 
       {sidebarMode ? (
         <div className="flex items-start gap-4 sm:gap-6">
-          <aside aria-label="Categorie" onDragStart={(e) => e.preventDefault()} className={`sticky ${foodFilters.length > 0 ? "top-56" : "top-44"} -ml-4 ${sb.aside} flex shrink-0 select-none flex-col overflow-hidden border-r-2 border-border bg-secondary pl-2 pr-3 sm:-ml-6 sm:pl-3`} style={{ maxHeight: `calc(100dvh - ${(foodFilters.length > 0 ? 22 : 19) + cartLift}rem)` }}>
+          <aside aria-label="Categorie" onDragStart={(e) => e.preventDefault()} className={`sticky ${foodFilters.length > 0 ? "top-56" : "top-44"} -ml-4 ${sb.aside} flex shrink-0 select-none flex-col overflow-hidden border-r-2 border-border bg-secondary pl-2 pr-3 sm:-ml-6 sm:pl-3`} style={{ height: `calc(100dvh - ${(foodFilters.length > 0 ? 32 : 29) + cartLift}rem)` }}>
             {offerMenus.length > 0 && (
               <div className="shrink-0 border-b border-border/60 p-1 pb-2.5">
                 <Button variant="ghost" aria-pressed={viewCat === OFFERS} onClick={() => { setActiveCat(OFFERS); window.scrollTo({ top: 0, behavior: "smooth" }) }} className={`tap flex h-auto w-full flex-col items-center whitespace-normal rounded-2xl border-2 text-center ${sb.btn} ${viewCat === OFFERS ? "border-accent bg-secondary ring-2 ring-accent/60 hover:bg-secondary! hover:text-accent!" : "border-border/60 bg-background/70 hover:border-accent/70 hover:bg-background! hover:text-foreground!"}`}>
@@ -507,7 +507,7 @@ function TotemMain({ simulate, limit }: { simulate: boolean; limit: number | nul
                 </Button>
               </div>
             )}
-            <div className="relative flex min-h-0 flex-1">
+            <div className="relative flex min-h-0 flex-1 flex-col">
           <div ref={sidebarRef} onScroll={updateSidebarScroll} onPointerDown={onSidebarDown} onPointerMove={onSidebarMove} onPointerUp={onSidebarUp} onPointerLeave={onSidebarUp} onClickCapture={(e) => { if (sidebarDrag.current?.moved) { e.stopPropagation(); e.preventDefault() } }} className="min-h-0 flex-1 overflow-y-auto pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               <div className="flex flex-col gap-3 p-1 pt-2.5">
                 {categories.map((c: Category) => {
@@ -524,14 +524,14 @@ function TotemMain({ simulate, limit }: { simulate: boolean; limit: number | nul
               </div>
             </div>
           {sidebarMax > 8 && (
-              <div aria-hidden="true" className="pointer-events-none absolute bottom-2 right-0 top-2 z-10 w-1.5 rounded-full bg-border/50">
+              <div aria-hidden="true" className="pointer-events-none absolute bottom-14 right-0 top-2 z-10 w-1.5 rounded-full bg-border/50">
                 <div className="absolute left-0 w-full rounded-full bg-accent" style={{ height: sidebarThumb + "%", top: sidebarThumbTop + "%" }} />
               </div>
             )}
             {sidebarCanUp && <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 z-10 h-16 bg-gradient-to-b from-secondary to-transparent" />}
-            {sidebarCanDown && <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-28 bg-gradient-to-t from-secondary via-secondary/85 to-transparent" />}
+            {sidebarCanDown && <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-12 z-10 h-20 bg-gradient-to-t from-secondary via-secondary/85 to-transparent" />}
             {sidebarMax > 8 && (
-              <div className="absolute bottom-3 left-1/2 z-20 flex w-[96%] max-w-[11rem] justify-between -translate-x-1/2 animate-bounce items-center gap-0 rounded-full bg-accent px-1 py-1 font-display text-accent-foreground shadow-2xl">
+              <div className="mx-auto mt-2 flex w-[96%] max-w-[11rem] shrink-0 justify-between items-center gap-0 rounded-full bg-accent px-1 py-1 font-display text-accent-foreground shadow-2xl">
                 <button type="button" disabled={!sidebarCanUp} onClick={() => scrollSidebar(-1)} aria-label={t.back} className="rounded-full px-3 py-1 text-2xl leading-none shrink-0 px-2 text-2xl leading-none disabled:opacity-35">▲</button>
                 <span className="min-w-0 flex-1 px-0 text-center text-sm leading-none">{t.moreCats}</span>
                 <button type="button" disabled={!sidebarCanDown} onClick={() => scrollSidebar(1)} aria-label={t.moreCats} className="rounded-full px-3 py-1 text-2xl leading-none shrink-0 px-2 text-2xl leading-none disabled:opacity-35">▼</button>
