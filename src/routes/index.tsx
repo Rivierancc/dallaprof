@@ -531,10 +531,10 @@ function TotemMain({ simulate, limit }: { simulate: boolean; limit: number | nul
             {sidebarCanUp && <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 z-10 h-16 bg-gradient-to-b from-secondary to-transparent" />}
             {sidebarCanDown && <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-28 bg-gradient-to-t from-secondary via-secondary/85 to-transparent" />}
             {sidebarMax > 8 && (
-              <div className="absolute bottom-3 left-1/2 z-20 flex max-w-[96%] -translate-x-1/2 animate-bounce items-center gap-1 rounded-full bg-accent px-2 py-2 font-display text-accent-foreground shadow-2xl">
-                <button type="button" disabled={!sidebarCanUp} onClick={() => scrollSidebar(-1)} aria-label={t.back} className="rounded-full px-3 py-1 text-2xl leading-none disabled:opacity-35">▲</button>
-                <span className="px-1 text-center text-lg leading-tight">{t.moreCats}</span>
-                <button type="button" disabled={!sidebarCanDown} onClick={() => scrollSidebar(1)} aria-label={t.moreCats} className="rounded-full px-3 py-1 text-2xl leading-none disabled:opacity-35">▼</button>
+              <div className="absolute bottom-3 left-1/2 z-20 flex w-[96%] max-w-[11rem] justify-between -translate-x-1/2 animate-bounce items-center gap-0 rounded-full bg-accent px-1 py-1 font-display text-accent-foreground shadow-2xl">
+                <button type="button" disabled={!sidebarCanUp} onClick={() => scrollSidebar(-1)} aria-label={t.back} className="rounded-full px-3 py-1 text-2xl leading-none shrink-0 px-2 text-2xl leading-none disabled:opacity-35">▲</button>
+                <span className="min-w-0 flex-1 px-0 text-center text-sm leading-none">{t.moreCats}</span>
+                <button type="button" disabled={!sidebarCanDown} onClick={() => scrollSidebar(1)} aria-label={t.moreCats} className="rounded-full px-3 py-1 text-2xl leading-none shrink-0 px-2 text-2xl leading-none disabled:opacity-35">▼</button>
               </div>
             )}
           </div>
