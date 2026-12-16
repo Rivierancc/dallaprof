@@ -7,8 +7,8 @@ export const getRecipes = createServerFn({ method: 'GET' }).handler(async () => 
   const { requireStaff } = await import('./staff.server');
   await requireStaff();
   const { venueAdmin } = await import('./venue.server');
-  const { admin, venueId } = await venueAdmin();
-  const { data } = await admin.from('kiosk_banner').select('settings').eq('venue_id', venueId).maybeSingle();
+  const db = await venueAdmin();
+  const { data } = await db.from('kiosk_banner').select('settings').limit(1).maybeSingle();
   const settings = (data?.settings ?? {}) as Record<string, unknown>;
   return cleanRecipes(settings[RECIPES_SETTINGS_KEY]);
 });
