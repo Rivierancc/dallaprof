@@ -124,10 +124,10 @@ export function Screensaver() {
             <p className="font-display text-7xl text-accent">{s.showcaseMessage || DEFAULT_SHOWCASE_MSG}</p>
           </div>
         )}
-      {/* Invito a ordinare (o messaggio vetrina) in alto, in una pillola compatta:
+      {/* Invito a ordinare al centro dello schermo, in una pillola compatta; in vetrina il messaggio resta in alto:
           il basso resta libero per nome, descrizione e prezzo del piatto.
           Il nome della fascia oraria non si scrive mai sullo schermo. */}
-      <div className="pointer-events-none absolute inset-x-0 top-6 z-20 flex flex-col items-center gap-3 px-6">
+      <div className={`pointer-events-none absolute inset-x-0 z-20 flex flex-col items-center gap-3 px-6 ${showcase ? "top-6" : "inset-y-0 justify-center"}`}>
         {showPill && (
           <div className="rounded-full border border-border/60 bg-background/75 px-8 py-3 text-center shadow-2xl backdrop-blur-md">
             {showcase ? (
