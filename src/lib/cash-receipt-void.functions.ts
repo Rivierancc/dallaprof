@@ -1,6 +1,6 @@
 import { createServerFn, createServerOnlyFn } from '@tanstack/react-start';
 import { cleanCashMode } from '@/lib/cash-bank';
-import { cleanVoidRequest, receiptVoidFromRow, type ReceiptVoid, type VoidRequest } from '@/lib/cash-receipt-void';
+import { cleanVoidRequest, receiptVoidFromRow, resolveReceiptVoidMode, type ReceiptVoid, type VoidRequest } from '@/lib/cash-receipt-void';
 
 const voidAccess = createServerOnlyFn(async () => {
   const { requireManager } = await import('@/lib/staff.server');
@@ -28,7 +28,12 @@ export const prepareReceiptVoid = createServerFn({ method: 'POST' })
   .inputValidator((input: VoidRequest) => cleanVoidRequest(input))
   .handler(async ({ data }): Promise<PrepareReceiptVoidResult> => {
     const { venueId, admin, licenseStatus } = await voidAccess();
-    const effectiveMode = licenseStatus === 'demo' ? data.mode : 'fiscal';
+    let fiscalStatus: string | null = null;
+    if (data.kind === 'payment') {
+      const { data: payment } = await admin.from('cash_payments').select('fiscal_status').eq('id', data.id).eq('venue_id', venueId).maybeSingle();
+      fiscalStatus = payment?.fiscal_status ?? null;
+    }
+    const effectiveMode = resolveReceiptVoidMode({ requestedMode: data.mode, licenseStatus, fiscalStatus });
     if (effectiveMode === 'fiscal' && !data.reference) {
       throw new Error('Per la modalità fiscale servono tutti i riferimenti dello scontrino originale.');
     }
