@@ -35,6 +35,13 @@ export const newFilter = (label: string, emoji: string, list: FoodFilter[]): Foo
   return { id, label: label.trim().slice(0, 24), emoji: emoji.trim().slice(0, 4), on: true, words: [label.trim().toLowerCase()] };
 };
 
+/** Rinominare cambia solo nome/simbolo mostrati: id, parole chiave ed etichette sui piatti restano gli stessi. */
+export function renameFilter(f: FoodFilter, label: string, emoji: string): FoodFilter | null {
+  const cleanLabel = label.trim().slice(0, 24);
+  if (!cleanLabel) return null;
+  return { ...f, label: cleanLabel, emoji: emoji.trim().slice(0, 4) };
+}
+
 export const filtersOn = (s: Record<string, unknown> | undefined) => s?.["food_filters_on"] === true;
 
 type Dish = { name: string; description: string; ingredients: string[]; food_tags?: string[] };
