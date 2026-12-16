@@ -171,6 +171,31 @@ function TotemMain({ simulate, limit }: { simulate: boolean; limit: number | nul
   const onSidebarDown = (e: { pointerType: string; clientY: number }) => { if (e.pointerType !== "mouse" || !sidebarRef.current) return; sidebarDrag.current = { y: e.clientY, top: sidebarRef.current.scrollTop, moved: false } }
   const onSidebarMove = (e: { pointerType: string; clientY: number }) => { const d = sidebarDrag.current; const el = sidebarRef.current; if (!d || !el) return; const dy = e.clientY - d.y; if (Math.abs(dy) > 6) d.moved = true; if (d.moved) el.scrollTop = d.top - dy }
   const onSidebarUp = () => { setTimeout(() => { sidebarDrag.current = null }, 0) }
+  const [sidebarScroll, setSidebarScroll] = useState({ top: 0, height: 1, client: 1 })
+  const updateSidebarScroll = () => {
+    const el = sidebarRef.current
+    if (el) setSidebarScroll({ top: el.scrollTop, height: el.scrollHeight, client: el.clientHeight })
+  }
+  useEffect(() => {
+    if (!dineOption) { if (sidebarRef.current) sidebarRef.current.scrollTop = 0; setSidebarScroll({ top: 0, height: 1, client: 1 }) }
+    const raf = requestAnimationFrame(() => requestAnimationFrame(updateSidebarScroll))
+    const timer = setTimeout(updateSidebarScroll, 350)
+    window.addEventListener("resize", updateSidebarScroll)
+    return () => {
+      cancelAnimationFrame(raf); clearTimeout(timer)
+      window.removeEventListener("resize", updateSidebarScroll)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [categories.length, bannerSettings, cartLift, catLayout.sidebarMode, catLayout.sidebarSize, dineOption, activeCat])
+  const sidebarMax = Math.max(0, sidebarScroll.height - sidebarScroll.client)
+  const sidebarCanUp = sidebarScroll.top > 8
+  const sidebarCanDown = sidebarScroll.top < sidebarMax - 8
+  const sidebarThumb = Math.max(12, Math.min(100, (sidebarScroll.client / sidebarScroll.height) * 100))
+  const sidebarThumbTop = sidebarMax > 0 ? (sidebarScroll.top / sidebarMax) * (100 - sidebarThumb) : 0
+  const scrollSidebar = (direction: 1 | -1) => {
+    const el = sidebarRef.current
+    if (el) el.scrollBy({ top: direction * el.clientHeight * 0.75, behavior: "smooth" })
+  }
   const lt = loyaltyCopy(language)
   const disc = loyalty && member ? discountFor(loyalty, member, total) : { pct: 0, reason: null, amount: 0, step: false }
   const toPay = Math.round((total - disc.amount) * 100) / 100
@@ -482,7 +507,8 @@ function TotemMain({ simulate, limit }: { simulate: boolean; limit: number | nul
                 </Button>
               </div>
             )}
-            <div ref={sidebarRef} onPointerDown={onSidebarDown} onPointerMove={onSidebarMove} onPointerUp={onSidebarUp} onPointerLeave={onSidebarUp} onClickCapture={(e) => { if (sidebarDrag.current?.moved) { e.stopPropagation(); e.preventDefault() } }} className="min-h-0 flex-1 overflow-y-auto pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <div className="relative flex min-h-0 flex-1">
+          <div ref={sidebarRef} onScroll={updateSidebarScroll} onPointerDown={onSidebarDown} onPointerMove={onSidebarMove} onPointerUp={onSidebarUp} onPointerLeave={onSidebarUp} onClickCapture={(e) => { if (sidebarDrag.current?.moved) { e.stopPropagation(); e.preventDefault() } }} className="min-h-0 flex-1 overflow-y-auto pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               <div className="flex flex-col gap-3 p-1 pt-2.5">
                 {categories.map((c: Category) => {
                   const on = viewCat === c.id
@@ -497,7 +523,22 @@ function TotemMain({ simulate, limit }: { simulate: boolean; limit: number | nul
                 })}
               </div>
             </div>
-          </aside>
+          {sidebarMax > 8 && (
+              <div aria-hidden="true" className="pointer-events-none absolute bottom-2 right-0 top-2 z-10 w-1.5 rounded-full bg-border/50">
+                <div className="absolute left-0 w-full rounded-full bg-accent" style={{ height: sidebarThumb + "%", top: sidebarThumbTop + "%" }} />
+              </div>
+            )}
+            {sidebarCanUp && <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 z-10 h-16 bg-gradient-to-b from-secondary to-transparent" />}
+            {sidebarCanDown && <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-28 bg-gradient-to-t from-secondary via-secondary/85 to-transparent" />}
+            {sidebarMax > 8 && (
+              <div className="absolute bottom-3 left-1/2 z-20 flex max-w-[96%] -translate-x-1/2 animate-bounce items-center gap-1 rounded-full bg-accent px-2 py-2 font-display text-accent-foreground shadow-2xl">
+                <button type="button" disabled={!sidebarCanUp} onClick={() => scrollSidebar(-1)} aria-label={t.back} className="rounded-full px-3 py-1 text-2xl leading-none disabled:opacity-35">▲</button>
+                <span className="px-1 text-center text-lg leading-tight">{t.moreCats}</span>
+                <button type="button" disabled={!sidebarCanDown} onClick={() => scrollSidebar(1)} aria-label={t.moreCats} className="rounded-full px-3 py-1 text-2xl leading-none disabled:opacity-35">▼</button>
+              </div>
+            )}
+          </div>
+        </aside>
           <section className="relative min-w-0 flex-1">
             {viewCat === null && !ffOn ? (
               <div className="relative flex flex-col items-center justify-center px-6 text-center" style={{ height: `calc(100dvh - ${19 + cartLift}rem)`, overflowY: "clip" }}>

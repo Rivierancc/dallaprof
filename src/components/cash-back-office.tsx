@@ -18,7 +18,7 @@ import {
   LifeBuoy,
   Lock,
   Package,
-  Palette,
+  ChefHat,  Palette,
   Presentation,
   Printer,
   Tag,
@@ -29,6 +29,7 @@ import { Button } from '@/components/ui/button';
 import { BackOfficeAccess } from '@/components/back-office-access';
 import { BackOfficeBook } from '@/components/back-office-book';
 import { BackOfficeColors } from '@/components/back-office-colors';
+import { BackOfficeRecipes } from '@/components/back-office-recipes';
 import { BackOfficeEmergency } from '@/components/back-office-emergency';
 import { BackOfficeDelivery } from '@/components/back-office-delivery';
 import { BackOfficePrinters } from '@/components/back-office-printers';
@@ -46,7 +47,7 @@ import { menuQueryOptions } from '@/lib/menu';
 import { BackOfficeExpiries } from '@/components/back-office-expiries';
 import { BackOfficeNutrition } from '@/components/back-office-nutrition';
 
-type TabKey = 'quadratura' | 'prima-nota' | 'resoconto' | 'venduti' | 'riordino' | 'scadenze' | 'etichette' | 'scorte' | 'menu' | 'colori' | 'delivery' | 'stampanti' | 'pos' | 'emergenza' | 'accesso';
+type TabKey = 'quadratura' | 'prima-nota' | 'resoconto' | 'venduti' | 'riordino' | 'scadenze' | 'etichette' | 'scorte' | 'menu' | 'ricette' | 'colori' | 'delivery' | 'stampanti' | 'pos' | 'emergenza' | 'accesso';
 
 const TABS: { key: TabKey; label: string; icon: typeof Wallet }[] = [
   { key: 'quadratura', label: 'Quadratura cassetto', icon: Wallet },
@@ -58,6 +59,7 @@ const TABS: { key: TabKey; label: string; icon: typeof Wallet }[] = [
   { key: 'scadenze', label: 'Scadenziario prodotti', icon: AlertTriangle },
   { key: 'etichette', label: 'Valori nutrizionali & Etichette', icon: Tag },
   { key: 'menu', label: 'Gestione Menu', icon: UtensilsCrossed },
+  { key: 'ricette', label: 'Ricette e dosi', icon: ChefHat },
   { key: 'colori', label: 'Colori tessere', icon: Palette },
   { key: 'delivery', label: 'Canali Delivery', icon: Bike },
   { key: 'stampanti', label: 'Stampanti & Fiscale', icon: Printer },
@@ -248,7 +250,9 @@ export function CashBackOffice({ name, invoicesEnabled = false, showExpiries = f
             </section>
           )}
 
-          {tab === 'delivery' && <BackOfficeDelivery />}
+          {tab === 'ricette' && <BackOfficeRecipes onNotice={setNotice} />}
+
+            {tab === 'delivery' && <BackOfficeDelivery />}
 
           {tab === 'colori' && (
             <BackOfficeColors
