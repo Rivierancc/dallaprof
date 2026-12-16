@@ -2,6 +2,7 @@ import type { Json } from '@/integrations/supabase/types';
 import { EXPIRY_EMAIL_STATE_KEY, EXPIRY_SETTINGS_KEY, publicBannerSettings, readLastExpiryEmailDate, settingsObject } from './expiry-notifications';
 import { scoped, venueAdmin } from './venue.server';
 import { SUGGESTION_LIMIT_KEY } from './suggestion-limit';
+import { RECIPES_SETTINGS_KEY } from './recipes';
 
 /** Compare-and-swap preserves unrelated edits and keeps notification contacts private. Caller authorizes first. */
 export async function writeBannerSettings(value: Record<string, unknown>, notificationsOnly = false, patchOnly = false) {
@@ -15,7 +16,8 @@ export async function writeBannerSettings(value: Record<string, unknown>, notifi
       : {
         ...publicBannerSettings(value),
         ...(old[SUGGESTION_LIMIT_KEY] !== undefined ? { [SUGGESTION_LIMIT_KEY]: old[SUGGESTION_LIMIT_KEY] } : {}),
-        ...(old[EXPIRY_SETTINGS_KEY] ? { [EXPIRY_SETTINGS_KEY]: old[EXPIRY_SETTINGS_KEY] } : {}),
+        ...(old[RECIPES_SETTINGS_KEY] !== undefined ? { [RECIPES_SETTINGS_KEY]: old[RECIPES_SETTINGS_KEY] } : {}),
+            ...(old[EXPIRY_SETTINGS_KEY] ? { [EXPIRY_SETTINGS_KEY]: old[EXPIRY_SETTINGS_KEY] } : {}),
         ...(old[EXPIRY_EMAIL_STATE_KEY] ? { [EXPIRY_EMAIL_STATE_KEY]: old[EXPIRY_EMAIL_STATE_KEY] } : {}),
       };
     const result = await db.from('kiosk_banner').update({ settings: next as NonNullable<Json>, updated_at: new Date().toISOString() }).eq('settings', JSON.stringify(data.settings)).select('venue_id');
