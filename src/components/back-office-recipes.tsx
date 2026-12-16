@@ -132,7 +132,7 @@ export function BackOfficeRecipes({ onNotice }: { onNotice: (message: string) =>
       <div className='flex flex-wrap items-center gap-3'>
         <ChefHat className='h-8 w-8' />
         <div className='min-w-0 flex-1'>
-          <h2 className='font-display text-3xl'>Ricette</h2>
+          <h2 className='font-display text-3xl'>Ricette e dosi</h2>
           <p className='opacity-80'>Salva una ricetta campione e ricalcola tutte le dosi in proporzione.</p>
         </div>
         {dirty ? <span className='rounded-full bg-accent px-3 py-1 font-bold text-accent-foreground'>Modifiche non salvate</span> : null}
