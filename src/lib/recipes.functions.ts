@@ -1,13 +1,12 @@
 import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
-import { requireStaff } from './staff.server';
-import { venueAdmin } from './venue.server';
-import { writeBannerSettings } from './banner-settings.server';
 import { cleanRecipes, RECIPES_SETTINGS_KEY } from './recipes';
 
 /** Ricette private del locale: solo personale, mai esposte al totem pubblico. */
 export const getRecipes = createServerFn({ method: 'GET' }).handler(async () => {
+  const { requireStaff } = await import('./staff.server');
   await requireStaff();
+  const { venueAdmin } = await import('./venue.server');
   const { admin, venueId } = await venueAdmin();
   const { data } = await admin.from('kiosk_banner').select('settings').eq('venue_id', venueId).maybeSingle();
   const settings = (data?.settings ?? {}) as Record<string, unknown>;
@@ -29,9 +28,11 @@ const recipeSchema = z.object({
 });
 
 export const saveRecipes = createServerFn({ method: 'POST' })
-  .inputValidator(z.object({ recipes: z.array(recipeSchema).max(100) }))
+  .inputValidator((input: unknown) => z.object({ recipes: z.array(recipeSchema).max(100) }).parse(input))
   .handler(async ({ data }) => {
+    const { requireStaff } = await import('./staff.server');
     await requireStaff();
+    const { writeBannerSettings } = await import('./banner-settings.server');
     const recipes = cleanRecipes(data.recipes);
     await writeBannerSettings({ [RECIPES_SETTINGS_KEY]: recipes }, false, true);
     return recipes;
