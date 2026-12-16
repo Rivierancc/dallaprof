@@ -19,6 +19,18 @@ export type ReceiptVoid = {
   evidence: string;
 };
 
+export type ReceiptVoidMode = 'fiscal' | 'demo';
+
+export function resolveReceiptVoidMode(input: {
+  requestedMode: ReceiptVoidMode; licenseStatus?: string | null; fiscalStatus?: string | null;
+}): ReceiptVoidMode {
+  if (input.fiscalStatus === 'emitted') return 'fiscal';
+  if (input.licenseStatus === 'demo' || input.fiscalStatus === 'failed') return input.requestedMode;
+  return 'fiscal';
+}
+
+
+
 export function cleanVoidTarget(input: VoidTarget): VoidTarget {
   if (!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(input?.id ?? '') ||
     (input?.kind !== 'payment' && input?.kind !== 'order')) throw new Error('Pagamento non valido.');

@@ -42,11 +42,13 @@ export function CashVoidModal({
   useEffect(() => {
     const cfg = readFiscalConfig(localStorage.getItem(fiscalConfigKey(window.location.pathname)));
     setFiscalCfg(cfg);
-    if (isFiscalModeActive(cfg)) setMode('fiscal');
+    if (entry.kind === 'payment' && entry.fiscalStatus === 'failed') setMode('demo'); else if (isFiscalModeActive(cfg) || entry.fiscalStatus === 'emitted') setMode('fiscal');
   }, []);
 
   const isCard = entry.method === 'mypos' || entry.method === 'carta' || entry.method === 'card';
   const fiscalActive = fiscalCfg ? isFiscalModeActive(fiscalCfg) : false;
+  const fiscalFailed = entry.kind === 'payment' && entry.fiscalStatus === 'failed';
+  const fiscalEmitted = entry.kind === 'payment' && entry.fiscalStatus === 'emitted';
   const fiscalRefValid = (() => {
     if (mode !== 'fiscal') return true;
     try {
@@ -155,15 +157,17 @@ export function CashVoidModal({
             </div>
           ) : (
             <>
-              {fiscalActive ? (
+              {fiscalActive || fiscalFailed || fiscalEmitted ? (
                 <div className="space-y-3 rounded-xl border bg-background p-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="flex items-center gap-2 font-bold"><Printer size={16} />Modalità annullo</span>
                     <div className="flex gap-2">
-                      <Button type="button" size="sm" variant={mode === 'fiscal' ? 'default' : 'outline'} onClick={() => setMode('fiscal')}>Fiscale Epson RT</Button>
-                      <Button type="button" size="sm" variant={mode === 'demo' ? 'default' : 'outline'} onClick={() => setMode('demo')}>Solo gestionale</Button>
+                      <Button type="button" size="sm" disabled={fiscalFailed} variant={mode === 'fiscal' ? 'default' : 'outline'} onClick={() => setMode('fiscal')}>Fiscale Epson RT</Button>
+                      <Button type="button" size="sm" disabled={fiscalEmitted} variant={mode === 'demo' ? 'default' : 'outline'} onClick={() => setMode('demo')}>Solo gestionale</Button>
                     </div>
                   </div>
+                  {fiscalFailed && 'Scontrino fiscale non emesso: annullo solo gestionale, non servono matricola, Z o documento.'}
+                  {fiscalEmitted && 'Scontrino fiscale emesso: serve annullo fiscale con i riferimenti originali.'}
                   {mode === 'fiscal' && (
                     <div className="grid gap-3 pt-1 sm:grid-cols-2">
                       <label className="flex flex-col gap-1">
