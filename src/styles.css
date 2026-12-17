@@ -889,3 +889,25 @@ html:has(.riviera-fattura) { font-size: calc(16px * var(--text-scale, 1)); }
   .nutrition-print-sheet { display:block; page:nutrition-label; margin:0; padding:0; background:#fff; }
   .nutrition-print-sheet img { display:block; width:40mm; height:30mm; }
 }
+/* Cassa: con footer alto (Just Eat) pagamento e azioni restano sempre visibili.
+   L'elenco prodotti e la parte superiore del footer si comprimono/scorrono,
+   totale nel pulsante, pagamento e Archivia/Elimina restano fissi in basso. */
+.cash-workarea { min-height:0; }
+.cash-receipt-scroll { min-height:0; }
+.cash-empty { min-height:0; }
+.cash-total { min-height:0; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; }
+.cash-total > .cash-secondary-actions { position:sticky; bottom:-14px; z-index:3; background:var(--card); padding:6px 0 14px; margin-bottom:-14px; }
+.cash-total > .cash-justeat-payment, .cash-total > .cash-delivery-payment, .cash-total > .cash-primary-actions { position:sticky; bottom:52px; z-index:2; }
+@media (max-height:1000px) {
+  .cash-receipt-heading { padding:10px 16px 4px; }
+  .cash-receipt-heading h2 { font-size:19px; }
+  .cash-reference-fields { padding:4px 14px 8px; }
+  .cash-reference-field button { min-height:44px; }
+  .cash-total { gap:8px; padding:10px 14px; }
+  .cash-adjust-box, .cash-justeat-pricing { padding:8px 10px; gap:6px; }
+  .cash-adjust-box h3, .cash-justeat-pricing h3 { font-size:13px; }
+  .cash-justeat-row select, .cash-justeat-commission { min-height:42px; }
+  .cash-delivery-breakdown { font-size:12px; gap:2px; }
+  .cash-total-value { font-size:24px; }
+  .cash-justeat-payment, .cash-delivery-payment { min-height:56px; }
+}
