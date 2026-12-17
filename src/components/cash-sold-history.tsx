@@ -14,7 +14,8 @@ import { JustEatIcon } from '@/components/justeat-icon';
 import type { CashReceipt } from '@/lib/epson';
 import { CashDeleteSlide } from '@/components/cash-delete-slide';
 import { CashVoidModal } from '@/components/cash-void-modal';
-import { netHistoryAmount } from '@/lib/cash-receipt-void';
+import { canDeleteNonFiscalVoidedCashPayment, netHistoryAmount } from '@/lib/cash-receipt-void';
+import { deleteNonFiscalVoidedCashPayment } from '@/lib/cash-receipt-void.functions';
 import { fiscalConfigKey, fiscalMethodFor, isFiscalModeActive, readFiscalConfig } from '@/lib/epson-fiscal';
 import { emitFiscalReceiptSafe } from '@/lib/fiscal-retry';
 import { canEmitFiscalLater, fiscalDocumentLabel } from '@/lib/cash-fiscal-status';
@@ -56,11 +57,13 @@ export function CashSoldHistory({
   const [selected, setSelected] = useState<CashSoldEntry | null>(null);
   const [printing, setPrinting] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<CashArchivedEntry | null>(null);
+  const [voidDeleteTarget, setVoidDeleteTarget] = useState<CashSoldEntry | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [voidTarget, setVoidTarget] = useState<CashSoldEntry | null>(null);
   const [notice, setNotice] = useState('');
   const qc = useQueryClient();
   const removeTab = useServerFn(deleteCashTab);
+  const removeVoidedPayment = useServerFn(deleteNonFiscalVoidedCashPayment);
   const markFiscal = useServerFn(setCashPaymentFiscal);
   const [fiscalTarget, setFiscalTarget] = useState<string | null>(null);
   const [fiscalBusy, setFiscalBusy] = useState(false);
@@ -132,6 +135,28 @@ export function CashSoldHistory({
     } catch (err) {
       setNotice(err instanceof Error ? err.message : 'Eliminazione non riuscita.');
       setDeleteTarget(null);
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  const confirmDeleteVoidedPayment = async () => {
+    if (!voidDeleteTarget || deleting) return;
+    setDeleting(true);
+    setNotice('');
+    try {
+      await removeVoidedPayment({ data: { paymentId: voidDeleteTarget.id } });
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ['cash-sold-history'] }),
+        qc.invalidateQueries({ queryKey: ['cash-archived-history'] }),
+        qc.invalidateQueries({ queryKey: ['cash-backoffice-summary'] }),
+        qc.invalidateQueries({ queryKey: cashQueryOptions.queryKey }),
+      ]);
+      setNotice(`«${voidDeleteTarget.reference}» eliminato definitivamente dall’archivio.`);
+      setVoidDeleteTarget(null);
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : 'Eliminazione definitiva non riuscita.');
+      setVoidDeleteTarget(null);
     } finally {
       setDeleting(false);
     }
@@ -432,6 +457,12 @@ export function CashSoldHistory({
                       <Ban size={18} />
                     </Button>
                   )}
+                  {canDeleteNonFiscalVoidedCashPayment(entry) && (
+                    <Button variant="outline" disabled={deleting} className="cash-open-select cash-delete-btn flex-1" onClick={() => setVoidDeleteTarget(entry)}>
+                      <span>Elimina definitivamente</span>
+                      <Trash2 size={18} />
+                    </Button>
+                  )}
                 </div>
               </article>
             );
@@ -488,6 +519,32 @@ export function CashSoldHistory({
             <div className="cash-delete-actions">
               <Button variant="outline" className="cash-delete-back" disabled={deleting} onClick={() => setDeleteTarget(null)}><ArrowLeft size={22} />Indietro</Button>
               <CashDeleteSlide disabled={deleting} onConfirm={() => void confirmDelete()} />
+            </div>
+          </section>
+        </div>
+      )}
+      {voidDeleteTarget && (
+        <div className="cash-modal-backdrop cash-close-backdrop">
+          <section role="dialog" aria-modal="true" aria-label="Elimina definitivamente pagamento stornato non fiscale" className="cash-modal cash-close-panel bg-card">
+            <h2 className="text-xl font-bold">Eliminare «{voidDeleteTarget.reference}» dall’archivio?</h2>
+            <div className="my-5 space-y-3">
+              <p>
+                Pagamento e storno Solo gestionale da {euro(voidDeleteTarget.amount)} saranno cancellati insieme,
+                con il conto e le eventuali comande collegate. Non ricomparirà tra gli archiviati non incassati
+                e la voce di storno sparirà dalla Prima Nota.
+              </p>
+              <p>
+                Totale netto e saldo cumulativo non cambiano. Se pagamento e storno cadono in periodi diversi,
+                i totali dei singoli periodi possono cambiare.
+              </p>
+              <p>
+                Le giacenze di magazzino non vengono restituite automaticamente e il Report riordino può cambiare.
+                L’operazione non può essere annullata.
+              </p>
+            </div>
+            <div className="cash-delete-actions">
+              <Button variant="outline" className="cash-delete-back" disabled={deleting} onClick={() => setVoidDeleteTarget(null)}><ArrowLeft size={22} />Indietro</Button>
+              <CashDeleteSlide disabled={deleting} onConfirm={() => void confirmDeleteVoidedPayment()} />
             </div>
           </section>
         </div>
