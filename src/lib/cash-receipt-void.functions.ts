@@ -92,3 +92,45 @@ export const confirmReceiptVoid = createServerFn({ method: 'POST' })
     }
     return receiptVoidFromRow(confirmed as Record<string, unknown>);
   });
+
+export type DeleteNonFiscalVoidedCashPaymentResult = {
+  deleted: true;
+  paymentId: string;
+  amount: number;
+  method: string;
+  deletedOrders: number;
+};
+
+/**
+ * Eliminazione definitiva riservata al Titolare/Back Office. Non cancella
+ * direttamente le righe: la RPC service-role rivalida locale, stato fiscale,
+ * storno, conto e comande sotto lock e rimuove tutto in una transazione.
+ */
+export const deleteNonFiscalVoidedCashPayment = createServerFn({ method: 'POST' })
+  .inputValidator((input: { paymentId: string }) => {
+    if (!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(input?.paymentId ?? '')) {
+      throw new Error('Pagamento non valido.');
+    }
+    return { paymentId: input.paymentId };
+  })
+  .handler(async ({ data }): Promise<DeleteNonFiscalVoidedCashPaymentResult> => {
+    const { venueId, admin } = await voidAccess();
+    const { data: deleted, error } = await admin.rpc('delete_nonfiscal_voided_cash_payment', {
+      p_venue_id: venueId,
+      p_payment_id: data.paymentId,
+    });
+    if (error || !deleted || typeof deleted !== 'object') {
+      throw new Error(error?.message || 'Eliminazione definitiva non riuscita.');
+    }
+    const payload = deleted as Record<string, unknown>;
+    if (payload['deleted'] !== true || payload['paymentId'] !== data.paymentId) {
+      throw new Error('Risposta di eliminazione non valida.');
+    }
+    return {
+      deleted: true,
+      paymentId: data.paymentId,
+      amount: Number(payload['amount']),
+      method: String(payload['method'] ?? ''),
+      deletedOrders: Number(payload['deletedOrders'] ?? 0),
+    };
+  });
