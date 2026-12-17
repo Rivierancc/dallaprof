@@ -81,3 +81,28 @@ export function receiptVoidFromRow(row: Record<string, unknown>): ReceiptVoid {
 export function netHistoryAmount(amount: number, annulment?: ReceiptVoid | null): number {
   return annulment?.status === 'confirmed' ? 0 : amount;
 }
+
+/**
+ * Caso unico in cui un incasso Cassa puo' sparire definitivamente dall'archivio:
+ * scontrino fiscale mai emesso e storno Solo gestionale gia' confermato.
+ * La RPC rivalida gli stessi dati sotto lock; questo predicato serve solo a
+ * mostrare il pulsante nel caso ammesso.
+ */
+export function canDeleteNonFiscalVoidedCashPayment(entry: {
+  kind: string;
+  amount: number;
+  method: string;
+  fiscalStatus?: string | null;
+  fiscalDocument?: string | null;
+  voided?: ReceiptVoid | null;
+}): boolean {
+  const annulment = entry.voided;
+  return entry.kind === 'payment'
+    && entry.fiscalStatus === 'failed'
+    && !String(entry.fiscalDocument ?? '').trim()
+    && annulment?.status === 'confirmed'
+    && annulment.mode === 'demo'
+    && annulment.reference === null
+    && annulment.amount === entry.amount
+    && annulment.method === entry.method;
+}
