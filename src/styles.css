@@ -913,3 +913,4 @@ html:has(.riviera-fattura) { font-size: calc(16px * var(--text-scale, 1)); }
 }
 .cash-total { flex-shrink:1; }
 .cash-total { max-height:calc(100dvh - 270px); }
+.cash-receipt-scroll { flex:1 1 0; }.cash-total { max-height:calc(100dvh - 430px); }
