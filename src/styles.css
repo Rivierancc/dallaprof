@@ -912,3 +912,4 @@ html:has(.riviera-fattura) { font-size: calc(16px * var(--text-scale, 1)); }
   .cash-justeat-payment, .cash-delivery-payment { min-height:56px; }
 }
 .cash-total { flex-shrink:1; }
+.cash-total { max-height:calc(100dvh - 270px); }
