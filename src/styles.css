@@ -914,3 +914,17 @@ html:has(.riviera-fattura) { font-size: calc(16px * var(--text-scale, 1)); }
 .cash-total { flex-shrink:1; }
 .cash-total { max-height:calc(100dvh - 270px); }
 .cash-receipt-scroll { flex:1 1 0; }.cash-total { max-height:calc(100dvh - 430px); }
+
+.cash-receipt { height:calc(100dvh - 104px) !important; max-height:calc(100dvh - 104px) !important; }
+.cash-total { max-height:calc(100dvh - 430px) !important; }
+
+
+
+}
+.cash-receipt { height:calc(100dvh - 104px) !important; max-height:calc(100dvh - 104px) !important; }
+.cash-total { flex-shrink:1; max-height:calc(100dvh - 430px) !important; overflow-y:auto; }
+.cash-receipt-scroll { flex:1 1 0; min-height:0; }
+
+
+
+
