@@ -445,7 +445,7 @@ function TotemMain({ simulate, limit }: { simulate: boolean; limit: number | nul
   const composeCard = (cat: Category) => customIngredients(cat.custom_kind, lib, cat.custom_excluded).length > 0 ? (
           <Button variant="ghost" onClick={() => setCompose(cat)} style={dl.scroll ? { width: `${dt.w}rem` } : undefined} className="whitespace-normal tap h-auto flex min-h-64 flex-col justify-start rounded-3xl border-4 border-dashed border-accent bg-card p-5 text-left hover:bg-secondary! hover:text-foreground!">
             <div style={{ width: dishPhotoFrameWidth(dt.img) }} className="grid aspect-square shrink-0 place-items-center rounded-2xl bg-muted text-7xl">✨</div>
-            <h3 style={{ fontSize: `${dt.title}rem`, letterSpacing: "-0.03em" }} className="mb-3 mt-4 break-words font-display leading-tight">{customTitleFor(cat, language)}</h3>
+            <h3 style={{ fontSize: `${dt.title}rem`, letterSpacing: "-0.03em" }} className="mb-3 mt-4 w-full break-words text-left font-display leading-tight">{customTitleFor(cat, language)}</h3>
             <span style={{ fontSize: `${dt.price}rem` }} className="mt-auto inline-block w-fit rounded-full bg-primary px-5 py-2 font-display text-primary-foreground">{euro(cat.custom_price)}</span>
           </Button>
   ) : null
