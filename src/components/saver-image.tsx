@@ -19,7 +19,7 @@ export function SaverImage({
   const [fit, setFit] = useState<SaverImageFit>("contain");
   const [natural, setNatural] = useState<{ width: number; height: number } | null>(null);
   const measure = (img: HTMLImageElement | null) => {
-    if (!img || !img.naturalWidth || !img.naturalHeight) return;
+    if (!img || !img.naturalWidth || !img.naturalHeight) return; if (natural?.width === img.naturalWidth && natural?.height === img.naturalHeight) return;
     setNatural({ width: img.naturalWidth, height: img.naturalHeight });
     setFit(
       saverImageFit(
