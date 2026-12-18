@@ -164,6 +164,13 @@ it("grandezza tessere del gruppo, altrimenti quella della categoria più in alto
   })
 })
 })
+describe("descrizione piatto nella tessera chiusa", () => {
+  it("massimo due righe su Mini/Compatte e tre sulle altre, testo leggibile", () => {
+    expect(DISH_TILE.map((t) => t.lines)).toEqual([2, 2, 3, 3, 3])
+    expect(DISH_TILE.map((t) => t.desc)).toEqual([1.05, 1.18, 1.4, 1.55, 1.75])
+  })
+})
+
 describe("dishPhotoFrameWidth", () => {
   it("lato quadrato pari alla altezza foto, mai oltre la scheda", () => {
     expect(DISH_TILE.map((t) => dishPhotoFrameWidth(t.img))).toEqual([
