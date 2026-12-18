@@ -10,7 +10,7 @@ import { ScreensaverSlotEditor } from "@/components/screensaver-slot-editor";
 import { Button } from "@/components/ui/button";
 import { NewsTicker } from "@/components/news-ticker";
 import { useCustomer } from "@/lib/customer-context";
-import { browserSlug } from "@/lib/venue";
+import { browserSlug } from "@/lib/venue"; import { SaverImage } from "@/components/saver-image";
 
 export { readSaver, type Saver } from "@/lib/screensaver";
 
@@ -106,10 +106,10 @@ export function Screensaver() {
         slides.length > 0 ? slides.map((slide, n) => (
           <div key={slide.key} className="absolute inset-0 transition-opacity duration-[1500ms]" style={{ opacity: n === activeIndex ? 1 : 0 }}>
             {slide.kind === "photo" ? (
-              <img src={slide.url} alt={slide.slotName || "Salvaschermo"} className="h-full w-full object-cover" />
+              <SaverImage src={slide.url} alt={slide.slotName || "Salvaschermo"} />
             ) : (
               <div className="relative h-full w-full bg-background">
-                {slide.product.image && <img src={slide.product.image} alt={slide.product.name} className="h-full w-full object-cover opacity-80" />}
+                {slide.product.image && <SaverImage src={slide.product.image} alt={slide.product.name} foregroundClassName="opacity-80" />}
                 <div className="absolute inset-0 bg-gradient-to-t from-background via-background/40 to-background/30" />
                 <div className="absolute inset-x-0 bottom-56 px-12 text-center">
                   <p className="font-display text-8xl leading-none text-accent drop-shadow">{slide.product.name}</p>
