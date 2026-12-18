@@ -11,7 +11,7 @@ import { CompanyIdentity } from "@/components/company-identity"
 import { BannerView, useBanner, bannerQueryOptions } from "@/components/display-banner"
 import { ALLERGENS, ALLERGENS_TITLE, FROZEN_TEXT, dishInfo, infoFlags } from "@/lib/allergens"
 import { cleanFilters, dishMatches, filtersOn } from "@/lib/food-filters"
-import { categoryIcon, cleanCategoryLayout, cleanTotemCategoryGroups, totemDisplayCategories, totemGroupCategories, TOTEM_GROUP_PREFIX, totemGroupId, SIDEBAR_STYLE, TILE, dishLayoutFor, DISH_TILE } from "@/lib/category-layout"
+import { categoryIcon, cleanCategoryLayout, cleanTotemCategoryGroups, totemDisplayCategories, totemGroupCategories, totemGroupDishLayout, TOTEM_GROUP_PREFIX, totemGroupId, SIDEBAR_STYLE, TILE, dishLayoutFor, DISH_TILE } from "@/lib/category-layout"
 import { createFileRoute, useNavigate } from "@tanstack/react-router"
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
@@ -433,7 +433,9 @@ function TotemMain({ simulate, limit }: { simulate: boolean; limit: number | nul
   const inCat = viewCat === OFFERS ? offerMenus : ffCat ? products.filter((p) => !isCombo(p) && dishMatches(p, ffCat)) : viewCat ? products.filter((p) => p.category_id === viewCat) : sidebarMode && ffOn ? products.filter((p) => !isCombo(p)) : []
   const shown = ffOn ? inCat.filter((p) => dishMatches(p, ffOn)) : inCat
   const isOffers = viewCat === OFFERS
-  const dl = dishLayoutFor(bannerSettings, isGroup ? groupCats[0]!.id : viewCat ?? "")
+  const dl = isGroup
+    ? totemGroupDishLayout(bannerSettings, categories, activeGroup)
+    : dishLayoutFor(bannerSettings, viewCat ?? "")
   const dt = DISH_TILE[dl.size]!
   const currentCatTitle = isGroup ? activeGroup!.label : isOffers ? translatedFor(data?.offersTitle ?? "Menu in offerta", data?.offersTitleTr, language) : ffCat ? `${ffCat.emoji} ${ffCat.label}` : cat ? translatedFor(cat.name, cat.name_tr, language) : sidebarMode && ffOn ? `${ffOn.emoji} ${ffOn.label}` : ""
   const sidebarGridClass = dt.cols === 1 ? "grid grid-cols-1 gap-4 sm:gap-5" : dt.cols === 2 ? "grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5" : "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 sm:gap-5"

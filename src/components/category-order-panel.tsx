@@ -19,7 +19,21 @@ export function CategoryOrderPanel({ categories, refresh }: { categories: MenuCa
   const layout = cleanCategoryLayout(banner);
   const savedGroups = cleanTotemCategoryGroups(banner);
   const [draftGroups, setDraftGroups] = useState<TotemCategoryGroup[] | null>(null);
-  const groupsValue = draftGroups ?? savedGroups;
+  // Gruppi senza ordine sezioni esplicito: elenco in ordine generale,
+  // come le sezioni sul totem finché non vengono riordinate.
+  const groupsValue =
+    draftGroups ??
+    savedGroups.map((g) =>
+      g.sectionOrder
+        ? g
+        : {
+            ...g,
+            categoryIds: [
+              ...categories.filter((c) => g.categoryIds.includes(c.id)).map((c) => c.id),
+              ...g.categoryIds.filter((id) => !categories.some((c) => c.id === id)),
+            ],
+          },
+    );
   const updateGroup = (index: number, patch: Partial<TotemCategoryGroup>) =>
     setDraftGroups(groupsValue.map((g, i) => (i === index ? { ...g, ...patch } : g)));
   const toggleGroupCategory = (index: number, id: string) => {
@@ -29,11 +43,25 @@ export function CategoryOrderPanel({ categories, refresh }: { categories: MenuCa
         const ids = g.categoryIds.filter((x) => x !== id);
         return {
           ...g,
-          categoryIds:
-            i === index && !inThis ? cats.filter((c) => [...ids, id].includes(c.id)).map((c) => c.id) : ids,
+          // Spuntare aggiunge in fondo all'elenco sezioni.
+          categoryIds: i === index && !inThis ? [...ids, id] : ids,
+          ...(i === index && !inThis ? { sectionOrder: true as const } : {}),
         };
       }),
     );
+  };
+  const moveGroupCategory = (index: number, id: string, dir: -1 | 1) => {
+    const group = groupsValue[index];
+    if (!group) return;
+    const selected = group.categoryIds.filter((x) => cats.some((c) => c.id === x));
+    const pos = selected.indexOf(id);
+    const neighbor = selected[pos + dir];
+    if (pos < 0 || !neighbor) return;
+    const categoryIds = [...group.categoryIds];
+    const a = categoryIds.indexOf(id);
+    const b = categoryIds.indexOf(neighbor);
+    [categoryIds[a], categoryIds[b]] = [categoryIds[b]!, categoryIds[a]!];
+    updateGroup(index, { categoryIds, sectionOrder: true });
   };
   const saveGroups = () => {
     const cleaned = cleanTotemCategoryGroups({ totemCategoryGroups: groupsValue });
@@ -124,10 +152,13 @@ export function CategoryOrderPanel({ categories, refresh }: { categories: MenuCa
         <div className="rounded-2xl border border-border bg-secondary/40 p-3">
           <p className="text-xl font-bold">Pulsanti unici sul totem</p>
           <p className="mt-1 text-lg text-muted-foreground">
-            Ogni gruppo unisce più categorie sotto un solo pulsante sul totem: aprendolo, i prodotti restano
-            separati in sezioni con il nome di ciascuna categoria. Categorie, prodotti, Cassa e ordini non
-            cambiano. Una categoria può stare in un solo gruppo: spuntandola in un altro gruppo viene tolta
-            dal precedente. Gruppi senza etichetta o con meno di 2 categorie non compaiono sul totem.
+          Ogni gruppo unisce più categorie sotto un solo pulsante sul totem: aprendolo, i prodotti restano
+          separati in sezioni con il nome di ciascuna categoria, in ordine scelto con le frecce sotto
+          ciascun gruppo. Il pulsante sulla barra resta fermo al posto della categoria più in alto in
+          ordine generale e ne usa foto e striscia. Categorie, prodotti, Cassa e ordini non cambiano. Una
+          categoria può stare in un solo gruppo: spuntandola in un altro gruppo viene tolta dal precedente
+          e aggiunta in fondo all'elenco sezioni. Gruppi senza etichetta o con meno di 2 categorie non
+          compaiono sul totem.
           </p>
           {groupsValue.map((group, index) => (
             <div key={index} className="mt-3 rounded-2xl bg-background p-3">
@@ -141,6 +172,27 @@ export function CategoryOrderPanel({ categories, refresh }: { categories: MenuCa
                     className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-xl"
                   />
                 </label>
+            <label className="text-lg font-semibold">
+              Grandezza tessere nel pulsante
+              <select
+                value={group.dishSize ?? ""}
+                onChange={(e) =>
+                  updateGroup(index, {
+                    dishSize: e.target.value
+                      ? (e.target.value as TotemCategoryGroup["dishSize"])
+                      : undefined,
+                  })
+                }
+                className="mt-1 block rounded-xl border border-border bg-background px-3 py-2 text-xl"
+              >
+                <option value="">Come ora (categoria più in alto)</option>
+                {DISH_SIZES.map((label) => (
+                  <option key={label} value={label}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
                 <button
                   onClick={() => setDraftGroups(groupsValue.filter((_, i) => i !== index))}
                   className="tap rounded-xl bg-secondary px-4 py-2 text-lg font-bold"
@@ -161,6 +213,48 @@ export function CategoryOrderPanel({ categories, refresh }: { categories: MenuCa
                   </label>
                 ))}
               </div>
+            {group.categoryIds.some((id) => cats.some((c) => c.id === id)) && (
+              <div className="mt-3">
+                <p className="text-lg font-semibold">Ordine sezioni nel pulsante</p>
+                <p className="text-base text-muted-foreground">
+                  La prima compare in alto dentro il pulsante. Il pulsante sulla barra resta fermo.
+                </p>
+                <ol className="mt-2 grid gap-2">
+                  {group.categoryIds
+                    .flatMap((id) => {
+                      const c = cats.find((x) => x.id === id);
+                      return c ? [c] : [];
+                    })
+                    .map((c, pos, arr) => (
+                      <li
+                        key={c.id}
+                        className="flex items-center gap-3 rounded-xl bg-secondary/40 px-3 py-2 text-xl"
+                      >
+                        <span className="font-bold">{pos + 1}.</span>
+                        <span className="min-w-0 flex-1">{c.name}</span>
+                        <button
+                          type="button"
+                          aria-label={"Sposta su " + c.name + " nelle sezioni di " + (group.label || "questo gruppo")}
+                          disabled={pos === 0}
+                          onClick={() => moveGroupCategory(index, c.id, -1)}
+                          className="tap rounded-xl bg-secondary px-3 py-1 font-bold disabled:opacity-40"
+                        >
+                          ↑
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={"Sposta giù " + c.name + " nelle sezioni di " + (group.label || "questo gruppo")}
+                          disabled={pos === arr.length - 1}
+                          onClick={() => moveGroupCategory(index, c.id, 1)}
+                          className="tap rounded-xl bg-secondary px-3 py-1 font-bold disabled:opacity-40"
+                        >
+                          ↓
+                        </button>
+                      </li>
+                    ))}
+                </ol>
+              </div>
+            )}
             </div>
           ))}
           {!groupsValue.length && <p className="mt-3 text-lg text-muted-foreground">Nessun gruppo.</p>}
