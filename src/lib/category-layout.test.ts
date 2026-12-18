@@ -6,6 +6,7 @@ import {
   totemGroupId,
   totemDisplayCategories,
   totemGroupCategories,
+  totemGroupDishLayout,
 } from "./category-layout";
 describe("cleanCategoryLayout", () => {
   it("strisce accese, colonna spenta e grandezza normale se mai impostate", () => expect(cleanCategoryLayout({})).toEqual({ strips: true, sidebar: false, sidebarSize: 0, size: 3, fingerSpeed: 6, fingerSize: 1 }));
@@ -122,41 +123,42 @@ describe("pulsanti unici categorie totem", () => {
     expect(totemDisplayCategories(cats, [{ label: "X", categoryIds: ["a", "sparita"] }])).toBe(cats)
     expect(totemDisplayCategories(cats, [])).toBe(cats)
   })
+it("sezioni in ordine salvato, pulsante fermo alla categoria più in alto", () => {
+  const group = {
+    label: "Panporchetta e Piadine",
+    categoryIds: ["c", "a", "c", "sparita"],
+    sectionOrder: true as const,
+  }
+  expect(totemGroupCategories(cats, group).map((c) => c.id)).toEqual(["c", "a"])
+  const display = totemDisplayCategories(cats, [group])
+  expect(display.map((c) => c.id)).toEqual([totemGroupId(0), "b", "d", "e"])
+  expect(display[0]).toMatchObject({ name: "Panporchetta e Piadine", image_url: "foto-a", strip: 1 })
 })
-
-  const cats = [
-    { id: "a", name: "Prima", image_url: "foto-a", strip: 1 },
-    { id: "b", name: "Seconda", image_url: null, strip: 2 },
-    { id: "c", name: "Terza", image_url: null, strip: 1 },
-    { id: "d", name: "Quarta", image_url: null, strip: 2 },
-  ]
-  it("ripulisce etichetta e id: spazi, doppioni e valori non validi", () => {
-    expect(
-      cleanTotemCategoryGroup({
-        totemCategoryGroup: { label: "  Bevande e vini  ", categoryIds: [" b ", "a", "b", "", 3, null] },
-      }),
-    ).toEqual({ label: "Bevande e vini", categoryIds: ["b", "a"] })
+it("senza ordine esplicito le sezioni seguono ordine generale", () => {
+  const group = { label: "Da bere", categoryIds: ["c", "a"] }
+  expect(totemGroupCategories(cats, group).map((c) => c.id)).toEqual(["a", "c"])
+})
+it("conserva ordine sezioni e grandezza validi, scarta valori non validi", () => {
+  expect(
+    cleanTotemCategoryGroups({
+      totemCategoryGroups: [
+        { label: "X", categoryIds: ["c", "a", "c"], sectionOrder: true, dishSize: "Compatte" },
+        { label: "Y", categoryIds: ["b", "d"], sectionOrder: "si", dishSize: "Enormi" },
+        { label: "Z", categoryIds: ["a", "e"] },
+      ],
+    }),
+  ).toEqual([
+    { label: "X", categoryIds: ["c", "a"], sectionOrder: true, dishSize: "Compatte" },
+    { label: "Y", categoryIds: ["b", "d"] },
+  ])
+})
+it("grandezza tessere del gruppo, altrimenti quella della categoria più in alto", () => {
+  const banner = { dishLayout: { a: { size: 1, scroll: true }, c: { size: -1 } } }
+  const group = { label: "X", categoryIds: ["c", "a"], sectionOrder: true as const }
+  expect(totemGroupDishLayout(banner, cats, group)).toEqual({ scroll: true, size: 2 })
+  expect(totemGroupDishLayout(banner, cats, { ...group, dishSize: "Compatte" as const })).toEqual({
+    scroll: true,
+    size: 1,
   })
-  it("niente raggruppamento senza etichetta o con meno di 2 categorie", () => {
-    expect(cleanTotemCategoryGroup(null)).toBeNull()
-    expect(cleanTotemCategoryGroup({})).toBeNull()
-    expect(cleanTotemCategoryGroup({ totemCategoryGroup: { label: "  ", categoryIds: ["a", "b"] } })).toBeNull()
-    expect(cleanTotemCategoryGroup({ totemCategoryGroup: { label: "Una sola", categoryIds: ["a", "a"] } })).toBeNull()
-    expect(cleanTotemCategoryGroup({ totemCategoryGroup: "bevande" })).toBeNull()
-  })
-  it("un solo pulsante al posto della prima, con foto e striscia della prima", () => {
-    const group = { label: "Bevande e vini", categoryIds: ["c", "a"] }
-    expect(totemDisplayCategories(cats, group).map((c) => c.id)).toEqual([TOTEM_GROUP_ID, "b", "d"])
-    const button = totemDisplayCategories(cats, group)[0]!
-    expect(button.name).toBe("Bevande e vini")
-    expect(button.image_url).toBe("foto-a")
-    expect(button.strip).toBe(1)
-  })
-  it("sezioni nell'ordine delle categorie, non in quello salvato", () => {
-    expect(totemGroupCategories(cats, { label: "X", categoryIds: ["c", "a", "sparita"] }).map((c) => c.id)).toEqual(["a", "c"])
-  })
-  it("nessun raggruppamento se nel menu resta meno di 2 categorie del gruppo", () => {
-    expect(totemDisplayCategories(cats, { label: "X", categoryIds: ["a", "sparita"] })).toBe(cats)
-    expect(totemDisplayCategories(cats, null)).toBe(cats)
-  })
+})
 })

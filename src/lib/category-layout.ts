@@ -89,7 +89,18 @@ export const DISH_TILE = [
  * e mai mescolate. Salvati nelle impostazioni del locale come elenco di
  * { label, categoryIds } (una categoria in un solo gruppo).
  */
-export type TotemCategoryGroup = { label: string; categoryIds: string[] }
+export type TotemCategoryGroup = {
+  label: string
+  categoryIds: string[]
+  // true solo quando le sezioni sono state riordinate con le frecce (o una
+  // categoria è stata aggiunta in fondo): senza, le sezioni seguono
+  // l'ordine generale come prima. Il pulsante unico resta comunque
+  // ancorato alla categoria più in alto nell'ordine generale.
+  sectionOrder?: true
+  // Grandezza tessere di tutto il pulsante; senza, resta quella della
+  // categoria più in alto nell'ordine generale (comportamento precedente).
+  dishSize?: (typeof DISH_SIZES)[number] | undefined
+}
 export const TOTEM_GROUP_PREFIX = "__totem_group:"
 /** Id finto del pulsante di un gruppo: non è una categoria vera e non va mai salvato. */
 export const totemGroupId = (index: number) => TOTEM_GROUP_PREFIX + index
@@ -101,7 +112,18 @@ function cleanTotemCategoryGroup(raw: unknown): TotemCategoryGroup | null {
   const ids = Array.isArray(o["categoryIds"])
     ? [...new Set(o["categoryIds"].filter((id): id is string => typeof id === "string").map((id) => id.trim()).filter(Boolean))].slice(0, 50)
     : []
-  return label && ids.length >= 2 ? { label, categoryIds: ids } : null
+  const sectionOrder = o["sectionOrder"] === true ? true : undefined
+  const dishSize = (DISH_SIZES as readonly string[]).includes(o["dishSize"] as string)
+    ? (o["dishSize"] as (typeof DISH_SIZES)[number])
+    : undefined
+  return label && ids.length >= 2
+    ? {
+        label,
+        categoryIds: ids,
+        ...(sectionOrder ? { sectionOrder } : {}),
+        ...(dishSize ? { dishSize } : {}),
+      }
+    : null
 }
 /**
  * Tutti i gruppi salvati, ripuliti: senza etichetta o con meno di 2 categorie
@@ -120,23 +142,67 @@ export function cleanTotemCategoryGroups(
     const categoryIds = group.categoryIds.filter((id) => !used.has(id))
     if (categoryIds.length < 2) continue
     categoryIds.forEach((id) => used.add(id))
-    groups.push({ label: group.label, categoryIds })
+    groups.push({ ...group, categoryIds })
   }
   return groups
 }
-/** Categorie del gruppo nell'ordine delle categorie (non in quello salvato). */
+/**
+ * Sezioni del gruppo sul totem: con sectionOrder segue ordine dei
+ * categoryId salvati (duplicati e id inesistenti ignorati); senza, segue
+ * ordine generale come prima del riordino con le frecce.
+ */
 export function totemGroupCategories<T extends { id: string }>(
   categories: T[],
   group: TotemCategoryGroup | null,
 ): T[] {
   if (!group) return []
-  const wanted = new Set(group.categoryIds)
-  return categories.filter((c) => wanted.has(c.id))
+  if (!group.sectionOrder) {
+    const wanted = new Set(group.categoryIds)
+    return categories.filter((c) => wanted.has(c.id))
+  }
+  const byId = new Map(categories.map((c) => [c.id, c]))
+  const seen = new Set<string>()
+  const out: T[] = []
+  for (const id of group.categoryIds) {
+    if (seen.has(id)) continue
+    seen.add(id)
+    const category = byId.get(id)
+    if (category) out.push(category)
+  }
+  return out
 }
+/** Categoria più in alto in ordine generale: dà posizione e foto al pulsante unico. */
+export function totemGroupAnchorCategory<T extends { id: string }>(
+  categories: T[],
+  group: TotemCategoryGroup | null | undefined,
+): T | undefined {
+  if (!group) return undefined
+  const wanted = new Set(group.categoryIds)
+  return categories.find((c) => wanted.has(c.id))
+}
+
+/**
+ * Grandezza tessere di un pulsante unico: quella scelta per il gruppo,
+ * oppure (gruppi già esistenti) quella della categoria più in alto in
+ * ordine generale. Lo scorrimento resta quello di quella categoria.
+ */
+export function totemGroupDishLayout<T extends { id: string }>(
+  banner: Record<string, unknown> | undefined | null,
+  categories: T[],
+  group: TotemCategoryGroup | null | undefined,
+): DishLayout {
+  const anchor = totemGroupAnchorCategory(categories, group)
+  const base = dishLayoutFor(banner, anchor?.id ?? "")
+  if (!group?.dishSize) return base
+  const size = DISH_SIZES.indexOf(group.dishSize)
+  return size >= 0 ? { ...base, size } : base
+}
+
 /**
  * Categorie da mostrare come pulsanti sul totem: quelle raggruppate spariscono e
- * al posto della prima di ciascun gruppo compare un pulsante unico (foto/icona e
- * striscia della prima, etichetta impostata). Gruppi con meno di 2 categorie
+ * compare un pulsante unico ancorato alla categoria più in alto in ordine
+ * generale di ciascun gruppo (foto/icona e striscia di quella, etichetta
+ * impostata), indipendente da ordine delle sezioni. Gruppi con meno di 2 categorie
  * presenti nel menu non compaiono; gli id inesistenti sono ignorati.
  */
 export function totemDisplayCategories<T extends { id: string; name: string }>(
@@ -153,7 +219,10 @@ export function totemDisplayCategories<T extends { id: string; name: string }>(
       used.add(c.id)
       hidden.add(c.id)
     })
-    const first = grouped[0]!
+    // Pulsante ancorato alla categoria più in alto in ordine generale,
+    // anche se le sezioni dentro sono riordinate.
+    const groupedIds = new Set(grouped.map((c) => c.id))
+    const first = categories.find((c) => groupedIds.has(c.id))!
     buttons.set(first.id, { ...first, id: totemGroupId(index), name: group.label, name_tr: null } as T)
   })
   if (!buttons.size) return categories
