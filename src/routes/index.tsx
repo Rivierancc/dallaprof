@@ -12,6 +12,7 @@ import { BannerView, useBanner, bannerQueryOptions } from "@/components/display-
 import { ALLERGENS, ALLERGENS_TITLE, FROZEN_TEXT, dishInfo, infoFlags } from "@/lib/allergens"
 import { cleanFilters, dishMatches, filtersOn } from "@/lib/food-filters"
 import { categoryIcon, cleanCategoryLayout, cleanTotemCategoryGroups, totemDisplayCategories, totemGroupCategories, totemGroupDishLayout, TOTEM_GROUP_PREFIX, totemGroupId, SIDEBAR_STYLE, TILE, dishLayoutFor, DISH_TILE } from "@/lib/category-layout"
+import { dishPhotoFrameWidth } from "@/lib/category-layout"
 import { createFileRoute, useNavigate } from "@tanstack/react-router"
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
@@ -453,10 +454,12 @@ function TotemMain({ simulate, limit }: { simulate: boolean; limit: number | nul
             <Badge p={p} pos={isOffers ? "right-2 -top-2 scale-75 origin-top-right" : "right-3 top-3"} />
             {isOffers ? <h3 className="w-full shrink-0 font-display text-4xl leading-tight sm:text-5xl">{p.combo_offer ? "★ " : ""}<OffersIcon /> {menuName(p.name, p.combo_name)}</h3> : null}
             {(!isOffers || p.image) && (
-              <div className={isOffers ? "mt-2 w-full shrink-0 overflow-hidden rounded-2xl bg-muted" : "grid flex-1 place-items-center overflow-hidden rounded-2xl bg-muted"}>
-                {p.image ? <img src={p.image} alt={p.name} style={{ height: isOffers ? "8rem" : `${dt.img}rem` }} className="w-full object-cover" /> : <div style={{ height: `${dt.img}rem` }} className="w-full bg-muted" />}
+              <div className={isOffers ? "mt-2 w-full shrink-0 overflow-hidden rounded-2xl bg-muted" : "grid w-full flex-1 place-items-center"}>
+                <div style={{ width: isOffers ? "100%" : dishPhotoFrameWidth(dt.img) }} className={isOffers ? "" : "aspect-square overflow-hidden rounded-2xl bg-muted"}>
+                  {p.image ? <img src={p.image} alt={p.name} style={{ height: isOffers ? "8rem" : "100%" }} className={isOffers ? "w-full object-cover" : "h-full w-full object-cover"} /> : <div className="h-full w-full bg-muted" />}
+                </div>
               </div>
-            )}
+            )}        
             <div className={isOffers ? "mt-2 w-full flex-1" : "mt-4"}>
               {!isOffers && <h3 style={{ fontSize: `${dt.title}rem` }} className="font-display leading-tight">{p.name}</h3>}
               {isOffers && [p, ...p.combo_alts.map((id) => products.find((x) => x.id === id)).filter((x): x is Product => !!x && !x.sold_out)].map((d) => (
