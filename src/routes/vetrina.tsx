@@ -8,7 +8,7 @@ import { euro, customerMenuQueryOptions, type Product } from "@/lib/menu";
 import { getSaverPhotos, getSaverVideo } from "@/lib/menu.functions";
 import { venuePageTitle } from "@/lib/page-title";
 import { collectSaverPhotoPaths, readSaver, resolveActiveSlots } from "@/lib/screensaver";
-import { browserSlug } from "@/lib/venue";
+import { browserSlug } from "@/lib/venue"; import { SaverImage } from "@/components/saver-image";
 
 export const Route = createFileRoute("/vetrina")({
   head: ({ matches }) => ({
@@ -131,7 +131,7 @@ function VetrinaPage() {
               style={{ opacity: n === activeIndex ? 1 : 0, pointerEvents: n === activeIndex ? "auto" : "none" }}
             >
               {slide.kind === "photo" ? (
-                <img src={slide.url} alt={slide.slotName || "Vetrina"} className="h-full w-full object-cover" />
+                <SaverImage src={slide.url} alt={slide.slotName || "Vetrina"} />
               ) : (
                 <DishSlide product={slide.product} />
               )}
@@ -174,7 +174,7 @@ function DishSlide({ product }: { product: Product }) {
       {/* Immagine: a pieno schermo in verticale, nella metà sinistra in orizzontale (TV / monitor). */}
       <div className="relative h-full w-full landscape:col-span-7">
         {product.image ? (
-          <img src={product.image} alt={product.name} className="h-full w-full object-cover portrait:opacity-80" />
+          <SaverImage src={product.image} alt={product.name} foregroundClassName="portrait:opacity-80" />
         ) : (
           <div className="grid h-full w-full place-items-center bg-card">
             <span className="font-display text-9xl opacity-20">🍔</span>
