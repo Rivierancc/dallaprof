@@ -7,6 +7,8 @@ import {
   totemDisplayCategories,
   totemGroupCategories,
   totemGroupDishLayout,
+  dishPhotoFrameWidth,
+  DISH_TILE,
 } from "./category-layout";
 describe("cleanCategoryLayout", () => {
   it("strisce accese, colonna spenta e grandezza normale se mai impostate", () => expect(cleanCategoryLayout({})).toEqual({ strips: true, sidebar: false, sidebarSize: 0, size: 3, fingerSpeed: 6, fingerSize: 1 }));
@@ -161,4 +163,15 @@ it("grandezza tessere del gruppo, altrimenti quella della categoria più in alto
     size: 1,
   })
 })
+})
+describe("dishPhotoFrameWidth", () => {
+  it("lato quadrato pari alla altezza foto, mai oltre la scheda", () => {
+    expect(DISH_TILE.map((t) => dishPhotoFrameWidth(t.img))).toEqual([
+      "min(100%, 6rem)",
+      "min(100%, 8rem)",
+      "min(100%, 11rem)",
+      "min(100%, 16rem)",
+      "min(100%, 24rem)",
+    ])
+  })
 })

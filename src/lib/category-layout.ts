@@ -82,6 +82,10 @@ export const DISH_TILE = [
   { w: 28, cols: 2, img: 16, title: 2.75, price: 2.5, desc: 1.25, lines: 4 },
   { w: 40, cols: 1, img: 24, title: 3.5, price: 3, desc: 1.5, lines: 4 },
 ] as const
+// Riquadro foto quadrato: lato uguale alla altezza foto scelta, mai oltre la scheda.
+export function dishPhotoFrameWidth(imgRem: number): string {
+  return `min(100%, ${imgRem}rem)`;
+}
 
 /**
  * Pulsanti unici sul totem: le categorie restano separate in banca dati, ma sul
