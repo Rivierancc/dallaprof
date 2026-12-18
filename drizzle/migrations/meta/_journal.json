@@ -771,6 +771,13 @@
       "when": 1797498661248,
       "tag": "0109_delete_nonfiscal_voided_cash_payment",
       "breakpoints": true
+    },
+    {
+      "idx": 110,
+      "version": "7",
+      "when": 1797584400000,
+      "tag": "0110_renumber_customer_after_void_delete",
+      "breakpoints": true
     }
   ]
 }
