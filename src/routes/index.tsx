@@ -11,7 +11,7 @@ import { CompanyIdentity } from "@/components/company-identity"
 import { BannerView, useBanner, bannerQueryOptions } from "@/components/display-banner"
 import { ALLERGENS, ALLERGENS_TITLE, FROZEN_TEXT, dishInfo, infoFlags } from "@/lib/allergens"
 import { cleanFilters, dishMatches, filtersOn } from "@/lib/food-filters"
-import { categoryIcon, cleanCategoryLayout, SIDEBAR_STYLE, TILE, dishLayoutFor, DISH_TILE } from "@/lib/category-layout"
+import { categoryIcon, cleanCategoryLayout, cleanTotemCategoryGroups, totemDisplayCategories, totemGroupCategories, TOTEM_GROUP_PREFIX, totemGroupId, SIDEBAR_STYLE, TILE, dishLayoutFor, DISH_TILE } from "@/lib/category-layout"
 import { createFileRoute, useNavigate } from "@tanstack/react-router"
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
@@ -91,6 +91,7 @@ function TotemCashStandby() {
 function TotemMain({ simulate, limit }: { simulate: boolean; limit: number | null }) {
   const { data: bannerSettings } = useQuery(bannerQueryOptions)
   const catLayout = cleanCategoryLayout(bannerSettings)
+  const totemGroups = cleanTotemCategoryGroups(bannerSettings)
   const cartLift = Math.min(20, Math.max(0, Number(bannerSettings?.["cart_lift"] ?? 4) || 0))
   const tile = TILE[catLayout.size]!
   const sb = SIDEBAR_STYLE[catLayout.sidebarSize + 1]!
@@ -125,6 +126,11 @@ function TotemMain({ simulate, limit }: { simulate: boolean; limit: number | nul
     return all.filter((p) => !p.sold_out && allowed.has(p.id))
   }, [data, limit])
   const categories = (data?.categories ?? []).filter((c) => limit == null || products.some((p) => p.category_id === c.id))
+  const displayCategories = totemDisplayCategories(categories, totemGroups)
+  const groupIdForCategory = (id: string) => {
+    const i = totemGroups.findIndex((g) => g.categoryIds.includes(id) && totemGroupCategories(categories, g).length >= 2)
+    return i >= 0 ? totemGroupId(i) : id
+  }
   const featured = useMemo(() => products.filter((p) => p.is_featured).slice(0, 3), [products])
   const [suggestSeen, setSuggestSeen] = useState(false)
   const [offerPick, setOfferPick] = useState(false)
@@ -201,7 +207,7 @@ function TotemMain({ simulate, limit }: { simulate: boolean; limit: number | nul
   const toPay = Math.round((total - disc.amount) * 100) / 100
   const favs = member ? member.favourites.map((id) => products.find((p) => p.id === id)).filter((p): p is Product => !!p) : []
   const addFav = (p: Product) => {
-    if (p.choice_groups.length || p.extras.length || removableOf(p).length || isCombo(p)) { setActiveCat(p.category_id); setCustom(p); setShowCart(false) }
+    if (p.choice_groups.length || p.extras.length || removableOf(p).length || isCombo(p)) { setActiveCat(groupIdForCategory(p.category_id)); setCustom(p); setShowCart(false) }
     else setCart((c) => [...c, { id: crypto.randomUUID(), productId: p.id, name: p.name, price: p.price, qty: 1 }])
   }
   // Regali di compleanno: aggiunti gratis al carrello, il nome per la cucina resta in italiano.
@@ -303,7 +309,7 @@ function TotemMain({ simulate, limit }: { simulate: boolean; limit: number | nul
             <h2 className="mb-5 text-center font-display text-5xl text-accent [@media(max-height:900px)]:mb-2 [@media(max-height:900px)]:text-3xl">⭐ {t.recommended}</h2>
             <div className="grid grid-cols-3 gap-5 [@media(max-height:900px)]:gap-2">
               {featured.map((p) => (
-                <Button variant="ghost" key={p.id} onClick={() => { setActiveCat(p.category_id); setCustom(p); window.scrollTo({ top: 0, behavior: "smooth" }) }} className="whitespace-normal tap relative flex h-auto flex-col overflow-hidden rounded-3xl border-4 border-accent bg-card p-0 text-left hover:bg-secondary! hover:text-foreground!">
+                <Button variant="ghost" key={p.id} onClick={() => { setActiveCat(groupIdForCategory(p.category_id)); setCustom(p); window.scrollTo({ top: 0, behavior: "smooth" }) }} className="whitespace-normal tap relative flex h-auto flex-col overflow-hidden rounded-3xl border-4 border-accent bg-card p-0 text-left hover:bg-secondary! hover:text-foreground!">
                   <Badge p={p} />
                   {p.image ? <img src={p.image} alt={p.name} className="aspect-square w-full object-cover [@media(max-height:900px)]:aspect-[4/3]" /> : <div className="grid aspect-square w-full place-items-center bg-muted text-7xl [@media(max-height:900px)]:aspect-[4/3] [@media(max-height:900px)]:text-4xl"><HereIcon /></div>}
                   <div className="p-3 [@media(max-height:900px)]:p-2">
@@ -420,26 +426,27 @@ function TotemMain({ simulate, limit }: { simulate: boolean; limit: number | nul
   const sidebarMode = catLayout.sidebar
   const viewCat = activeCat
   const cat = categories.find((c) => c.id === viewCat)
+  const activeGroup = viewCat?.startsWith(TOTEM_GROUP_PREFIX) ? totemGroups[Number(viewCat.slice(TOTEM_GROUP_PREFIX.length))] : undefined
+  const groupCats = activeGroup ? totemGroupCategories(categories, activeGroup) : []
+  const isGroup = !!activeGroup && groupCats.length >= 2
   const ffCat = viewCat?.startsWith(FF) ? foodFilters.find((f) => FF + f.id === viewCat) : undefined
   const inCat = viewCat === OFFERS ? offerMenus : ffCat ? products.filter((p) => !isCombo(p) && dishMatches(p, ffCat)) : viewCat ? products.filter((p) => p.category_id === viewCat) : sidebarMode && ffOn ? products.filter((p) => !isCombo(p)) : []
   const shown = ffOn ? inCat.filter((p) => dishMatches(p, ffOn)) : inCat
   const isOffers = viewCat === OFFERS
-  const dl = dishLayoutFor(bannerSettings, viewCat ?? "")
+  const dl = dishLayoutFor(bannerSettings, isGroup ? groupCats[0]!.id : viewCat ?? "")
   const dt = DISH_TILE[dl.size]!
-  const currentCatTitle = isOffers ? translatedFor(data?.offersTitle ?? "Menu in offerta", data?.offersTitleTr, language) : ffCat ? `${ffCat.emoji} ${ffCat.label}` : cat ? translatedFor(cat.name, cat.name_tr, language) : sidebarMode && ffOn ? `${ffOn.emoji} ${ffOn.label}` : ""
+  const currentCatTitle = isGroup ? activeGroup!.label : isOffers ? translatedFor(data?.offersTitle ?? "Menu in offerta", data?.offersTitleTr, language) : ffCat ? `${ffCat.emoji} ${ffCat.label}` : cat ? translatedFor(cat.name, cat.name_tr, language) : sidebarMode && ffOn ? `${ffOn.emoji} ${ffOn.label}` : ""
   const sidebarGridClass = dt.cols === 1 ? "grid grid-cols-1 gap-4 sm:gap-5" : dt.cols === 2 ? "grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5" : "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 sm:gap-5"
-  const dishesContent = (
-    <>
-      {ffOn && shown.length === 0 && <p className="mb-6 text-3xl text-muted-foreground">{ffOn.emoji} {ffOn.label}: —</p>}
-      <div className={dl.scroll ? "flex snap-x snap-mandatory gap-6 overflow-x-auto pb-4 [&>*]:shrink-0 [&>*]:snap-start" : sidebarMode ? sidebarGridClass : "grid gap-6"} style={dl.scroll || sidebarMode ? undefined : { gridTemplateColumns: `repeat(${dt.cols}, minmax(0, 1fr))` }}>
-        {cat && customIngredients(cat.custom_kind, lib, cat.custom_excluded).length > 0 && (
+  const dishGridClass = dl.scroll ? "flex snap-x snap-mandatory gap-6 overflow-x-auto pb-4 [&>*]:shrink-0 [&>*]:snap-start" : sidebarMode ? sidebarGridClass : "grid gap-6"
+  const dishGridStyle = dl.scroll || sidebarMode ? undefined : { gridTemplateColumns: "repeat(" + dt.cols + ", minmax(0, 1fr))" }
+  const composeCard = (cat: Category) => customIngredients(cat.custom_kind, lib, cat.custom_excluded).length > 0 ? (
           <Button variant="ghost" onClick={() => setCompose(cat)} style={dl.scroll ? { width: `${dt.w}rem` } : undefined} className="whitespace-normal tap h-auto flex min-h-64 flex-col justify-between rounded-3xl border-4 border-dashed border-accent bg-card p-5 text-left hover:bg-secondary! hover:text-foreground!">
             <div className="grid h-44 w-full place-items-center rounded-2xl bg-muted text-8xl">✨</div>
             <h3 className="mt-4 break-words font-display text-4xl leading-tight">{customTitleFor(cat, language)}</h3>
             <span className="mt-3 inline-block w-fit rounded-full bg-primary px-5 py-2 font-display text-4xl text-primary-foreground">{euro(cat.custom_price)}</span>
           </Button>
-        )}
-        {shown.map((p: Product) => (
+  ) : null
+  const dishCard = (p: Product) => (
           <Button variant="ghost" key={p.id} onClick={(e) => { const d = (e.target as HTMLElement).closest("[data-dish]")?.getAttribute("data-dish"); setStartDish(isOffers && d ? d : null); setCustom(p) }} style={dl.scroll ? { width: `${dt.w}rem` } : undefined} className={`whitespace-normal tap relative h-auto flex flex-col justify-between rounded-3xl bg-card text-left text-foreground hover:bg-secondary! hover:text-foreground ${isOffers ? "p-4" : "min-h-64 p-5"}`}>
             <Badge p={p} pos={isOffers ? "right-2 -top-2 scale-75 origin-top-right" : "right-3 top-3"} />
             {isOffers ? <h3 className="w-full shrink-0 font-display text-4xl leading-tight sm:text-5xl">{p.combo_offer ? "★ " : ""}<OffersIcon /> {menuName(p.name, p.combo_name)}</h3> : null}
@@ -460,7 +467,35 @@ function TotemMain({ simulate, limit }: { simulate: boolean; limit: number | nul
             </div>
             <span style={{ fontSize: `${dt.price}rem` }} className={`${isOffers ? "mt-2.5" : "mt-3"} inline-block w-fit rounded-full bg-primary px-5 py-2 font-display text-primary-foreground`}>{euro(isOffers ? p.combo_price ?? p.price : p.price)}</span>
           </Button>
-        ))}
+  )
+  // Gruppo: una sezione per categoria originale, nell'ordine delle categorie, mai mescolate.
+  // I filtri cibo filtrano dentro le sezioni; le sezioni vuote si nascondono.
+  const groupSections = isGroup
+    ? groupCats
+        .map((c) => ({
+          cat: c,
+          items: products.filter((p) => p.category_id === c.id && (!ffOn || dishMatches(p, ffOn))),
+          compose: !ffOn && customIngredients(c.custom_kind, lib, c.custom_excluded).length > 0,
+        }))
+        .filter((s) => s.items.length > 0 || s.compose)
+    : []
+  const dishesContent = isGroup ? (
+    <>
+      {ffOn && groupSections.length === 0 && <p className="mb-6 text-3xl text-muted-foreground">{ffOn.emoji} {ffOn.label}: —</p>}
+      {groupSections.map(({ cat: c, items, compose }) => (
+        <section key={c.id} className="mb-10">
+          <h2 className="mb-4 font-display text-5xl text-accent uppercase">{translatedFor(c.name, c.name_tr, language)}</h2>
+          <div className={dishGridClass} style={dishGridStyle}>{compose && composeCard(c)}{items.map(dishCard)}</div>
+        </section>
+      ))}
+      {groupSections.length === 0 && !ffOn && <p className="text-3xl text-muted-foreground">{t.empty}</p>}
+    </>
+  ) : (
+    <>
+      {ffOn && shown.length === 0 && <p className="mb-6 text-3xl text-muted-foreground">{ffOn.emoji} {ffOn.label}: —</p>}
+      <div className={dishGridClass} style={dishGridStyle}>
+        {cat && composeCard(cat)}
+        {shown.map(dishCard)}
         {shown.length === 0 && !(cat && customIngredients(cat.custom_kind, lib, cat.custom_excluded).length) && <p className="col-span-full text-3xl text-muted-foreground">{t.empty}</p>}
       </div>
     </>
@@ -510,7 +545,7 @@ function TotemMain({ simulate, limit }: { simulate: boolean; limit: number | nul
             <div className="relative flex min-h-0 flex-1 flex-col">
           <div ref={sidebarRef} onScroll={updateSidebarScroll} onPointerDown={onSidebarDown} onPointerMove={onSidebarMove} onPointerUp={onSidebarUp} onPointerLeave={onSidebarUp} onClickCapture={(e) => { if (sidebarDrag.current?.moved) { e.stopPropagation(); e.preventDefault() } }} className="min-h-0 flex-1 overflow-y-auto pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               <div className="flex flex-col gap-3 p-1 pt-2.5">
-                {categories.map((c: Category) => {
+                {displayCategories.map((c: Category) => {
                   const on = viewCat === c.id
                   return (
                     <Button variant="ghost" key={c.id} aria-pressed={on} onClick={() => { setActiveCat(c.id); window.scrollTo({ top: 0, behavior: "smooth" }) }} className={`tap flex h-auto w-full flex-col items-center whitespace-normal rounded-2xl border-2 text-center ${sb.btn} ${on ? "border-accent bg-secondary ring-2 ring-accent/60 hover:bg-secondary! hover:text-accent!" : "border-border/60 bg-background/70 hover:border-accent/70 hover:bg-background! hover:text-foreground!"}`}>
@@ -557,10 +592,10 @@ function TotemMain({ simulate, limit }: { simulate: boolean; limit: number | nul
         </div>
       ) : activeCat === null ? (
         <div className={`grid gap-6 ${tile.cols === 1 ? "grid-cols-1" : tile.cols === 2 ? "grid-cols-2" : "grid-cols-2 md:grid-cols-3"}`}>
-          {catLayout.strips && (offerMenus.length > 0 || foodFilters.length > 0 || categories.some((c) => !c.strip)) && (
+          {catLayout.strips && (offerMenus.length > 0 || foodFilters.length > 0 || displayCategories.some((c) => !c.strip)) && (
             <div className="col-span-full flex items-center gap-3">
               {offerMenus.length > 0 && <Button variant="ghost" onClick={() => setActiveCat(OFFERS)} style={{ height: `${TILE[catLayout.size]!.h * 0.65}rem` }} className="whitespace-normal tap relative w-[26%] shrink-0 overflow-hidden rounded-3xl border-2 border-transparent bg-secondary hover:border-accent/70 hover:bg-secondary! hover:text-accent!"><span style={{ fontSize: `${TILE[catLayout.size]!.text * 0.75}rem` }} className="glow font-display leading-none text-accent"><OffersIcon /> {translatedFor(data?.offersTitle ?? "Menu in offerta", data?.offersTitleTr, language).toUpperCase()}</span></Button>}
-              <div className="min-w-0 flex-1"><CategoryStrip light size={catLayout.size} initial={lastCat} onPick={setActiveCat} cats={[...categories.filter((c) => !c.strip), ...foodFilters.map((f) => ({ id: FF + f.id, name: `${f.emoji} ${f.label}`, name_tr: null, image: null } as unknown as Category))]} /></div>
+              <div className="min-w-0 flex-1"><CategoryStrip light size={catLayout.size} initial={lastCat} onPick={setActiveCat} cats={[...displayCategories.filter((c) => !c.strip), ...foodFilters.map((f) => ({ id: FF + f.id, name: `${f.emoji} ${f.label}`, name_tr: null, image: null } as unknown as Category))]} /></div>
             </div>
           )}
           {!catLayout.strips && offerMenus.length > 0 && (
@@ -568,14 +603,14 @@ function TotemMain({ simulate, limit }: { simulate: boolean; limit: number | nul
               <span style={{ fontSize: `${tile.text}rem` }} className="glow relative z-10 font-display leading-none text-accent"><OffersIcon /> {translatedFor(data?.offersTitle ?? "Menu in offerta", data?.offersTitleTr, language).toUpperCase()}</span>
             </Button>
           )}
-          {categories.filter(() => !catLayout.strips).map((c: Category) => (
+          {displayCategories.filter(() => !catLayout.strips).map((c: Category) => (
             <Button variant="ghost" key={c.id} onClick={() => setActiveCat(c.id)} style={{ height: `${tile.h}rem` }} className="whitespace-normal tap relative overflow-hidden rounded-3xl border-4 border-accent bg-card hover:bg-secondary! hover:text-accent!">
               {c.image && <img src={c.image} alt="" className="absolute inset-0 h-full w-full object-cover opacity-60" />}
               <span style={{ fontSize: `${tile.text}rem` }} className="glow relative z-10 font-display leading-none text-accent">{translatedFor(c.name, c.name_tr, language).toUpperCase()}</span>
             </Button>
           ))}
-          {catLayout.strips && [...new Set(categories.map((c) => c.strip).filter(Boolean))].sort((a, b) => a - b).map((n) => (
-            <CategoryStrip key={n} size={catLayout.size} cats={categories.filter((c) => c.strip === n)} initial={lastCat} onPick={setActiveCat} />
+          {catLayout.strips && [...new Set(displayCategories.map((c) => c.strip).filter(Boolean))].sort((a, b) => a - b).map((n) => (
+            <CategoryStrip key={n} size={catLayout.size} cats={displayCategories.filter((c) => c.strip === n)} initial={lastCat} onPick={setActiveCat} />
           ))}
         </div>
       ) : (

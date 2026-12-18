@@ -82,3 +82,80 @@ export const DISH_TILE = [
   { w: 28, cols: 2, img: 16, title: 2.75, price: 2.5, desc: 1.25, lines: 4 },
   { w: 40, cols: 1, img: 24, title: 3.5, price: 3, desc: 1.5, lines: 4 },
 ] as const
+
+/**
+ * Pulsanti unici sul totem: le categorie restano separate in banca dati, ma sul
+ * totem più categorie possono aprirsi da un solo pulsante, in sezioni separate
+ * e mai mescolate. Salvati nelle impostazioni del locale come elenco di
+ * { label, categoryIds } (una categoria in un solo gruppo).
+ */
+export type TotemCategoryGroup = { label: string; categoryIds: string[] }
+export const TOTEM_GROUP_PREFIX = "__totem_group:"
+/** Id finto del pulsante di un gruppo: non è una categoria vera e non va mai salvato. */
+export const totemGroupId = (index: number) => TOTEM_GROUP_PREFIX + index
+function cleanTotemCategoryGroup(raw: unknown): TotemCategoryGroup | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null
+  const o = raw as Record<string, unknown>
+  const rawLabel = o["label"]
+  const label = typeof rawLabel === "string" ? rawLabel.trim().slice(0, 80) : ""
+  const ids = Array.isArray(o["categoryIds"])
+    ? [...new Set(o["categoryIds"].filter((id): id is string => typeof id === "string").map((id) => id.trim()).filter(Boolean))].slice(0, 50)
+    : []
+  return label && ids.length >= 2 ? { label, categoryIds: ids } : null
+}
+/**
+ * Tutti i gruppi salvati, ripuliti: senza etichetta o con meno di 2 categorie
+ * spariscono; una categoria può stare in un solo gruppo (vince il primo).
+ */
+export function cleanTotemCategoryGroups(
+  s: Record<string, unknown> | undefined | null,
+): TotemCategoryGroup[] {
+  const raw = s?.["totemCategoryGroups"]
+  if (!Array.isArray(raw)) return []
+  const used = new Set<string>()
+  const groups: TotemCategoryGroup[] = []
+  for (const item of raw.slice(0, 20)) {
+    const group = cleanTotemCategoryGroup(item)
+    if (!group) continue
+    const categoryIds = group.categoryIds.filter((id) => !used.has(id))
+    if (categoryIds.length < 2) continue
+    categoryIds.forEach((id) => used.add(id))
+    groups.push({ label: group.label, categoryIds })
+  }
+  return groups
+}
+/** Categorie del gruppo nell'ordine delle categorie (non in quello salvato). */
+export function totemGroupCategories<T extends { id: string }>(
+  categories: T[],
+  group: TotemCategoryGroup | null,
+): T[] {
+  if (!group) return []
+  const wanted = new Set(group.categoryIds)
+  return categories.filter((c) => wanted.has(c.id))
+}
+/**
+ * Categorie da mostrare come pulsanti sul totem: quelle raggruppate spariscono e
+ * al posto della prima di ciascun gruppo compare un pulsante unico (foto/icona e
+ * striscia della prima, etichetta impostata). Gruppi con meno di 2 categorie
+ * presenti nel menu non compaiono; gli id inesistenti sono ignorati.
+ */
+export function totemDisplayCategories<T extends { id: string; name: string }>(
+  categories: T[],
+  groups: TotemCategoryGroup[],
+): T[] {
+  const buttons = new Map<string, T>()
+  const hidden = new Set<string>()
+  const used = new Set<string>()
+  groups.forEach((group, index) => {
+    const grouped = totemGroupCategories(categories, group).filter((c) => !used.has(c.id))
+    if (grouped.length < 2) return
+    grouped.forEach((c) => {
+      used.add(c.id)
+      hidden.add(c.id)
+    })
+    const first = grouped[0]!
+    buttons.set(first.id, { ...first, id: totemGroupId(index), name: group.label, name_tr: null } as T)
+  })
+  if (!buttons.size) return categories
+  return categories.flatMap((c) => (buttons.has(c.id) ? [buttons.get(c.id)!] : hidden.has(c.id) ? [] : [c]))
+}

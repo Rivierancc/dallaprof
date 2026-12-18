@@ -130,4 +130,23 @@ describe('canDeleteNonFiscalVoidedCashPayment', () => {
     expect(sql).toContain('TO service_role');
     expect(sql).not.toMatch(/GRANT EXECUTE[^;]*TO (anon|authenticated|PUBLIC)/);
   });
+
+  it('la migrazione 0110 rinumera i Cliente successivi nella stessa RPC', () => {
+    const sql = readFileSync('drizzle/migrations/0110_renumber_customer_after_void_delete.sql', 'utf8');
+    expect(sql).toContain('CREATE OR REPLACE FUNCTION public.delete_nonfiscal_voided_cash_payment');
+    expect(sql).toContain("payment_row.fiscal_status IS DISTINCT FROM 'failed'");
+    expect(sql).toContain("void_row.mode <> 'demo'");
+    expect(sql).toContain("deleted_day := ((tab_row.created_at AT TIME ZONE 'Europe/Rome') - interval '5 hours')::date");
+    expect(sql).toContain('customer_number > tab_row.customer_number');
+    expect(sql).toContain('customer_number = customer_number - 1');
+    expect(sql).toContain("'Cliente ' || customer_number::text");
+    expect(sql).toContain("'Totem ' || repeat('0'");
+    expect(sql).toContain('cash_customer_day = deleted_day');
+    expect(sql).toContain('GREATEST(coalesce(cash_customer_next, 1) - 1, max_remaining + 1, 1)');
+    expect(sql).toContain('FROM PUBLIC, anon, authenticated');
+    expect(sql).toContain('TO service_role');
+    expect(sql).not.toMatch(/UPDATE public\.(cash_payments|cash_receipt_voids|orders)/);
+    expect(sql).not.toContain('order_number');
+    expect(sql).not.toContain('kitchen_order_number');
+  });
 });

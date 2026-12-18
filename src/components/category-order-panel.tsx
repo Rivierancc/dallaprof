@@ -3,7 +3,7 @@ import { toast } from "sonner";
 import { Fold } from "@/components/fold";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { bannerQueryOptions } from "@/components/display-banner";
-import { cleanCategoryLayout, CATEGORY_SIZES, DISH_SIZES, FINGER_SIZES, FINGER_SPEEDS, SIDEBAR_SIZES, dishLayoutFor } from "@/lib/category-layout";
+import { cleanCategoryLayout, cleanTotemCategoryGroups, type TotemCategoryGroup, CATEGORY_SIZES, DISH_SIZES, FINGER_SIZES, FINGER_SPEEDS, SIDEBAR_SIZES, dishLayoutFor } from "@/lib/category-layout";
 import { reorderCategories, saveBanner, setCategoryStrip, type MenuCategory } from "@/lib/menu.functions";
 
 const arrow3d = {
@@ -17,6 +17,29 @@ export function CategoryOrderPanel({ categories, refresh }: { categories: MenuCa
   const qc = useQueryClient();
   const { data: banner } = useQuery(bannerQueryOptions);
   const layout = cleanCategoryLayout(banner);
+  const savedGroups = cleanTotemCategoryGroups(banner);
+  const [draftGroups, setDraftGroups] = useState<TotemCategoryGroup[] | null>(null);
+  const groupsValue = draftGroups ?? savedGroups;
+  const updateGroup = (index: number, patch: Partial<TotemCategoryGroup>) =>
+    setDraftGroups(groupsValue.map((g, i) => (i === index ? { ...g, ...patch } : g)));
+  const toggleGroupCategory = (index: number, id: string) => {
+    const inThis = groupsValue[index]?.categoryIds.includes(id);
+    setDraftGroups(
+      groupsValue.map((g, i) => {
+        const ids = g.categoryIds.filter((x) => x !== id);
+        return {
+          ...g,
+          categoryIds:
+            i === index && !inThis ? cats.filter((c) => [...ids, id].includes(c.id)).map((c) => c.id) : ids,
+        };
+      }),
+    );
+  };
+  const saveGroups = () => {
+    const cleaned = cleanTotemCategoryGroups({ totemCategoryGroups: groupsValue });
+    setDraftGroups(cleaned);
+    void setLayout({ totemCategoryGroups: cleaned });
+  };
   const setLayout = async (p: Record<string, unknown>) => {
     if (!banner) return;
     try { await saveBanner({ data: { settings: { ...banner, ...p } } }); await qc.invalidateQueries({ queryKey: ["banner"] }); toast.success("Salvato"); }
@@ -98,6 +121,64 @@ export function CategoryOrderPanel({ categories, refresh }: { categories: MenuCa
           <p className="mb-2 text-xl font-bold">Grandezza delle categorie</p>
           <div className="flex flex-wrap gap-2">{CATEGORY_SIZES.map((l, i) => <button key={l} onClick={() => void setLayout({ catSize: i - 1 })} className={`tap rounded-xl px-4 py-3 text-xl ${layout.size === i ? "bg-primary font-bold text-primary-foreground" : "bg-secondary"}`}>{l}</button>)}</div>
         </div>}
+        <div className="rounded-2xl border border-border bg-secondary/40 p-3">
+          <p className="text-xl font-bold">Pulsanti unici sul totem</p>
+          <p className="mt-1 text-lg text-muted-foreground">
+            Ogni gruppo unisce più categorie sotto un solo pulsante sul totem: aprendolo, i prodotti restano
+            separati in sezioni con il nome di ciascuna categoria. Categorie, prodotti, Cassa e ordini non
+            cambiano. Una categoria può stare in un solo gruppo: spuntandola in un altro gruppo viene tolta
+            dal precedente. Gruppi senza etichetta o con meno di 2 categorie non compaiono sul totem.
+          </p>
+          {groupsValue.map((group, index) => (
+            <div key={index} className="mt-3 rounded-2xl bg-background p-3">
+              <div className="flex flex-wrap items-end gap-3">
+                <label className="min-w-56 flex-1 text-lg font-semibold">
+                  Etichetta del pulsante
+                  <input
+                    value={group.label}
+                    onChange={(e) => updateGroup(index, { label: e.target.value })}
+                    placeholder="Es. Da bere"
+                    className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-xl"
+                  />
+                </label>
+                <button
+                  onClick={() => setDraftGroups(groupsValue.filter((_, i) => i !== index))}
+                  className="tap rounded-xl bg-secondary px-4 py-2 text-lg font-bold"
+                >
+                  Elimina gruppo
+                </button>
+              </div>
+              <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                {cats.map((c) => (
+                  <label key={c.id} className="flex items-center gap-3 rounded-xl bg-secondary/40 px-3 py-2 text-xl">
+                    <input
+                      type="checkbox"
+                      checked={group.categoryIds.includes(c.id)}
+                      onChange={() => toggleGroupCategory(index, c.id)}
+                      className="h-6 w-6 shrink-0"
+                    />
+                    <span className="min-w-0">{c.name}</span>
+                  </label>
+                ))}
+              </div>
+            </div>
+          ))}
+          {!groupsValue.length && <p className="mt-3 text-lg text-muted-foreground">Nessun gruppo.</p>}
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            <button
+              onClick={() => setDraftGroups([...groupsValue, { label: "", categoryIds: [] }])}
+              className="tap rounded-xl bg-secondary px-4 py-2 text-lg font-bold"
+            >
+              ＋ Nuovo gruppo
+            </button>
+            <button onClick={saveGroups} className="tap rounded-2xl bg-primary px-5 py-3 text-xl font-bold text-primary-foreground">
+              Salva pulsanti unici
+            </button>
+            <p className="text-lg text-muted-foreground">
+              {savedGroups.length ? "Attivi: " + savedGroups.map((g) => "«" + g.label + "»").join(", ") : "Nessun gruppo attivo"}
+            </p>
+          </div>
+        </div>
       </div>}
       <p className="mb-3 text-lg text-muted-foreground">Striscia: le categorie con lo stesso numero stanno sulla stessa riga scorrevole del tablet. «Nessuna» = riquadri normali.</p>
       <ul className="space-y-2">
