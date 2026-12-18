@@ -165,9 +165,9 @@ it("grandezza tessere del gruppo, altrimenti quella della categoria più in alto
 })
 })
 describe("descrizione piatto nella tessera chiusa", () => {
-  it("massimo due righe su Mini/Compatte e tre sulle altre, testo leggibile", () => {
-    expect(DISH_TILE.map((t) => t.lines)).toEqual([2, 2, 3, 3, 3])
-    expect(DISH_TILE.map((t) => t.desc)).toEqual([1.05, 1.18, 1.4, 1.55, 1.75])
+  it("massimo quattro righe in tutte le dimensioni, testo come prima", () => {
+    expect(DISH_TILE.map((t) => t.lines)).toEqual([4, 4, 4, 4, 4])
+    expect(DISH_TILE.map((t) => t.desc)).toEqual([0.95, 1.05, 1.25, 1.25, 1.5])
   })
 })
 

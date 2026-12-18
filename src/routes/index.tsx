@@ -443,10 +443,10 @@ function TotemMain({ simulate, limit }: { simulate: boolean; limit: number | nul
   const dishGridClass = dl.scroll ? "flex snap-x snap-mandatory gap-6 overflow-x-auto pb-4 [&>*]:shrink-0 [&>*]:snap-start" : sidebarMode ? sidebarGridClass : "grid gap-6"
   const dishGridStyle = dl.scroll || sidebarMode ? undefined : { gridTemplateColumns: "repeat(" + dt.cols + ", minmax(0, 1fr))" }
   const composeCard = (cat: Category) => customIngredients(cat.custom_kind, lib, cat.custom_excluded).length > 0 ? (
-          <Button variant="ghost" onClick={() => setCompose(cat)} style={dl.scroll ? { width: `${dt.w}rem` } : undefined} className="whitespace-normal tap h-auto flex min-h-64 flex-col justify-between rounded-3xl border-4 border-dashed border-accent bg-card p-5 text-left hover:bg-secondary! hover:text-foreground!">
-            <div className="grid h-44 w-full place-items-center rounded-2xl bg-muted text-8xl">✨</div>
-            <h3 className="mt-4 break-words font-display text-4xl leading-tight">{customTitleFor(cat, language)}</h3>
-            <span className="mt-3 inline-block w-fit rounded-full bg-primary px-5 py-2 font-display text-4xl text-primary-foreground">{euro(cat.custom_price)}</span>
+          <Button variant="ghost" onClick={() => setCompose(cat)} style={dl.scroll ? { width: `${dt.w}rem` } : undefined} className="whitespace-normal tap h-auto flex min-h-64 flex-col justify-start rounded-3xl border-4 border-dashed border-accent bg-card p-5 text-left hover:bg-secondary! hover:text-foreground!">
+            <div style={{ width: dishPhotoFrameWidth(dt.img) }} className="grid aspect-square shrink-0 place-items-center rounded-2xl bg-muted text-7xl">✨</div>
+            <h3 style={{ fontSize: `${dt.title}rem`, letterSpacing: "-0.03em" }} className="mb-3 mt-4 break-words font-display leading-tight">{customTitleFor(cat, language)}</h3>
+            <span style={{ fontSize: `${dt.price}rem` }} className="mt-auto inline-block w-fit rounded-full bg-primary px-5 py-2 font-display text-primary-foreground">{euro(cat.custom_price)}</span>
           </Button>
   ) : null
   const dishCard = (p: Product) => (
@@ -461,14 +461,14 @@ function TotemMain({ simulate, limit }: { simulate: boolean; limit: number | nul
               </div>
           )}        
             <div className={isOffers ? "mt-2 w-full flex-1" : "mt-4"}>
-              {!isOffers && <h3 style={{ fontSize: `${dt.title}rem` }} className="font-display leading-tight">{p.name}</h3>}
+              {!isOffers && <h3 style={{ fontSize: `${dt.title}rem`, letterSpacing: "-0.03em" }} className="font-display leading-tight">{p.name}</h3>}
               {isOffers && [p, ...p.combo_alts.map((id) => products.find((x) => x.id === id)).filter((x): x is Product => !!x && !x.sold_out)].map((d) => (
                 <div key={d.id} data-dish={d.id} className="mt-1">
                   <p className="font-display text-2xl leading-tight text-accent sm:text-3xl">🍔 {d.name}</p>
-                  {descriptionFor(d, language) && <p style={{ fontSize: `${dt.desc}rem`, display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: dt.lines, overflow: "hidden" }} className="mt-1 font-medium leading-snug text-foreground/85">{descriptionFor(d, language)}</p>}
+                  {descriptionFor(d, language) && <p style={{ fontSize: `${dt.desc}rem`, letterSpacing: "-0.03em", display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: dt.lines, overflow: "hidden" }} className="mt-1 leading-snug text-muted-foreground">{descriptionFor(d, language)}</p>}
                 </div>
               ))}
-              {!isOffers && descriptionFor(p, language) && <p style={{ fontSize: `${dt.desc}rem`, display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: dt.lines, lineHeight: 1.35, minHeight: `${dt.lines * 1.35}em`, overflow: "hidden", overflowWrap: "anywhere" }} className="mt-1.5 font-medium leading-snug text-foreground/85">{descriptionFor(p, language)}</p>}
+              {!isOffers && descriptionFor(p, language) && <p style={{ fontSize: `${dt.desc}rem`, letterSpacing: "-0.03em", display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: dt.lines, lineHeight: 1.35, minHeight: `${dt.lines * 1.35}em`, overflow: "hidden", overflowWrap: "anywhere" }} className="mt-1.5 leading-snug text-muted-foreground">{descriptionFor(p, language)}</p>}
             </div>
             <span style={{ fontSize: `${dt.price}rem` }} className={`${isOffers ? "mt-2.5" : "mt-3"} inline-block w-fit rounded-full bg-primary px-5 py-2 font-display text-primary-foreground`}>{euro(isOffers ? p.combo_price ?? p.price : p.price)}</span>
           </Button>

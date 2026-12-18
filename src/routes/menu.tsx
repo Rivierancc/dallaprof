@@ -1026,7 +1026,7 @@ function ProductRow({
           {p.image ? <img src={p.image} alt="" className="h-16 w-16 shrink-0 rounded-lg object-cover" /> : <div className="h-16 w-16 shrink-0 rounded-lg bg-muted" />}
           {p.sold_out && <span className="rounded-lg bg-destructive px-2 py-1 text-sm font-bold text-destructive-foreground">Esaurito</span>}
         </div>
-        <button onClick={onToggle} aria-expanded="false" className="min-w-0 break-words text-left text-xl font-bold">{p.name || "Senza nome"}</button>
+        <button onClick={onToggle} aria-expanded="false" className="min-w-0 text-left"><span className="block break-words text-xl font-bold">{p.name || "Senza nome"}</span>{p.description?.trim() && (<span className="mt-1 text-base leading-snug text-muted-foreground" style={{ display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{p.description}</span>)}</button>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-xl font-bold">€ {fmt(p.price)}</span>
           {toggleBtn}
