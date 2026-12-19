@@ -590,17 +590,17 @@ function MenuEditor() {
               </div>
             </div>
           )}
-          <div className="flex flex-col gap-3">
+          <div className="grid grid-cols-2 items-start gap-3 lg:grid-cols-3">
           {visibleCats.map((c, i) => (
-            <div key={c.id} data-cat={c.id} className="min-w-0">
+            <div key={c.id} data-cat={c.id} className={editingCat === c.id ? "col-span-full min-w-0" : "h-full min-w-0"}>
               <div
                     draggable={!categorySearch.trim()}
                 onDragStart={() => setDragId(c.id)}
                 onDragOver={(e) => e.preventDefault()}
                 onDrop={() => dropCategory(c.id)}
-                className="flex items-stretch gap-2"
+                className="flex h-full flex-col-reverse gap-2"
               >
-                <div className="flex shrink-0 flex-col justify-center gap-2">
+                <div className="flex shrink-0 justify-end gap-2">
                   <button onClick={() => moveCategory(c.id, -1)} disabled={i === 0 || !!order || !!categorySearch.trim()} aria-label={`Sposta su ${c.name}`} className="grid h-11 w-11 place-items-center rounded-lg border bg-card text-lg disabled:opacity-25">▲</button>
                   <button onClick={() => moveCategory(c.id, 1)} disabled={i === visibleCats.length - 1 || !!order || !!categorySearch.trim()} aria-label={`Sposta giù ${c.name}`} className="grid h-11 w-11 place-items-center rounded-lg border bg-card text-lg disabled:opacity-25">▼</button>
                 </div>
@@ -904,28 +904,28 @@ function CategoryRow({
   const fallbackColor = defaultCategoryColor(c.id, categories);
 
   return (
-      <div className="menu-category overflow-hidden rounded-2xl border bg-card shadow-sm">
-      <div className="flex items-stretch gap-2 p-3">
+      <div className="menu-category flex h-full flex-col overflow-hidden rounded-2xl border bg-card shadow-sm">
+      <div className="flex flex-1 flex-col gap-2 p-3">
         <h2 className="min-w-0 flex-1">
           <button
             type="button"
             onClick={onOpen}
             aria-label={`Apri categoria ${c.name}`}
-            className="tap flex w-full items-center gap-4 rounded-xl text-left"
+            className="tap flex h-full w-full flex-col items-start gap-2 rounded-xl text-left"
           >
             {c.image ? (
-              <img src={c.image} alt="" width={240} height={160} loading="lazy" className="h-16 w-16 shrink-0 rounded-xl object-cover" />
+              <img src={c.image} alt="" width={240} height={160} loading="lazy" className="h-12 w-12 shrink-0 rounded-xl object-cover" />
             ) : (
-              <span aria-hidden className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-muted text-3xl">🍽️</span>
+              <span aria-hidden className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-muted text-3xl">🍽️</span>
             )}
             <span className="min-w-0 flex-1">
-              <span className="block break-words text-2xl font-extrabold">{c.name}</span>
-              <span className="block text-lg text-muted-foreground">{count} {count === 1 ? "piatto" : "piatti"}</span>
+              <span className="block break-words text-lg font-extrabold leading-tight \[overflow-wrap:anywhere] sm:text-xl">{c.name}</span>
+              <span className="block text-base text-muted-foreground">{count} {count === 1 ? "piatto" : "piatti"}</span>
             </span>
-            <span aria-hidden className="shrink-0 text-4xl font-bold">›</span>
+            <span aria-hidden className="self-end text-3xl font-bold leading-none">›</span>
           </button>
         </h2>
-        <button type="button" onClick={onToggleEdit} aria-expanded={selected} className="tap shrink-0 self-center rounded-xl bg-secondary px-4 py-3 text-lg font-bold">
+        <button type="button" onClick={onToggleEdit} aria-expanded={selected} className="tap w-full shrink-0 rounded-xl bg-secondary px-3 py-2 text-base font-bold">
           {selected ? "Chiudi modifica" : "✏️ Modifica"}
         </button>
       </div>
@@ -1009,7 +1009,7 @@ function ProductRow({
     return (
       <li className="menu-dish-compact grid aspect-square min-w-0 grid-rows-[auto_1fr_auto] gap-3 rounded-xl border bg-card p-4 shadow-sm">
         <div className="flex items-start justify-between gap-2">
-          {p.image ? <img src={p.image} alt="" className="h-16 w-16 shrink-0 rounded-lg object-cover" /> : <div className="h-16 w-16 shrink-0 rounded-lg bg-muted" />}
+          {p.image ? <img src={p.image} alt="" className="h-12 w-12 shrink-0 rounded-lg object-cover" /> : <div className="h-12 w-12 shrink-0 rounded-lg bg-muted" />}
           {p.sold_out && <span className="rounded-lg bg-destructive px-2 py-1 text-sm font-bold text-destructive-foreground">Esaurito</span>}
         </div>
         <button onClick={onToggle} aria-expanded="false" className="min-w-0 text-left"><span className="block break-words text-xl font-bold">{p.name || "Senza nome"}</span>{p.description?.trim() && (<span className="mt-1 text-base leading-snug text-muted-foreground" style={{ display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{p.description}</span>)}</button>
