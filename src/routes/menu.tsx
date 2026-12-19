@@ -4,7 +4,8 @@ import { DeliverooEditor } from "@/components/deliveroo-editor";
 import { deliveryQueryOptions } from "@/lib/deliveroo.functions";
 import { StaffFullscreenButton } from "@/components/staff-display";
 import { venuePageTitle } from "@/lib/page-title";
-import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-router";
+import { filterCategoriesByName, productsForCategory } from "@/lib/menu-category-view";
 import { translateDescriptions } from "@/lib/translate.functions";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
@@ -53,6 +54,9 @@ import { useTextScale } from "@/components/text-scale";
 import { TEXT_SCALES, nextTextScaleIndex } from "@/lib/text-scale";
 
 export const Route = createFileRoute("/menu")({
+  validateSearch: (search: Record<string, unknown>) => ({
+    categoria: typeof search.categoria === "string" ? search.categoria : undefined,
+  }),
   loader: async ({ context }) => {
     const [status] = await Promise.all([
       kitchenStatus(),
@@ -99,59 +103,40 @@ function MenuEditor() {
   const lock = useServerFn(lockKitchen);
   const moveCategoryFn = useServerFn(moveProductCategory);
   const moveCategoryMutation = useMutation({ mutationFn: moveCategoryFn });
-  const [sel, setSel] = useState<string | null>(null);
-  const [view, setView] = useState<View>("inline");
-  const [jump, setJump] = useState(0);
+  const { categoria } = Route.useSearch();
+  const navigate = useNavigate({ from: Route.fullPath });
+  const sel = categoria ?? null;
+  const setSel = (id: string | null) => {
+    void navigate({ search: id ? { categoria: id } : {} });
+  };
+  const [editingCat, setEditingCat] = useState<string | null>(null);
+  const [categorySearch, setCategorySearch] = useState("");
   const [foldOpen, setFoldOpen] = useState(false);
   const [deliveryOpen, setDeliveryOpen] = useState<"deliveroo" | "justeat" | null>(null);
   const [panel, setPanel] = useState<"offers" | "salato" | "dolce" | null>(null);
   const { index: textScale, change: changeTextScale } = useTextScale();
 
-  // La scelta su dove mostrare i piatti resta in memoria sul dispositivo del locale.
+  
+  
+  // Entrando in una categoria o tornando all'elenco si riparte dall'alto.
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem("menu_view");
-      if (saved === "inline" || saved === "focus") setView(saved);
-    } catch {
-      /* memoria non disponibile: si resta sulla scelta di default */
-    }
-  }, []);
-
-  const changeView = (next: View) => {
-    setView(next);
-    try {
-      localStorage.setItem("menu_view", next);
-    } catch {
-      /* la scelta varrà solo per questa sessione */
-    }
-  };
-
-  // Quando si apre una categoria si scorre subito fino ai suoi piatti.
-  useEffect(() => {
-    if (!jump) return;
-    document.querySelector(`[data-dishes="${sel ?? ""}"]`)?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }, [jump, sel]);
+    window.scrollTo({ top: 0 });
+  }, [sel]);
 
   const active = menu.categories.find((c) => c.id === sel) ?? null;
   const openCategory = (id: string) => {
     setFoldOpen(true);
     setSel(id);
-    setJump((n) => n + 1);
+    setEditingCat(null);
+    setPanel(null);
   };
 
-  // «Chiudi i piatti» fa uscire solo da quella categoria: la lista resta aperta e
-  // la riga della categoria non si sposta dallo schermo.
-  const closeCategory = (id: string) => {
-    const row = document.querySelector(`[data-cat="${id}"]`);
-    const before = row?.getBoundingClientRect().top ?? 0;
+    const backToCategories = () => {
+    setPanel(null);
+    setFoldOpen(true);
     setSel(null);
-    requestAnimationFrame(() => {
-      const after = document.querySelector(`[data-cat="${id}"]`)?.getBoundingClientRect().top ?? 0;
-      const shift = after - before;
-      if (Math.abs(shift) > 1) window.scrollTo({ top: window.scrollY + shift });
-    });
   };
-  const productsOf = (id: string) => menu.products.filter((p) => p.category_id === id).sort((a, b) => a.position - b.position);
+  const productsOf = (id: string) => productsForCategory(menu.products, id);
   const refresh = () => qc.invalidateQueries({ queryKey: ["menu"] });
 
   const err = (e: unknown) => toast.error(e instanceof Error ? e.message : "Operazione non riuscita");
@@ -177,6 +162,9 @@ function MenuEditor() {
       const r = await saveCategory({
         data: { name, position: menu.categories.length + 1, cashColor: newCatColor },
       });
+      setEditingCat(null);
+      setPanel(null);
+      setFoldOpen(true);
       setSel(r.id);
       setNewCatName("");
       setNewCatColor("");
@@ -225,6 +213,7 @@ function MenuEditor() {
   const cats = order
     ? order.map((id) => menu.categories.find((c) => c.id === id)).filter((c): c is MenuCategory => !!c)
     : menu.categories;
+  const visibleCats = filterCategoriesByName(cats, categorySearch);
   const [dragId, setDragId] = useState<string | null>(null);
 
   const saveOrder = async (ids: string[]) => {
@@ -500,7 +489,7 @@ function MenuEditor() {
             🔠 Testo: {TEXT_SCALES[textScale]?.label}
           </StaffChip>
           <TranslateMenuButton hasManual={menu.products.some((p) => [p.description_en, p.description_fr, p.description_es, p.description_de, p.description_ar].some((t) => t.trim()))} onDone={refresh} />
-          <ViewToggle view={view} onChange={changeView} />
+          
           <div className="border-t border-border pt-2">
             <StaffChip onClick={logout} aria-label="Esci">🚪 Esci</StaffChip>
           </div>
@@ -508,24 +497,13 @@ function MenuEditor() {
         </div>
       </header>
 
-      <SuggestionLimitSettings />
-      {view === "focus" && active ? (
-        <section className="w-full">
+      {!active && !foldOpen && <SuggestionLimitSettings />}
+      {active ? (
+        <section aria-label={`Categoria ${active.name}`} className="w-full">
           <div className="mb-4 flex flex-wrap items-center gap-4">
-            <button onClick={() => setSel(null)} className="tap rounded-2xl bg-secondary px-6 py-4 text-2xl font-bold">
-              ← Categorie
+            <button onClick={backToCategories} className="tap rounded-2xl bg-secondary px-6 py-4 text-2xl font-bold">
+            ← Tutte le categorie
             </button>
-          </div>
-          <div className="mb-5 flex flex-wrap gap-2">
-            {cats.map((c) => (
-              <button
-                key={c.id}
-                onClick={() => openCategory(c.id)}
-                className={`tap rounded-full px-5 py-3 text-xl font-bold ${active.id === c.id ? "bg-accent text-accent-foreground" : "bg-card"}`}
-              >
-                {c.name}
-              </button>
-            ))}
           </div>
           <div data-dishes={active.id} className="rounded-xl border bg-background p-3 md:p-4">
             <ProductsSection active={active} products={products} h={handlers} />
@@ -534,7 +512,7 @@ function MenuEditor() {
       ) : (
         <div className="w-full">
         {(panel || foldOpen) ? (
-          <button onClick={() => { setPanel(null); setFoldOpen(false); setSel(null); }} className="tap mb-4 rounded-2xl bg-secondary px-6 py-3 text-2xl font-bold">← Torna alla selezione</button>
+          <button onClick={() => { setPanel(null); setFoldOpen(false); setSel(null); setEditingCat(null); setCategorySearch(""); }} className="tap mb-4 rounded-2xl bg-secondary px-6 py-3 text-2xl font-bold">← Torna alla selezione</button>
         ) : (
         <div className="menu-launcher mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {([
@@ -543,7 +521,7 @@ function MenuEditor() {
             ["salato", "🧀", "Ingredienti salati", `${menu.ingredients.filter((g) => !g.stock_only && g.kind === "salato").length}`],
             ["dolce", "🍫", "Ingredienti dolci", `${menu.ingredients.filter((g) => !g.stock_only && g.kind === "dolce").length}`],
           ] as const).map(([k, icon, label, n]) => (
-            <button key={k} onClick={() => { if (k === "cats") { setPanel(null); setFoldOpen(true); } else setPanel(k); }} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-xl border bg-card p-4 text-left shadow-sm">
+            <button key={k} onClick={() => { if (k === "cats") { setPanel(null); setFoldOpen(true); setSel(null); setEditingCat(null); } else setPanel(k); }} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-xl border bg-card p-4 text-left shadow-sm">
               <span className="text-3xl">{icon}</span>
               <span className="text-xl font-bold">{label}</span>
               <span className="rounded-full bg-muted px-3 py-1 text-base font-semibold">{n}</span>
@@ -559,8 +537,18 @@ function MenuEditor() {
         )}
         {panel === "offers" && <ComboOffersPanel bare />}
         {(panel === "salato" || panel === "dolce") && <IngredientsPanel only={panel} ingredients={menu.ingredients} refresh={refresh} />}
-        {(foldOpen || !!active) && !panel && <Fold bare title="📂 Categorie e piatti"><div className="space-y-4">
-          <div className="flex items-center justify-end gap-4">
+        {foldOpen && !panel && <Fold bare title="📂 Categorie e piatti"><div className="space-y-4">
+          <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center">
+            <label className="flex-1">
+              <span className="sr-only">Cerca una categoria</span>
+              <input
+                type="search"
+                value={categorySearch}
+                onChange={(e) => setCategorySearch(e.target.value)}
+                placeholder="Cerca una categoria…"
+                className="tap w-full rounded-2xl border bg-background px-5 py-4 text-xl"
+              />
+            </label>
             <button
               onClick={() => {
                 setNewCatName("");
@@ -602,27 +590,28 @@ function MenuEditor() {
               </div>
             </div>
           )}
-          <div className="grid grid-cols-2 items-start gap-3 sm:grid-cols-4">
-          {cats.map((c, i) => (
-            <div key={c.id} data-cat={c.id} className={`min-w-0 space-y-3 ${active?.id === c.id ? "col-span-full" : ""}`}>
+          <div className="grid grid-cols-2 items-start gap-3 lg:grid-cols-3">
+          {visibleCats.map((c, i) => (
+            <div key={c.id} data-cat={c.id} className={editingCat === c.id ? "col-span-full min-w-0" : "h-full min-w-0"}>
               <div
-                draggable
+                    draggable={!categorySearch.trim()}
                 onDragStart={() => setDragId(c.id)}
                 onDragOver={(e) => e.preventDefault()}
                 onDrop={() => dropCategory(c.id)}
-                className="flex flex-col-reverse gap-2"
+                className="flex h-full flex-col-reverse gap-2"
               >
                 <div className="flex shrink-0 justify-end gap-2">
-                  <button onClick={() => moveCategory(c.id, -1)} disabled={i === 0 || !!order} aria-label={`Sposta su ${c.name}`} className="grid h-11 w-11 place-items-center rounded-lg border bg-card text-lg disabled:opacity-25">▲</button>
-                  <button onClick={() => moveCategory(c.id, 1)} disabled={i === cats.length - 1 || !!order} aria-label={`Sposta giù ${c.name}`} className="grid h-11 w-11 place-items-center rounded-lg border bg-card text-lg disabled:opacity-25">▼</button>
+                  <button onClick={() => moveCategory(c.id, -1)} disabled={i === 0 || !!order || !!categorySearch.trim()} aria-label={`Sposta su ${c.name}`} className="grid h-11 w-11 place-items-center rounded-lg border bg-card text-lg disabled:opacity-25">▲</button>
+                  <button onClick={() => moveCategory(c.id, 1)} disabled={i === visibleCats.length - 1 || !!order || !!categorySearch.trim()} aria-label={`Sposta giù ${c.name}`} className="grid h-11 w-11 place-items-center rounded-lg border bg-card text-lg disabled:opacity-25">▼</button>
                 </div>
                 <div className="min-w-0 flex-1">
                   <CategoryRow
                     c={c}
                     categories={menu.categories}
                     count={productsOf(c.id).length}
-                    selected={active?.id === c.id}
-                    onOpen={() => (active?.id === c.id ? closeCategory(c.id) : openCategory(c.id))}
+                    selected={editingCat === c.id}
+                      onOpen={() => openCategory(c.id)}
+                      onToggleEdit={() => setEditingCat(editingCat === c.id ? null : c.id)}
                     onRename={(name) => renameCategory(c, name)}
                     onColor={(color) => colorCategory(c, color)}
                     onPhoto={(file) => categoryPhoto(c, file)}
@@ -630,43 +619,20 @@ function MenuEditor() {
                   />
                 </div>
               </div>
-              {view === "inline" && active?.id === c.id && (
-                <div data-dishes={c.id} className="mt-3 rounded-xl border bg-background p-3 md:p-4">
-                  <ProductsSection active={active} products={products} h={handlers} onClose={() => closeCategory(c.id)} />
-                </div>
-              )}
-            </div>
+                          </div>
           ))}
           </div>
           {!menu.categories.length && <p className="text-xl text-muted-foreground">Nessuna categoria: crea la prima.</p>}
+            {!!menu.categories.length && !visibleCats.length && (
+              <p className="rounded-2xl border bg-background p-5 text-xl text-muted-foreground">
+                Nessuna categoria trovata per “{categorySearch.trim()}”. Cancella la ricerca per vedere tutte le categorie.
+              </p>
+            )}
         </div></Fold>}</div>
       )}
 
       <datalist id="ing-lib">{menu.ingredients.map((g) => <option key={g.id} value={g.name} data-price={fmt(g.price)} />)}</datalist>
     </main>
-  );
-}
-
-// Dove finiscono i piatti di una categoria: sotto la categoria stessa, oppure in una pagina a sé.
-type View = "inline" | "focus";
-
-function ViewToggle({ view, onChange }: { view: View; onChange: (v: View) => void }) {
-  const btn = (v: View, label: string) => (
-    <button
-      type="button"
-      onClick={() => onChange(v)}
-      aria-pressed={view === v}
-      className={`${staffChipBase} ${view === v ? "bg-accent text-accent-foreground" : "bg-secondary"}`}
-    >
-      {label}
-    </button>
-  );
-  return (
-    <div className="grid gap-1.5 border-t border-border pt-2">
-      <span className="px-1 text-sm font-semibold text-muted-foreground">I piatti:</span>
-      {btn("inline", "Sotto alla categoria")}
-      {btn("focus", "In una pagina a sé")}
-    </div>
   );
 }
 
@@ -689,8 +655,8 @@ type ProductHandlers = {
   sold: (p: MenuProduct, v: boolean) => Promise<unknown>;
 };
 
-// La lista dei piatti di una categoria: la stessa sia sotto la categoria sia nella pagina a sé.
-function ProductsSection({ active, products, h, onClose }: { active: MenuCategory; products: MenuProduct[]; h: ProductHandlers; onClose?: () => void }) {
+// La pagina di una categoria: sotto il titolo ci sono solo i suoi piatti.
+function ProductsSection({ active, products, h }: { active: MenuCategory; products: MenuProduct[]; h: ProductHandlers }) {
   const divider = useDivider();
   const qc = useQueryClient();
   const setRecipe = useServerFn(setCategoryRecipe);
@@ -830,16 +796,15 @@ function ProductsSection({ active, products, h, onClose }: { active: MenuCategor
             />
           </Fragment>
         ))}
-        {!products.length && <li className="text-xl text-muted-foreground">Nessun piatto: premi «+ Nuovo piatto» qui sopra.</li>}
+        {!products.length && (
+            <li className="col-span-full list-none rounded-2xl border bg-background p-5 text-xl text-muted-foreground">
+              Nessun piatto in {active.name}. Premi «+ Nuovo piatto» qui sopra per aggiungerne uno.
+            </li>
+          )}
         <li className="col-span-full list-none flex flex-wrap gap-3 pt-2">
           {products.length > 0 && (
             <button onClick={() => { setNewOpen(true); }} className="tap pill3d bg-accent px-6 py-4 text-2xl font-bold text-accent-foreground">
               + Aggiungi altro piatto
-            </button>
-          )}
-          {onClose && (
-            <button onClick={onClose} className="tap ml-auto pill3d bg-secondary px-6 py-4 text-2xl font-bold">
-              ▲ Chiudi categoria
             </button>
           )}
         </li>
@@ -916,6 +881,7 @@ function CategoryRow({
   count,
   selected,
   onOpen,
+  onToggleEdit,
   onRename,
   onColor,
   onPhoto,
@@ -926,6 +892,7 @@ function CategoryRow({
   count: number;
   selected: boolean;
   onOpen: () => void;
+  onToggleEdit: () => void;
   onRename: (name: string) => Promise<unknown>;
   onColor: (color: string) => Promise<unknown>;
   onPhoto: (f: File | null) => Promise<unknown>;
@@ -937,13 +904,32 @@ function CategoryRow({
   const fallbackColor = defaultCategoryColor(c.id, categories);
 
   return (
-    <div className={`menu-category overflow-hidden rounded-xl border bg-card shadow-sm ${selected ? "grid md:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]" : ""}`}>
-      <h2 className="min-w-0"><button onClick={onOpen} aria-expanded={selected} className="grid aspect-square w-full min-w-0 grid-rows-[minmax(0,1fr)_auto_auto] gap-2 overflow-hidden rounded-xl p-3 text-center">
-        {c.image ? <img src={c.image} alt={`Foto ${c.name}`} width={240} height={160} loading="lazy" className="h-full min-h-0 w-full rounded-lg object-cover" /> : <span aria-hidden className="grid min-h-0 place-items-center rounded-lg bg-muted text-3xl">📂</span>}
-        <span className="line-clamp-2 min-w-0 break-words text-base font-extrabold leading-tight">{c.name}</span>
-        <span className="flex w-full items-center justify-between gap-1 text-xs font-semibold text-muted-foreground"><span>{count} piatti</span><span>{selected ? "▲ Chiudi" : "▼ Apri"}</span></span>
-      </button></h2>
-      {selected && <div className="flex flex-wrap content-center items-center gap-3 border-t px-4 py-3 md:border-t-0 md:border-l">
+      <div className="menu-category flex h-full flex-col overflow-hidden rounded-2xl border bg-card shadow-sm">
+      <div className="flex flex-1 flex-col gap-2 p-3">
+        <h2 className="min-w-0 flex-1">
+          <button
+            type="button"
+            onClick={onOpen}
+            aria-label={`Apri categoria ${c.name}`}
+            className="tap flex h-full w-full flex-col items-start gap-2 rounded-xl text-left"
+          >
+            {c.image ? (
+              <img src={c.image} alt="" width={240} height={160} loading="lazy" className="h-12 w-12 shrink-0 rounded-xl object-cover" />
+            ) : (
+              <span aria-hidden className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-muted text-3xl">🍽️</span>
+            )}
+            <span className="min-w-0 flex-1">
+              <span className="block break-words text-lg font-extrabold leading-tight \[overflow-wrap:anywhere] sm:text-xl">{c.name}</span>
+              <span className="block text-base text-muted-foreground">{count} {count === 1 ? "piatto" : "piatti"}</span>
+            </span>
+            <span aria-hidden className="self-end text-3xl font-bold leading-none">›</span>
+          </button>
+        </h2>
+        <button type="button" onClick={onToggleEdit} aria-expanded={selected} className="tap w-full shrink-0 rounded-xl bg-secondary px-3 py-2 text-base font-bold">
+          {selected ? "Chiudi modifica" : "✏️ Modifica"}
+        </button>
+      </div>
+      {selected && <div className="flex flex-wrap items-center gap-3 border-t px-4 py-4">
         <PhotoPicker onPick={(f) => run(() => onPhoto(f))} onRemove={() => run(() => onPhoto(null))} src={c.image} size="h-12 w-12" />
         <input aria-label={`Nome categoria ${c.name}`} value={name} onChange={(e) => setName(e.target.value)} onBlur={() => {
           if (dirty && name.trim()) run(() => onRename(name.trim()));
@@ -1023,7 +1009,7 @@ function ProductRow({
     return (
       <li className="menu-dish-compact grid aspect-square min-w-0 grid-rows-[auto_1fr_auto] gap-3 rounded-xl border bg-card p-4 shadow-sm">
         <div className="flex items-start justify-between gap-2">
-          {p.image ? <img src={p.image} alt="" className="h-16 w-16 shrink-0 rounded-lg object-cover" /> : <div className="h-16 w-16 shrink-0 rounded-lg bg-muted" />}
+          {p.image ? <img src={p.image} alt="" className="h-12 w-12 shrink-0 rounded-lg object-cover" /> : <div className="h-12 w-12 shrink-0 rounded-lg bg-muted" />}
           {p.sold_out && <span className="rounded-lg bg-destructive px-2 py-1 text-sm font-bold text-destructive-foreground">Esaurito</span>}
         </div>
         <button onClick={onToggle} aria-expanded="false" className="min-w-0 text-left"><span className="block break-words text-xl font-bold">{p.name || "Senza nome"}</span>{p.description?.trim() && (<span className="mt-1 text-base leading-snug text-muted-foreground" style={{ display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{p.description}</span>)}</button>
