@@ -12,10 +12,10 @@ describe('cleanRecipes', () => {
       'scartata',
     ]);
     expect(recipes).toHaveLength(1);
-    expect(recipes[0].ingredients[0]).toEqual({ id: 'i1', name: 'Farina', qty: 500, unit: 'g' });
-    expect(recipes[0].ingredients[1].qty).toBe(0);
-    expect(recipes[0].ingredients[1].unit).toBe('g');
-    expect(recipes[0].ingredients[1].id).toBeTruthy();
+    expect(recipes[0]?.ingredients[0]).toEqual({ id: 'i1', name: 'Farina', qty: 500, unit: 'g' });
+    expect(recipes[0]?.ingredients[1]?.qty).toBe(0);
+    expect(recipes[0]?.ingredients[1]?.unit).toBe('g');
+    expect(recipes[0]?.ingredients[1]?.id).toBeTruthy();
   });
 });
 
@@ -27,7 +27,7 @@ describe('proporzioni e conversioni', () => {
     { id: '4', name: 'Uova', qty: 3, unit: 'pz' as const },
   ] };
   it('raddoppiando la farina raddoppiano tutte le dosi', () => {
-    const factor = scaleFactorForIngredient(torta.ingredients[0], 1000);
+    const factor = scaleFactorForIngredient(torta.ingredients[0]!, 1000);
     expect(factor).toBe(2);
     expect(torta.ingredients.map((i) => i.qty * (factor ?? 1))).toEqual([1000, 400, 500, 6]);
   });
