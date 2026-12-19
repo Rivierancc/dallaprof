@@ -213,6 +213,7 @@ function MenuEditor() {
   const cats = order
     ? order.map((id) => menu.categories.find((c) => c.id === id)).filter((c): c is MenuCategory => !!c)
     : menu.categories;
+  const visibleCats = filterCategoriesByName(cats, categorySearch);
   const [dragId, setDragId] = useState<string | null>(null);
 
   const saveOrder = async (ids: string[]) => {
@@ -537,7 +538,17 @@ function MenuEditor() {
         {panel === "offers" && <ComboOffersPanel bare />}
         {(panel === "salato" || panel === "dolce") && <IngredientsPanel only={panel} ingredients={menu.ingredients} refresh={refresh} />}
         {foldOpen && !panel && <Fold bare title="📂 Categorie e piatti"><div className="space-y-4">
-          <div className="flex items-center justify-end gap-4">
+          <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center">
+            <label className="flex-1">
+              <span className="sr-only">Cerca una categoria</span>
+              <input
+                type="search"
+                value={categorySearch}
+                onChange={(e) => setCategorySearch(e.target.value)}
+                placeholder="Cerca una categoria…"
+                className="tap w-full rounded-2xl border bg-background px-5 py-4 text-xl"
+              />
+            </label>
             <button
               onClick={() => {
                 setNewCatName("");
