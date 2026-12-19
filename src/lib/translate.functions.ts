@@ -2,22 +2,23 @@ import { createServerFn, createServerOnlyFn } from "@tanstack/react-start";
 
 const COLS = { EN: "description_en", FR: "description_fr", ES: "description_es", DE: "description_de", AR: "description_ar" } as const;
 type Lang = keyof typeof COLS;
-const NAMES: Record<Lang, string> = { EN: "English", FR: "French", ES: "Spanish", DE: "German", AR: "Arabic" };
+
 
 const admin = createServerOnlyFn(async () => (await import("@/lib/venue.server")).venueAdmin());
 
 async function translateOne(text: string, langs: Lang[]): Promise<Partial<Record<Lang, string>>> {
-  const { generateResponse } = await import("@lovable.dev/ai-gateway");
-  const res = await generateResponse({
-    model: "openai/gpt-6-astra",
-    instructions:
-      "You translate short Italian restaurant menu descriptions for a self-order kiosk. Keep it natural and appetising, keep dish names, brand names and quantities (e.g. 180g) unchanged. Reply ONLY with a JSON object whose keys are the requested language codes and values the translations, max 300 characters each.",
-    input: `Languages: ${langs.map((l) => `${l} (${NAMES[l]})`).join(", ")}\nItalian text: ${text}`,
-  });
-  const out = (res as unknown as { output?: { content?: { type: string; text?: string }[] }[] }).output ?? [];
-  const raw = out.flatMap((o) => o.content ?? []).filter((c) => c.type === "output_text").map((c) => c.text ?? "").join("");
-  const json = raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1);
-  const parsed = JSON.parse(json) as Record<string, unknown>;
+  const [{ translateWithCloudflareWorkersAi, workersAiBindingFromRequest }, { getRequest }] =
+    await Promise.all([
+      import("@/lib/translate-cloudflare.server"),
+      import("@tanstack/react-start/server"),
+    ]);
+  let ai: import("@/lib/translate-cloudflare.server").WorkersAiBinding | null = null;
+  try {
+    ai = workersAiBindingFromRequest(getRequest());
+  } catch {
+    ai = null;
+  }
+  const parsed = await translateWithCloudflareWorkersAi(text, langs, ai ? { ai } : {});
   const result: Partial<Record<Lang, string>> = {};
   for (const l of langs) if (typeof parsed[l] === "string") result[l] = String(parsed[l]).trim().slice(0, 300);
   return result;

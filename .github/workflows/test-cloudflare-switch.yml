@@ -1,0 +1,23 @@
+name: Test switch Cloudflare
+
+on:
+  push:
+    branches: [cloudflare-prova]
+    paths:
+      - "src/lib/translate-cloudflare.server.ts"
+      - "src/lib/translate-cloudflare.server.test.ts"
+      - "src/lib/translate.functions.ts"
+      - "src/lib/cron-auth.test.ts"
+      - "src/integrations/supabase/cron-auth.ts"
+      - "wrangler.jsonc"
+      - ".github/workflows/test-cloudflare-switch.yml"
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bunx vitest run src/lib/translate-cloudflare.server.test.ts src/lib/cron-auth.test.ts

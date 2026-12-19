@@ -1,0 +1,7 @@
+{
+  // Nitro fonde questo file nella configurazione Wrangler generata.
+  // Binding Workers AI per le traduzioni: nessun token, nessuna carta per la quota gratuita.
+  "ai": {
+    "binding": "AI"
+  }
+}
