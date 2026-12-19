@@ -1,0 +1,19 @@
+name: Test email Resend
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [cloudflare-prova]
+    paths:
+      - "src/lib/email.server.ts"
+      - "src/lib/email.server.test.ts"
+      - ".github/workflows/test-email.yml"
+
+jobs:
+  test-email:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bunx vitest run src/lib/email.server.test.ts
