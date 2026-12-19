@@ -48,17 +48,17 @@ export function cleanRecipes(value: unknown): Recipe[] {
     .filter(isRecord)
     .slice(0, 100)
     .map((recipe, recipeIndex) => ({
-      id: cleanId(recipe.id, `recipe-${recipeIndex + 1}`),
-      name: cleanText(recipe.name, 80),
-      notes: cleanText(recipe.notes, 2000),
-      ingredients: (Array.isArray(recipe.ingredients) ? recipe.ingredients : [])
+      id: cleanId(recipe['id'], `recipe-${recipeIndex + 1}`),
+      name: cleanText(recipe['name'], 80),
+      notes: cleanText(recipe['notes'], 2000),
+      ingredients: (Array.isArray(recipe['ingredients']) ? recipe['ingredients'] : [])
         .filter(isRecord)
         .slice(0, 100)
         .map((ingredient, ingredientIndex) => ({
-          id: cleanId(ingredient.id, `ingredient-${recipeIndex + 1}-${ingredientIndex + 1}`),
-          name: cleanText(ingredient.name, 80),
-          qty: cleanQty(ingredient.qty),
-          unit: cleanUnit(ingredient.unit),
+          id: cleanId(ingredient['id'], `ingredient-${recipeIndex + 1}-${ingredientIndex + 1}`),
+          name: cleanText(ingredient['name'], 80),
+          qty: cleanQty(ingredient['qty']),
+          unit: cleanUnit(ingredient['unit']),
         })),
     }));
 }

@@ -16,4 +16,19 @@ describe("Ricerca pubblica limitata al locale", () => {
     const { browserVenueId } = await import("@/lib/venue-client");
     await expect(browserVenueId()).rejects.toThrow("Locale non trovato");
   });
+  it("distingue un guasto dal locale assente e riprova senza conservare il fallimento", async () => {
+    mocks.rpc.mockResolvedValueOnce({ data: null, error: { message: "unavailable" } });
+    mocks.rpc.mockResolvedValueOnce({ data: "venue-mario", error: null });
+    const { browserVenueId } = await import("@/lib/venue-client");
+    await expect(browserVenueId()).rejects.toThrow("Collegamento al locale temporaneamente non disponibile");
+    expect(await browserVenueId()).toBe("venue-mario");
+    expect(mocks.rpc).toHaveBeenCalledTimes(2);
+  });
+  it("non conserva una richiesta di rete rifiutata", async () => {
+    mocks.rpc.mockRejectedValueOnce(new Error("network failed"));
+    mocks.rpc.mockResolvedValueOnce({ data: "venue-mario", error: null });
+    const { browserVenueId } = await import("@/lib/venue-client");
+    await expect(browserVenueId()).rejects.toThrow("network failed");
+    expect(await browserVenueId()).toBe("venue-mario");
+  });
 });

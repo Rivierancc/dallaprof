@@ -20,7 +20,8 @@ export const Route = createFileRoute("/api/public/icon")({
         if (url.searchParams.has("v") && !validSlug(seg)) return new Response("Locale non valido", { status: 400 });
         const slug = slugFromPath("/" + seg) ?? MAIN_VENUE;
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-        const { data: venueId } = await supabaseAdmin.rpc("public_venue_id", { p_slug: slug });
+        const { data: venueId, error: venueError } = await supabaseAdmin.rpc("public_venue_id", { p_slug: slug });
+        if (venueError) return new Response("Collegamento al locale temporaneamente non disponibile", { status: 503, headers: { "Cache-Control": "no-store" } });
         if (!venueId) return new Response("Locale non trovato", { status: 404 });
         const { data } = await supabaseAdmin.from("kiosk_banner").select("company_logo_path").eq("venue_id", venueId).maybeSingle();
         const path = data?.company_logo_path ?? "";

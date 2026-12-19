@@ -193,7 +193,7 @@ function TotemMain({ simulate, limit }: { simulate: boolean; limit: number | nul
       window.removeEventListener("resize", updateSidebarScroll)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [categories.length, bannerSettings, cartLift, catLayout.sidebarMode, catLayout.sidebarSize, dineOption, activeCat])
+  }, [categories.length, bannerSettings, cartLift, catLayout.sidebar, catLayout.sidebarSize, dineOption, activeCat])
   const sidebarMax = Math.max(0, sidebarScroll.height - sidebarScroll.client)
   const sidebarCanUp = sidebarScroll.top > 8
   const sidebarCanDown = sidebarScroll.top < sidebarMax - 8

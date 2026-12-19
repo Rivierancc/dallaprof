@@ -20,7 +20,8 @@ export async function venueBySlug(slug: string) {
   const hit = cache.get(slug);
   if (hit && Date.now() - hit.at < 60_000) return hit;
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { data } = await supabaseAdmin.from("venues").select("id, name").eq("slug", slug).maybeSingle();
+  const { data, error } = await supabaseAdmin.from("venues").select("id, name").eq("slug", slug).maybeSingle();
+  if (error) throw new Error("Collegamento al locale temporaneamente non disponibile. Riprova tra poco.");
   if (!data) throw new Error("Locale non trovato");
   const v = { id: data.id, name: data.name, at: Date.now() };
   cache.set(slug, v);
