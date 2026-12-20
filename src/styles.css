@@ -112,6 +112,7 @@ html:has(.admin-page) { font-size: calc(16px * var(--text-scale, 1)); }
 .admin-page { min-height: 100dvh; background: var(--background); color: var(--foreground); letter-spacing: 0; }
 .admin-page > header { padding: 1rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); }
 .admin-page .font-display { font-family: var(--font-sans); font-weight: 800; }
+.admin-page .text-accent:not(.admin-company-description) { color: var(--accent-foreground); }
 .admin-page button:not(.admin-tile), .admin-page a {
   min-height: 44px;
   border-radius: var(--radius);
