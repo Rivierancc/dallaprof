@@ -78,7 +78,7 @@ function Login({ configured }: { configured: boolean }) {
 const STATUS: Record<string, [string, string]> = { active: ["Attivo", "bg-green-600"], demo: ["In prova", "bg-yellow-500"], expired: ["Scaduto", "bg-red-600"] };
 const PAGES: [string, string][] = [["", "Totem"], ["/cucina", "Cucina"], ["/display", "Tabellone"], ["/menu", "Menu"], ["/admin", "Admin"]];
 
-function Venues() {
+export function Venues() {
   const router = useRouter();
   const list = useServerFn(listVenues); const logout = useServerFn(masterLogout);
   const loadUsage = useServerFn(getVenuesUsageOverview);
@@ -107,9 +107,17 @@ function Venues() {
       <Button variant="secondary" onClick={() => setManual(true)} className="h-14 px-8 text-xl">📖 Manuale fornitore</Button>
     </div>
     {adding && <NewVenue onDone={(id) => { setAdding(false); void refetch(); setOpen(id); }} />}
-    {!data ? <p className="text-xl">Caricamento…</p> : <div className="grid gap-3">
+    {error && <section role="alert" className="grid gap-3 p-5 text-lg">
+      <p>Non è stato possibile caricare i locali: {error.message}</p>
+      <Button variant="secondary" onClick={() => void refetch()}>Riprova</Button>
+    </section>}
+    {!error && !data && <p className="text-xl">Caricamento…</p>}
+    {!error && data?.length === 0 && <section className="rounded-2xl p-6 text-xl">
+      Non ci sono ancora locali. Usa «+ Nuovo locale» per aggiungerne uno.
+    </section>}
+    {!error && data && data.length > 0 && <div className="grid gap-3">
       {data.map((v) => { const [label, color] = STATUS[v.status] ?? STATUS["expired"]!; const u = usageMap?.[v.id]; return (
-        <div key={v.id} className="flex flex-col gap-3 rounded-2xl bg-card p-4">
+        <div key={v.id} data-status={v.status} className="superadmin-venue-card flex flex-col gap-3 p-4">
           <div className="flex flex-wrap items-center gap-3">
             <span className={`rounded-full px-3 py-1 text-sm font-bold text-black ${color}`}>{label}</span>
             <span className="font-display text-3xl">{v.name}</span>
@@ -228,10 +236,18 @@ function LicensePanel({ venueId, onBack }: { venueId: string; onBack: () => void
           <input type="date" disabled={d.plan === "perpetua"} value={d.expires_at ?? ""} onChange={(e) => set("expires_at", e.target.value || null)} className={`${input} disabled:opacity-50`} /></label>
       </div>
       <div className="flex flex-wrap gap-3">
-        <button type="button" onClick={() => { const t = new Date(); t.setFullYear(t.getFullYear() + 1); set("plan", "annuale"); set("expires_at", t.toISOString().slice(0, 10)); }}
-          className={`rounded-xl px-5 py-3 text-lg font-bold ${d.plan === "annuale" ? "bg-primary text-primary-foreground" : "bg-secondary text-secondary-foreground"}`}>📅 Annuale (scade tra 1 anno)</button>
-        <button type="button" onClick={() => { set("plan", "perpetua"); set("expires_at", null); set("status", "active"); }}
-          className={`rounded-xl px-5 py-3 text-lg font-bold ${d.plan === "perpetua" ? "bg-blue-600 text-white ring-4 ring-blue-300" : "bg-secondary text-secondary-foreground"}`}>♾️ Perpetua (nessuna scadenza)</button>
+        <button
+          type="button"
+          aria-pressed={d.plan === "annuale"}
+          onClick={() => { const t = new Date(); t.setFullYear(t.getFullYear() + 1); set("plan", "annuale"); set("expires_at", t.toISOString().slice(0, 10)); }}
+          className={`rounded-xl px-5 py-3 text-lg font-bold ${d.plan === "annuale" ? "bg-primary text-primary-foreground" : "bg-secondary text-secondary-foreground"}`}
+        >📅 Annuale (scade tra 1 anno)</button>
+        <button
+          type="button"
+          aria-pressed={d.plan === "perpetua"}
+          onClick={() => { set("plan", "perpetua"); set("expires_at", null); set("status", "active"); }}
+          className={`rounded-xl px-5 py-3 text-lg font-bold ${d.plan === "perpetua" ? "bg-blue-600 text-white ring-4 ring-blue-300" : "bg-secondary text-secondary-foreground"}`}
+        >♾️ Perpetua (nessuna scadenza)</button>
       </div>
       <div className="grid gap-2"><span className="text-lg">Modalità del locale (la decidi solo tu)</span>
         <div className="flex flex-wrap gap-3">{Object.entries(MODES).map(([k, v]) => (

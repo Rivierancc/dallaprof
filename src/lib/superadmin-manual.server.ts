@@ -8,6 +8,16 @@ const SUPER: ManualSection[] = [
     { title: "Entrare nell'area riservata", where: "/superadmin (si scrive l'indirizzo: non c'è nessun pulsante)", steps: ["La prima volta entra in Admin di un locale col PIN, poi apri /superadmin e scegli la password Master (almeno 8 caratteri, da ripetere due volte).", "Le volte successive scrivi la password Master: l'accesso dura 4 ore su quel dispositivo. Se provi a creare un locale dopo la scadenza, viene richiesta di nuovo la password: rientra e ripeti la creazione.", "Premi «Esci» per chiudere subito l'area riservata."], tips: ["L'occhio 👁 accanto al campo mostra la password mentre la scrivi."] },
     { title: "Cambiare la password Master", where: "/superadmin → 🔑 La mia password", steps: ["Scrivi la password attuale, poi la nuova due volte e premi Salva.", "Gli altri dispositivi dovranno rientrare con la nuova password."] },
     { title: "Questo manuale", where: "/superadmin → 📖 Manuale fornitore", steps: ["Lo vedi solo tu, dopo la password Master.", "È diviso in capitoli: Super Admin, Fast Food, Ristorante, Fast Food + Ristorante.", "Puoi cercare una parola, scaricarlo in testo o stamparlo in PDF."] },
+    // prettier-ignore
+    {
+      title: "Aspetto chiaro dell'area Super Admin",
+      where: "/superadmin",
+      steps: [
+        "Dal 21 dicembre 2026 l'area riservata usa lo sfondo grigio-verde chiaro e schede bianche arrotondate con bordi colorati, in continuità con Admin e Cassa.",
+        "Titoli e nomi dei locali sono scuri; il bordo delle tessere riprende lo stato del locale e i comandi usano colori coordinati per azioni principali, secondarie e distruttive.",
+        "La nuova veste si applica anche a licenze, dispositivi, attività, form e finestre di conferma; funzioni, dati e permessi non cambiano.",
+      ],
+    },
   ] },
   { id: "sa-locali", title: "🏪 I tuoi locali", entries: [
     { title: "Elenco dei locali", where: "/superadmin → I tuoi locali", steps: ["Per ogni locale vedi stato (Attivo, In prova, Scaduto), nome, sigla, modalità, piano e scadenza.", "Sotto ci sono i link alle sue pagine (Totem, Cucina, Cassa, Tabellone, Menu, Admin): si aprono in una nuova scheda.", "Nei locali «Solo Ristorante» i link Totem e Tabellone non compaiono."], tips: ["L’elenco completo è riservato al Super Admin. I link pubblici continuano ad aprire soltanto il locale indicato."] },

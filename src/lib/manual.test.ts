@@ -1,10 +1,25 @@
 import { describe, expect, it } from "vitest";
-import { manualFor, manualAsText } from "./manual";
+import { MANUAL_UPDATED, manualFor, manualAsText } from "./manual";
 import { availableGuides, selectedGuide } from "./manual-guides";
+import { superManual } from "./superadmin-manual.server";
 
 const ids = (m?: Parameters<typeof manualFor>[0]) => manualFor(m).map((s) => s.id);
 
 describe("manuale per modalità", () => {
+  it("riporta la nuova veste chiara del Super Admin e la data di aggiornamento", () => {
+    expect(MANUAL_UPDATED).toBe("21 dicembre 2026");
+    const text = manualAsText();
+    expect(text).toContain("Super Admin");
+    expect(text).toContain("sfondo grigio-verde chiaro");
+    expect(text).toContain("21 dicembre 2026");
+    const supplierManual = superManual();
+    expect(supplierManual.updated).toBe(MANUAL_UPDATED);
+    expect(
+      supplierManual.chapters[0]?.sections
+        .flatMap((section) => section.entries)
+        .some((entry) => entry.title === "Aspetto chiaro dell'area Super Admin"),
+    ).toBe(true);
+  });
   it("solo ristorante non mostra totem, chiosco e tabellone", () => {
     expect(ids("restaurant")).not.toContain("totem");
     expect(ids("restaurant")).not.toContain("chiosco");
