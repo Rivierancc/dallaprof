@@ -5,7 +5,7 @@ export type ManualMode = "fast_food" | "restaurant" | "both";
 export type ManualEntry = { only?: "fast_food" | "restaurant"; title: string; where: string; steps: string[]; tips?: string[] };
 export type ManualSection = { only?: "fast_food" | "restaurant"; id: string; title: string; entries: ManualEntry[] };
 
-export const MANUAL_UPDATED = "20 dicembre 2026";
+export const MANUAL_UPDATED = "21 dicembre 2026";
 // 16/11: bandierine e icone del totem disegnate, visibili anche su Windows 7.
 
 export const MANUAL: ManualSection[] = [ { id: "collegamento-locale", title: "Collegamento al locale", entries: [{ title: "Se il collegamento non è disponibile", where: "Tutte le pagine", steps: ["Se compare Collegamento al locale temporaneamente non disponibile, attendi un momento e premi Riprova: non significa che il locale sia stato cancellato.", "Locale non trovato indica invece che l’indirizzo richiesto non identifica un locale esistente."] }] }, { id: "foto-salvaschermo", title: "Foto salvaschermo senza ritaglio", entries: [{ title: "Foto quadrate o verticali mostrate intere", where: "Totem → salvaschermo / Vetrina TV", steps: ["Le foto orizzontali vicine a 16:9 e abbastanza grandi restano a tutto schermo.", "Le foto quadrate, verticali o piccole si vedono intere, centrate su sfondo sfocato della stessa foto, senza ritaglio né zoom.", "Per la massima nitidezza a tutto schermo caricare foto orizzontali 1920×1080."], tips: ["Se una foto è piccola, resta volutamente non ingrandita oltre la sua risoluzione: si vede più piccola ma non sgranata."] }] },
@@ -164,6 +164,20 @@ export const MANUAL: ManualSection[] = [ { id: "collegamento-locale", title: "Co
     { title: "Funzioni cucina e suonerie", where: "/admin → Funzioni cucina", steps: ["Accendi o spegni: avvisi parziali, spunta piatti, spunta consegne, storico.", "Scegli la suoneria «ordine pronto» e quella «parzialmente pronto» (▶ per ascoltare), poi Salva."] },
     { title: "Integrazione SumUp", where: "Back Office → Terminale POS", steps: ["Il pulsante «Terminale POS» si trova dopo «Stampanti & Fiscale» e prima di «Scontrino di emergenza», con la stessa dimensione degli altri. Qui trovi la configurazione SumUp dell’account e dei lettori Solo, protetta dalla password del titolare, e le impostazioni SumUp Air per questo iPad. La sezione non è più in Admin; lo spostamento conserva configurazioni e password esistenti.", "Imposta una password del titolare dedicata (separata dal PIN del personale): chi entra in SumUp vede un lucchetto e non può vedere né modificare la chiave senza questa password.", "Dopo lo sblocco (valido 30 minuti, oppure richiudibile subito con «Blocca subito»), incolla la chiave API segreta di SumUp e premi «Salva e verifica collegamento».", "Sul Solo esci dall’account, apri Connessioni → API → Connetti e genera il codice valido cinque minuti. In Terminale POS inseriscilo in Codice di abbinamento e premi Abbina Solo; se scade, generane uno nuovo. Il Solo viene selezionato automaticamente.", "Controlla POS legge l’ultimo stato comunicato da SumUp (online/offline, pronto o occupato, batteria e ultima attività), senza addebiti né scontrini. Non sostituisce una prova di pagamento reale; se il controllo non è disponibile, verifica aggiornamenti e connessione del lettore.", "Il Solo scelto è quello usato dalla Cassa per i pagamenti con carta; il Totem non incassa. Una volta collegato, vedi il nome della tua attività, il codice esercente, la valuta e gli eventuali lettori SumUp Solo abbinati; puoi cambiare la password del titolare o scollegare SumUp in qualsiasi momento."] },
   ]},
+  // prettier-ignore
+  {
+    id: "superadmin",
+    title: "🔐 Super Admin",
+    entries: [{
+      title: "Interfaccia chiara a tessere",
+      where: "/superadmin",
+      steps: [
+        "Dal 21 dicembre 2026 l'area Super Admin usa lo sfondo grigio-verde chiaro, pannelli e schede bianchi con bordo colorato, testi scuri e pulsanti coordinati con Admin e Cassa.",
+        "Le tessere dei locali distinguono lo stato con il bordo: verde per Attivo, giallo per In prova e rosso per Scaduto. I nomi lunghi vanno a capo; le azioni restano disponibili nella scheda.",
+        "Accesso, licenza, dispositivi, attività, password e Manuale fornitore mantengono le stesse funzioni: è cambiata solo la veste grafica.",
+      ],
+    }],
+  },
 ];
 
 /** Solo le istruzioni della modalità acquistata dal locale. */
