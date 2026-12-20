@@ -197,13 +197,14 @@ before insert on public.cash_tabs
 for each row execute function public.assign_cash_customer_number();
 
 -- Il nome RPC resta quello esistente, ma ora indica il numero unico.
-create or replace function public.staff_next_order_number_v(p_venue_id uuid)
+create or replace function public.staff_next_order_number_v(v uuid)
 returns integer
 language plpgsql
 security definer
 set search_path = public
 as $function$
 declare
+  p_venue_id uuid := v;
   v_day date := public.daily_order_business_day();
   v_stored_day date;
   v_next integer;
@@ -239,8 +240,8 @@ $function$;
 -- Impostazione manuale solo in avanti rispetto ai numeri gia assegnati
 -- oggi: non si puo riusare un numero stornato, unito o gia chiuso.
 create or replace function public.staff_set_order_number_v(
-  p_venue_id uuid,
-  p_next_number integer
+  v uuid,
+  next_number integer
 )
 returns integer
 language plpgsql
@@ -248,6 +249,8 @@ security definer
 set search_path = public
 as $function$
 declare
+  p_venue_id uuid := v;
+p_next_number integer := next_number;
   v_day date := public.daily_order_business_day();
   v_starts_at timestamptz :=
     ((v_day + interval '5 hours') at time zone 'Europe/Rome');
