@@ -95,8 +95,67 @@
   transition: transform 100ms, box-shadow 100ms;
 }
 .staff-orb-button:active .staff-orb { transform: translateY(0.375rem); }
-.admin-page button:not(.staff-orb-button) { border-radius: 9999px; box-shadow: var(--staff-control-shadow); }
-.admin-page button:not(.staff-orb-button):active:not(:disabled) { transform: translateY(2px); }
+.admin-page, body:has(.admin-page) {
+  --background: #e1e5e7; --foreground: #252c30;
+  --card: #ffffff; --card-foreground: #252c30;
+  --popover: #ffffff; --popover-foreground: #252c30;
+  --primary: #197660; --primary-foreground: #ffffff;
+  --secondary: #d6dde0; --secondary-foreground: #252c30;
+  --muted: #dce2e5; --muted-foreground: #626e75;
+  --accent: #e0eee8; --accent-foreground: #195b49;
+  --border: #d8dfe2; --input: #d8dfe2; --ring: #197660;
+  --destructive: #be3939; --destructive-foreground: #ffffff;
+  --cash-orders-bg: #3476bb; --cash-orders-hover: #28629d; --cash-orders-ink: #ffffff;
+  --radius: 8px;
+}
+html:has(.admin-page) { font-size: calc(16px * var(--text-scale, 1)); }
+.admin-page { min-height: 100dvh; background: var(--background); color: var(--foreground); letter-spacing: 0; }
+.admin-page > header { padding: 1rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); }
+.admin-page .font-display { font-family: var(--font-sans); font-weight: 800; }
+.admin-page .text-accent:not(.admin-company-description) { color: var(--accent-foreground); }
+.admin-page button:not(.admin-tile), .admin-page a {
+  min-height: 44px;
+  border-radius: var(--radius);
+  box-shadow: none;
+  letter-spacing: 0;
+  transform: none;
+}
+.admin-page button.bg-secondary { border: 1px solid var(--border); background-color: var(--card); color: var(--foreground); }
+.admin-page button.bg-secondary:hover:not(:disabled) { background-color: var(--accent); }
+.admin-page .admin-back-button { border: 1px solid var(--cash-orders-hover); background: var(--cash-orders-bg); color: var(--cash-orders-ink); }
+.admin-page .admin-back-button:hover:not(:disabled) { background: var(--cash-orders-hover); color: var(--cash-orders-ink); }
+.admin-page button:active:not(:disabled) { transform: none; }
+.admin-page input:not([type="checkbox"]):not([type="radio"]), .admin-page select, .admin-page textarea {
+  border-color: var(--input);
+  border-radius: var(--radius);
+  background-color: var(--card);
+  color: var(--foreground);
+}
+.admin-page input::placeholder, .admin-page textarea::placeholder { color: var(--muted-foreground); }
+.admin-page .admin-tile {
+  min-height: 8rem;
+  border: 2px solid var(--admin-tile-color, var(--border));
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--foreground);
+  box-shadow: 0 2px 3px #24343c0c;
+  overflow-wrap: anywhere;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+.admin-page .admin-tile[data-tone="blue"] { --admin-tile-color: var(--staff-orb-blue); }
+.admin-page .admin-tile[data-tone="orange"] { --admin-tile-color: var(--staff-orb-orange); }
+.admin-page .admin-tile[data-tone="yellow"] { --admin-tile-color: var(--staff-orb-yellow); }
+.admin-page .admin-tile[data-tone="pink"] { --admin-tile-color: var(--staff-orb-pink); }
+.admin-page .admin-tile[data-tone="green"] { --admin-tile-color: var(--staff-orb-green); }
+.admin-page .admin-tile:hover, .admin-page .admin-tile[aria-pressed="true"] {
+  border-color: var(--primary);
+  background: var(--accent);
+  color: var(--foreground);
+}
+.admin-page .admin-tile:focus-visible, .admin-page button:focus-visible, .admin-page a:focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 2px;
+}
 @media (prefers-reduced-motion: reduce) { .staff-orb { transition: none; } }
 
 @layer base {

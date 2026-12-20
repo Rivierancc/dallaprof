@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { menuQueryOptions } from "@/lib/menu";
 import { FoldPresentation } from "@/components/fold";
-import { StaffOrb, type StaffOrbTone } from "@/components/staff-orb";
+import type { StaffOrbTone } from "@/components/staff-orb";
 import { CategoryOrderPanel } from "@/components/category-order-panel";
 import { ThemesPanel } from "@/components/themes-panel";
 import { CompanySettings } from "@/components/company-identity";
@@ -53,8 +53,8 @@ function Admin() {
   const refresh = () => qc.invalidateQueries({ queryKey: ["menu"] });
   const { index: textScale, change: changeTextScale } = useTextScale();
   const ro = useRestaurantOnly();
-  return <main className="admin-page min-h-screen p-6">
-    <header className="mb-3 flex flex-wrap items-center gap-3"><h1 className="font-display text-5xl text-accent">Admin</h1>
+  return <main className="admin-page min-h-screen p-4 sm:p-6">
+    <header className="mb-3 flex flex-wrap items-center gap-3"><h1 className="font-display text-4xl sm:text-5xl">Admin</h1>
       <span className="mr-auto"><LicenseSummary /></span>
       <TextScaleToggle index={textScale} onChange={changeTextScale} />
       {!ro && <Button size="sm" onClick={async () => {
@@ -79,7 +79,7 @@ const TABS: { id: TabId; icon: string; label: string; tone: StaffOrbTone }[] = [
   { id: "clienti", icon: "👥", label: "Clienti e sconti", tone: "pink" },
 ];
 type AdminSection = { id: string; icon: string; label: string; content?: ReactNode; children?: AdminSection[] };
-function AdminTabs({ ro, menu, refresh }: { ro: boolean; menu: { categories: Parameters<typeof CategoryOrderPanel>[0]["categories"] }; refresh: () => Promise<unknown> }) {
+export function AdminTabs({ ro, menu, refresh }: { ro: boolean; menu: { categories: Parameters<typeof CategoryOrderPanel>[0]["categories"] }; refresh: () => Promise<unknown> }) {
   const tabs = ro ? TABS.filter(({ id }) => id !== "totem" && id !== "clienti") : TABS;
   const [tab, setTab] = useState<TabId | null>(null);
   const [section, setSection] = useState<string | null>(null);
@@ -136,19 +136,26 @@ function AdminTabs({ ro, menu, refresh }: { ro: boolean; menu: { categories: Par
   const goBack = () => { if (activeSubSection) setSubSection(null); else if (activeSection) setSection(null); else setTab(null); };
   const leaf = activeSubSection ?? (activeSection && !activeSection.children ? activeSection : null);
   const orbItems = activeSection?.children ?? activeSections;
-  return <div className="mx-auto mt-2 max-w-5xl">
+  return <div className="admin-navigation mx-auto mt-2 max-w-5xl">
     {activeTab ? <>
       <div className="my-5 flex flex-wrap items-center gap-4 border-b-2 border-shared pb-5">
-        <Button variant="secondary" className="h-auto whitespace-normal px-6 py-3 text-2xl font-bold" onClick={goBack}>← {backLabel}</Button>
-        <h2 className="font-display text-4xl">{heading}</h2>
+        <Button variant="secondary" className="admin-back-button h-auto whitespace-normal px-4 py-3 text-lg font-bold sm:px-6 sm:text-2xl" onClick={goBack}>← {backLabel}</Button>
+        <h2 className="font-display text-2xl sm:text-4xl">{heading}</h2>
       </div>
       {leaf ? <section key={leaf.id} aria-label={leaf.label} className="pb-8">
         <FoldPresentation.Provider value="content">{leaf.content}</FoldPresentation.Provider>
       </section> : <nav className="grid grid-cols-2 gap-x-6 gap-y-10 py-6 sm:grid-cols-4" aria-label={`Sottocategorie ${activeSection ? activeSection.label : activeTab.label}`}>
-        {orbItems.map(({ id, icon, label }, index) => <StaffOrb key={id} icon={icon} label={label} tone={tones[index % tones.length] ?? "blue"} onClick={() => { if (activeSection?.children) setSubSection(id); else { setSection(id); setSubSection(null); } }} />)}
+        {orbItems.map(({ id, icon, label }, index) => <AdminTile key={id} icon={icon} label={label} tone={tones[index % tones.length] ?? "blue"} onClick={() => { if (activeSection?.children) setSubSection(id); else { setSection(id); setSubSection(null); } }} />)}
       </nav>}
     </> : <nav className="grid grid-cols-2 gap-x-6 gap-y-10 py-6 sm:grid-cols-4" aria-label="Categorie Admin">
-      {tabs.map(({ id, icon, label, tone }) => <StaffOrb key={id} icon={icon} label={label} tone={tone} onClick={() => { setTab(id); setSection(null); setSubSection(null); }} />)}
+      {tabs.map(({ id, icon, label, tone }) => <AdminTile key={id} icon={icon} label={label} tone={tone} onClick={() => { setTab(id); setSection(null); setSubSection(null); }} />)}
     </nav>}
   </div>;
+}
+
+function AdminTile({ icon, label, tone, onClick }: { icon: string; label: string; tone: StaffOrbTone; onClick: () => void }) {
+  return <Button variant="outline" data-tone={tone} className="admin-tile h-auto min-h-32 min-w-0 flex-col gap-2 whitespace-normal p-4 text-left" onClick={onClick}>
+    <span className="text-4xl leading-none" aria-hidden="true">{icon}</span>
+    <span className="w-full text-center text-lg font-bold leading-tight sm:text-xl">{label}</span>
+  </Button>;
 }

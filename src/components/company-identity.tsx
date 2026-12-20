@@ -23,7 +23,7 @@ function IdentityView({ company, preview = false, above }: { company: Company; p
       <img src={company.logo} alt={preview ? "Anteprima logo azienda" : "Logo azienda"} draggable={false} className={`absolute inset-0 h-full w-full ${s.logoShape === "original" ? "object-contain" : "object-cover"}`} style={{ transform: `translate(${s.logoX}%, ${s.logoY}%) scale(${s.logoZoom / 100})` }} />
     </div>}
     {above}
-    {company.description && <p className={`w-full ${s.textSize >= 7 ? "max-w-6xl" : "max-w-3xl"} whitespace-pre-wrap break-words leading-snug ${textSizes[s.textSize - 1]} ${textColors[s.color] ?? ""} ${alignments[s.align]} ${s.bold ? "font-bold" : "font-normal"} ${s.italic ? "italic" : "not-italic"} ${s.underline ? "underline" : "no-underline"}`} style={s.color.startsWith("#") ? { color: s.color } : undefined}>{company.description}</p>}
+    {company.description && <p className={`admin-company-description w-full ${s.textSize >= 7 ? "max-w-6xl" : "max-w-3xl"} whitespace-pre-wrap break-words leading-snug ${textSizes[s.textSize - 1]} ${textColors[s.color] ?? ""} ${alignments[s.align]} ${s.bold ? "font-bold" : "font-normal"} ${s.italic ? "italic" : "not-italic"} ${s.underline ? "underline" : "no-underline"}`} style={s.color.startsWith("#") ? { color: s.color } : undefined}>{company.description}</p>}
   </section>;
 }
 
