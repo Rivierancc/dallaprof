@@ -199,7 +199,11 @@ before insert on public.cash_tabs
 for each row execute function public.assign_cash_customer_number();
 
 -- Il nome RPC resta quello esistente, ma ora indica il numero unico.
-create or replace function public.staff_next_order_number_v(v uuid)
+drop function if exists public.staff_next_order_number_v(uuid);
+create or replace function public.staff_next_order_number_v(
+  v uuid,
+  next_number integer default null
+)
 returns integer
 language plpgsql
 security definer
@@ -319,27 +323,12 @@ begin
 end;
 $function$;
 
-revoke all on function public.staff_next_order_number_v(uuid) from public;
+revoke all on function public.staff_next_order_number_v(uuid, integer) from public;
 revoke all on function public.staff_set_order_number_v(uuid, integer) from public;
 revoke all on function public.staff_reset_daily_order_number_v(uuid) from public;
-grant execute on function public.staff_next_order_number_v(uuid) to service_role;
+grant execute on function public.staff_next_order_number_v(uuid, integer) to service_role;
 grant execute on function public.staff_set_order_number_v(uuid, integer) to service_role;
 grant execute on function public.staff_reset_daily_order_number_v(uuid) to service_role;
-
--- Cancellare un conto vuoto o stornare non libera il numero: resta un
--- buco nella sequenza, ma nessuno puo ricevere lo stesso numero oggi.
-drop trigger if exists cash_tabs_release_empty_customer_number on public.cash_tabs;
-
-create or replace function public.release_empty_cash_customer_number()
-returns trigger
-language plpgsql
-security definer
-set search_path = public
-as $function$
-begin
-  return old;
-end;
-$function$;
 
 -- La funzione di storno completa viene ridefinita qui sotto senza il
 -- blocco di rinumerazione introdotto dalla migrazione 0110.
@@ -427,10 +416,10 @@ BEGIN
     RAISE EXCEPTION 'Pagamento non trovato in questo locale';
   END IF;
 
-  IF payment_row.amount <= 0
+  IF payment_row.amount_cents <= 0
      OR payment_row.fiscal_status IS DISTINCT FROM 'failed'
      OR nullif(btrim(coalesce(payment_row.fiscal_document, '')), '') IS NOT NULL
-     OR payment_row.fiscal_at IS NOT NULL THEN
+     THEN
     RAISE EXCEPTION 'Solo un pagamento con scontrino fiscale non emesso puo essere eliminato';
   END IF;
 
@@ -447,7 +436,7 @@ BEGIN
      OR void_row.mode <> 'demo'
      OR void_row.reference IS NOT NULL
      OR void_row.confirmed_at IS NULL
-     OR void_row.amount <> payment_row.amount
+     OR void_row.amount <> payment_row.amount_cents / 100.0
      OR void_row.method <> payment_row.method THEN
     RAISE EXCEPTION 'Solo un pagamento gia stornato Solo gestionale puo essere eliminato';
   END IF;
@@ -575,7 +564,7 @@ BEGIN
     'paymentId', payment_row.id,
     'voidId', void_row.id,
     'tabId', tab_row.id,
-    'amount', payment_row.amount,
+    'amount', payment_row.amount_cents / 100.0,
     'method', payment_row.method,
     'deletedOrders', deleted_orders,
     'customerNumber', tab_row.customer_number,

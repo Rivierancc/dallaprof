@@ -38,5 +38,19 @@ describe("Numerazione ordini", () => {
     expect(sql).toContain(
       "drop trigger if exists cash_tabs_customer_number_release on public.cash_tabs;",
     );
+    expect(sql).toMatch(
+      /drop function if exists public\.staff_next_order_number_v\(uuid\);\s*create or replace function public\.staff_next_order_number_v\(\s*v uuid,\s*next_number integer default null\s*\)\s*returns integer/i,
+    );
+    expect(sql).toMatch(
+      /create or replace function public\.delete_nonfiscal_voided_cash_payment\(\s*p_venue_id uuid,\s*p_payment_id uuid\s*\)\s*returns jsonb/i,
+    );
+    expect(sql).toContain("payment_row.amount_cents");
+    expect(sql).not.toMatch(/payment_row\.amount(?!_cents)/);
+    expect(sql).not.toContain("payment_row.fiscal_at");
+    expect(sql).toContain(
+      "(src.relname = 'cash_payments' AND src_col.attname = 'tab_id' AND dst.relname = 'cash_tabs')",
+    );
+    expect(sql).not.toContain("release_empty_cash_customer_number");
+    expect(sql).toContain("create or replace function public.assign_order_number()");
   });
 });
