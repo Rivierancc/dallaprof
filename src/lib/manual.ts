@@ -166,6 +166,20 @@ export const MANUAL: ManualSection[] = [ { id: "collegamento-locale", title: "Co
   ]},
   // prettier-ignore
   {
+    id: "pagine-personale",
+    title: "📖 Manuale, Rubrica clienti e Cerca piatti",
+    entries: [{
+      title: "Grafica chiara stile Cassa",
+      where: "/manuale, /clienti e /cerca-piatti",
+      steps: [
+        "Dal 21 dicembre 2026 Manuale istruzioni, Rubrica clienti e Cerca piatti usano lo sfondo grigio-verde chiaro, intestazioni e pannelli bianchi, testo scuro e comandi coordinati con la grafica della Cassa.",
+        "Nel Manuale le sezioni sono schede bianche con bordo colorato e l'indice resta leggibile; in Cerca piatti campi, filtri e risultati sono chiari, con la scelta attiva evidenziata in verde pallido e bordo verde.",
+        "La grafica del Totem e la descrizione del Totem in questo manuale restano invariate.",
+      ],
+    }],
+  },
+  // prettier-ignore
+  {
     id: "superadmin",
     title: "🔐 Super Admin",
     entries: [{

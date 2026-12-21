@@ -28,6 +28,17 @@ describe("manuale per modalità", () => {
     expect(sala?.steps.join(" ")).toContain("grafica chiara a tessere della Cassa");
     expect(sala?.steps.join(" ")).toContain("pronti da servire arancioni");
   });
+  it("descrive la veste chiara delle tre pagine senza cambiare la descrizione del Totem", () => {
+    const text = manualAsText();
+    expect(text).toContain("MANUALE, RUBRICA CLIENTI E CERCA PIATTI");
+    expect(text).toContain("sfondo grigio-verde chiaro");
+    expect(text).toContain(
+      "La grafica del Totem e la descrizione del Totem in questo manuale restano invariate.",
+    );
+    expect(text).toContain(
+      "Sul totem la descrizione resta nella tessera chiusa sotto il nome come prima",
+    );
+  });
   it("solo ristorante non mostra totem, chiosco e tabellone", () => {
     expect(ids("restaurant")).not.toContain("totem");
     expect(ids("restaurant")).not.toContain("chiosco");
