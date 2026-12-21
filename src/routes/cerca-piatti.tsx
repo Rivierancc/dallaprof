@@ -42,7 +42,7 @@ function CercaPiatti() {
   const nq = name.trim().toLowerCase();
   const results = filterDishes(products, { min: min === "" ? null : Number(min.replace(",", ".")), max: max === "" ? null : Number(max.replace(",", ".")), ingredient: ing }).filter((r) => !nq || r.product.name.toLowerCase().includes(nq));
 
-  return <main className="mx-auto min-h-screen max-w-6xl p-6">
+  return <main className="cash-light-page dish-search-page mx-auto min-h-screen max-w-6xl p-6">
     <header className="mb-4 flex flex-wrap items-center gap-3">
       <h1 className="mr-auto font-display text-6xl text-accent">🔍 Cerca piatti</h1>
       <Link to="/menu" className={staffChipClass}>🍔 Gestione menu</Link>
@@ -50,7 +50,7 @@ function CercaPiatti() {
       <Link to="/cassa" className={staffChipClass}>💶 Cassa</Link>
       <Link to="/admin" className={staffChipClass}>⚙️ Admin</Link>
     </header>
-    <div className="mb-4 grid gap-3 rounded-2xl bg-card p-4 md:grid-cols-3">
+    <div className="dish-search-filters mb-4 grid gap-3 rounded-2xl bg-card p-4 md:grid-cols-3">
       <label className="text-lg font-bold md:col-span-3">Nome del piatto<div className="mt-1 flex gap-2"><input value={name} onChange={(e) => setName(e.target.value)} placeholder="es. coca" className="w-full rounded-xl bg-muted px-4 py-3 text-xl outline-none" />
         {name && <button type="button" aria-label="Cancella nome" onClick={() => setName("")} className="rounded-xl bg-muted px-4 text-xl">✕</button>}</div></label>
       <label className="text-lg font-bold">Prezzo da €<input inputMode="decimal" value={min} onChange={(e) => setMin(e.target.value)} placeholder="0" className="mt-1 w-full rounded-xl bg-muted px-4 py-3 text-xl outline-none" /></label>
@@ -59,8 +59,8 @@ function CercaPiatti() {
     </div>
     <div className="mb-3 flex items-center gap-3 text-xl"><span className="font-bold">{results.length} piatti trovati</span>
       {(min || max || ing || name) && <button onClick={() => { setMin(""); setMax(""); setIng(""); setName(""); }} className={staffChipClass}>✕ Azzera filtri</button>}</div>
-    <ul className="divide-y divide-border rounded-2xl bg-card">
-      {results.map((r) => <li key={r.product.id} className="flex flex-wrap items-baseline gap-3 p-4">
+    <ul className="dish-search-results divide-y divide-border rounded-2xl bg-card">
+      {results.map((r) => <li key={r.product.id} className="dish-search-result flex flex-wrap items-baseline gap-3 p-4">
         <div className="mr-auto min-w-0"><p className="text-2xl font-bold">{r.product.name}{r.product.sold_out && <span className="ml-2 text-lg text-destructive">(esaurito)</span>}</p>
           <p className="text-lg text-muted-foreground">{cats.get(r.product.category_id) ?? ""}{r.where.length > 0 && ` · trovato in: ${r.where.join(", ")}`}</p></div>
         <span className="text-2xl font-bold text-accent">{euro(r.product.price)}</span>
@@ -84,7 +84,7 @@ function IngredientPicker({ value, onChange, names }: { value: string; onChange:
     </div>
     {open && list.length > 0 && <ul className="absolute z-20 mt-1 max-h-80 w-full overflow-auto rounded-xl border border-border bg-popover text-popover-foreground shadow-lg">
       {list.map((n) => <li key={n}><button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => { onChange(n); setTyping(false); setOpen(false); }}
-        className={`w-full px-4 py-2 text-left text-xl font-normal hover:bg-muted ${n === value ? "bg-muted font-bold" : ""}`}>{n}</button></li>)}
+        className={`w-full px-4 py-2 text-left text-xl font-normal hover:bg-muted ${n === value ? "dish-search-option-selected bg-muted font-bold" : ""}`}>{n}</button></li>)}
     </ul>}
   </div>;
 }
