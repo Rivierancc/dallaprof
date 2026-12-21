@@ -45,11 +45,15 @@ describe("Numerazione ordini", () => {
       /create or replace function public\.delete_nonfiscal_voided_cash_payment\(\s*p_venue_id uuid,\s*p_payment_id uuid\s*\)\s*returns jsonb/i,
     );
     expect(sql).toContain("payment_row.amount_cents");
+    expect(sql).toContain("payment_row.fiscal_status IS DISTINCT FROM 'failed'");
+    expect(sql).toContain("payment_row.tab_id");
+    expect(sql).toContain("void_row.amount <> payment_row.amount_cents / 100.0");
     expect(sql).not.toMatch(/payment_row\.amount(?!_cents)/);
     expect(sql).not.toContain("payment_row.fiscal_at");
     expect(sql).toContain(
       "(src.relname = 'cash_payments' AND src_col.attname = 'tab_id' AND dst.relname = 'cash_tabs')",
     );
+    expect(sql).not.toContain("(src.relname = 'cash_payments' AND src_col.attname = 'cash_tab_id'");
     expect(sql).not.toContain("release_empty_cash_customer_number");
     expect(sql).toContain("create or replace function public.assign_order_number()");
   });

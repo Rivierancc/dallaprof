@@ -418,8 +418,7 @@ BEGIN
 
   IF payment_row.amount_cents <= 0
      OR payment_row.fiscal_status IS DISTINCT FROM 'failed'
-     OR nullif(btrim(coalesce(payment_row.fiscal_document, '')), '') IS NOT NULL
-     THEN
+     OR nullif(btrim(coalesce(payment_row.fiscal_document, '')), '') IS NOT NULL THEN
     RAISE EXCEPTION 'Solo un pagamento con scontrino fiscale non emesso puo essere eliminato';
   END IF;
 
