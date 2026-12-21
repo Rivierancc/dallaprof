@@ -20,6 +20,14 @@ describe("manuale per modalità", () => {
         .some((entry) => entry.title === "Aspetto chiaro dell'area Super Admin"),
     ).toBe(true);
   });
+  it("descrive la veste chiara della Sala e i colori degli stati dei tavoli", () => {
+    const sala = manualFor("restaurant")
+      .find((section) => section.id === "ristorante")
+      ?.entries.find((entry) => entry.title === "Sala camerieri: tavoli e comande");
+    expect(MANUAL_UPDATED).toBe("21 dicembre 2026");
+    expect(sala?.steps.join(" ")).toContain("grafica chiara a tessere della Cassa");
+    expect(sala?.steps.join(" ")).toContain("pronti da servire arancioni");
+  });
   it("solo ristorante non mostra totem, chiosco e tabellone", () => {
     expect(ids("restaurant")).not.toContain("totem");
     expect(ids("restaurant")).not.toContain("chiosco");

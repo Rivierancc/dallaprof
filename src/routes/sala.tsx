@@ -28,8 +28,8 @@ export const Route = createFileRoute("/sala")({
 
 type L = "IT" | "EN";
 const T = {
-  IT: { pick: "Chi sei?", pin: "PIN del tablet", wrong: "PIN errato", off: "La modalità ristorante non è attiva in questo locale.", none: "Nessun tablet: il ristoratore li aggiunge in Admin.", other: "+ Altro tavolo", name: "Nome del tavolo (es. Dehors 2)", people: "Persone al tavolo", open: "Apri tavolo", back: "← Tavoli", send: "Invia in cucina", sent: "Comanda inviata ✓", empty: "Tocca i piatti per aggiungerli", note: "Nota (es. ben cotto)", ready: "Piatti pronti!", served: "✓ Portato", lock: "🔒 Blocca", total: "Conto", sending: "Invio…", prev: "Già ordinato", status: { preparing: "in preparazione", ready: "PRONTO", done: "portato" } as Record<string, string> },
-  EN: { pick: "Who are you?", pin: "Tablet PIN", wrong: "Wrong PIN", off: "Restaurant mode is not active here.", none: "No tablets yet: the manager adds them in Admin.", other: "+ Other table", name: "Table name (e.g. Patio 2)", people: "Guests at table", open: "Open table", back: "← Tables", send: "Send to kitchen", sent: "Order sent ✓", empty: "Tap dishes to add them", note: "Note (e.g. well done)", ready: "Dishes ready!", served: "✓ Served", lock: "🔒 Lock", total: "Bill", sending: "Sending…", prev: "Already ordered", status: { preparing: "cooking", ready: "READY", done: "served" } as Record<string, string> },
+  IT: { pick: "Chi sei?", pin: "PIN del tablet", wrong: "PIN errato", off: "La modalità ristorante non è attiva in questo locale.", none: "Nessun tablet: il ristoratore li aggiunge in Admin.", other: "+ Altro tavolo", name: "Nome del tavolo (es. Dehors 2)", people: "Persone al tavolo", open: "Apri tavolo", back: "← Tavoli", send: "Invia in cucina", sent: "Comanda inviata ✓", empty: "Tocca i piatti per aggiungerli", note: "Nota (es. ben cotto)", ready: "Piatti pronti!", served: "✓ Portato", lock: "🔒 Blocca", total: "Conto", sending: "Invio…", loading: "Caricamento…", loadError: "Impossibile caricare i dati. Riprova tra poco.", free: "LIBERO", occupied: "OCCUPATO", preparing: "IN CORSO", done: "PORTATO", prev: "Già ordinato", status: { preparing: "in preparazione", ready: "PRONTO", done: "portato" } as Record<string, string> },
+  EN: { pick: "Who are you?", pin: "Tablet PIN", wrong: "Wrong PIN", off: "Restaurant mode is not active here.", none: "No tablets yet: the manager adds them in Admin.", other: "+ Other table", name: "Table name (e.g. Patio 2)", people: "Guests at table", open: "Open table", back: "← Tables", send: "Send to kitchen", sent: "Order sent ✓", empty: "Tap dishes to add them", note: "Note (e.g. well done)", ready: "Dishes ready!", served: "✓ Served", lock: "🔒 Lock", total: "Bill", sending: "Sending…", loading: "Loading…", loadError: "Unable to load data. Please try again shortly.", free: "FREE", occupied: "OCCUPIED", preparing: "IN PROGRESS", done: "SERVED", prev: "Already ordered", status: { preparing: "cooking", ready: "READY", done: "served" } as Record<string, string> },
 };
 
 function useLang() {
@@ -38,12 +38,12 @@ function useLang() {
   return [l, (v: L) => { localStorage.setItem("sala-lang", v); setL(v); }] as const;
 }
 
-function Sala() {
+export function Sala() {
   const s = Route.useLoaderData();
   const [lang, setLang] = useLang();
   const t = T[lang];
   const Lang = <button onClick={() => setLang(lang === "IT" ? "EN" : "IT")} className="tap rounded-full bg-muted px-3 py-1 text-sm font-bold">{lang === "IT" ? "🇮🇹 IT" : "🇬🇧 EN"}</button>;
-  if (!s.on) return <main className="grid min-h-screen place-items-center p-6 text-center text-2xl">{t.off}</main>;
+  if (!s.on) return <main className="sala-page grid min-h-screen place-items-center p-6 text-center text-2xl">{t.off}</main>;
   if (!s.me) return <Login tablets={s.tablets} t={t} lang={Lang} />;
   return <Floor me={s.me} tables={s.settings?.tables ?? []} required={s.settings?.table_required ?? false} t={t} lang={lang} langBtn={Lang} />;
 }
@@ -76,7 +76,7 @@ function Login({ tablets, t, lang }: { tablets: { id: string; label: string; wai
     }
   };
   return (
-    <main className="flex min-h-screen flex-col items-center gap-6 p-6">
+    <main className="sala-page flex min-h-screen flex-col items-center gap-6 p-6">
       <div className="self-end">{lang}</div>
       <h1 className="font-display text-6xl text-accent">{id ? t.pin : t.pick}</h1>
       {!id ? (
@@ -103,7 +103,7 @@ function Floor({ me, tables, required, t, lang, langBtn }: { me: { label: string
   const logout = useServerFn(salaLogout);
   const state = useServerFn(salaState);
   const open = useServerFn(openTab);
-  const { data: tabs = [] } = useQuery({ queryKey: ["sala"], queryFn: () => state(), refetchInterval: 4000 });
+  const { data: tabs = [], isPending: tabsLoading, isError: tabsError } = useQuery({ queryKey: ["sala"], queryFn: () => state(), refetchInterval: 4000 });
   const [cur, setCur] = useState<string | null>(null);
   const [ask, setAsk] = useState<string | null>(null); // tavolo da aprire
   const [people, setPeople] = useState(2);
@@ -132,7 +132,7 @@ function Floor({ me, tables, required, t, lang, langBtn }: { me: { label: string
   const tapTable = (label: string) => { const x = byLabel(label); if (x) setCur(x.id); else { setPeople(2); setAsk(label); } };
 
   const badge = (
-    <header className="sticky top-0 z-10 mb-4 flex items-center gap-2 bg-background/95 py-2 text-sm">
+    <header className="sala-header sticky top-0 z-10 mb-4 flex items-center gap-2 bg-background/95 py-2 text-sm">
       <span className="rounded-full bg-secondary px-3 py-1 font-bold">📱 {me.label}{me.waiter && ` (${me.waiter})`}</span>
       {langBtn}
       <button onClick={() => setZoom((zoom + 1) % TEXT_SCALES.length)} aria-label="Ingrandisci il testo" className="tap rounded-full bg-muted px-3 py-1 font-bold">🔠 {TEXT_SCALES[zoom]?.label}</button>
@@ -141,22 +141,28 @@ function Floor({ me, tables, required, t, lang, langBtn }: { me: { label: string
     </header>
   );
 
-  if (tab) return <main className="p-4">{badge}<TabView tab={tab} t={t} lang={lang} onBack={() => setCur(null)} /></main>;
+  if (tab) return <main className="sala-page p-4">{badge}<TabView tab={tab} t={t} lang={lang} onBack={() => setCur(null)} /></main>;
 
   const labels = Array.from({ length: tables }, (_, i) => String(i + 1));
   const extra = tabs.filter((x) => !labels.includes(x.label)).map((x) => x.label);
   return (
-    <main className="p-4">
+    <main className="sala-page p-4">
       {badge}
+      {tabsLoading && <p className="sala-notice" role="status">{t.loading}</p>}
+      {tabsError && <p className="sala-notice sala-error" role="alert">{t.loadError}</p>}
       <div className="grid grid-cols-3 gap-3 sm:grid-cols-5">
         {[...labels, ...extra].map((l) => {
           const x = byLabel(l);
           const isReady = x?.orders.some((o) => o.status === "ready");
+          const isPreparing = x?.orders.some((o) => o.status === "preparing");
+          const isDone = !!x?.orders.length && x.orders.every((o) => o.status === "done");
+          const tableState = !x ? "free" : isReady ? "ready" : isPreparing ? "preparing" : isDone ? "done" : "occupied";
+          const tableStatus = tableState === "free" ? t.free : tableState === "ready" ? t.status.ready : tableState === "preparing" ? t.preparing : tableState === "done" ? t.done : t.occupied;
           return (
-            <button key={l} onClick={() => tapTable(l)} className={`tap min-h-24 rounded-2xl p-2 text-center font-bold ${isReady ? "animate-pulse bg-accent text-accent-foreground" : x ? "bg-primary text-primary-foreground" : "bg-secondary"}`}>
+            <button key={l} onClick={() => tapTable(l)} aria-label={`${l}: ${tableStatus}`} data-state={tableState} className={`sala-table tap min-h-24 rounded-2xl p-2 text-center font-bold ${isReady ? "animate-pulse" : ""}`}>
               <span className="block font-display text-4xl leading-none">{l}</span>
               {x && <span className="block text-xs">{new Date(x.opened_at).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" })} · {euro(x.total)}</span>}
-              {isReady && <span className="block text-xs">🔔 {t.ready}</span>}
+              <span className="sala-table-state block text-xs">{isReady && "🔔 "}{tableStatus}</span>
             </button>
           );
         })}
@@ -168,8 +174,8 @@ function Floor({ me, tables, required, t, lang, langBtn }: { me: { label: string
         </div>
       )}
       {ask && (
-        <div className="fixed inset-0 z-20 grid place-items-center bg-background/80 p-4" onClick={() => setAsk(null)}>
-          <div className="w-full max-w-sm rounded-3xl bg-card p-6 text-center" onClick={(e) => e.stopPropagation()}>
+        <div className="sala-dialog-backdrop fixed inset-0 z-20 grid place-items-center bg-background/80 p-4" onClick={() => setAsk(null)}>
+          <div className="sala-dialog w-full max-w-sm rounded-3xl bg-card p-6 text-center" onClick={(e) => e.stopPropagation()}>
             <p className="font-display text-5xl">{/^\d+$/.test(ask) ? `Tavolo ${ask}` : ask}</p>
             <p className="mt-3 text-lg">{t.people}</p>
             <div className="my-3 flex items-center justify-center gap-4">
@@ -188,7 +194,7 @@ function Floor({ me, tables, required, t, lang, langBtn }: { me: { label: string
 type Line = { productId: string; name: string; price: number; qty: number; note: string };
 
 function TabView({ tab, t, lang, onBack }: { tab: OpenTab; t: typeof T.IT; lang: L; onBack: () => void }) {
-  const { data: menu } = useQuery(menuQueryOptions);
+  const { data: menu, isPending: menuLoading, isError: menuError } = useQuery(menuQueryOptions);
   const send = useServerFn(sendComanda);
   const served = useServerFn(markServed);
   const covers = useServerFn(setCovers);
@@ -215,7 +221,7 @@ function TabView({ tab, t, lang, onBack }: { tab: OpenTab; t: typeof T.IT; lang:
   const title = /^\d+$/.test(tab.label) ? `Tavolo ${tab.label}` : tab.label;
   return (
     <section>
-      <div className="mb-3 flex flex-wrap items-center gap-3">
+      <div className="sala-detail-heading mb-3 flex flex-wrap items-center gap-3">
         <button onClick={onBack} className="tap rounded-xl bg-muted px-4 py-2 font-bold">{t.back}</button>
         <h1 className="font-display text-5xl text-accent">{title}</h1>
         <span className="flex items-center gap-1">👥
@@ -229,7 +235,7 @@ function TabView({ tab, t, lang, onBack }: { tab: OpenTab; t: typeof T.IT; lang:
         <div className="mb-3 space-y-2 rounded-2xl bg-card p-3">
           <p className="text-sm text-muted-foreground">{t.prev}</p>
           {tab.orders.map((o) => (
-            <div key={o.id} className={`flex flex-wrap items-center gap-2 rounded-xl p-2 ${o.status === "ready" ? "animate-pulse bg-accent text-accent-foreground" : "bg-muted"}`}>
+            <div key={o.id} data-state={o.status} className={`sala-order-row flex flex-wrap items-center gap-2 rounded-xl p-2 ${o.status === "ready" ? "animate-pulse" : "bg-muted"}`}>
               <span className="font-bold">{new Date(o.created_at).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" })}</span>
               <span className="flex-1">{o.items.map((i) => `${i.qty}× ${i.name}`).join(", ")}</span>
               <span className="text-sm font-bold uppercase">{t.status[o.status] ?? o.status}</span>
@@ -240,21 +246,23 @@ function TabView({ tab, t, lang, onBack }: { tab: OpenTab; t: typeof T.IT; lang:
       )}
       <div className="mb-3 flex gap-2 overflow-x-auto pb-1">
         {cats.map((c) => (
-          <button key={c.id} onClick={() => setCat(c.id)} className={`tap shrink-0 rounded-full px-4 py-2 font-bold ${c.id === active ? "bg-primary text-primary-foreground" : "bg-secondary"}`}>{translatedFor(c.name, c.name_tr, lang)}</button>
+          <button key={c.id} onClick={() => setCat(c.id)} aria-pressed={c.id === active} className={`sala-category tap shrink-0 rounded-full px-4 py-2 font-bold ${c.id === active ? "bg-primary text-primary-foreground" : "bg-secondary"}`}>{translatedFor(c.name, c.name_tr, lang)}</button>
         ))}
       </div>
+      {menuLoading && <p className="sala-notice" role="status">{t.loading}</p>}
+      {menuError && <p className="sala-notice sala-error" role="alert">{t.loadError}</p>}
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
         {prods.map((p) => (
-          <button key={p.id} onClick={() => add(p)} className="tap rounded-xl bg-card p-3 text-left">
-            <span className="block font-bold">{p.name}</span><span className="text-sm text-muted-foreground">{euro(Number(p.price))}</span>
+          <button key={p.id} onClick={() => add(p)} className="sala-product tap rounded-xl bg-card p-3 text-left">
+            <span className="sala-product-name block font-bold">{p.name}</span><span className="sala-product-price text-sm">{euro(Number(p.price))}</span>
           </button>
         ))}
       </div>
       <div className="sticky bottom-0 mt-4 rounded-2xl bg-card p-3 shadow-lg">
-        {lines.length === 0 ? <p className="text-center text-muted-foreground">{msg || t.empty}</p> : lines.map((l, i) => (
-          <div key={i} className="mb-2 flex flex-wrap items-center gap-2">
+        {lines.length === 0 ? <p className={`sala-notice text-center ${msg && !msg.includes("✓") ? "sala-error" : ""}`} role={msg && !msg.includes("✓") ? "alert" : "status"}>{msg || t.empty}</p> : lines.map((l, i) => (
+          <div key={i} className="sala-line mb-2 flex flex-wrap items-center gap-2">
             <button onClick={() => setLines(lines.flatMap((x, j) => j !== i ? [x] : x.qty > 1 ? [{ ...x, qty: x.qty - 1 }] : []))} className="tap h-9 w-9 rounded-full bg-muted">−</button>
-            <b>{l.qty}×</b><span className="flex-1">{l.name}</span>
+            <b>{l.qty}×</b><span className="sala-line-name flex-1">{l.name}</span>
             <input value={l.note} onChange={(e) => setLines(lines.map((x, j) => j === i ? { ...x, note: e.target.value } : x))} placeholder={t.note} className="w-full rounded-lg bg-muted px-3 py-1 text-sm select-text sm:w-48" />
           </div>
         ))}
