@@ -25,11 +25,11 @@ export async function sendPendingToKitchen(
   const inserted = await db
     .from('orders')
     .insert({
-      venue_id: venueId,
+      venue_id: venueId, order_number: tab.customer_number,
       items: kitchenItems as never,
       status: 'preparing',
       ...(addition
-        ? { dine_option: cashAdditionDineOption(tab.kitchen_order_number, cashReference(tab.label, tab.customer_number), tab.dine_option), total: partTotal, cash_tab_id: tab.id }
+        ? { dine_option: cashAdditionDineOption(tab.customer_number, cashReference(tab.label, tab.customer_number), tab.dine_option), total: partTotal, cash_tab_id: tab.id }
         : opts.paid
           ? { dine_option: tab.dine_option, total: opts.paid.total, discount: opts.paid.discount, paid_at: opts.paid.at, payment_method: opts.paid.method }
           : { dine_option: tab.dine_option, total: others ? partTotal : tab.total }),
@@ -41,7 +41,7 @@ export async function sendPendingToKitchen(
   const row = {
     items: plan.lines as never,
     kitchen_sent_at: tab.kitchen_sent_at ?? now,
-    ...(addition ? {} : { order_id: inserted.data.id, kitchen_order_number: inserted.data.order_number }),
+    ...(addition ? {} : { order_id: inserted.data.id, kitchen_order_number: tab.customer_number }),
     ...(opts.revision !== undefined ? { revision: opts.revision + 1, updated_at: now } : {}),
   };
   const base = db.from('cash_tabs').update(row).eq('id', tab.id);
