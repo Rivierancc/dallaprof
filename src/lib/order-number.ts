@@ -1,5 +1,5 @@
 export const RESET_ORDER_NUMBER = 1;
-export const MAX_ORDER_NUMBER = 999;
+export const MAX_ORDER_NUMBER = 9999;
 export const ORDER_NUMBER_DIGITS = 3;
 
 export function formatOrderNumber(n: number | null | undefined): string {

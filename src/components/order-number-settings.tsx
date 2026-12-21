@@ -48,7 +48,7 @@ export function OrderNumberSettings({ inline = false }: { inline?: boolean }) {
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>Confermi il cambio della numerazione?</AlertDialogTitle>
-          <AlertDialogDescription>Il prossimo ordine partirà da {formatOrderNumber(target)} su tutti i totem. Gli ordini già presenti non cambiano e non vengono cancellati. Se il numero è già usato da un ordine aperto, la modifica verrà bloccata.</AlertDialogDescription>
+          <AlertDialogDescription>Il prossimo ordine partirà da {formatOrderNumber(target)} su totem, banco e delivery. Gli ordini già presenti non cambiano e non vengono cancellati. Se il numero è già usato da un ordine aperto, la modifica verrà bloccata.</AlertDialogDescription>
         </AlertDialogHeader>
         {message && <p role="alert" className="text-destructive">{message}</p>}
         <AlertDialogFooter>
