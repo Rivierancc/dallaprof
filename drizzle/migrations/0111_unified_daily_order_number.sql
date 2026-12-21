@@ -98,7 +98,7 @@ begin
     exit when not exists (
       select 1 from public.cash_tabs ct
       where ct.venue_id = p_venue_id
-        and ct.status = 'open'
+        and ct.closed_at is null
         and ct.customer_number = v_next
     ) and not exists (
       select 1 from public.orders o
@@ -191,6 +191,8 @@ begin
 end;
 $function$;
 
+drop trigger if exists cash_tabs_customer_number on public.cash_tabs;
+drop trigger if exists cash_tabs_customer_number_release on public.cash_tabs;
 drop trigger if exists cash_tabs_assign_customer_number on public.cash_tabs;
 create trigger cash_tabs_assign_customer_number
 before insert on public.cash_tabs
@@ -222,7 +224,7 @@ begin
     exit when not exists (
       select 1 from public.cash_tabs ct
       where ct.venue_id = p_venue_id
-        and ct.status = 'open'
+        and ct.closed_at is null
         and ct.customer_number = v_next
     ) and not exists (
       select 1 from public.orders o

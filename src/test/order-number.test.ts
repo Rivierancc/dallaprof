@@ -29,8 +29,14 @@ describe("Numerazione ordini", () => {
   });
   it("la migrazione 0111 usa solo il numero unico fino a 9999", () => {
     const sql = readFileSync("drizzle/migrations/0111_unified_daily_order_number.sql", "utf8");
-    expect(sql).not.toMatch(/\\b999\\b/);
+    expect(sql).not.toMatch(/\b999\b/);
     expect(sql).toContain("new.kitchen_order_number := new.customer_number");
     expect(sql).toContain("customer_number");
+    expect(sql).not.toContain("ct.status");
+    expect(sql.match(/ct\.closed_at is null/g)).toHaveLength(2);
+    expect(sql).toContain("drop trigger if exists cash_tabs_customer_number on public.cash_tabs;");
+    expect(sql).toContain(
+      "drop trigger if exists cash_tabs_customer_number_release on public.cash_tabs;",
+    );
   });
 });

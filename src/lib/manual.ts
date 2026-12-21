@@ -110,9 +110,22 @@ export const MANUAL: ManualSection[] = [ { id: "collegamento-locale", title: "Co
     { title: "Un solo punto cassa", where: "/cassa", steps: ["Il punto cassa completo si chiama soltanto «Cassa» in tutte le sezioni, nei collegamenti e nelle istruzioni. Tutti i pulsanti Cassa portano qui; i segnalibri /cassa-banco continuano a funzionare e aprono la stessa cassa.", "Per apertura, pagamenti, ordini del Totem, stampanti, chiusura fiscale e Back Office consulta la sezione Cassa di questo manuale. PIN, autorizzazioni e abilitazione del locale restano invariati."] },
     { only: "restaurant", title: "Tavoli dalla cassa", where: "Cassa → Ordini aperti", steps: ["Vedi i tavoli già aperti dai camerieri con coperti, piatti e totale, e puoi incassarli e chiuderli con Contanti o Carta.", "L’apertura dei tavoli, le nuove comande e la vista dei tavoli liberi e occupati restano nella pagina Sala dei tablet camerieri: non sono ancora disponibili direttamente nella Cassa."] },
   ]},
-  { only: "fast_food", id: "numero-unico", title: "🔢 Numero unico giornaliero", entries: [
-    { title: "Totem, banco e delivery condividono la numerazione", where: "Totem, Cassa e delivery", steps: ["Ogni conto riceve un solo numero progressivo giornaliero, condiviso tra totem, banco e delivery.", "Le comande inviate in cucina e le aggiunte a un conto riportano il numero del conto: non esiste un secondo progressivo.", "Il progressivo continua oltre 999 (1000, 1001...) fino a 9999; il reset a 001 resta esplicito a fine servizio."] },
-  ]},
+  {
+    id: "numero-unico",
+    only: "fast_food",
+    title: "🔢 Numero unico giornaliero",
+    entries: [
+      {
+        title: "Totem, banco e delivery condividono la numerazione",
+        where: "Totem, Cassa e delivery",
+        steps: [
+          "Ogni conto riceve un solo numero progressivo giornaliero, condiviso tra totem, banco e delivery.",
+          "Le comande inviate in cucina e le aggiunte a un conto riportano il numero del conto: non esiste un secondo progressivo.",
+          "Il progressivo continua oltre 999 (1000, 1001...) fino a 9999; il reset a 001 resta esplicito a fine servizio.",
+        ],
+      },
+    ],
+  },
   { id: "cucina", title: "👨‍🍳 Cucina", entries: [
     { only: "fast_food", title: "Pulsantini in alto", where: "Cucina → fila in alto", steps: ["Accanto al titolo restano «🥤 Bibite visibili/nascoste» e l’ingranaggio «Impostazioni».", "Dentro «Impostazioni» trovi Schermo, Testo, Larghezza comande, Colonne dei piatti, «📺 Display» (per accendere o spegnere la miniatura del tabellone su questo dispositivo), Suono, Storico (se attivo), Numeri, «💶 Cassa», Totem ed Esci; «Numeri» apre le regolazioni dentro lo stesso menu."] },
     { only: "restaurant", title: "Pulsantini in alto", where: "Cucina → fila in alto", steps: ["Accanto al titolo restano «🥤 Bibite visibili/nascoste» e l’ingranaggio «Impostazioni».", "Dentro «Impostazioni» trovi Schermo, Testo, Larghezza comande, Colonne dei piatti, Suono, Storico (se attivo), Numeri, «💶 Cassa», Sala ed Esci; «Numeri» apre le regolazioni dentro lo stesso menu."] },

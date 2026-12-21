@@ -31,7 +31,9 @@ describe("manuale per modalità", () => {
   it("documenta il numero unico giornaliero senza mostrarlo nella guida ristorante", () => {
     const uniqueNumber = manualFor("fast_food").find((section) => section.id === "numero-unico");
     expect(uniqueNumber?.title).toContain("Numero unico giornaliero");
-    expect(uniqueNumber?.entries[0]?.steps.join(" ")).toContain("condiviso tra totem, banco e delivery");
+    expect(uniqueNumber?.entries[0]?.steps.join(" ")).toContain(
+      "condiviso tra totem, banco e delivery",
+    );
     expect(uniqueNumber?.entries[0]?.steps.join(" ")).toContain("fino a 9999");
     expect(ids("restaurant")).not.toContain("numero-unico");
   });
