@@ -469,8 +469,8 @@ html:has(.presentation-page) { font-size: 16px; }
 /* Cassa: normal touch dimensions, isolated from kiosk and staff zoom. */
 html:has(.cash-bank) { font-size: 16px; }
 /* Scorte: stessa veste chiara della Cassa, ma il testo segue l'ingrandimento scelto dal personale. */
-html:has(.stock-page), html:has(.menu-page) { font-size: calc(16px * var(--text-scale, 1)); }
-.cash-bank, .menu-page {
+html:has(.stock-page), html:has(.menu-page), html:has(.sala-page) { font-size: calc(16px * var(--text-scale, 1)); }
+.cash-bank, .menu-page, .sala-page {
  --background: #e1e5e7; --foreground: #252c30;
  --card: #ffffff; --card-foreground: #252c30;
  --popover: #ffffff; --popover-foreground: #252c30;
@@ -484,6 +484,70 @@ html:has(.stock-page), html:has(.menu-page) { font-size: calc(16px * var(--text-
  --radius: 8px;
  min-height: 100dvh; background: var(--background); color: var(--foreground);
  letter-spacing: 0;
+}
+.sala-page {
+ --sala-preparing: #3476bb; --sala-ready: var(--cash-wait); --sala-done: var(--primary);
+ padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}
+.sala-page * { border-color: var(--border); }
+.sala-page .font-display { font-family: var(--font-sans); font-weight: 800; }
+.sala-page .text-accent { color: var(--foreground); }
+.sala-page button, .sala-page a {
+ min-height: 44px; border-radius: 8px; box-shadow: none; letter-spacing: 0; transform: none;
+}
+.sala-page .tap { background-image: none; box-shadow: none; transform: none; }
+.sala-page button:active:not(:disabled) { transform: none; }
+.sala-page button.bg-secondary { border: 1px solid var(--border); background: var(--card); color: var(--foreground); }
+.sala-page button.bg-secondary:hover:not(:disabled) { background: var(--accent); }
+.sala-page button.bg-muted { border: 1px solid var(--border); background: var(--muted); color: var(--foreground); }
+.sala-page button.bg-primary { border: 1px solid var(--primary); background: var(--primary); color: var(--primary-foreground); }
+.sala-page button.bg-primary:hover:not(:disabled) { filter: brightness(.92); }
+.sala-page input:not([type="checkbox"]):not([type="radio"]), .sala-page select, .sala-page textarea {
+ border: 1px solid var(--input); border-radius: 8px; background: var(--card); color: var(--foreground);
+}
+.sala-page input::placeholder, .sala-page textarea::placeholder { color: var(--muted-foreground); }
+.sala-page button:focus-visible, .sala-page a:focus-visible, .sala-page input:focus-visible, .sala-page textarea:focus-visible {
+ outline: 3px solid var(--ring); outline-offset: 2px;
+}
+.sala-page .sala-header {
+ flex-wrap: wrap; border-bottom: 1px solid var(--border); background: color-mix(in srgb, var(--card) 95%, transparent);
+}
+.sala-page .sala-header > span { border: 1px solid var(--border); background: var(--card); color: var(--foreground); }
+.sala-page .sala-table {
+ min-height: 6rem; border: 2px solid var(--border); background: var(--card); color: var(--foreground);
+ box-shadow: 0 2px 3px #24343c0c; overflow-wrap: anywhere;
+}
+.sala-page .sala-table[data-state="free"] { border-color: var(--border); background: var(--card); }
+.sala-page .sala-table[data-state="occupied"] { border-color: var(--sala-preparing); background: color-mix(in srgb, var(--sala-preparing) 10%, var(--card)); }
+.sala-page .sala-table[data-state="preparing"] { border-color: var(--sala-preparing); background: color-mix(in srgb, var(--sala-preparing) 14%, var(--card)); }
+.sala-page .sala-table[data-state="ready"] { border-color: var(--sala-ready); background: color-mix(in srgb, var(--sala-ready) 14%, var(--card)); }
+.sala-page .sala-table[data-state="done"] { border-color: var(--sala-done); background: color-mix(in srgb, var(--sala-done) 12%, var(--card)); }
+.sala-page .sala-table:hover { background-color: var(--accent); }
+.sala-page .sala-table-state { margin-top: .35rem; color: var(--muted-foreground); font-size: .75rem; font-weight: 800; }
+.sala-page .sala-table[data-state="occupied"] .sala-table-state, .sala-page .sala-table[data-state="preparing"] .sala-table-state { color: var(--sala-preparing); }
+.sala-page .sala-table[data-state="ready"] .sala-table-state { color: #b84b00; }
+.sala-page .sala-table[data-state="done"] .sala-table-state { color: var(--primary); }
+.sala-page .sala-dialog-backdrop { background: color-mix(in srgb, var(--foreground) 45%, transparent); }
+.sala-page .sala-dialog { border: 1px solid var(--border); box-shadow: 0 24px 60px color-mix(in srgb, var(--foreground) 24%, transparent); }
+.sala-page .sala-notice { margin-block: .75rem; padding: .75rem 1rem; border: 1px solid var(--border); border-radius: 8px; background: var(--card); color: var(--muted-foreground); }
+.sala-page .sala-error { border-color: color-mix(in srgb, var(--destructive) 45%, var(--border)); background: color-mix(in srgb, var(--destructive) 8%, var(--card)); color: var(--destructive); font-weight: 700; }
+.sala-page .sala-order-row { border: 1px solid var(--border); color: var(--foreground); overflow-wrap: anywhere; }
+.sala-page .sala-order-row[data-state="ready"] { border-color: var(--sala-ready); background: color-mix(in srgb, var(--sala-ready) 12%, var(--card)); }
+.sala-page .sala-category { border: 1px solid var(--border); white-space: normal; }
+.sala-page .sala-category[aria-pressed="true"] { border-color: var(--primary); background: var(--accent); color: var(--foreground); }
+.sala-page .sala-product { min-height: 6rem; border: 2px solid var(--border); box-shadow: 0 2px 3px #24343c0c; white-space: normal; }
+.sala-page .sala-product:hover { border-color: var(--primary); background: var(--accent); }
+.sala-page .sala-product-name, .sala-page .sala-line-name { min-width: 0; overflow-wrap: anywhere; }
+.sala-page .sala-product-price { display: block; margin-top: .5rem; color: var(--primary); font-weight: 800; }
+.sala-page .sala-line { border-bottom: 1px solid var(--border); padding-block: .35rem; }
+.sala-page .sala-detail-heading { color: var(--foreground); }
+.sala-page .sala-detail-heading > span { min-width: 0; }
+.sala-page .sticky.bottom-0 { border: 1px solid var(--border); }
+@media (max-width: 480px) {
+ .sala-page .sala-header { gap: .4rem; }
+ .sala-page .sala-header button { padding-inline: .55rem; font-size: .8rem; }
+ .sala-page .sala-table { min-height: 5.5rem; }
+ .sala-page .sala-product { min-height: 5.5rem; }
 }
 /* Menu: flat stock-style cards, without changing customer product colours. */
 .menu-page * { border-color: var(--border); }
@@ -578,7 +642,7 @@ html:has(.stock-page), html:has(.menu-page) { font-size: calc(16px * var(--text-
 @keyframes cash-count-blink { 0%, 100% { opacity: 1; transform: scale(1); box-shadow: 0 0 0 0 color-mix(in srgb, var(--cash-wait) 70%, transparent); } 50% { opacity: .45; transform: scale(1.12); box-shadow: 0 0 0 6px transparent; } }
 .cash-bank .cash-open-card.cash-open-card-waiting { animation: cash-card-wait 2.4s ease-in-out infinite; }
 @keyframes cash-card-wait { 0%, 100% { box-shadow: var(--cash-shadow), 0 0 0 2px color-mix(in srgb, var(--cash-wait) 85%, transparent); } 50% { box-shadow: var(--cash-shadow), 0 0 0 7px color-mix(in srgb, var(--cash-wait) 25%, transparent); } }
-.cash-bank { --cash-wait: #f97316; }
+.cash-bank, .sala-page { --cash-wait: #f97316; }
 .cash-solo-wait { display: grid; justify-items: center; gap: 12px; text-align: center; width: min(480px,100%); }
 .cash-solo-wait .cash-solo-cancel { width: 100%; min-height: 64px; font-size: 18px; font-weight: 800; margin-top: 8px; }
 .cash-icon { width: 44px; height: 44px; flex-shrink: 0; }
