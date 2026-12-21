@@ -20,7 +20,13 @@ export const Route = createFileRoute("/cerca-piatti")({
 });
 
 function Gate() {
-  if (!Route.useLoaderData().unlocked) return <PinPad title="Cerca piatti" />;
+  if (!Route.useLoaderData().unlocked) {
+    return (
+      <div className="cash-light-page pin-page">
+        <PinPad title="Cerca piatti" />
+      </div>
+    );
+  }
   return <CercaPiatti />;
 }
 

@@ -548,6 +548,21 @@ body:has(.cash-light-page) { background: var(--background); color: var(--foregro
 .dish-search-page .dish-search-option-selected {
  border: 1px solid var(--primary); background: var(--accent); color: var(--accent-foreground);
 }
+.pin-page > main > div:first-of-type {
+ border: 2px solid var(--primary); background: var(--card); color: var(--foreground); box-shadow: var(--cash-shadow);
+}
+.pin-page > main > div.grid > button {
+ border: 2px solid #3476bb; background: var(--card); color: var(--foreground);
+}
+.pin-page > main > div.grid > button:nth-child(3n + 2) { border-color: #007f7b; }
+.pin-page > main > div.grid > button:nth-child(3n) { border-color: var(--primary); }
+.pin-page > main > div.grid > button:nth-child(10) { border-color: var(--border); }
+.pin-page > main > div.grid > button.bg-primary {
+ border-color: var(--primary); background: var(--primary); color: var(--primary-foreground);
+}
+.pin-page input[type="checkbox"] { accent-color: var(--primary); }
+.pin-page > main > div:last-child > button { color: var(--cash-orders-hover); }
+.pin-page > main > div:last-child > button:hover { color: var(--foreground); }
 .sala-page {
  --sala-preparing: #3476bb; --sala-ready: var(--cash-wait); --sala-done: var(--primary);
  padding-bottom: max(1rem, env(safe-area-inset-bottom));

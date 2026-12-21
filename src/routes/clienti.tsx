@@ -16,7 +16,13 @@ export const Route = createFileRoute("/clienti")({
 });
 
 function ClientiGate() {
-  if (!Route.useLoaderData().unlocked) return <PinPad title="Clienti" />;
+  if (!Route.useLoaderData().unlocked) {
+    return (
+      <div className="cash-light-page pin-page">
+        <PinPad title="Clienti" />
+      </div>
+    );
+  }
   return <main className="cash-light-page customers-page mx-auto min-h-screen max-w-5xl p-6">
     <header className="mb-6 flex flex-wrap items-center gap-3"><h1 className="mr-auto font-display text-7xl text-accent">👥 Clienti</h1>
       <Link to="/admin" className={staffChipClass}>⚙️ Admin</Link><Link to="/cassa" className={staffChipClass}>💶 Cassa</Link></header>
