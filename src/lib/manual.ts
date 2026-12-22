@@ -5,7 +5,7 @@ export type ManualMode = "fast_food" | "restaurant" | "both";
 export type ManualEntry = { only?: "fast_food" | "restaurant"; title: string; where: string; steps: string[]; tips?: string[] };
 export type ManualSection = { only?: "fast_food" | "restaurant"; id: string; title: string; entries: ManualEntry[] };
 
-export const MANUAL_UPDATED = "22 dicembre 2026 (pubblicità formattata in Vetrina; campanello Cassa per gli ordini dal Totem; campanello Cucina più squillante)";
+export const MANUAL_UPDATED = "22 dicembre 2026 (campanello Cucina più squillante)";
 // 16/11: bandierine e icone del totem disegnate, visibili anche su Windows 7.
 
 export const MANUAL: ManualSection[] = [ { id: "collegamento-locale", title: "Collegamento al locale", entries: [{ title: "Se il collegamento non è disponibile", where: "Tutte le pagine", steps: ["Se compare Collegamento al locale temporaneamente non disponibile, attendi un momento e premi Riprova: non significa che il locale sia stato cancellato.", "Locale non trovato indica invece che l’indirizzo richiesto non identifica un locale esistente."] }] }, { id: "foto-salvaschermo", title: "Foto salvaschermo senza ritaglio", entries: [{ title: "Foto quadrate o verticali mostrate intere", where: "Totem → salvaschermo / Vetrina TV", steps: ["Le foto orizzontali vicine a 16:9 e abbastanza grandi restano a tutto schermo.", "Le foto quadrate, verticali o piccole si vedono intere, centrate su sfondo sfocato della stessa foto, senza ritaglio né zoom.", "Per la massima nitidezza a tutto schermo caricare foto orizzontali 1920×1080."], tips: ["Se una foto è piccola, resta volutamente non ingrandita oltre la sua risoluzione: si vede più piccola ma non sgranata."] }] },
