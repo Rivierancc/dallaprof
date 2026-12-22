@@ -7,8 +7,15 @@ import { NewsTicker } from "@/components/news-ticker";
 import { euro, customerMenuQueryOptions, type Product } from "@/lib/menu";
 import { getSaverPhotos, getSaverVideo } from "@/lib/menu.functions";
 import { venuePageTitle } from "@/lib/page-title";
-import { collectSaverPhotoPaths, readSaver, resolveActiveSlots } from "@/lib/screensaver";
+import {
+  collectSaverPhotoPaths,
+  mixVetrinaAnnouncements,
+  readSaver,
+  resolveActiveSlots,
+  type SaverAnnouncement,
+} from "@/lib/screensaver";
 import { browserSlug } from "@/lib/venue"; import { SaverImage } from "@/components/saver-image";
+import { AnnouncementSlide, type AnnouncementOrientation } from "@/components/announcement-slide";
 
 export const Route = createFileRoute("/vetrina")({
   head: ({ matches }) => ({
@@ -24,9 +31,19 @@ export const Route = createFileRoute("/vetrina")({
   component: VetrinaPage,
 });
 
-type Slide =
+type MenuSlide =
   | { kind: "photo"; key: string; url: string; slotName: string }
   | { kind: "dish"; key: string; product: Product; slotName: string };
+
+type Slide =
+  | MenuSlide
+  | {
+      kind: "announcement";
+      key: string;
+      announcement: SaverAnnouncement;
+      url: string;
+      backgroundUrl: string;
+    };
 
 function VetrinaPage() {
   const { data } = useQuery(bannerQueryOptions);
@@ -35,6 +52,15 @@ function VetrinaPage() {
   const [now, setNow] = useState(() => new Date());
   const [i, setI] = useState(0);
   const [qr, setQr] = useState("");
+  const [orientation, setOrientation] = useState<AnnouncementOrientation>("landscape");
+
+  useEffect(() => {
+    const media = window.matchMedia("(orientation: landscape)");
+    const update = () => setOrientation(media.matches ? "landscape" : "portrait");
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
 
   useEffect(() => {
     const t = setInterval(() => setNow(new Date()), 30_000);
@@ -70,10 +96,10 @@ function VetrinaPage() {
   const urlMap = useMemo(() => Object.fromEntries((mine ?? []).map((x) => [x.path, x.url])), [mine]);
   const activeSlots = useMemo(() => resolveActiveSlots(s, now), [data, now]);
 
-  const slides = useMemo<Slide[]>(() => {
+  const menuSlides = useMemo<MenuSlide[]>(() => {
     const available = (menu?.products ?? []).filter((p) => !p.sold_out);
     const prods = new Map(available.map((p) => [p.id, p]));
-    const out: Slide[] = [];
+    const out: MenuSlide[] = [];
     for (const slot of activeSlots) {
       for (const path of slot.photos) {
         const url = urlMap[path];
@@ -93,8 +119,27 @@ function VetrinaPage() {
     // Se non ci sono fasce attive o foto base, ruota i piatti del menu (prima quelli con foto).
     const withPhoto = available.filter((p) => !!p.image);
     const fallbackList = withPhoto.length ? withPhoto : available;
-    return fallbackList.map((product) => ({ kind: "dish", key: `menu-${product.id}`, product, slotName: "" }));
+    return fallbackList.map((product) => ({ kind: "dish" as const, key: `menu-${product.id}`, product, slotName: "" }));
   }, [activeSlots, menu?.products, urlMap, s.photos]);
+
+  // Gli annunci sono generali della Vetrina: entrano in qualunque fascia e
+  // anche nei fallback foto generali/piatti menu. Il video continuo qui sotto
+  // resta invece video continuo finché in Admin è scelto «Il mio video».
+  const slides = useMemo<Slide[]>(
+    () =>
+      mixVetrinaAnnouncements(menuSlides, s.announcements, s.announcementEvery).map((slide) =>
+        slide.kind === "announcement"
+          ? {
+              ...slide,
+              url: slide.announcement.photo ? (urlMap[slide.announcement.photo] ?? "") : "",
+              backgroundUrl: slide.announcement.background.photo
+                ? (urlMap[slide.announcement.background.photo] ?? "")
+                : "",
+            }
+          : slide,
+      ),
+    [menuSlides, s.announcements, s.announcementEvery, urlMap],
+  );
 
   useEffect(() => {
     if (slides.length <= 1) return;
@@ -120,6 +165,13 @@ function VetrinaPage() {
             >
               {slide.kind === "photo" ? (
                 <SaverImage src={slide.url} alt={slide.slotName || "Vetrina"} />
+              ) : slide.kind === "announcement" ? (
+                <AnnouncementSlide
+                  announcement={slide.announcement}
+                  photoUrl={slide.url}
+                  backgroundPhotoUrl={slide.backgroundUrl}
+                  orientation={orientation}
+                />
               ) : (
                 <DishSlide product={slide.product} />
               )}
