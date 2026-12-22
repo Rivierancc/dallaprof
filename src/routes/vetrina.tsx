@@ -15,6 +15,7 @@ import {
   type SaverAnnouncement,
 } from "@/lib/screensaver";
 import { browserSlug } from "@/lib/venue"; import { SaverImage } from "@/components/saver-image";
+import { AnnouncementSlide, type AnnouncementOrientation } from "@/components/announcement-slide";
 
 export const Route = createFileRoute("/vetrina")({
   head: ({ matches }) => ({
@@ -36,7 +37,13 @@ type MenuSlide =
 
 type Slide =
   | MenuSlide
-  | { kind: "announcement"; key: string; announcement: SaverAnnouncement; url: string };
+  | {
+      kind: "announcement";
+      key: string;
+      announcement: SaverAnnouncement;
+      url: string;
+      backgroundUrl: string;
+    };
 
 function VetrinaPage() {
   const { data } = useQuery(bannerQueryOptions);
@@ -45,6 +52,15 @@ function VetrinaPage() {
   const [now, setNow] = useState(() => new Date());
   const [i, setI] = useState(0);
   const [qr, setQr] = useState("");
+  const [orientation, setOrientation] = useState<AnnouncementOrientation>("landscape");
+
+  useEffect(() => {
+    const media = window.matchMedia("(orientation: landscape)");
+    const update = () => setOrientation(media.matches ? "landscape" : "portrait");
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
 
   useEffect(() => {
     const t = setInterval(() => setNow(new Date()), 30_000);
@@ -113,7 +129,13 @@ function VetrinaPage() {
     () =>
       mixVetrinaAnnouncements(menuSlides, s.announcements, s.announcementEvery).map((slide) =>
         slide.kind === "announcement"
-          ? { ...slide, url: slide.announcement.photo ? (urlMap[slide.announcement.photo] ?? "") : "" }
+          ? {
+              ...slide,
+              url: slide.announcement.photo ? (urlMap[slide.announcement.photo] ?? "") : "",
+              backgroundUrl: slide.announcement.background.photo
+                ? (urlMap[slide.announcement.background.photo] ?? "")
+                : "",
+            }
           : slide,
       ),
     [menuSlides, s.announcements, s.announcementEvery, urlMap],
@@ -144,7 +166,12 @@ function VetrinaPage() {
               {slide.kind === "photo" ? (
                 <SaverImage src={slide.url} alt={slide.slotName || "Vetrina"} />
               ) : slide.kind === "announcement" ? (
-                <AnnouncementSlide announcement={slide.announcement} url={slide.url} />
+                <AnnouncementSlide
+                  announcement={slide.announcement}
+                  photoUrl={slide.url}
+                  backgroundPhotoUrl={slide.backgroundUrl}
+                  orientation={orientation}
+                />
               ) : (
                 <DishSlide product={slide.product} />
               )}
@@ -168,50 +195,6 @@ function VetrinaPage() {
         )}
       </main>
       <div className="shrink-0"><NewsTicker /></div>
-    </div>
-  );
-}
-
-function AnnouncementSlide({ announcement, url }: { announcement: SaverAnnouncement; url: string }) {
-  const title = announcement.title.trim();
-  const text = announcement.text.trim();
-  const copy = (
-    <>
-      {title && (
-        <h1 className="break-words font-display text-[clamp(2.75rem,11vw,6.5rem)] leading-[0.95] text-accent drop-shadow landscape:text-[clamp(2.25rem,7vh,6rem)]">
-          {title}
-        </h1>
-      )}
-      {text && (
-        <p className="mt-4 max-w-3xl break-words text-[clamp(1.35rem,4.5vw,2.5rem)] leading-snug text-foreground/95 drop-shadow landscape:text-[clamp(1.1rem,3.2vh,2.25rem)]">
-          {text}
-        </p>
-      )}
-    </>
-  );
-
-  if (!url) {
-    return (
-      <div className="relative grid h-full w-full place-items-center overflow-hidden bg-background px-8 pb-12 pt-[24rem] text-center sm:px-14 landscape:px-14 landscape:pb-16 landscape:pr-[25rem] landscape:pt-12 landscape:text-left">
-        <div className="max-w-5xl">
-          <p aria-hidden="true" className="mb-5 text-6xl landscape:text-7xl">📣</p>
-          {copy}
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="relative h-full w-full overflow-hidden bg-background landscape:grid landscape:grid-cols-12">
-      <div className="relative h-full w-full landscape:col-span-7">
-        <SaverImage src={url} alt={title || "Annuncio in Vetrina"} foregroundClassName="portrait:opacity-85" />
-        <div className="absolute inset-0 bg-gradient-to-t from-background via-background/45 to-background/20 landscape:bg-gradient-to-r landscape:from-transparent landscape:via-transparent landscape:to-background" />
-      </div>
-      {/* In verticale il testo sta in basso, lontano dal QR; in orizzontale
-          sta nella colonna destra sotto il QR, come nome/prezzo dei piatti. */}
-      <div className="absolute inset-x-0 bottom-8 z-10 max-h-[calc(100%-25rem)] overflow-hidden px-8 text-left sm:px-12 landscape:static landscape:col-span-5 landscape:flex landscape:max-h-none landscape:flex-col landscape:justify-center landscape:px-10 landscape:pb-14 landscape:pt-[min(25rem,56vh)]">
-        {copy}
-      </div>
     </div>
   );
 }

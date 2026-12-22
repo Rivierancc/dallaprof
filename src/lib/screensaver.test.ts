@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   collectSaverPhotoPaths,
+  DEFAULT_SAVER_ANNOUNCEMENT_BACKGROUND,
+  emptySaverAnnouncementRichText,
   isShowcaseMode,
   mixVetrinaAnnouncements,
   readSaver,
@@ -77,7 +79,16 @@ describe("fasce orarie, giorni speciali e vetrina", () => {
 });
 describe("pubblicità foto e testo in Vetrina", () => {
   const annuncio = (p: Partial<SaverAnnouncement>): SaverAnnouncement => ({
-    id: "a1", enabled: true, title: "Novità", text: "Testo", photo: "", ...p,
+    id: "a1",
+    enabled: true,
+    title: "Novità",
+    text: "Testo",
+    titleRich: { align: "left", lineHeight: "normal", letterSpacing: "normal", blocks: [{ type: "paragraph", runs: [{ text: "Novità" }] }] },
+    textRich: { align: "left", lineHeight: "normal", letterSpacing: "normal", blocks: [{ type: "paragraph", runs: [{ text: "Testo" }] }] },
+    layout: "photo-left",
+    background: { ...DEFAULT_SAVER_ANNOUNCEMENT_BACKGROUND },
+    photo: "",
+    ...p,
   });
 
   it("legge le impostazioni vecchie senza annunci e usa frequenza 2", () => {
@@ -102,9 +113,19 @@ describe("pubblicità foto e testo in Vetrina", () => {
     expect(cfg.announcements).toHaveLength(2);
     expect(cfg.announcements[0]!.id).toBe("a1");
     expect(cfg.announcements[0]!.title).toHaveLength(80);
-    expect(cfg.announcements[0]!.text).toHaveLength(240);
+    expect(cfg.announcements[0]!.text).toHaveLength(260);
     expect(cfg.announcements[0]!.photo).toBe("saver-a.jpg");
-    expect(cfg.announcements[1]).toEqual({ id: "a2", enabled: false, title: "", text: "", photo: "" });
+    expect(cfg.announcements[1]).toEqual({
+      id: "a2",
+      enabled: false,
+      title: "",
+      text: "",
+      titleRich: emptySaverAnnouncementRichText(),
+      textRich: emptySaverAnnouncementRichText(),
+      layout: "photo-left",
+      background: DEFAULT_SAVER_ANNOUNCEMENT_BACKGROUND,
+      photo: "",
+    });
     expect(collectSaverPhotoPaths(cfg)).toContain("saver-a.jpg");
     expect(readSaver({ saverAnnouncementEvery: 5 }).announcementEvery).toBe(5);
     expect(readSaver({ saverAnnouncementEvery: "3" }).announcementEvery).toBe(3);
@@ -144,5 +165,110 @@ describe("pubblicità foto e testo in Vetrina", () => {
       mixVetrinaAnnouncements([], [annuncio({ id: "a1" }), annuncio({ id: "a2", title: "", text: "Solo testo" })], 2)
         .map((x) => (typeof x === "string" ? x : x.announcement.id)),
     ).toEqual(["a1", "a2"]);
+  });
+
+  it("annunci vecchi solo titolo/testo ricevono stile e sfondo predefiniti", () => {
+    const cfg = readSaver({
+      saverAnnouncements: [{ id: "vecchio", enabled: true, title: "Titolo vecchio", text: "Testo vecchio", photo: "a.jpg" }],
+    });
+    expect(cfg.announcements[0]!.titleRich.blocks[0]!.runs[0]!.text).toBe("Titolo vecchio");
+    expect(cfg.announcements[0]!.textRich.blocks[0]!.runs[0]!.text).toBe("Testo vecchio");
+    expect(cfg.announcements[0]!.layout).toBe("photo-left");
+    expect(cfg.announcements[0]!.background).toEqual(DEFAULT_SAVER_ANNOUNCEMENT_BACKGROUND);
+  });
+
+  it("sanitizza formattazione, colori, sfondo e layout scartando campi pericolosi", () => {
+    const cfg = readSaver({
+      saverAnnouncements: [
+        {
+          id: "ricco",
+          enabled: true,
+          title: "ignorato se c'è il ricco",
+          text: "ignorato",
+          photo: "main.jpg",
+          layout: "fullscreen",
+          titleRich: {
+            align: "center",
+            lineHeight: "wide",
+            letterSpacing: "wide",
+            onclick: "alert(1)",
+            blocks: [
+              {
+                type: "paragraph",
+                runs: [
+                  {
+                    text: "Grande ",
+                    bold: true,
+                    color: "rgb(255, 0, 0)",
+                    highlight: "#ff0",
+                    font: "serif",
+                    size: "xlarge",
+                    href: "javascript:alert(1)",
+                    style: "position:fixed;inset:0",
+                  },
+                  { text: "<script>alert(1)</script>", color: "url(javascript:alert(1))", font: "evil", size: "999px" },
+                ],
+              },
+            ],
+          },
+          textRich: {
+            align: "right",
+            blocks: [{ type: "bullet", runs: [{ text: "Punto", italic: true, underline: true, uppercase: true }] }],
+          },
+          background: {
+            kind: "gradient",
+            color: "#123456",
+            color2: "red; background:url(evil)",
+            direction: "diagonal",
+            photo: "bg.jpg",
+            overlayTone: "light",
+            overlayOpacity: 999,
+            panelEnabled: true,
+            panelColor: "#000",
+            panelOpacity: -20,
+            panelRadius: "large",
+            backgroundImage: "url(javascript:alert(1))",
+          },
+        },
+        {
+          id: "corrotto",
+          layout: "fixed;inset:0",
+          background: { kind: "url(evil)", color: "expression(alert(1))", overlayOpacity: "x" },
+          titleRich: "<img src=x onerror=alert(1)>",
+          title: "Fallback sicuro",
+        },
+      ],
+    });
+    const rich = cfg.announcements[0]!;
+    expect(rich.title).toContain("Grande");
+    expect(rich.titleRich.align).toBe("center");
+    expect(rich.titleRich.blocks[0]!.runs[0]).toEqual({
+      text: "Grande ",
+      bold: true,
+      color: "#ff0000",
+      highlight: "#ffff00",
+      font: "serif",
+      size: "xlarge",
+    });
+    expect(rich.titleRich.blocks[0]!.runs[1]).toEqual({ text: "<script>alert(1)</script>" });
+    expect(JSON.stringify(rich)).not.toContain("javascript:");
+    expect(JSON.stringify(rich)).not.toContain("position:fixed");
+    expect(rich.background).toMatchObject({
+      kind: "gradient",
+      color: "#123456",
+      color2: DEFAULT_SAVER_ANNOUNCEMENT_BACKGROUND.color2,
+      direction: "diagonal",
+      photo: "bg.jpg",
+      overlayTone: "light",
+      overlayOpacity: 80,
+      panelEnabled: true,
+      panelColor: "#000000",
+      panelOpacity: 0,
+      panelRadius: "large",
+    });
+    expect(collectSaverPhotoPaths(cfg)).toEqual(expect.arrayContaining(["main.jpg", "bg.jpg"]));
+    expect(cfg.announcements[1]!.layout).toBe("photo-left");
+    expect(cfg.announcements[1]!.background.kind).toBe("theme");
+    expect(cfg.announcements[1]!.title).toBe("Fallback sicuro");
   });
 });

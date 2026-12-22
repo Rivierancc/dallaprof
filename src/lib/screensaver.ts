@@ -26,21 +26,120 @@ export type SaverSlot = {
   photos: string[];
 };
 
+export type SaverAnnouncementFont = "display" | "sans" | "serif" | "rounded" | "mono";
+export type SaverAnnouncementSize = "small" | "normal" | "large" | "xlarge";
+export type SaverAnnouncementAlign = "left" | "center" | "right";
+export type SaverAnnouncementSpacing = "tight" | "normal" | "wide";
+export type SaverAnnouncementLayout = "photo-left" | "photo-right" | "photo-top" | "fullscreen" | "text-only";
+export type SaverAnnouncementBackgroundKind = "theme" | "color" | "gradient" | "photo" | "main-photo";
+export type SaverAnnouncementGradientDirection = "horizontal" | "vertical" | "diagonal";
+export type SaverAnnouncementPanelRadius = "none" | "small" | "medium" | "large";
+
+/** Un tratto di testo con la sua formattazione: niente HTML salvato. */
+export type SaverAnnouncementRun = {
+  text: string;
+  bold?: boolean;
+  italic?: boolean;
+  underline?: boolean;
+  uppercase?: boolean;
+  /** Colore testo #rrggbb; vuoto/assente = colore del tema. */
+  color?: string;
+  /** Evidenziatore #rrggbb; vuoto/assente = nessuno. */
+  highlight?: string;
+  font?: SaverAnnouncementFont;
+  size?: SaverAnnouncementSize;
+};
+
+export type SaverAnnouncementBlock = {
+  type: "paragraph" | "bullet" | "number";
+  runs: SaverAnnouncementRun[];
+};
+
+/** Testo formattato strutturato e sanitizzato, mai HTML arbitrario. */
+export type SaverAnnouncementRichText = {
+  align: SaverAnnouncementAlign;
+  lineHeight: SaverAnnouncementSpacing;
+  letterSpacing: SaverAnnouncementSpacing;
+  blocks: SaverAnnouncementBlock[];
+};
+
+export type SaverAnnouncementBackground = {
+  kind: SaverAnnouncementBackgroundKind;
+  color: string;
+  color2: string;
+  direction: SaverAnnouncementGradientDirection;
+  /** Foto di sfondo separata; usata solo con kind="photo". */
+  photo: string;
+  overlayTone: "dark" | "light";
+  /** 0..80 */
+  overlayOpacity: number;
+  panelEnabled: boolean;
+  panelColor: string;
+  /** 0..100 */
+  panelOpacity: number;
+  panelRadius: SaverAnnouncementPanelRadius;
+};
+
 export type SaverAnnouncement = {
   id: string;
   enabled: boolean;
+  /** Testo semplice sincronizzato col titolo formattato, per compatibilità. */
   title: string;
+  /** Testo semplice sincronizzato col corpo formattato, per compatibilità. */
   text: string;
-  /** Percorso foto nello storage salvaschermo; vuoto = annuncio solo testo. */
+  titleRich: SaverAnnouncementRichText;
+  textRich: SaverAnnouncementRichText;
+  layout: SaverAnnouncementLayout;
+  background: SaverAnnouncementBackground;
+  /** Percorso foto principale nello storage; vuoto = nessuna foto principale. */
   photo: string;
 };
 
 export const SAVER_ANNOUNCEMENT_TITLE_MAX = 80;
-export const SAVER_ANNOUNCEMENT_TEXT_MAX = 240;
+export const SAVER_ANNOUNCEMENT_TEXT_MAX = 300;
 export const SAVER_ANNOUNCEMENT_MAX = 20;
 export const SAVER_ANNOUNCEMENT_FREQUENCIES = [1, 2, 3, 5] as const;
 export type SaverAnnouncementEvery = (typeof SAVER_ANNOUNCEMENT_FREQUENCIES)[number];
 export const DEFAULT_SAVER_ANNOUNCEMENT_EVERY: SaverAnnouncementEvery = 2;
+
+export const DEFAULT_SAVER_ANNOUNCEMENT_BACKGROUND: SaverAnnouncementBackground = {
+  kind: "theme",
+  color: "#173f35",
+  color2: "#f59e0b",
+  direction: "diagonal",
+  photo: "",
+  overlayTone: "dark",
+  overlayOpacity: 0,
+  panelEnabled: false,
+  panelColor: "#000000",
+  panelOpacity: 55,
+  panelRadius: "medium",
+};
+
+export function emptySaverAnnouncementRichText(
+  align: SaverAnnouncementAlign = "left",
+): SaverAnnouncementRichText {
+  return { align, lineHeight: "normal", letterSpacing: "normal", blocks: [] };
+}
+
+export function plainSaverAnnouncementRichText(
+  plain: string,
+  align: SaverAnnouncementAlign = "left",
+): SaverAnnouncementRichText {
+  const blocks = plain
+    .split(/\n+/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => ({ type: "paragraph" as const, runs: [{ text: line }] }));
+  return { align, lineHeight: "normal", letterSpacing: "normal", blocks };
+}
+
+export function saverAnnouncementRichPlainText(rich: SaverAnnouncementRichText): string {
+  return rich.blocks
+    .map((block) => block.runs.map((run) => run.text).join(""))
+    .join("\n")
+    .trim();
+}
 
 export type Saver = {
   on: boolean;
@@ -100,16 +199,161 @@ function cleanSlot(raw: unknown): SaverSlot | null {
   };
 }
 
+const ANNOUNCEMENT_FONTS = new Set(["display", "sans", "serif", "rounded", "mono"]);
+const ANNOUNCEMENT_SIZES = new Set(["small", "normal", "large", "xlarge"]);
+const ANNOUNCEMENT_ALIGNS = new Set(["left", "center", "right"]);
+const ANNOUNCEMENT_SPACINGS = new Set(["tight", "normal", "wide"]);
+const ANNOUNCEMENT_LAYOUTS = new Set(["photo-left", "photo-right", "photo-top", "fullscreen", "text-only"]);
+const ANNOUNCEMENT_BACKGROUND_KINDS = new Set(["theme", "color", "gradient", "photo", "main-photo"]);
+const ANNOUNCEMENT_DIRECTIONS = new Set(["horizontal", "vertical", "diagonal"]);
+const ANNOUNCEMENT_RADII = new Set(["none", "small", "medium", "large"]);
+
+function cleanHexColor(v: unknown, fallback = ""): string {
+  if (typeof v !== "string") return fallback;
+  const value = v.trim().toLowerCase();
+  if (/^#[0-9a-f]{6}$/.test(value)) return value;
+  if (/^#[0-9a-f]{3}$/.test(value)) {
+    return `#${value[1]}${value[1]}${value[2]}${value[2]}${value[3]}${value[3]}`;
+  }
+  const rgb = /^rgb\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*\)$/.exec(value);
+  if (rgb) {
+    const parts = rgb.slice(1).map(Number);
+    if (parts.every((n) => n >= 0 && n <= 255)) {
+      return `#${parts.map((n) => n.toString(16).padStart(2, "0")).join("")}`;
+    }
+  }
+  return fallback;
+}
+
+function cleanEnum<T extends string>(v: unknown, allowed: Set<string>, fallback: T): T {
+  return typeof v === "string" && allowed.has(v) ? (v as T) : fallback;
+}
+
+function cleanPercent(v: unknown, fallback: number, max: number): number {
+  const n = Number(v);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(0, Math.round(n)));
+}
+
+function cleanAnnouncementRun(raw: unknown): SaverAnnouncementRun | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const r = raw as Record<string, unknown>;
+  if (typeof r["text"] !== "string" || r["text"].length === 0) return null;
+  const run: SaverAnnouncementRun = { text: r["text"].split("\u0000").join("") };
+  if (r["bold"] === true) run.bold = true;
+  if (r["italic"] === true) run.italic = true;
+  if (r["underline"] === true) run.underline = true;
+  if (r["uppercase"] === true) run.uppercase = true;
+  const color = cleanHexColor(r["color"]);
+  if (color) run.color = color;
+  const highlight = cleanHexColor(r["highlight"]);
+  if (highlight) run.highlight = highlight;
+  if (typeof r["font"] === "string" && ANNOUNCEMENT_FONTS.has(r["font"])) {
+    run.font = r["font"] as SaverAnnouncementFont;
+  }
+  if (typeof r["size"] === "string" && ANNOUNCEMENT_SIZES.has(r["size"]) && r["size"] !== "normal") {
+    run.size = r["size"] as SaverAnnouncementSize;
+  }
+  return run;
+}
+
+/**
+ * Sanitizza il testo formattato strutturato. Qualunque campo non previsto
+ * (HTML, URL, eventi, stili arbitrari) viene scartato; restano solo enum,
+ * booleani e colori esadecimali validati. Il limite conta il testo semplice.
+ */
+export function cleanSaverAnnouncementRichText(
+  raw: unknown,
+  fallbackPlain: string,
+  max: number,
+  fallbackAlign: SaverAnnouncementAlign = "left",
+): SaverAnnouncementRichText {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return plainSaverAnnouncementRichText(fallbackPlain.slice(0, max), fallbackAlign);
+  }
+  const r = raw as Record<string, unknown>;
+  const align = cleanEnum(r["align"], ANNOUNCEMENT_ALIGNS, fallbackAlign);
+  const lineHeight = cleanEnum(r["lineHeight"], ANNOUNCEMENT_SPACINGS, "normal" as SaverAnnouncementSpacing);
+  const letterSpacing = cleanEnum(r["letterSpacing"], ANNOUNCEMENT_SPACINGS, "normal" as SaverAnnouncementSpacing);
+  const rawBlocks = Array.isArray(r["blocks"]) ? r["blocks"].slice(0, 30) : [];
+  const blocks: SaverAnnouncementBlock[] = [];
+  let remaining = max;
+  for (const rawBlock of rawBlocks) {
+    if (remaining <= 0) break;
+    if (!rawBlock || typeof rawBlock !== "object" || Array.isArray(rawBlock)) continue;
+    const b = rawBlock as Record<string, unknown>;
+    const type = b["type"] === "bullet" || b["type"] === "number" ? b["type"] : "paragraph";
+    const rawRuns = Array.isArray(b["runs"]) ? b["runs"].slice(0, 80) : [];
+    const runs: SaverAnnouncementRun[] = [];
+    for (const rawRun of rawRuns) {
+      if (remaining <= 0) break;
+      const run = cleanAnnouncementRun(rawRun);
+      if (!run) continue;
+      if (run.text.length > remaining) run.text = run.text.slice(0, remaining);
+      remaining -= run.text.length;
+      if (run.text) runs.push(run);
+    }
+    for (let i = runs.length - 1; i >= 0; i -= 1) {
+      const run = runs[i]!;
+      if (!run.text.trim() && (runs[i - 1]?.text.endsWith(" ") || runs[i + 1]?.text.startsWith(" "))) {
+        runs.splice(i, 1);
+      }
+    }
+    while (runs.length && !runs[0]!.text.trim()) runs.shift();
+    while (runs.length && !runs.at(-1)!.text.trim()) runs.pop();
+    if (runs.length) {
+      runs[0]!.text = runs[0]!.text.replace(/^\s+/, "");
+      runs.at(-1)!.text = runs.at(-1)!.text.replace(/\s+$/, "");
+    }
+    // Un blocco vuoto in mezzo può essere una riga vuota voluta; quelli
+    // iniziali/finali vengono tolti sotto.
+    blocks.push({ type, runs: runs.filter((run) => run.text.length > 0) });
+  }
+  while (blocks.length && saverAnnouncementRichPlainText({ align, lineHeight, letterSpacing, blocks: [blocks[0]!] }) === "") blocks.shift();
+  while (blocks.length && saverAnnouncementRichPlainText({ align, lineHeight, letterSpacing, blocks: [blocks.at(-1)!] }) === "") blocks.pop();
+  if (!blocks.length && fallbackPlain.trim()) {
+    return plainSaverAnnouncementRichText(fallbackPlain.slice(0, max), align);
+  }
+  return { align, lineHeight, letterSpacing, blocks };
+}
+
+export function cleanSaverAnnouncementBackground(raw: unknown): SaverAnnouncementBackground {
+  const d = DEFAULT_SAVER_ANNOUNCEMENT_BACKGROUND;
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return { ...d };
+  const r = raw as Record<string, unknown>;
+  return {
+    kind: cleanEnum(r["kind"], ANNOUNCEMENT_BACKGROUND_KINDS, d.kind),
+    color: cleanHexColor(r["color"], d.color),
+    color2: cleanHexColor(r["color2"], d.color2),
+    direction: cleanEnum(r["direction"], ANNOUNCEMENT_DIRECTIONS, d.direction),
+    photo: typeof r["photo"] === "string" ? r["photo"].trim().slice(0, 200) : "",
+    overlayTone: r["overlayTone"] === "light" ? "light" : "dark",
+    overlayOpacity: cleanPercent(r["overlayOpacity"], d.overlayOpacity, 80),
+    panelEnabled: r["panelEnabled"] === true,
+    panelColor: cleanHexColor(r["panelColor"], d.panelColor),
+    panelOpacity: cleanPercent(r["panelOpacity"], d.panelOpacity, 100),
+    panelRadius: cleanEnum(r["panelRadius"], ANNOUNCEMENT_RADII, d.panelRadius),
+  };
+}
+
 function cleanAnnouncement(raw: unknown): SaverAnnouncement | null {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
   const r = raw as Record<string, unknown>;
   const id = typeof r["id"] === "string" && r["id"].trim() ? r["id"].trim().slice(0, 80) : "";
   if (!id) return null;
+  const oldTitle = typeof r["title"] === "string" ? r["title"].trim().slice(0, SAVER_ANNOUNCEMENT_TITLE_MAX) : "";
+  const oldText = typeof r["text"] === "string" ? r["text"].trim().slice(0, SAVER_ANNOUNCEMENT_TEXT_MAX) : "";
+  const titleRich = cleanSaverAnnouncementRichText(r["titleRich"], oldTitle, SAVER_ANNOUNCEMENT_TITLE_MAX);
+  const textRich = cleanSaverAnnouncementRichText(r["textRich"], oldText, SAVER_ANNOUNCEMENT_TEXT_MAX);
   return {
     id,
     enabled: r["enabled"] !== false,
-    title: typeof r["title"] === "string" ? r["title"].trim().slice(0, SAVER_ANNOUNCEMENT_TITLE_MAX) : "",
-    text: typeof r["text"] === "string" ? r["text"].trim().slice(0, SAVER_ANNOUNCEMENT_TEXT_MAX) : "",
+    title: saverAnnouncementRichPlainText(titleRich).slice(0, SAVER_ANNOUNCEMENT_TITLE_MAX),
+    text: saverAnnouncementRichPlainText(textRich).slice(0, SAVER_ANNOUNCEMENT_TEXT_MAX),
+    titleRich,
+    textRich,
+    layout: cleanEnum(r["layout"], ANNOUNCEMENT_LAYOUTS, "photo-left" as SaverAnnouncementLayout),
+    background: cleanSaverAnnouncementBackground(r["background"]),
     photo: typeof r["photo"] === "string" ? r["photo"].trim().slice(0, 200) : "",
   };
 }
@@ -281,7 +525,10 @@ export function resolveActiveSlots(cfg: Saver, now: Date): SaverSlot[] {
 export function collectSaverPhotoPaths(cfg: Saver): string[] {
   const set = new Set<string>(cfg.photos);
   for (const slot of cfg.slots) for (const p of slot.photos) set.add(p);
-  for (const item of cfg.announcements) if (item.photo) set.add(item.photo);
+  for (const item of cfg.announcements) {
+    if (item.photo) set.add(item.photo);
+    if (item.background.photo) set.add(item.background.photo);
+  }
   return Array.from(set);
 }
 
@@ -291,6 +538,10 @@ export function makeNewSaverAnnouncement(): SaverAnnouncement {
     enabled: true,
     title: "",
     text: "",
+    titleRich: emptySaverAnnouncementRichText(),
+    textRich: emptySaverAnnouncementRichText(),
+    layout: "photo-left",
+    background: { ...DEFAULT_SAVER_ANNOUNCEMENT_BACKGROUND },
     photo: "",
   };
 }
