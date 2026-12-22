@@ -3,9 +3,23 @@ import { useSession } from "@tanstack/react-start/server";
 import { validatePinChange } from "@/lib/access";
 
 export const kitchenStatus = createServerFn({ method: "GET" }).handler(async () => {
-  const { staffStatus } = await import("@/lib/staff.server");
-  return staffStatus();
+  const { kitchenAccessStatus } = await import("@/lib/staff.server");
+  const kitchen = await kitchenAccessStatus();
+  // `unlocked` resta l'accesso personale completo usato dalle altre pagine;
+  // `kitchenUnlocked` include anche il tablet ricordato solo per la Cucina.
+  return { unlocked: kitchen.fullAccess, kitchenUnlocked: kitchen.unlocked, fullAccess: kitchen.fullAccess, deviceRemembered: kitchen.deviceRemembered };
 });
+
+export const setKitchenDeviceRemembered = createServerFn({ method: "POST" })
+  .inputValidator((d: { enabled: boolean; secure?: boolean; partitioned?: boolean }) => ({
+    enabled: !!d.enabled,
+    secure: !!d.secure,
+    partitioned: !!d.partitioned,
+  }))
+  .handler(async ({ data }) => {
+    const { setKitchenDeviceRemembered: setRemembered } = await import("@/lib/staff.server");
+    return setRemembered(data.enabled, data);
+  });
 
 export const managerGateStatus = createServerFn({ method: "GET" }).handler(async () => {
   const { managerStatus } = await import("@/lib/staff.server");
@@ -30,18 +44,21 @@ export const unlockManager = createServerFn({ method: "POST" })
   });
 
 export const unlockKitchen = createServerFn({ method: "POST" })
-  .inputValidator((d: { pin: string; secure?: boolean; partitioned?: boolean; openCash?: boolean }) => ({
+  .inputValidator((d: { pin: string; secure?: boolean; partitioned?: boolean; openCash?: boolean; rememberKitchen?: boolean }) => ({
     pin: String(d.pin).slice(0, 20),
     secure: !!d.secure,
     partitioned: !!d.partitioned,
     openCash: !!d.openCash,
+    rememberKitchen: !!d.rememberKitchen,
   }))
   .handler(async ({ data }) => {
-    const { staffCredentials, matchesStaffPin, staffSessionConfig } = await import("@/lib/staff.server");
+    const { staffCredentials, matchesStaffPin, staffSessionConfig, rememberKitchenDevice } = await import("@/lib/staff.server");
     const credentials = await staffCredentials();
     if (!await matchesStaffPin(data.pin, credentials)) return { ok: false as const };
+    const version = credentials?.version ?? "initial";
     const s = await useSession<{ unlocked?: boolean; cashOnly?: boolean; version?: string }>(staffSessionConfig(data));
-    await s.update({ unlocked: true, cashOnly: false, version: credentials?.version ?? "initial" });
+    await s.update({ unlocked: true, cashOnly: false, version });
+    if (data.rememberKitchen) await rememberKitchenDevice(data, version);
     if (data.openCash) {
       const db = await (await import("@/lib/venue.server")).venueAdmin();
       await db.from("license").update({ cash_is_open: true });
@@ -50,16 +67,18 @@ export const unlockKitchen = createServerFn({ method: "POST" })
   });
 
 export const lockKitchen = createServerFn({ method: "POST" })
-  .inputValidator((d: { secure?: boolean; partitioned?: boolean }) => ({
+  .inputValidator((d: { secure?: boolean; partitioned?: boolean; forgetKitchenDevice?: boolean }) => ({
     secure: !!d.secure,
     partitioned: !!d.partitioned,
+    forgetKitchenDevice: !!d.forgetKitchenDevice,
   }))
   .handler(async ({ data }) => {
-    const { staffSessionConfig, managerSessionConfig } = await import("@/lib/staff.server");
+    const { staffSessionConfig, managerSessionConfig, forgetKitchenDevice } = await import("@/lib/staff.server");
     const s = await useSession(staffSessionConfig(data));
     await s.clear();
     const m = await useSession(managerSessionConfig(data));
     await m.clear();
+    if (data.forgetKitchenDevice) await forgetKitchenDevice(data);
     return { ok: true as const };
   });
 
@@ -69,8 +88,8 @@ export const setOrderStatus = createServerFn({ method: "POST" })
     return { id: String(d.id), status: d.status };
   })
   .handler(async ({ data }) => {
-    const { requireStaff } = await import("@/lib/staff.server");
-    await requireStaff();
+    const { requireKitchenAccess } = await import("@/lib/staff.server");
+    await requireKitchenAccess();
     const supabaseAdmin = await (await import("@/lib/venue.server")).venueAdmin();
     const { error } = await supabaseAdmin.from("orders").update({ status: data.status }).eq("id", data.id);
     if (error) throw new Error(error.message);
@@ -109,14 +128,14 @@ export const listLiveOrders = createServerFn({ method: "GET" })
     return { statuses };
   })
   .handler(async ({ data }) => {
-    const { staffStatus } = await import("@/lib/staff.server");
-    const staff = (await staffStatus()).unlocked;
-    const statuses = staff ? data.statuses : data.statuses.filter((s) => PUBLIC_STATUSES.includes(s));
+    const { kitchenAccessStatus } = await import("@/lib/staff.server");
+    const kitchen = (await kitchenAccessStatus()).unlocked;
+    const statuses = kitchen ? data.statuses : data.statuses.filter((s) => PUBLIC_STATUSES.includes(s));
     if (!statuses.length) return [];
     const db = await (await import("@/lib/venue.server")).venueAdmin();
     const since = new Date(Date.now() - 12 * 3600 * 1000).toISOString();
     const { data: rows, error } = await db.from("orders")
-      .select(staff ? "*" : "id, order_number, status, created_at")
+      .select(kitchen ? "*" : "id, order_number, status, created_at")
       .in("status", statuses).gte("created_at", since).order("created_at", { ascending: true });
     if (error) throw new Error("Impossibile leggere gli ordini");
     return (rows ?? []) as unknown as import("@/lib/menu").Order[];

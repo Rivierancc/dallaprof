@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { validatePinChange, canOpenCashBySlide, validTrustedCashDevice, validStaffVersion } from "@/lib/access";
+import { validatePinChange, canOpenCashBySlide, kitchenAccessDecision, validTrustedCashDevice, validTrustedKitchenDevice, validStaffVersion } from "@/lib/access";
 import { canExitKiosk } from "@/lib/customer";
 
 describe("Access code changes", () => {
@@ -30,5 +30,27 @@ describe("Access code changes", () => {
     expect(canOpenCashBySlide(true, true)).toBe(true);
     expect(canOpenCashBySlide(true, false)).toBe(false);
     expect(canOpenCashBySlide(false, true)).toBe(false);
+  });
+});
+
+describe("Tablet cucina ricordato", () => {
+  it("apre solo la Cucina senza diventare accesso personale completo", () => {
+    expect(kitchenAccessDecision({ fullAccess: false, deviceRemembered: true })).toEqual({
+      unlocked: true,
+      fullAccess: false,
+      deviceRemembered: true,
+    });
+    expect(kitchenAccessDecision({ fullAccess: false, deviceRemembered: false }).unlocked).toBe(false);
+    expect(kitchenAccessDecision({ fullAccess: true, deviceRemembered: false })).toEqual({
+      unlocked: true,
+      fullAccess: true,
+      deviceRemembered: false,
+    });
+  });
+
+  it("decade quando cambia la versione del PIN personale", () => {
+    expect(validTrustedKitchenDevice({ trusted: true, version: "v1" }, "v1")).toBe(true);
+    expect(validTrustedKitchenDevice({ trusted: true, version: "v1" }, "v2")).toBe(false);
+    expect(validTrustedKitchenDevice({ trusted: false, version: "v1" }, "v1")).toBe(false);
   });
 });

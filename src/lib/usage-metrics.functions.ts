@@ -26,8 +26,8 @@ export const recordUsagePing = createServerFn({ method: "POST" })
   })
   .handler(async ({ data }) => {
     if (data.touches + data.appOpens + data.appCloses === 0) return { ok: true };
-    const { staffStatus, staffSessionConfig } = await import("@/lib/staff.server");
-    let authorized = (await staffStatus()).unlocked;
+    const { staffStatus, kitchenAccessStatus, staffSessionConfig } = await import("@/lib/staff.server");
+    let authorized = (await staffStatus()).unlocked || (data.surface === "cucina" && (await kitchenAccessStatus()).unlocked);
     if (!authorized) {
       const { useSession } = await import("@tanstack/react-start/server");
       const { currentSlug } = await import("@/lib/venue.server");
