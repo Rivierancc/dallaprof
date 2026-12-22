@@ -19,6 +19,11 @@ const staffOnly = async () => {
   await requireStaff();
 };
 
+const kitchenOnly = async () => {
+  const { requireKitchenAccess } = await import("@/lib/staff.server");
+  await requireKitchenAccess();
+};
+
 const admin = createServerOnlyFn(async () => (await import("@/lib/venue.server")).venueAdmin());
 
 // Server-side venue-scoped reader (direct browser/anon SELECT on menu/banner tables is disabled).
@@ -1234,7 +1239,7 @@ export const setOrderKitchenInfo = createServerFn({ method: "POST" })
     delivered_items: d.delivered_items?.map(String).slice(0, 100),
   }))
   .handler(async ({ data }) => {
-    await staffOnly();
+    await kitchenOnly();
     const patch: Record<string, unknown> = {};
     if (data.partial_notes) patch["partial_notes"] = data.partial_notes;
     if (data.checked_items) patch["checked_items"] = data.checked_items;

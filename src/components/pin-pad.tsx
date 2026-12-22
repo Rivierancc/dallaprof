@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { unlockKitchen, unlockManager } from "@/lib/kitchen.functions";
 import { gateFlags } from "@/lib/gate";
 
-export function PinPad({ title = "Accesso personale", openCash = false, mode = "staff" }: { title?: string; openCash?: boolean; mode?: "staff" | "manager" }) {
+export function PinPad({ title = "Accesso personale", openCash = false, mode = "staff", rememberKitchen = false }: { title?: string; openCash?: boolean; mode?: "staff" | "manager"; rememberKitchen?: boolean }) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const unlock = useServerFn(unlockKitchen);
@@ -15,6 +15,7 @@ export function PinPad({ title = "Accesso personale", openCash = false, mode = "
   const [busy, setBusy] = useState(false);
   const [full, setFull] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
+  const [rememberThisKitchen, setRememberThisKitchen] = useState(false);
   useEffect(() => { setFull(localStorage.getItem("staff-fullscreen") === "1"); }, []);
   const toggleFull = () => setFull((f) => { localStorage.setItem("staff-fullscreen", f ? "0" : "1"); return !f; });
 
@@ -25,7 +26,7 @@ export function PinPad({ title = "Accesso personale", openCash = false, mode = "
     setBusy(true);
     const r = mode === "manager"
       ? await unlockMgr({ data: { pin, ...gateFlags() } }).catch(() => ({ ok: false }))
-      : await unlock({ data: { pin, openCash, ...gateFlags() } }).catch(() => ({ ok: false }));
+      : await unlock({ data: { pin, openCash, rememberKitchen: rememberKitchen && rememberThisKitchen, ...gateFlags() } }).catch(() => ({ ok: false }));
     setBusy(false);
     if (r.ok) {
       void queryClient.invalidateQueries({ queryKey: ["menu"] });
@@ -63,6 +64,12 @@ export function PinPad({ title = "Accesso personale", openCash = false, mode = "
           </button>
         ))}
       </div>
+      {rememberKitchen && (
+        <label className="flex max-w-xl items-center gap-3 text-center text-xl text-muted-foreground">
+          <input type="checkbox" checked={rememberThisKitchen} onChange={(e) => setRememberThisKitchen(e.target.checked)} className="size-6 shrink-0" />
+          Non chiedere più il PIN su questo tablet (solo Cucina)
+        </label>
+      )}
       <label className="flex items-center gap-3 text-xl text-muted-foreground">
         <input type="checkbox" checked={full} onChange={toggleFull} className="size-6" />
         ⛶ Schermo intero all'accesso (su questo dispositivo)

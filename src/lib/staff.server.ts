@@ -1,6 +1,6 @@
 import { getCookie, useSession } from "@tanstack/react-start/server";
 import { createHash, timingSafeEqual } from "node:crypto";
-import { validStaffVersion, validTrustedCashDevice } from "@/lib/access";
+import { kitchenAccessDecision, validStaffVersion, validTrustedCashDevice, validTrustedKitchenDevice } from "@/lib/access";
 import { currentSlug } from "@/lib/venue.server";
 import { MAIN_VENUE } from "@/lib/venue";
 
@@ -119,6 +119,65 @@ export async function rememberCashDevice(flags: GateFlags) {
   const device = await useSession<CashDeviceSession>(cashDeviceSessionConfig(flags));
   await device.update({ trusted: true, version });
   return true;
+}
+
+export type KitchenDeviceSession = { trusted?: boolean; version?: string };
+
+/**
+ * Ricordo opt-in del singolo tablet cucina: dura circa un anno, è separato per
+ * locale e decade quando cambia il PIN personale. Autorizza solo la Cucina.
+ */
+export function kitchenDeviceSessionConfig(flags: GateFlags = {}) {
+  return { ...staffSessionConfig(flags), name: `kitchen-device-${currentSlug()}`, maxAge: 60 * 60 * 24 * 365 };
+}
+
+export async function trustedKitchenDeviceVersion(): Promise<string | null> {
+  const config = kitchenDeviceSessionConfig();
+  if (!getCookie(config.name)) return null;
+  const session = await useSession<KitchenDeviceSession>(config);
+  if (!session.data.trusted) return null;
+  const version = (await staffCredentials())?.version ?? "initial";
+  return validTrustedKitchenDevice(session.data, version) ? version : null;
+}
+
+export async function kitchenAccessStatus() {
+  const [staff, rememberedVersion] = await Promise.all([staffStatus(), trustedKitchenDeviceVersion()]);
+  return kitchenAccessDecision({ fullAccess: staff.unlocked, deviceRemembered: rememberedVersion !== null });
+}
+
+export async function requireKitchenAccess() {
+  if (!(await kitchenAccessStatus()).unlocked) throw new Error("Inserisci il PIN del personale per usare la Cucina");
+}
+
+/** Da chiamare solo dopo PIN corretto o con una sessione personale completa. */
+export async function rememberKitchenDevice(flags: GateFlags, knownVersion?: string) {
+  let version = knownVersion;
+  if (!version) {
+    if (!(await staffStatus()).unlocked) return false;
+    version = (await staffCredentials())?.version ?? "initial";
+  }
+  const device = await useSession<KitchenDeviceSession>(kitchenDeviceSessionConfig(flags));
+  await device.update({ trusted: true, version });
+  return true;
+}
+
+export async function forgetKitchenDevice(flags: GateFlags) {
+  const device = await useSession<KitchenDeviceSession>(kitchenDeviceSessionConfig(flags));
+  await device.clear();
+}
+
+/**
+ * Attivare il ricordo richiede accesso completo. Disattivarlo è consentito
+ * anche dalla sola sessione cucina, così il tablet può essere dimenticato.
+ */
+export async function setKitchenDeviceRemembered(enabled: boolean, flags: GateFlags) {
+  if (enabled) {
+    if (!(await rememberKitchenDevice(flags))) throw new Error("Inserisci il PIN del personale per ricordare questo tablet");
+  } else {
+    await requireKitchenAccess();
+    await forgetKitchenDevice(flags);
+  }
+  return kitchenAccessStatus();
 }
 
 export async function requireCashAccess() {

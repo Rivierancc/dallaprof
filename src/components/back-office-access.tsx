@@ -281,7 +281,7 @@ export function BackOfficeAccess({ loadSetting, saveSlide, saveTotem, savePin }:
         <div className="space-y-1">
           <p className="font-semibold text-foreground">Protezione delle sezioni riservate</p>
           <p>
-            Anche con lo scorrimento attivo, <strong>Back Office, Gestione Menu, Admin, Cucina e Scorte</strong> continuano sempre a chiedere il PIN. Se passi alla modalità con PIN, le casse aperte senza PIN tornano subito a richiederlo.
+            Anche con lo scorrimento attivo, <strong>Back Office, Gestione Menu, Admin e Scorte</strong> continuano sempre a chiedere il PIN; la Cucina lo chiede salvo il ricordo attivato sul singolo tablet cucina. Se passi alla modalità con PIN, le casse aperte senza PIN tornano subito a richiederlo.
           </p>
           {enabled && (
             <p className="pt-1 font-medium text-foreground">

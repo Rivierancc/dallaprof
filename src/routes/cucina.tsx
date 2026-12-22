@@ -18,6 +18,7 @@ import { StaffDisplayPreview, StaffFullscreenButton } from "@/components/staff-d
 import { StaffChip, StaffCrossLink, staffChipClass } from "@/components/staff-nav";
 import { KitchenBoard } from "@/components/kitchen-board";
 import { KitchenSettingsMenu } from "@/components/kitchen-settings-menu";
+import { KitchenDeviceAccessSettings } from "@/components/kitchen-device-access";
 import { useTextScale } from "@/components/text-scale";
 import { TEXT_SCALES, nextTextScaleIndex } from "@/lib/text-scale";
 
@@ -38,11 +39,13 @@ export const Route = createFileRoute("/cucina")({
 });
 
 function KitchenGate() {
-  const { unlocked } = Route.useLoaderData();
-  return unlocked ? <Kitchen /> : <PinPad />;
+  const { kitchenUnlocked, fullAccess, deviceRemembered } = Route.useLoaderData();
+  return kitchenUnlocked
+    ? <Kitchen fullAccess={fullAccess} deviceRemembered={deviceRemembered} />
+    : <PinPad title="Cucina" rememberKitchen />;
 }
 
-function Kitchen() {
+function Kitchen({ fullAccess, deviceRemembered }: { fullAccess: boolean; deviceRemembered: boolean }) {
   const restaurantOnly = useRestaurantOnly();
   const router = useRouter();
   const { index: textScale, change: changeTextScale } = useTextScale();
@@ -87,7 +90,7 @@ function Kitchen() {
   const setStatus = (id: string, status: string) =>
     update({ data: { id, status } }).catch(() => router.invalidate());
   const logout = async () => {
-    await lock({ data: gateFlags() });
+    await lock({ data: { ...gateFlags(), forgetKitchenDevice: true } });
     router.invalidate();
   };
 
@@ -136,10 +139,11 @@ function Kitchen() {
             {showHistory ? "🍳 Aperti" : "📋 Storico"}
           </StaffChip>
         )}
-        <OrderNumberSettings inline />
+        {fullAccess && <OrderNumberSettings inline />}
+        <KitchenDeviceAccessSettings initialRemembered={deviceRemembered} fullAccess={fullAccess} />
         <StaffCrossLink page="cucina" />
         {!restaurantOnly && <Link to="/" className={staffChipClass}>← Totem</Link>}{restaurantOnly && <Link to="/sala" className={staffChipClass}>🍽️ Sala</Link>}
-        <StaffChip onClick={logout} aria-label="Esci">🚪 Esci</StaffChip>
+        <StaffChip onClick={logout} aria-label="Esci e dimentica questo tablet">🚪 Esci e dimentica tablet</StaffChip>
         </KitchenSettingsMenu>
       </header>
       <StaffDisplayPreview page="cucina" enabled={showDisplay} />
