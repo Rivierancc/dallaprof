@@ -21,7 +21,17 @@ import { KitchenSettingsMenu } from "@/components/kitchen-settings-menu";
 import { KitchenDeviceAccessSettings } from "@/components/kitchen-device-access";
 import { useTextScale } from "@/components/text-scale";
 import { TEXT_SCALES, nextTextScaleIndex } from "@/lib/text-scale";
-import { KITCHEN_BELL_GAIN, KITCHEN_BELL_NOTES, KITCHEN_SOUND_KEY, kitchenSoundEnabled } from "@/lib/kitchen-sound";
+import {
+  KITCHEN_BELL_COMPRESSOR,
+  KITCHEN_BELL_DETUNE_LEVEL,
+  KITCHEN_BELL_DETUNE_RATIO,
+  KITCHEN_BELL_GAIN,
+  KITCHEN_BELL_MASTER_GAIN,
+  KITCHEN_BELL_PARTIALS,
+  KITCHEN_BELL_STRIKES,
+  KITCHEN_SOUND_KEY,
+  kitchenSoundEnabled,
+} from "@/lib/kitchen-sound";
 
 export const Route = createFileRoute("/cucina")({
   loader: () => kitchenStatus(),
@@ -90,25 +100,39 @@ function Kitchen({ fullAccess, deviceRemembered }: { fullAccess: boolean; device
     const ac = ctx.current;
     if (!ac) return;
     const play = () => {
-      // Compressore: volume alto senza distorsione sugli altoparlanti del tablet.
+      // Guadagno principale alto e compressore/limitatore: volume medio molto
+      // più presente, ma picchi controllati senza distorsione sul tablet.
+      const master = ac.createGain();
+      master.gain.value = KITCHEN_BELL_MASTER_GAIN;
       const comp = ac.createDynamicsCompressor();
-      comp.threshold.value = -18;
-      comp.ratio.value = 8;
-      comp.connect(ac.destination);
-      for (const [freq, start, dur] of KITCHEN_BELL_NOTES) {
-        for (const [mult, level] of [[1, 1], [2, 0.35]] as const) {
-          const o = ac.createOscillator();
-          const g = ac.createGain();
-          o.type = "triangle";
-          o.frequency.value = freq * mult;
-          const t = ac.currentTime + start;
-          g.gain.setValueAtTime(0.0001, t);
-          g.gain.exponentialRampToValueAtTime(KITCHEN_BELL_GAIN * level, t + 0.015);
-          g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-          o.connect(g).connect(comp);
-          o.start(t);
-          o.stop(t + dur + 0.03);
+      comp.threshold.value = KITCHEN_BELL_COMPRESSOR.threshold;
+      comp.knee.value = KITCHEN_BELL_COMPRESSOR.knee;
+      comp.ratio.value = KITCHEN_BELL_COMPRESSOR.ratio;
+      comp.attack.value = KITCHEN_BELL_COMPRESSOR.attack;
+      comp.release.value = KITCHEN_BELL_COMPRESSOR.release;
+      master.connect(comp).connect(ac.destination);
+
+      const partial = (freq: number, start: number, dur: number, level: number) => {
+        const o = ac.createOscillator();
+        const g = ac.createGain();
+        // Le parziali sinusoidali inarmoniche danno il timbro metallico squillante.
+        o.type = "sine";
+        o.frequency.value = freq;
+        const t = ac.currentTime + start;
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(KITCHEN_BELL_GAIN * level, t + 0.004);
+        g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        o.connect(g).connect(master);
+        o.start(t);
+        o.stop(t + dur + 0.03);
+      };
+
+      for (const [freq, start, dur] of KITCHEN_BELL_STRIKES) {
+        for (const [ratio, level] of KITCHEN_BELL_PARTIALS) {
+          partial(freq * ratio, start, dur, level);
         }
+        // Fondamentale leggermente stonata: battimenti che fanno "squillare" il colpo.
+        partial(freq * KITCHEN_BELL_DETUNE_RATIO, start, dur, KITCHEN_BELL_DETUNE_LEVEL);
       }
     };
     if (ac.state !== "running") void ac.resume().then(play).catch(() => {});
