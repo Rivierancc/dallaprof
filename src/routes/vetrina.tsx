@@ -209,7 +209,7 @@ function AnnouncementSlide({ announcement, url }: { announcement: SaverAnnouncem
       </div>
       {/* In verticale il testo sta in basso, lontano dal QR; in orizzontale
           sta nella colonna destra sotto il QR, come nome/prezzo dei piatti. */}
-      <div className="absolute inset-x-0 bottom-8 z-10 max-h-[58%] overflow-hidden px-8 text-left sm:px-12 landscape:static landscape:col-span-5 landscape:flex landscape:max-h-none landscape:flex-col landscape:justify-center landscape:px-10 landscape:pb-14 landscape:pt-[min(25rem,56vh)]">
+      <div className="absolute inset-x-0 bottom-8 z-10 max-h-[calc(100%-25rem)] overflow-hidden px-8 text-left sm:px-12 landscape:static landscape:col-span-5 landscape:flex landscape:max-h-none landscape:flex-col landscape:justify-center landscape:px-10 landscape:pb-14 landscape:pt-[min(25rem,56vh)]">
         {copy}
       </div>
     </div>
