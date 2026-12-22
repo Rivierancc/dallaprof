@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { Bell, BellOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
-  CASH_TOTEM_BELL_GAIN, CASH_TOTEM_BELL_KEY, CASH_TOTEM_BELL_NOTES,
+  CASH_TOTEM_BELL_COMPRESSOR, CASH_TOTEM_BELL_DETUNE_LEVEL,
+  CASH_TOTEM_BELL_DETUNE_RATIO, CASH_TOTEM_BELL_GAIN, CASH_TOTEM_BELL_KEY,
+  CASH_TOTEM_BELL_MASTER_GAIN, CASH_TOTEM_BELL_NOTES, CASH_TOTEM_BELL_PARTIALS,
   CASH_TOTEM_BELL_REPEAT_SECONDS, cashTotemBellEnabled, freshTotemOrderIds,
   isTotemAwaitingTab, type TotemAwaitingTab,
 } from "@/lib/cash-totem-bell";
@@ -51,22 +53,31 @@ export function CashTotemBell({ tabs }: { tabs: readonly TotemAwaitingTab[] }) {
     if (!ac) return;
     const play = () => {
       const comp = ac.createDynamicsCompressor();
-      comp.threshold.value = -18;
-      comp.ratio.value = 8;
-      comp.connect(ac.destination);
+      comp.threshold.value = CASH_TOTEM_BELL_COMPRESSOR.threshold;
+      comp.knee.value = CASH_TOTEM_BELL_COMPRESSOR.knee;
+      comp.ratio.value = CASH_TOTEM_BELL_COMPRESSOR.ratio;
+      comp.attack.value = CASH_TOTEM_BELL_COMPRESSOR.attack;
+      comp.release.value = CASH_TOTEM_BELL_COMPRESSOR.release;
+      const master = ac.createGain();
+      master.gain.value = CASH_TOTEM_BELL_MASTER_GAIN;
+      master.connect(comp).connect(ac.destination);
       for (let n = 0; n < times; n++) {
         const offset = n * CASH_TOTEM_BELL_REPEAT_SECONDS;
         for (const [freq, start, dur] of CASH_TOTEM_BELL_NOTES) {
-          for (const [mult, level] of [[1, 1], [2, 0.25]] as const) {
+          const partials = [
+            ...CASH_TOTEM_BELL_PARTIALS,
+            [CASH_TOTEM_BELL_DETUNE_RATIO, CASH_TOTEM_BELL_DETUNE_LEVEL],
+          ] as const;
+          for (const [mult, level] of partials) {
             const o = ac.createOscillator();
             const g = ac.createGain();
             o.type = "sine";
             o.frequency.value = freq * mult;
             const t = ac.currentTime + offset + start;
             g.gain.setValueAtTime(0.0001, t);
-            g.gain.exponentialRampToValueAtTime(CASH_TOTEM_BELL_GAIN * level, t + 0.02);
+            g.gain.exponentialRampToValueAtTime(CASH_TOTEM_BELL_GAIN * level, t + 0.004);
             g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-            o.connect(g).connect(comp);
+            o.connect(g).connect(master);
             o.start(t);
             o.stop(t + dur + 0.03);
           }

@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
-  CASH_TOTEM_BELL_NOTES, cashTotemBellEnabled, freshTotemOrderIds,
+  CASH_TOTEM_BELL_COMPRESSOR, CASH_TOTEM_BELL_GAIN, CASH_TOTEM_BELL_MASTER_GAIN,
+  CASH_TOTEM_BELL_NOTES, CASH_TOTEM_BELL_PARTIALS, cashTotemBellEnabled,
+  freshTotemOrderIds,
 } from "@/lib/cash-totem-bell";
-import { KITCHEN_BELL_NOTES } from "@/lib/kitchen-sound";
+import { KITCHEN_BELL_STRIKES } from "@/lib/kitchen-sound";
 
 const totem = (id: string) => ({ id, source: "totem", kitchen_sent_at: null });
 
@@ -34,10 +36,17 @@ describe("campanello Cassa ordini Totem", () => {
     expect(freshTotemOrderIds(new Set(), tabs, true)).toEqual([]);
   });
 
-  it("ha un timbro diverso e più grave del campanello Cucina", () => {
-    expect(CASH_TOTEM_BELL_NOTES).toHaveLength(2);
+  it("è un ding-dong squillante ripetuto, diverso dal campanello Cucina", () => {
+    // Due coppie discendenti, fondamentali sotto le tre raffiche della Cucina.
+    expect(CASH_TOTEM_BELL_NOTES).toHaveLength(4);
     expect(CASH_TOTEM_BELL_NOTES[0][0]).toBeGreaterThan(CASH_TOTEM_BELL_NOTES[1][0]);
+    expect(CASH_TOTEM_BELL_NOTES[2][0]).toBeGreaterThan(CASH_TOTEM_BELL_NOTES[3][0]);
     expect(Math.max(...CASH_TOTEM_BELL_NOTES.map(([f]) => f)))
-      .toBeLessThan(Math.min(...KITCHEN_BELL_NOTES.map(([f]) => f)));
+      .toBeLessThan(Math.min(...KITCHEN_BELL_STRIKES.map(([f]) => f)));
+    // Parziali metalliche acute e guadagno con limitatore: più squillante di prima.
+    expect(Math.max(...CASH_TOTEM_BELL_PARTIALS.map(([r]) => r))).toBeGreaterThan(4);
+    expect(CASH_TOTEM_BELL_GAIN).toBeGreaterThan(0.8);
+    expect(CASH_TOTEM_BELL_MASTER_GAIN).toBeGreaterThan(1);
+    expect(CASH_TOTEM_BELL_COMPRESSOR.ratio).toBeGreaterThan(8);
   });
 });
