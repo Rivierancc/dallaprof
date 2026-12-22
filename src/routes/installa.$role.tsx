@@ -17,7 +17,7 @@ export const Route = createFileRoute("/installa/$role")({
     const name = role ? DEVICE_ROLES[role].name : "Postazione";
     const title = venuePageTitle(`Installa ${name}`, matches);
     const description = `Aggiungi l’icona dedicata ${name} sul dispositivo del tuo locale.`;
-    return { meta: [{ title }, { name: "description", content: description }, { property: "og:title", content: title }, { property: "og:description", content: description }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" }] };
+    return { meta: [{ title }, { name: "description", content: description }, { property: "og:title", content: title }, { property: "og:description", content: description }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex, nofollow, noarchive" }] };
   },
   component: InstallDevice,
 });

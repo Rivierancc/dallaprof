@@ -15,7 +15,7 @@ export const Route = createFileRoute('/back-office')({
       { property: 'og:description', content: 'Gestione incassi, spese in contanti, prelievi, ordini chiusi, riordino e canali delivery riservati al personale.' },
       { property: 'og:type', content: 'website' },
       { name: 'twitter:card', content: 'summary' },
-      { name: 'robots', content: 'noindex' },
+      { name: 'robots', content: 'noindex, nofollow, noarchive' },
     ],
   }),
   component: BackOfficePage,

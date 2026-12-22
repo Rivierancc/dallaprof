@@ -17,7 +17,7 @@ export const Route = createFileRoute("/manuale")({
     { name: "description", content: "Guide separate Fast Food e Ristorante di Riviera Menu Suite: Manuale, Rubrica clienti e Cerca piatti ora usano la grafica chiara stile Cassa; Totem, Cucina e le altre pagine clienti restano invariati." },
     { property: "og:title", content: venuePageTitle("Manuale istruzioni", matches) },
     { property: "og:description", content: "Guide separate Fast Food e Ristorante di Riviera Menu Suite, con ricerca, stampa e download della guida scelta." },
-    { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" },
+    { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex, nofollow, noarchive" },
   ] }),
   component: Manuale,
 });

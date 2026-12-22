@@ -9,7 +9,7 @@ export const Route = createFileRoute('/ddt')({
     if (status.unlocked) await Promise.all([context.queryClient.ensureQueryData(ddtDocumentsQuery), context.queryClient.ensureQueryData(ddtContactsQuery)]);
     return status;
   },
-  head: () => ({ meta: [{ title: 'DDT — Riviera Menu Suite' }, { name: 'description', content: 'Documenti di trasporto per consegne: anagrafica condivisa, archivio e PDF A4.' }, { property: 'og:title', content: 'DDT — Riviera Menu Suite' }, { property: 'og:description', content: 'Documenti di trasporto riservati al Titolare del locale.' }, { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary' }, { name: 'robots', content: 'noindex' }] }),
+  head: () => ({ meta: [{ title: 'DDT — Riviera Menu Suite' }, { name: 'description', content: 'Documenti di trasporto per consegne: anagrafica condivisa, archivio e PDF A4.' }, { property: 'og:title', content: 'DDT — Riviera Menu Suite' }, { property: 'og:description', content: 'Documenti di trasporto riservati al Titolare del locale.' }, { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary' }, { name: 'robots', content: 'noindex, nofollow, noarchive' }] }),
   errorComponent: ({ error, reset }: ErrorComponentProps) => <main className="cash-bank p-8"><p role="alert">{error instanceof Error ? error.message : 'Impossibile caricare i DDT.'}</p><button onClick={() => { window.location.reload(); reset(); }}>Riprova</button></main>,
   notFoundComponent: () => <main className="cash-bank p-8">Documento non trovato.</main>,
   component: DdtPage,

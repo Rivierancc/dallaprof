@@ -10,7 +10,7 @@ export const Route = createFileRoute("/clienti")({
   head: ({ matches }) => ({ meta: [
     { title: venuePageTitle("Clienti", matches) }, { name: "description", content: "Anagrafica clienti riservata: contatti, storico, compleanni e messaggi." },
     { property: "og:title", content: venuePageTitle("Clienti", matches) }, { property: "og:description", content: "Anagrafica clienti riservata: contatti, storico, compleanni e messaggi." },
-    { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" },
+    { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex, nofollow, noarchive" },
   ] }),
   component: ClientiGate,
 });

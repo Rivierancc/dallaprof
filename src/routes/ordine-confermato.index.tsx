@@ -7,7 +7,7 @@ export const Route = createFileRoute("/ordine-confermato/")({
   head: ({ matches }) => ({ meta: [
     { title: venuePageTitle("Ultimo ordine", matches) }, { name: "description", content: "Consulta la conferma del tuo ultimo ordine." },
     { property: "og:title", content: venuePageTitle("Ultimo ordine", matches) }, { property: "og:description", content: "Consulta la conferma del tuo ultimo ordine." },
-    { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" },
+    { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex, nofollow, noarchive" },
   ] }),
   component: LatestOrder,
 });

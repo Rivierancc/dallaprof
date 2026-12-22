@@ -43,7 +43,7 @@ export const Route = createFileRoute("/cucina")({
       { property: "og:description", content: "Pannello cucina riservato al personale." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
-      { name: "robots", content: "noindex" },
+      { name: "robots", content: "noindex, nofollow, noarchive" },
     ],
   }),
   component: KitchenGate,

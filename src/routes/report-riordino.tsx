@@ -14,7 +14,7 @@ export const Route = createFileRoute('/report-riordino')({
       { property: 'og:description', content: 'Conteggio dei pezzi venduti per il riordino di pane, carni e dolci, riservato al personale.' },
       { property: 'og:type', content: 'website' },
       { name: 'twitter:card', content: 'summary' },
-      { name: 'robots', content: 'noindex' },
+      { name: 'robots', content: 'noindex, nofollow, noarchive' },
     ],
   }),
   component: ReportRiordinoPage,

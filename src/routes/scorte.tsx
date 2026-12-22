@@ -23,7 +23,7 @@ export const Route = createFileRoute("/scorte")({
   head: ({ matches }) => ({ meta: [
     { title: venuePageTitle("Scorte e allergeni", matches) }, { name: "description", content: "Ingredienti del menu: scorte, allergeni e prodotti surgelati." },
     { property: "og:title", content: venuePageTitle("Scorte e allergeni", matches) }, { property: "og:description", content: "Ingredienti del menu: scorte, allergeni e prodotti surgelati." },
-    { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" },
+    { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex, nofollow, noarchive" },
   ] }),
   component: ScorteGate,
 });
