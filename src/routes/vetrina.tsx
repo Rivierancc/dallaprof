@@ -35,7 +35,6 @@ function VetrinaPage() {
   const [now, setNow] = useState(() => new Date());
   const [i, setI] = useState(0);
   const [qr, setQr] = useState("");
-  const [isFs, setIsFs] = useState(false);
 
   useEffect(() => {
     const t = setInterval(() => setNow(new Date()), 30_000);
@@ -47,12 +46,6 @@ function VetrinaPage() {
     const slug = browserSlug();
     const menuUrl = `${window.location.origin}${slug ? `/${slug}` : ""}/menu-digitale`;
     void QRCode.toDataURL(menuUrl, { width: 512, margin: 1 }).then(setQr);
-  }, []);
-
-  useEffect(() => {
-    const onFs = () => setIsFs(Boolean(document.fullscreenElement));
-    document.addEventListener("fullscreenchange", onFs);
-    return () => document.removeEventListener("fullscreenchange", onFs);
   }, []);
 
   useEffect(() => {
@@ -109,11 +102,6 @@ function VetrinaPage() {
     return () => clearInterval(t);
   }, [slides.length]);
 
-  const toggleFs = () => {
-    if (document.fullscreenElement) { void document.exitFullscreen().catch(() => {}); }
-    else { void document.documentElement.requestFullscreen?.().catch(() => {}); }
-  };
-
   const useVideo = activeSlots.length === 0 && s.kind === "video" && !!videoUrl;
   const activeIndex = slides.length ? i % slides.length : 0;
 
@@ -143,21 +131,12 @@ function VetrinaPage() {
           </div>
         )}
 
-        <button
-          type="button"
-          onClick={toggleFs}
-          aria-label={isFs ? "Esci da schermo intero" : "Schermo intero"}
-          className="absolute right-6 top-6 z-20 rounded-full border border-border/50 bg-background/70 px-4 py-2 text-base font-medium text-muted-foreground opacity-40 backdrop-blur transition-opacity hover:opacity-100 focus:opacity-100"
-        >
-          {isFs ? "✕ Esci" : "⛶ Schermo intero"}
-        </button>
-
         {qr && (
           <aside
             aria-label="QR code menu digitale"
-            className="absolute bottom-6 right-6 z-20 flex flex-col items-center rounded-2xl border border-border/70 bg-background/90 p-3 text-center shadow-2xl backdrop-blur-md"
+            className="absolute right-6 top-6 z-20 flex flex-col items-center rounded-2xl border border-border/70 bg-background/90 p-3 text-center shadow-2xl backdrop-blur-md"
           >
-            <img src={qr} alt="QR code del menu digitale" className="h-40 w-40 rounded-lg bg-foreground p-1.5 sm:h-48 sm:w-48" />
+            <img src={qr} alt="QR code del menu digitale" className="h-60 w-60 rounded-lg bg-foreground p-1.5 sm:h-72 sm:w-72" />
             <p className="mt-2 font-display text-2xl leading-none text-accent">Menu digitale</p>
             <p className="mt-1 text-sm text-muted-foreground">Inquadra col telefono</p>
           </aside>
@@ -183,8 +162,8 @@ function DishSlide({ product }: { product: Product }) {
         <div className="absolute inset-0 bg-gradient-to-t from-background via-background/45 to-background/25 landscape:bg-gradient-to-r landscape:from-transparent landscape:via-transparent landscape:to-background" />
       </div>
 
-      {/* Nome, descrizione e prezzo: in basso in verticale, affiancati a destra in orizzontale (lascia spazio al QR in basso a destra). */}
-      <div className="absolute inset-x-0 bottom-8 z-10 px-8 pr-48 text-left sm:px-12 sm:pr-56 landscape:static landscape:col-span-5 landscape:flex landscape:flex-col landscape:justify-center landscape:px-10 landscape:pb-44 landscape:pt-16">
+      {/* Nome, descrizione e prezzo: in basso in verticale, affiancati a destra in orizzontale sotto il QR in alto a destra. */}
+      <div className="absolute inset-x-0 bottom-8 z-10 px-8 text-left sm:px-12 landscape:static landscape:col-span-5 landscape:flex landscape:flex-col landscape:justify-center landscape:px-10 landscape:pb-16 landscape:pt-[25rem]">
         <h1 className="font-display text-6xl leading-[0.95] text-accent drop-shadow sm:text-7xl lg:text-8xl">
           {product.name}
         </h1>
