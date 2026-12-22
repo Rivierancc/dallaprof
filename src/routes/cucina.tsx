@@ -21,6 +21,7 @@ import { KitchenSettingsMenu } from "@/components/kitchen-settings-menu";
 import { KitchenDeviceAccessSettings } from "@/components/kitchen-device-access";
 import { useTextScale } from "@/components/text-scale";
 import { TEXT_SCALES, nextTextScaleIndex } from "@/lib/text-scale";
+import { KITCHEN_BELL_GAIN, KITCHEN_BELL_NOTES, KITCHEN_SOUND_KEY, kitchenSoundEnabled } from "@/lib/kitchen-sound";
 
 export const Route = createFileRoute("/cucina")({
   loader: () => kitchenStatus(),
@@ -51,22 +52,75 @@ function Kitchen({ fullAccess, deviceRemembered }: { fullAccess: boolean; device
   const { index: textScale, change: changeTextScale } = useTextScale();
   const update = useServerFn(setOrderStatus);
   const lock = useServerFn(lockKitchen);
-  const [sound, setSound] = useState(false);
+  // Campanello attivo di default: solo lo spegnimento esplicito salvato su
+  // questo dispositivo lo tiene spento alle aperture successive.
+  const [sound, setSound] = useState(true);
+  const soundRef = useRef(true);
   const ctx = useRef<AudioContext | null>(null);
 
+  useEffect(() => {
+    let enabled = true;
+    try { enabled = kitchenSoundEnabled(localStorage.getItem(KITCHEN_SOUND_KEY)); } catch { /* ignora */ }
+    soundRef.current = enabled;
+    setSound(enabled);
+  }, []);
+
+  const unlockAudio = () => {
+    try {
+      ctx.current ??= new AudioContext();
+      if (ctx.current.state !== "running") void ctx.current.resume().catch(() => {});
+    } catch { /* audio non disponibile */ }
+  };
+
+  // I browser sbloccano l'audio solo dopo un'interazione: la prima toccata o
+  // tasto in Cucina lo prepara, senza PIN aggiuntivi.
+  useEffect(() => {
+    const unlock = () => { if (soundRef.current) unlockAudio(); };
+    window.addEventListener("pointerdown", unlock);
+    window.addEventListener("keydown", unlock);
+    return () => {
+      window.removeEventListener("pointerdown", unlock);
+      window.removeEventListener("keydown", unlock);
+    };
+  }, []);
+
   const beep = () => {
+    if (!soundRef.current) return;
+    unlockAudio();
     const ac = ctx.current;
     if (!ac) return;
-    [0, 0.25, 0.5].forEach((t, i) => {
-      const o = ac.createOscillator();
-      const g = ac.createGain();
-      o.frequency.value = i === 2 ? 1320 : 880;
-      g.gain.setValueAtTime(0.4, ac.currentTime + t);
-      g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + t + 0.2);
-      o.connect(g).connect(ac.destination);
-      o.start(ac.currentTime + t);
-      o.stop(ac.currentTime + t + 0.22);
-    });
+    const play = () => {
+      // Compressore: volume alto senza distorsione sugli altoparlanti del tablet.
+      const comp = ac.createDynamicsCompressor();
+      comp.threshold.value = -18;
+      comp.ratio.value = 8;
+      comp.connect(ac.destination);
+      for (const [freq, start, dur] of KITCHEN_BELL_NOTES) {
+        for (const [mult, level] of [[1, 1], [2, 0.35]] as const) {
+          const o = ac.createOscillator();
+          const g = ac.createGain();
+          o.type = "triangle";
+          o.frequency.value = freq * mult;
+          const t = ac.currentTime + start;
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.exponentialRampToValueAtTime(KITCHEN_BELL_GAIN * level, t + 0.015);
+          g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+          o.connect(g).connect(comp);
+          o.start(t);
+          o.stop(t + dur + 0.03);
+        }
+      }
+    };
+    if (ac.state !== "running") void ac.resume().then(play).catch(() => {});
+    else play();
+  };
+
+  const toggleSound = () => {
+    const next = !soundRef.current;
+    soundRef.current = next;
+    setSound(next);
+    try { localStorage.setItem(KITCHEN_SOUND_KEY, next ? "on" : "off"); } catch { /* ignora */ }
+    if (next) beep();
   };
 
   const orders = useLiveOrders(["preparing", "ready"], () => beep());
@@ -123,13 +177,9 @@ function Kitchen({ fullAccess, deviceRemembered }: { fullAccess: boolean; device
           </StaffChip>
         )}
         <StaffChip
-          onClick={() => {
-            ctx.current ??= new AudioContext();
-            ctx.current.resume();
-            setSound(true);
-            beep();
-          }}
-          aria-label={sound ? "Suono attivo" : "Attiva suono"}
+          onClick={toggleSound}
+          aria-pressed={sound}
+          aria-label={sound ? "Campanello attivo: tocca per spegnerlo" : "Campanello spento: tocca per accenderlo"}
           tone={sound ? "success" : "primary"}
         >
           {sound ? "🔔 Suono" : "🔇 Suono"}
