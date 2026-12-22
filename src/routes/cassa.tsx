@@ -21,7 +21,7 @@ export const Route = createFileRoute('/cassa')({
    { name: 'description', content: 'Cassa di Riviera Menu Suite: catalogo touch e gestione dei conti aperti del locale.' },
    { property: 'og:title', content: venuePageTitle('Cassa', matches) },
    { property: 'og:description', content: 'Catalogo touch e conti aperti, con accesso riservato al personale del locale.' },
-   { property: 'og:type', content: 'website' }, { name:'twitter:card', content:'summary' }, { name:'robots', content:'noindex' },
+   { property: 'og:type', content: 'website' }, { name:'twitter:card', content:'summary' }, { name:'robots', content:'noindex, nofollow, noarchive' },
  ] }),
  component: CashPage,
 });
