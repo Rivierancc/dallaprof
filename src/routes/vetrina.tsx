@@ -7,7 +7,13 @@ import { NewsTicker } from "@/components/news-ticker";
 import { euro, customerMenuQueryOptions, type Product } from "@/lib/menu";
 import { getSaverPhotos, getSaverVideo } from "@/lib/menu.functions";
 import { venuePageTitle } from "@/lib/page-title";
-import { collectSaverPhotoPaths, readSaver, resolveActiveSlots } from "@/lib/screensaver";
+import {
+  collectSaverPhotoPaths,
+  mixVetrinaAnnouncements,
+  readSaver,
+  resolveActiveSlots,
+  type SaverAnnouncement,
+} from "@/lib/screensaver";
 import { browserSlug } from "@/lib/venue"; import { SaverImage } from "@/components/saver-image";
 
 export const Route = createFileRoute("/vetrina")({
@@ -24,9 +30,13 @@ export const Route = createFileRoute("/vetrina")({
   component: VetrinaPage,
 });
 
-type Slide =
+type MenuSlide =
   | { kind: "photo"; key: string; url: string; slotName: string }
   | { kind: "dish"; key: string; product: Product; slotName: string };
+
+type Slide =
+  | MenuSlide
+  | { kind: "announcement"; key: string; announcement: SaverAnnouncement; url: string };
 
 function VetrinaPage() {
   const { data } = useQuery(bannerQueryOptions);
@@ -70,10 +80,10 @@ function VetrinaPage() {
   const urlMap = useMemo(() => Object.fromEntries((mine ?? []).map((x) => [x.path, x.url])), [mine]);
   const activeSlots = useMemo(() => resolveActiveSlots(s, now), [data, now]);
 
-  const slides = useMemo<Slide[]>(() => {
+  const menuSlides = useMemo<MenuSlide[]>(() => {
     const available = (menu?.products ?? []).filter((p) => !p.sold_out);
     const prods = new Map(available.map((p) => [p.id, p]));
-    const out: Slide[] = [];
+    const out: MenuSlide[] = [];
     for (const slot of activeSlots) {
       for (const path of slot.photos) {
         const url = urlMap[path];
@@ -93,8 +103,21 @@ function VetrinaPage() {
     // Se non ci sono fasce attive o foto base, ruota i piatti del menu (prima quelli con foto).
     const withPhoto = available.filter((p) => !!p.image);
     const fallbackList = withPhoto.length ? withPhoto : available;
-    return fallbackList.map((product) => ({ kind: "dish", key: `menu-${product.id}`, product, slotName: "" }));
+    return fallbackList.map((product) => ({ kind: "dish" as const, key: `menu-${product.id}`, product, slotName: "" }));
   }, [activeSlots, menu?.products, urlMap, s.photos]);
+
+  // Gli annunci sono generali della Vetrina: entrano in qualunque fascia e
+  // anche nei fallback foto generali/piatti menu. Il video continuo qui sotto
+  // resta invece video continuo finché in Admin è scelto «Il mio video».
+  const slides = useMemo<Slide[]>(
+    () =>
+      mixVetrinaAnnouncements(menuSlides, s.announcements, s.announcementEvery).map((slide) =>
+        slide.kind === "announcement"
+          ? { ...slide, url: slide.announcement.photo ? (urlMap[slide.announcement.photo] ?? "") : "" }
+          : slide,
+      ),
+    [menuSlides, s.announcements, s.announcementEvery, urlMap],
+  );
 
   useEffect(() => {
     if (slides.length <= 1) return;
@@ -120,6 +143,8 @@ function VetrinaPage() {
             >
               {slide.kind === "photo" ? (
                 <SaverImage src={slide.url} alt={slide.slotName || "Vetrina"} />
+              ) : slide.kind === "announcement" ? (
+                <AnnouncementSlide announcement={slide.announcement} url={slide.url} />
               ) : (
                 <DishSlide product={slide.product} />
               )}
@@ -143,6 +168,50 @@ function VetrinaPage() {
         )}
       </main>
       <div className="shrink-0"><NewsTicker /></div>
+    </div>
+  );
+}
+
+function AnnouncementSlide({ announcement, url }: { announcement: SaverAnnouncement; url: string }) {
+  const title = announcement.title.trim();
+  const text = announcement.text.trim();
+  const copy = (
+    <>
+      {title && (
+        <h1 className="break-words font-display text-[clamp(2.75rem,11vw,6.5rem)] leading-[0.95] text-accent drop-shadow landscape:text-[clamp(2.25rem,7vh,6rem)]">
+          {title}
+        </h1>
+      )}
+      {text && (
+        <p className="mt-4 max-w-3xl break-words text-[clamp(1.35rem,4.5vw,2.5rem)] leading-snug text-foreground/95 drop-shadow landscape:text-[clamp(1.1rem,3.2vh,2.25rem)]">
+          {text}
+        </p>
+      )}
+    </>
+  );
+
+  if (!url) {
+    return (
+      <div className="relative grid h-full w-full place-items-center overflow-hidden bg-background px-8 pb-12 pt-[24rem] text-center sm:px-14 landscape:px-14 landscape:pb-16 landscape:pr-[25rem] landscape:pt-12 landscape:text-left">
+        <div className="max-w-5xl">
+          <p aria-hidden="true" className="mb-5 text-6xl landscape:text-7xl">📣</p>
+          {copy}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="relative h-full w-full overflow-hidden bg-background landscape:grid landscape:grid-cols-12">
+      <div className="relative h-full w-full landscape:col-span-7">
+        <SaverImage src={url} alt={title || "Annuncio in Vetrina"} foregroundClassName="portrait:opacity-85" />
+        <div className="absolute inset-0 bg-gradient-to-t from-background via-background/45 to-background/20 landscape:bg-gradient-to-r landscape:from-transparent landscape:via-transparent landscape:to-background" />
+      </div>
+      {/* In verticale il testo sta in basso, lontano dal QR; in orizzontale
+          sta nella colonna destra sotto il QR, come nome/prezzo dei piatti. */}
+      <div className="absolute inset-x-0 bottom-8 z-10 max-h-[58%] overflow-hidden px-8 text-left sm:px-12 landscape:static landscape:col-span-5 landscape:flex landscape:max-h-none landscape:flex-col landscape:justify-center landscape:px-10 landscape:pb-14 landscape:pt-[min(25rem,56vh)]">
+        {copy}
+      </div>
     </div>
   );
 }

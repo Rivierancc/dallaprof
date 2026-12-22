@@ -7,6 +7,7 @@ import { euro, customerMenuQueryOptions, type Product } from "@/lib/menu";
 import { licenseQueryOptions } from "@/lib/license";
 import { collectSaverPhotoPaths, DEFAULT_SHOWCASE_MSG, isShowcaseMode, makeNewSlot, readSaver, resolveActiveSlots, WEEKDAYS, type SaverOverride, type SaverSlot, type Weekday } from "@/lib/screensaver";
 import { ScreensaverSlotEditor } from "@/components/screensaver-slot-editor";
+import { ScreensaverAnnouncements } from "@/components/screensaver-announcements";
 import { Button } from "@/components/ui/button";
 import { NewsTicker } from "@/components/news-ticker";
 import { useCustomer } from "@/lib/customer-context";
@@ -180,11 +181,11 @@ export function ScreensaverSettings({ view = "all" }: { view?: ScreensaverView }
   }, []);
   if (!saved) return null;
 
-  const save = async (p: Record<string, unknown>) => {
+  const save = async (p: Record<string, unknown>): Promise<boolean> => {
     setMsg("Salvo…");
     const fresh = qc.getQueryData<Record<string, unknown>>(bannerQueryOptions.queryKey) ?? saved;
-    try { await saveBanner({ data: { settings: { ...fresh, ...p } as never } }); await qc.invalidateQueries({ queryKey: ["banner"] }); setMsg("Salvato ✓"); }
-    catch (e) { setMsg(e instanceof Error ? e.message : "Errore nel salvataggio"); }
+    try { await saveBanner({ data: { settings: { ...fresh, ...p } as never } }); await qc.invalidateQueries({ queryKey: ["banner"] }); setMsg("Salvato ✓"); return true; }
+    catch (e) { setMsg(e instanceof Error ? e.message : "Errore nel salvataggio"); return false; }
   };
   const now = new Date();
   const liveShowcase = isShowcaseMode(s, now);
@@ -325,6 +326,14 @@ export function ScreensaverSettings({ view = "all" }: { view?: ScreensaverView }
         <p className="rounded-xl border border-border p-3 text-lg text-muted-foreground">Nessuna fascia creata: aggiungi una fascia qui sopra oppure usa le foto/video di base qui sotto.</p>
       )}
     </div>}
+
+    {show("media") && <ScreensaverAnnouncements
+      announcements={s.announcements}
+      every={s.announcementEvery}
+      photoUrls={urlMap}
+      onSave={(announcements, announcementEvery) => save({ saverAnnouncements: announcements, saverAnnouncementEvery: announcementEvery })}
+      onMsg={setMsg}
+    />}
 
     {show("media") && <div className="space-y-4 rounded-2xl border-2 border-border p-4">
       <h4 className="font-display text-2xl text-accent">🖼️ Salvaschermo di base (inattività e foto/video generali)</h4>

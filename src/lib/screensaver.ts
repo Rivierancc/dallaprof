@@ -26,6 +26,22 @@ export type SaverSlot = {
   photos: string[];
 };
 
+export type SaverAnnouncement = {
+  id: string;
+  enabled: boolean;
+  title: string;
+  text: string;
+  /** Percorso foto nello storage salvaschermo; vuoto = annuncio solo testo. */
+  photo: string;
+};
+
+export const SAVER_ANNOUNCEMENT_TITLE_MAX = 80;
+export const SAVER_ANNOUNCEMENT_TEXT_MAX = 240;
+export const SAVER_ANNOUNCEMENT_MAX = 20;
+export const SAVER_ANNOUNCEMENT_FREQUENCIES = [1, 2, 3, 5] as const;
+export type SaverAnnouncementEvery = (typeof SAVER_ANNOUNCEMENT_FREQUENCIES)[number];
+export const DEFAULT_SAVER_ANNOUNCEMENT_EVERY: SaverAnnouncementEvery = 2;
+
 export type Saver = {
   on: boolean;
   after: number;
@@ -38,6 +54,10 @@ export type Saver = {
   showcaseAllSlots: boolean;
   showcaseMessage: string;
   slots: SaverSlot[];
+  /** Pubblicità generale della sola pagina Vetrina, indipendente dalle fasce. */
+  announcements: SaverAnnouncement[];
+  /** Ogni quante slide del menu inserire un annuncio in Vetrina. */
+  announcementEvery: SaverAnnouncementEvery;
 };
 
 export const DEFAULT_SHOWCASE_MSG = "Solo vetrina · Ordini momentaneamente non attivi";
@@ -80,6 +100,97 @@ function cleanSlot(raw: unknown): SaverSlot | null {
   };
 }
 
+function cleanAnnouncement(raw: unknown): SaverAnnouncement | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const r = raw as Record<string, unknown>;
+  const id = typeof r["id"] === "string" && r["id"].trim() ? r["id"].trim().slice(0, 80) : "";
+  if (!id) return null;
+  return {
+    id,
+    enabled: r["enabled"] !== false,
+    title: typeof r["title"] === "string" ? r["title"].trim().slice(0, SAVER_ANNOUNCEMENT_TITLE_MAX) : "",
+    text: typeof r["text"] === "string" ? r["text"].trim().slice(0, SAVER_ANNOUNCEMENT_TEXT_MAX) : "",
+    photo: typeof r["photo"] === "string" ? r["photo"].trim().slice(0, 200) : "",
+  };
+}
+
+export function cleanSaverAnnouncements(v: unknown): SaverAnnouncement[] {
+  if (!Array.isArray(v)) return [];
+  const seen = new Set<string>();
+  const out: SaverAnnouncement[] = [];
+  for (const raw of v) {
+    const item = cleanAnnouncement(raw);
+    if (!item || seen.has(item.id)) continue;
+    seen.add(item.id);
+    out.push(item);
+    if (out.length >= SAVER_ANNOUNCEMENT_MAX) break;
+  }
+  return out;
+}
+
+export function cleanSaverAnnouncementEvery(v: unknown): SaverAnnouncementEvery {
+  const n = Number(v);
+  return (SAVER_ANNOUNCEMENT_FREQUENCIES as readonly number[]).includes(n)
+    ? (n as SaverAnnouncementEvery)
+    : DEFAULT_SAVER_ANNOUNCEMENT_EVERY;
+}
+
+export function saverAnnouncementIsShowable(item: SaverAnnouncement): boolean {
+  return item.enabled && (item.title.trim().length > 0 || item.text.trim().length > 0);
+}
+
+export type VetrinaAnnouncementSlide = {
+  kind: "announcement";
+  key: string;
+  announcement: SaverAnnouncement;
+};
+
+/**
+ * Mescola gli annunci attivi alle slide già scelte per la Vetrina.
+ * Dopo ogni gruppo completo di `every` slide entra il prossimo annuncio,
+ * a rotazione. Se le slide sono meno della frequenza, un annuncio entra
+ * comunque in fondo al giro: altrimenti con pochi piatti non si vedrebbe mai.
+ * Senza slide del menu ruotano solo gli annunci; senza annunci attivi
+ * restituisce le slide originali, nello stesso ordine.
+ */
+export function mixVetrinaAnnouncements<T>(
+  slides: readonly T[],
+  announcements: readonly SaverAnnouncement[],
+  every: unknown,
+): (T | VetrinaAnnouncementSlide)[] {
+  const active = announcements.filter(saverAnnouncementIsShowable);
+  if (!active.length) return [...slides];
+  const step = cleanSaverAnnouncementEvery(every);
+  if (!slides.length) {
+    return active.map((announcement) => ({
+      kind: "announcement" as const,
+      key: `announcement-${announcement.id}`,
+      announcement,
+    }));
+  }
+  const out: (T | VetrinaAnnouncementSlide)[] = [];
+  let announcementIndex = 0;
+  let inserted = 0;
+  slides.forEach((slide, index) => {
+    out.push(slide);
+    if ((index + 1) % step === 0) {
+      const announcement = active[announcementIndex % active.length]!;
+      announcementIndex += 1;
+      inserted += 1;
+      out.push({
+        kind: "announcement",
+        key: `announcement-${announcement.id}-${inserted}`,
+        announcement,
+      });
+    }
+  });
+  if (!inserted) {
+    const announcement = active[0]!;
+    out.push({ kind: "announcement", key: `announcement-${announcement.id}-1`, announcement });
+  }
+  return out;
+}
+
 export function readSaver(s: Record<string, unknown> | undefined): Saver {
   const v = s ?? {};
   const ov = v["saverOverride"];
@@ -99,6 +210,8 @@ export function readSaver(s: Record<string, unknown> | undefined): Saver {
     showcaseAllSlots: v["saverShowcaseAll"] !== false,
     showcaseMessage: typeof v["saverShowcaseMsg"] === "string" ? v["saverShowcaseMsg"].slice(0, 120) : DEFAULT_SHOWCASE_MSG,
     slots,
+    announcements: cleanSaverAnnouncements(v["saverAnnouncements"]),
+    announcementEvery: cleanSaverAnnouncementEvery(v["saverAnnouncementEvery"]),
   };
 }
 
@@ -168,7 +281,18 @@ export function resolveActiveSlots(cfg: Saver, now: Date): SaverSlot[] {
 export function collectSaverPhotoPaths(cfg: Saver): string[] {
   const set = new Set<string>(cfg.photos);
   for (const slot of cfg.slots) for (const p of slot.photos) set.add(p);
+  for (const item of cfg.announcements) if (item.photo) set.add(item.photo);
   return Array.from(set);
+}
+
+export function makeNewSaverAnnouncement(): SaverAnnouncement {
+  return {
+    id: `annuncio-${Math.random().toString(36).slice(2, 10)}`,
+    enabled: true,
+    title: "",
+    text: "",
+    photo: "",
+  };
 }
 
 export function makeNewSlot(name: string, start: string, end: string, days: Weekday[] = [], allDay = false): SaverSlot {

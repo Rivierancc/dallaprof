@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { isShowcaseMode, readSaver, resolveActiveSlots, slotMatchesNow, weekdayOf, type SaverSlot } from "./screensaver";
+import {
+  collectSaverPhotoPaths,
+  isShowcaseMode,
+  mixVetrinaAnnouncements,
+  readSaver,
+  resolveActiveSlots,
+  slotMatchesNow,
+  weekdayOf,
+  type SaverAnnouncement,
+  type SaverSlot,
+} from "./screensaver";
 
 const slot = (p: Partial<SaverSlot>): SaverSlot => ({
   id: "s1", name: "Pranzo", enabled: true, days: [], allDay: false, start: "11:30", end: "15:00", dishIds: ["d1"], photos: [], ...p,
@@ -63,5 +73,76 @@ describe("fasce orarie, giorni speciali e vetrina", () => {
     const spenta = slot({ id: "x", enabled: false, dishIds: ["d3"] });
     const cfg = readSaver({ saverClosedDays: [7], saverShowcaseAll: true, saverSlots: [pranzo, cena, spenta] });
     expect(resolveActiveSlots(cfg, sun(10, 0)).map((x) => x.id)).toEqual(["p", "c"]);
+  });
+});
+describe("pubblicità foto e testo in Vetrina", () => {
+  const annuncio = (p: Partial<SaverAnnouncement>): SaverAnnouncement => ({
+    id: "a1", enabled: true, title: "Novità", text: "Testo", photo: "", ...p,
+  });
+
+  it("legge le impostazioni vecchie senza annunci e usa frequenza 2", () => {
+    const cfg = readSaver({ saverPhotos: ["saver-base.jpg"], saverSlots: [slot({ photos: ["saver-slot.jpg"] })] });
+    expect(cfg.announcements).toEqual([]);
+    expect(cfg.announcementEvery).toBe(2);
+    expect(collectSaverPhotoPaths(cfg)).toEqual(["saver-base.jpg", "saver-slot.jpg"]);
+  });
+
+  it("sanitizza annunci, limiti, duplicati e frequenza", () => {
+    const cfg = readSaver({
+      saverAnnouncementEvery: 4,
+      saverAnnouncements: [
+        { id: " a1 ", enabled: true, title: ` ${"T".repeat(90)} `, text: ` ${"x".repeat(260)} `, photo: " saver-a.jpg " },
+        { id: "a1", title: "Duplicato" },
+        { id: "", title: "Senza id" },
+        "non valido",
+        { id: "a2", enabled: false, title: 12, text: null, photo: 34 },
+      ],
+    });
+    expect(cfg.announcementEvery).toBe(2);
+    expect(cfg.announcements).toHaveLength(2);
+    expect(cfg.announcements[0]!.id).toBe("a1");
+    expect(cfg.announcements[0]!.title).toHaveLength(80);
+    expect(cfg.announcements[0]!.text).toHaveLength(240);
+    expect(cfg.announcements[0]!.photo).toBe("saver-a.jpg");
+    expect(cfg.announcements[1]).toEqual({ id: "a2", enabled: false, title: "", text: "", photo: "" });
+    expect(collectSaverPhotoPaths(cfg)).toContain("saver-a.jpg");
+    expect(readSaver({ saverAnnouncementEvery: 5 }).announcementEvery).toBe(5);
+    expect(readSaver({ saverAnnouncementEvery: "3" }).announcementEvery).toBe(3);
+  });
+
+  it("mescola a rotazione ogni N slide e salta spenti o vuoti", () => {
+    const mixed = mixVetrinaAnnouncements(
+      ["m1", "m2", "m3", "m4", "m5"],
+      [
+        annuncio({ id: "a1", title: "Uno" }),
+        annuncio({ id: "spento", enabled: false, title: "Spento" }),
+        annuncio({ id: "vuoto", title: "", text: "" }),
+        annuncio({ id: "a2", title: "Due" }),
+      ],
+      2,
+    );
+    expect(mixed.map((x) => (typeof x === "string" ? x : x.announcement.id))).toEqual([
+      "m1", "m2", "a1", "m3", "m4", "a2", "m5",
+    ]);
+  });
+
+  it("rispetta frequenza 1 e mostra un annuncio anche con poche slide", () => {
+    expect(
+      mixVetrinaAnnouncements(["m1", "m2"], [annuncio({ id: "a1" }), annuncio({ id: "a2" })], 1)
+        .map((x) => (typeof x === "string" ? x : x.announcement.id)),
+    ).toEqual(["m1", "a1", "m2", "a2"]);
+    expect(
+      mixVetrinaAnnouncements(["m1"], [annuncio({ id: "a1" })], 5)
+        .map((x) => (typeof x === "string" ? x : x.announcement.id)),
+    ).toEqual(["m1", "a1"]);
+  });
+
+  it("senza annunci non cambia le slide; senza slide ruota solo gli annunci attivi", () => {
+    expect(mixVetrinaAnnouncements(["m1", "m2"], [], 2)).toEqual(["m1", "m2"]);
+    expect(mixVetrinaAnnouncements(["m1"], [annuncio({ enabled: false })], 1)).toEqual(["m1"]);
+    expect(
+      mixVetrinaAnnouncements([], [annuncio({ id: "a1" }), annuncio({ id: "a2", title: "", text: "Solo testo" })], 2)
+        .map((x) => (typeof x === "string" ? x : x.announcement.id)),
+    ).toEqual(["a1", "a2"]);
   });
 });
