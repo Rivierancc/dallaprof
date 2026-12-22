@@ -6,9 +6,11 @@ import {
   announcementRichTextToHtml,
 } from "@/lib/announcement-rich-text";
 import {
+  cleanSaverAnnouncementEvery,
   cleanSaverAnnouncements,
   makeNewSaverAnnouncement,
-  SAVER_ANNOUNCEMENT_FREQUENCIES,
+  SAVER_ANNOUNCEMENT_EVERY_MAX,
+  SAVER_ANNOUNCEMENT_EVERY_MIN,
   SAVER_ANNOUNCEMENT_MAX,
   SAVER_ANNOUNCEMENT_TEXT_MAX,
   SAVER_ANNOUNCEMENT_TITLE_MAX,
@@ -32,9 +34,21 @@ type Draft = {
 type RichField = "titleRich" | "textRich";
 
 const COLOR_PRESETS = [
-  "#ffffff", "#111111", "#facc15", "#f59e0b", "#ef4444", "#ec4899",
-  "#a855f7", "#3b82f6", "#22c55e", "#14b8a6", "#173f35", "#7c2d12",
+  { name: "Bianco", value: "#ffffff" },
+  { name: "Nero", value: "#111111" },
+  { name: "Giallo", value: "#facc15" },
+  { name: "Arancione", value: "#f59e0b" },
+  { name: "Rosso", value: "#ef4444" },
+  { name: "Rosa", value: "#ec4899" },
+  { name: "Viola", value: "#a855f7" },
+  { name: "Blu", value: "#3b82f6" },
+  { name: "Verde", value: "#22c55e" },
+  { name: "Turchese", value: "#14b8a6" },
+  { name: "Verde scuro", value: "#173f35" },
+  { name: "Marrone", value: "#7c2d12" },
 ];
+
+type ColorPickSource = "preset" | "custom" | "empty";
 
 function sameDraft(a: Draft, b: Draft): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
@@ -54,39 +68,61 @@ function ColorField({
   fallback: string;
   allowEmpty?: boolean;
   emptyLabel?: string;
-  onChange: (color: string) => void;
+  onChange: (color: string, source: ColorPickSource) => void;
   onBeforePick?: () => void;
 }) {
+  const lastCustom = useRef({ color: "", at: 0 });
+  const pickCustom = (color: string) => {
+    const now = Date.now();
+    // input+change possono arrivare insieme per la stessa scelta: applica una volta sola,
+    // ma lascia riusare lo stesso colore personalizzato in un secondo momento.
+    if (!color || (lastCustom.current.color === color && now - lastCustom.current.at < 500)) return;
+    lastCustom.current = { color, at: now };
+    onChange(color, "custom");
+  };
   return (
     <div className="space-y-2">
       <p className="text-base font-medium">{label}</p>
       <div className="flex flex-wrap items-center gap-1.5">
         {COLOR_PRESETS.map((color) => (
           <button
-            key={color}
+            key={color.value}
             type="button"
-            aria-label={`${label}: ${color}`}
-            title={color}
+            aria-label={`${label}: ${color.name} (${color.value})`}
+            aria-pressed={value.toLowerCase() === color.value}
+            title={`${color.name} ${color.value}`}
+            onPointerDown={(e) => e.preventDefault()}
             onMouseDown={(e) => e.preventDefault()}
-            onClick={() => onChange(color)}
-            className={`h-8 w-8 rounded-full border-2 ${value.toLowerCase() === color ? "border-foreground" : "border-border"}`}
-            style={{ backgroundColor: color }}
+            onClick={() => onChange(color.value, "preset")}
+            className={`h-11 w-11 rounded-full border-4 shadow-sm ${
+              value.toLowerCase() === color.value ? "border-foreground ring-2 ring-ring" : "border-border"
+            }`}
+            style={{ backgroundColor: color.value }}
           />
         ))}
-        <label className="ml-1 inline-flex items-center gap-2 text-sm font-medium">
-          Altro
+        <label className="ml-1 inline-flex min-h-11 items-center gap-2 rounded-xl border border-border bg-background px-3 text-base font-medium">
+          Altro colore
           <input
             type="color"
             aria-label={`${label} personalizzato`}
             value={/^#[0-9a-f]{6}$/i.test(value) ? value : fallback}
+            onPointerDown={onBeforePick}
             onMouseDown={onBeforePick}
             onFocus={onBeforePick}
-            onChange={(e) => onChange(e.target.value)}
-            className="h-9 w-12 cursor-pointer rounded border bg-transparent p-0.5"
+            onInput={(e) => pickCustom(e.currentTarget.value)}
+            onChange={(e) => pickCustom(e.currentTarget.value)}
+            className="h-10 w-14 cursor-pointer rounded border bg-transparent p-0.5"
           />
         </label>
         {allowEmpty && (
-          <Button type="button" size="sm" variant="secondary" onMouseDown={(e) => e.preventDefault()} onClick={() => onChange("")}>
+          <Button
+            type="button"
+            variant="secondary"
+            className="min-h-11"
+            onPointerDown={(e) => e.preventDefault()}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => onChange("", "empty")}
+          >
             {emptyLabel}
           </Button>
         )}
@@ -101,6 +137,7 @@ function RichEditor({
   max,
   allowLists,
   placeholder,
+  active,
   onChange,
   onFocus,
   onCaptureSelection,
@@ -112,6 +149,7 @@ function RichEditor({
   max: number;
   allowLists: boolean;
   placeholder: string;
+  active: boolean;
   onChange: (rich: SaverAnnouncementRichText) => void;
   onFocus: () => void;
   onCaptureSelection: () => void;
@@ -147,8 +185,11 @@ function RichEditor({
   };
 
   return (
-    <div>
-      <p className="mb-1 text-lg font-medium">{label}</p>
+    <div className={`rounded-xl p-2 ${active ? "bg-primary/10 ring-2 ring-primary/50" : ""}`}>
+      <p className="mb-1 text-lg font-medium">
+        {label}
+        {active ? <span className="ml-2 text-base font-semibold text-primary">· campo attivo</span> : null}
+      </p>
       <div
         ref={ref}
         role="textbox"
@@ -163,7 +204,11 @@ function RichEditor({
         }}
         onMouseUp={onCaptureSelection}
         onKeyUp={onCaptureSelection}
-        onInput={read}
+        onSelect={onCaptureSelection}
+        onInput={() => {
+          read();
+          onCaptureSelection();
+        }}
         onPaste={(e) => {
           e.preventDefault();
           const text = e.clipboardData.getData("text/plain");
@@ -176,7 +221,7 @@ function RichEditor({
         style={{ textAlign: value.align }}
       />
       <span className="mt-1 block text-sm text-muted-foreground">
-        {announcementRichPlainLength(value)}/{max} caratteri · seleziona parole o frasi per formattarle
+        {announcementRichPlainLength(value)}/{max} caratteri
       </span>
     </div>
   );
@@ -211,9 +256,15 @@ function AnnouncementCard({
 }) {
   const [activeField, setActiveField] = useState<RichField>("titleRich");
   const [orientation, setOrientation] = useState<AnnouncementOrientation>("landscape");
+  const [selectionText, setSelectionText] = useState("");
+  const [formatFeedback, setFormatFeedback] = useState("");
+  const [lastTextColor, setLastTextColor] = useState("");
+  const [lastHighlight, setLastHighlight] = useState("");
   const editors = useRef<Partial<Record<RichField, HTMLDivElement | null>>>({});
   const savedRange = useRef<Range | null>(null);
+  const savedField = useRef<RichField>("titleRich");
   const activeRich = item[activeField];
+  const activeFieldLabel = activeField === "titleRich" ? "Titolo" : "Testo";
   const photoUrl = item.photo ? localPreviews[item.photo] || photoUrls[item.photo] || "" : "";
   const backgroundPhotoUrl = item.background.photo
     ? localPreviews[item.background.photo] || photoUrls[item.background.photo] || ""
@@ -223,20 +274,58 @@ function AnnouncementCard({
     const selection = window.getSelection();
     const editor = editors.current[field];
     if (selection?.rangeCount && editor?.contains(selection.anchorNode)) {
-      savedRange.current = selection.getRangeAt(0).cloneRange();
+      const range = selection.getRangeAt(0);
+      savedRange.current = range.cloneRange();
+      savedField.current = field;
+      setSelectionText(range.collapsed ? "" : range.toString().trim());
     }
   };
 
-  const restoreSelection = () => {
+  const restoreSelection = (focusEditor = true) => {
     const editor = editors.current[activeField];
     if (!editor) return null;
-    editor.focus();
+    if (focusEditor) editor.focus();
     const selection = window.getSelection();
-    if (selection && savedRange.current && editor.contains(savedRange.current.startContainer)) {
+    if (
+      selection &&
+      savedField.current === activeField &&
+      savedRange.current &&
+      editor.contains(savedRange.current.startContainer) &&
+      editor.contains(savedRange.current.endContainer)
+    ) {
       selection.removeAllRanges();
       selection.addRange(savedRange.current);
     }
     return editor;
+  };
+
+  /**
+   * Restituisce la selezione da formattare. Se Franco tocca un colore o un
+   * comando senza aver selezionato parole, seleziona tutto il campo attivo:
+   * il comando non resta mai apparentemente morto.
+   */
+  const ensureSelection = (focusEditor = true) => {
+    const editor = restoreSelection(focusEditor);
+    const selection = window.getSelection();
+    if (!editor || !selection) return null;
+    if (!editor.textContent?.trim()) {
+      setFormatFeedback(`Scrivi prima il ${activeFieldLabel.toLowerCase()}, poi tocca un colore.`);
+      return null;
+    }
+    let range =
+      selection.rangeCount && editor.contains(selection.anchorNode) ? selection.getRangeAt(0) : null;
+    let wholeField = false;
+    if (!range || range.collapsed || !range.toString().trim()) {
+      range = document.createRange();
+      range.selectNodeContents(editor);
+      selection.removeAllRanges();
+      selection.addRange(range);
+      wholeField = true;
+    }
+    savedRange.current = range.cloneRange();
+    savedField.current = activeField;
+    setSelectionText(wholeField ? "" : range.toString().trim());
+    return { editor, selection, range, wholeField };
   };
 
   const readActiveEditor = (editor: HTMLDivElement) => {
@@ -246,27 +335,39 @@ function AnnouncementCard({
     captureSelection();
   };
 
-  const command = (name: string, value?: string) => {
-    const editor = restoreSelection();
-    if (!editor) return;
+  const appliedMessage = (what: string, wholeField: boolean) =>
+    wholeField
+      ? `${what} applicato a tutto il ${activeFieldLabel}.`
+      : `${what} applicato alle parole selezionate.`;
+
+  const command = (name: string, value?: string, feedback = "Formattazione") => {
+    const target = ensureSelection();
+    if (!target) return;
     document.execCommand(name, false, value);
-    readActiveEditor(editor);
+    readActiveEditor(target.editor);
+    setFormatFeedback(appliedMessage(feedback, target.wholeField));
   };
 
-  const wrapSelectionStyle = (style: string, clearProperty?: "color" | "background-color") => {
-    const editor = restoreSelection();
-    const selection = window.getSelection();
-    if (!editor || !selection?.rangeCount || selection.isCollapsed) {
-      onMsg("Seleziona prima le parole da formattare.");
-      return;
-    }
-    const range = selection.getRangeAt(0);
+  const wrapSelectionStyle = (
+    style: string,
+    options: {
+      clearProperty?: "color" | "background-color" | "font-family" | "font-size";
+      feedback?: string;
+      focusEditor?: boolean;
+    } = {},
+  ) => {
+    const target = ensureSelection(options.focusEditor ?? true);
+    if (!target) return false;
+    const { editor, selection, range, wholeField } = target;
     const span = document.createElement("span");
     span.setAttribute("style", style);
     try {
       span.appendChild(range.extractContents());
-      if (clearProperty) {
-        span.querySelectorAll<HTMLElement>("*").forEach((el) => el.style.removeProperty(clearProperty));
+      if (options.clearProperty) {
+        span.querySelectorAll<HTMLElement>("*").forEach((el) => {
+          el.style.removeProperty(options.clearProperty!);
+          if (options.clearProperty === "color") el.removeAttribute("color");
+        });
       }
       range.insertNode(span);
       selection.removeAllRanges();
@@ -274,18 +375,49 @@ function AnnouncementCard({
       next.selectNodeContents(span);
       selection.addRange(next);
       savedRange.current = next.cloneRange();
+      savedField.current = activeField;
+      setSelectionText(wholeField ? "" : next.toString().trim());
     } catch {
+      setFormatFeedback("Non sono riuscito a formattare quella selezione: prova con una frase intera.");
       onMsg("Non sono riuscito a formattare quella selezione: prova con una frase intera.");
-      return;
+      return false;
     }
     readActiveEditor(editor);
+    setFormatFeedback(appliedMessage(options.feedback ?? "Formattazione", wholeField));
+    return true;
+  };
+
+  const applyTextColor = (color: string, source: ColorPickSource) => {
+    const focusEditor = source !== "custom";
+    if (!color) {
+      if (wrapSelectionStyle("color:inherit", { clearProperty: "color", feedback: "Colore tema", focusEditor })) {
+        setLastTextColor("");
+      }
+      return;
+    }
+    if (wrapSelectionStyle(`color:${color}`, { clearProperty: "color", feedback: "Colore", focusEditor })) {
+      setLastTextColor(color);
+    }
+  };
+
+  const applyHighlight = (color: string, source: ColorPickSource) => {
+    const focusEditor = source !== "custom";
+    if (
+      wrapSelectionStyle(`background-color:${color || "transparent"}`, {
+        clearProperty: "background-color",
+        feedback: color ? "Evidenziatore" : "Rimozione evidenziatore",
+        focusEditor,
+      })
+    ) {
+      setLastHighlight(color);
+    }
   };
 
   const clearFormatting = () => {
-    const editor = restoreSelection();
-    const selection = window.getSelection();
-    if (!editor) return;
-    if (!selection?.rangeCount || selection.isCollapsed) {
+    const target = ensureSelection();
+    if (!target) return;
+    const { editor, selection, wholeField } = target;
+    if (wholeField) {
       const plain = announcementRichTextFromEditor(editor, activeRich, 1000, activeField === "textRich");
       const text = plain.blocks.map((b) => b.runs.map((r) => r.text).join("")).join("\n");
       editor.textContent = text;
@@ -294,6 +426,11 @@ function AnnouncementCard({
       document.execCommand("insertText", false, text);
     }
     readActiveEditor(editor);
+    setFormatFeedback(
+      wholeField
+        ? `Formattazione tolta da tutto il ${activeFieldLabel}.`
+        : "Formattazione tolta dalle parole selezionate.",
+    );
   };
 
   const setRichOption = (patch: Partial<SaverAnnouncementRichText>) => {
@@ -312,12 +449,13 @@ function AnnouncementCard({
     <Button
       key={options.title ?? label}
       type="button"
-      size="sm"
       variant={options.pressed ? "default" : "secondary"}
       title={options.title ?? label}
       aria-label={options.title ?? label}
       aria-pressed={options.pressed}
       disabled={options.disabled}
+      className="min-h-11 px-4 text-base"
+      onPointerDown={(e) => e.preventDefault()}
       onMouseDown={(e) => e.preventDefault()}
       onClick={action}
     >
@@ -396,126 +534,11 @@ function AnnouncementCard({
       <details open className="rounded-xl border border-border p-3">
         <summary className="cursor-pointer text-lg font-semibold">✏️ Testo e formattazione</summary>
         <div className="mt-3 space-y-4">
-          <div className="space-y-3 rounded-xl bg-secondary/50 p-3" aria-label="Barra formattazione testo annuncio">
-            <p className="text-base font-medium">
-              Formatti: {activeField === "titleRich" ? "Titolo" : "Testo"} · seleziona le parole, poi tocca un comando
-            </p>
-            <div className="flex flex-wrap gap-1.5">
-              {toolbarButton("B", () => command("bold"), { title: "Grassetto" })}
-              {toolbarButton("I", () => command("italic"), { title: "Corsivo" })}
-              {toolbarButton("U", () => command("underline"), { title: "Sottolineato" })}
-              {toolbarButton("AA", () => wrapSelectionStyle("text-transform:uppercase"), { title: "Tutto maiuscolo" })}
-              {toolbarButton("• Elenco", () => command("insertUnorderedList"), {
-                title: "Elenco puntato (solo Testo)",
-                disabled: activeField !== "textRich",
-              })}
-              {toolbarButton("1. Elenco", () => command("insertOrderedList"), {
-                title: "Elenco numerato (solo Testo)",
-                disabled: activeField !== "textRich",
-              })}
-              {toolbarButton("Pulisci", clearFormatting, { title: "Togli formattazione" })}
-            </div>
-            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Allineamento testo">
-              {(["left", "center", "right"] as SaverAnnouncementAlign[]).map((align) =>
-                toolbarButton(
-                  align === "left" ? "⬅ Sinistra" : align === "center" ? "↔ Centro" : "➡ Destra",
-                  () => setRichOption({ align }),
-                  { pressed: activeRich.align === align },
-                ),
-              )}
-            </div>
-            <div className="grid gap-3 md:grid-cols-2">
-              <label className="text-base font-medium">
-                Carattere selezione
-                <select
-                  aria-label="Carattere selezione"
-                  defaultValue=""
-                  onMouseDown={() => captureSelection()}
-                  onFocus={() => captureSelection()}
-                  onChange={(e) => {
-                    const value = e.target.value;
-                    if (value) command("fontName", value);
-                    e.target.value = "";
-                  }}
-                  className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-base"
-                >
-                  <option value="">Scegli carattere…</option>
-                  <option value='"Bebas Neue", sans-serif'>Display / Bebas</option>
-                  <option value='"Barlow", sans-serif'>Sans / Barlow</option>
-                  <option value='Georgia, serif'>Serif / Georgia</option>
-                  <option value='"Arial Rounded MT Bold", sans-serif'>Arrotondato</option>
-                  <option value='ui-monospace, monospace'>Monospace</option>
-                </select>
-              </label>
-              <label className="text-base font-medium">
-                Dimensione selezione
-                <select
-                  aria-label="Dimensione selezione"
-                  defaultValue=""
-                  onMouseDown={() => captureSelection()}
-                  onFocus={() => captureSelection()}
-                  onChange={(e) => {
-                    const value = e.target.value;
-                    if (value) wrapSelectionStyle(`font-size:${value}`);
-                    e.target.value = "";
-                  }}
-                  className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-base"
-                >
-                  <option value="">Scegli dimensione…</option>
-                  <option value="0.78em">Piccolo</option>
-                  <option value="1em">Normale</option>
-                  <option value="1.28em">Grande</option>
-                  <option value="1.55em">Molto grande</option>
-                </select>
-              </label>
-              <label className="text-base font-medium">
-                Interlinea campo
-                <select
-                  aria-label="Interlinea campo"
-                  value={activeRich.lineHeight}
-                  onChange={(e) => setRichOption({ lineHeight: e.target.value as SaverAnnouncementSpacing })}
-                  className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-base"
-                >
-                  <option value="tight">Compatta</option>
-                  <option value="normal">Normale</option>
-                  <option value="wide">Ampia</option>
-                </select>
-              </label>
-              <label className="text-base font-medium">
-                Spaziatura lettere campo
-                <select
-                  aria-label="Spaziatura lettere campo"
-                  value={activeRich.letterSpacing}
-                  onChange={(e) => setRichOption({ letterSpacing: e.target.value as SaverAnnouncementSpacing })}
-                  className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-base"
-                >
-                  <option value="tight">Stretta</option>
-                  <option value="normal">Normale</option>
-                  <option value="wide">Larga</option>
-                </select>
-              </label>
-            </div>
-            <ColorField
-              label="Colore testo selezione"
-              value=""
-              fallback="#ffffff"
-              allowEmpty
-              emptyLabel="Tema"
-              onBeforePick={captureSelection}
-              onChange={(color) => {
-                if (color) command("foreColor", color);
-                else wrapSelectionStyle("color:inherit", "color");
-              }}
-            />
-            <ColorField
-              label="Evidenziatore selezione"
-              value=""
-              fallback="#facc15"
-              allowEmpty
-              emptyLabel="Togli evidenziatore"
-              onBeforePick={captureSelection}
-              onChange={(color) => command("hiliteColor", color || "transparent")}
-            />
+          <div className="rounded-xl border-2 border-primary/40 bg-primary/10 p-3 text-lg font-medium">
+            1. Scrivi il testo&nbsp;&nbsp;·&nbsp;&nbsp;2. Seleziona le parole da colorare&nbsp;&nbsp;·&nbsp;&nbsp;3. Tocca un colore
+            <span className="mt-1 block text-base font-normal text-muted-foreground">
+              Se non selezioni niente, colore e formattazione vengono applicati a tutto il campo attivo.
+            </span>
           </div>
 
           <RichEditor
@@ -524,9 +547,10 @@ function AnnouncementCard({
             value={item.titleRich}
             max={SAVER_ANNOUNCEMENT_TITLE_MAX}
             allowLists={false}
+            active={activeField === "titleRich"}
             placeholder="Es. Sabato sera: musica dal vivo"
             onChange={(rich) => onUpdate({ titleRich: rich })}
-            onFocus={() => setActiveField("titleRich")}
+            onFocus={() => { setActiveField("titleRich"); setSelectionText(""); }}
             onCaptureSelection={() => {
               setActiveField("titleRich");
               captureSelection("titleRich");
@@ -542,9 +566,10 @@ function AnnouncementCard({
             value={item.textRich}
             max={SAVER_ANNOUNCEMENT_TEXT_MAX}
             allowLists
+            active={activeField === "textRich"}
             placeholder="Es. Dalle 20:30 aperitivo e piatti speciali. Prenota al banco."
             onChange={(rich) => onUpdate({ textRich: rich })}
-            onFocus={() => setActiveField("textRich")}
+            onFocus={() => { setActiveField("textRich"); setSelectionText(""); }}
             onCaptureSelection={() => {
               setActiveField("textRich");
               captureSelection("textRich");
@@ -554,6 +579,144 @@ function AnnouncementCard({
               editors.current.textRich = el;
             }}
           />
+
+          <div
+            className="sticky bottom-2 z-10 space-y-3 rounded-xl border border-border bg-secondary p-3 shadow-lg"
+            aria-label="Barra formattazione testo annuncio"
+          >
+            <div className="space-y-1">
+              <p className="text-lg font-semibold">
+                Formatti: {activeFieldLabel}
+                {selectionText ? ` · parole selezionate: «${selectionText}»` : " · nessuna selezione: vale per tutto il campo"}
+              </p>
+              <p className="min-h-6 text-base font-medium text-primary" role="status" aria-live="polite">
+                {formatFeedback}
+              </p>
+            </div>
+            <ColorField
+              label="Colore del testo"
+              value={lastTextColor}
+              fallback="#ffffff"
+              allowEmpty
+              emptyLabel="Colore tema"
+              onBeforePick={() => captureSelection()}
+              onChange={applyTextColor}
+            />
+            <ColorField
+              label="Evidenziatore"
+              value={lastHighlight}
+              fallback="#facc15"
+              allowEmpty
+              emptyLabel="Togli evidenziatore"
+              onBeforePick={() => captureSelection()}
+              onChange={applyHighlight}
+            />
+            <div className="flex flex-wrap gap-2">
+              {toolbarButton("B Grassetto", () => command("bold", undefined, "Grassetto"), { title: "Grassetto" })}
+              {toolbarButton("I Corsivo", () => command("italic", undefined, "Corsivo"), { title: "Corsivo" })}
+              {toolbarButton("U Sottolineato", () => command("underline", undefined, "Sottolineato"), { title: "Sottolineato" })}
+              {toolbarButton("AA Maiuscolo", () => wrapSelectionStyle("text-transform:uppercase", { feedback: "Maiuscolo" }), { title: "Tutto maiuscolo" })}
+              {toolbarButton("• Elenco", () => command("insertUnorderedList", undefined, "Elenco puntato"), {
+                title: "Elenco puntato (solo Testo)",
+                disabled: activeField !== "textRich",
+              })}
+              {toolbarButton("1. Elenco", () => command("insertOrderedList", undefined, "Elenco numerato"), {
+                title: "Elenco numerato (solo Testo)",
+                disabled: activeField !== "textRich",
+              })}
+              {toolbarButton("Pulisci", clearFormatting, { title: "Togli formattazione" })}
+            </div>
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Allineamento testo">
+              {(["left", "center", "right"] as SaverAnnouncementAlign[]).map((align) =>
+                toolbarButton(
+                  align === "left" ? "⬅ Sinistra" : align === "center" ? "↔ Centro" : "➡ Destra",
+                  () => setRichOption({ align }),
+                  { pressed: activeRich.align === align },
+                ),
+              )}
+            </div>
+            <div className="grid gap-3 md:grid-cols-2">
+              <label className="text-base font-medium">
+                Carattere
+                <select
+                  aria-label="Carattere"
+                  defaultValue=""
+                  onMouseDown={() => captureSelection()}
+                  onFocus={() => captureSelection()}
+                  onChange={(e) => {
+                    const value = e.target.value;
+                    if (value) {
+                      wrapSelectionStyle(`font-family:${value}`, {
+                        clearProperty: "font-family",
+                        feedback: "Carattere",
+                      });
+                    }
+                    e.target.value = "";
+                  }}
+                  className="mt-1 min-h-11 w-full rounded-xl border border-border bg-background px-3 py-2 text-base"
+                >
+                  <option value="">Scegli carattere…</option>
+                  <option value='"Bebas Neue", sans-serif'>Display / Bebas</option>
+                  <option value='"Barlow", sans-serif'>Sans / Barlow</option>
+                  <option value='Georgia, serif'>Serif / Georgia</option>
+                  <option value='"Arial Rounded MT Bold", sans-serif'>Arrotondato</option>
+                  <option value='ui-monospace, monospace'>Monospace</option>
+                </select>
+              </label>
+              <label className="text-base font-medium">
+                Dimensione
+                <select
+                  aria-label="Dimensione"
+                  defaultValue=""
+                  onMouseDown={() => captureSelection()}
+                  onFocus={() => captureSelection()}
+                  onChange={(e) => {
+                    const value = e.target.value;
+                    if (value) {
+                      wrapSelectionStyle(`font-size:${value}`, {
+                        clearProperty: "font-size",
+                        feedback: "Dimensione",
+                      });
+                    }
+                    e.target.value = "";
+                  }}
+                  className="mt-1 min-h-11 w-full rounded-xl border border-border bg-background px-3 py-2 text-base"
+                >
+                  <option value="">Scegli dimensione…</option>
+                  <option value="0.78em">Piccolo</option>
+                  <option value="1em">Normale</option>
+                  <option value="1.28em">Grande</option>
+                  <option value="1.55em">Molto grande</option>
+                </select>
+              </label>
+              <label className="text-base font-medium">
+                Interlinea campo
+                <select
+                  aria-label="Interlinea campo"
+                  value={activeRich.lineHeight}
+                  onChange={(e) => setRichOption({ lineHeight: e.target.value as SaverAnnouncementSpacing })}
+                  className="mt-1 min-h-11 w-full rounded-xl border border-border bg-background px-3 py-2 text-base"
+                >
+                  <option value="tight">Compatta</option>
+                  <option value="normal">Normale</option>
+                  <option value="wide">Ampia</option>
+                </select>
+              </label>
+              <label className="text-base font-medium">
+                Spaziatura lettere campo
+                <select
+                  aria-label="Spaziatura lettere campo"
+                  value={activeRich.letterSpacing}
+                  onChange={(e) => setRichOption({ letterSpacing: e.target.value as SaverAnnouncementSpacing })}
+                  className="mt-1 min-h-11 w-full rounded-xl border border-border bg-background px-3 py-2 text-base"
+                >
+                  <option value="tight">Stretta</option>
+                  <option value="normal">Normale</option>
+                  <option value="wide">Larga</option>
+                </select>
+              </label>
+            </div>
+          </div>
         </div>
       </details>
 
@@ -858,9 +1021,13 @@ export function ScreensaverAnnouncements({
   onSave: (next: SaverAnnouncement[], every: SaverAnnouncementEvery) => Promise<boolean>;
   onMsg: (msg: string) => void;
 }) {
-  const saved = useMemo<Draft>(() => ({ announcements, every }), [announcements, every]);
+  const saved = useMemo<Draft>(
+    () => ({ announcements, every: cleanSaverAnnouncementEvery(every) }),
+    [announcements, every],
+  );
   const [draft, setDraft] = useState<Draft>(saved);
   const [baseline, setBaseline] = useState<Draft>(saved);
+  const [everyText, setEveryText] = useState(() => String(saved.every));
   const [saving, setSaving] = useState(false);
   const [uploadingId, setUploadingId] = useState("");
   const [localPreviews, setLocalPreviews] = useState<Record<string, string>>({});
@@ -873,10 +1040,38 @@ export function ScreensaverAnnouncements({
     if (sameDraft(draftRef.current, baselineRef.current) && !sameDraft(saved, baselineRef.current)) {
       setDraft(saved);
       setBaseline(saved);
+      setEveryText(String(saved.every));
     }
   }, [saved]);
 
-  const dirty = !sameDraft(draft, baseline);
+  const parsedEvery = /^\d+$/.test(everyText.trim()) ? Number(everyText.trim()) : NaN;
+  const everyValid =
+    Number.isInteger(parsedEvery) &&
+    parsedEvery >= SAVER_ANNOUNCEMENT_EVERY_MIN &&
+    parsedEvery <= SAVER_ANNOUNCEMENT_EVERY_MAX;
+  const dirty = !sameDraft(draft, baseline) || everyText !== String(baseline.every);
+
+  const changeEveryText = (value: string) => {
+    setEveryText(value);
+    const parsed = /^\d+$/.test(value.trim()) ? Number(value.trim()) : NaN;
+    if (
+      Number.isInteger(parsed) &&
+      parsed >= SAVER_ANNOUNCEMENT_EVERY_MIN &&
+      parsed <= SAVER_ANNOUNCEMENT_EVERY_MAX
+    ) {
+      setDraft((current) => ({ ...current, every: parsed }));
+    }
+  };
+
+  const adjustEvery = (delta: -1 | 1) => {
+    const base = everyValid ? parsedEvery : draft.every;
+    const next = Math.min(
+      SAVER_ANNOUNCEMENT_EVERY_MAX,
+      Math.max(SAVER_ANNOUNCEMENT_EVERY_MIN, base + delta),
+    );
+    setEveryText(String(next));
+    setDraft((current) => ({ ...current, every: next }));
+  };
   const activeCount = draft.announcements.filter(saverAnnouncementIsShowable).length;
 
   const update = (id: string, patch: Partial<SaverAnnouncement>) => {
@@ -963,8 +1158,14 @@ export function ScreensaverAnnouncements({
   };
 
   const save = async () => {
+    if (!everyValid) {
+      onMsg(
+        `Scrivi un numero intero da ${SAVER_ANNOUNCEMENT_EVERY_MIN} a ${SAVER_ANNOUNCEMENT_EVERY_MAX} per la frequenza degli annunci.`,
+      );
+      return;
+    }
     const clean: Draft = {
-      every: draft.every,
+      every: parsedEvery,
       announcements: cleanSaverAnnouncements(draft.announcements),
     };
     const invalid = clean.announcements.find(
@@ -980,6 +1181,7 @@ export function ScreensaverAnnouncements({
       if (ok) {
         setDraft(clean);
         setBaseline(clean);
+        setEveryText(String(clean.every));
       }
     } finally {
       setSaving(false);
@@ -997,23 +1199,58 @@ export function ScreensaverAnnouncements({
         </p>
       </div>
 
-      <div>
-        <p className="mb-2 text-lg font-medium">Ogni quante slide del menu mostrare un annuncio?</p>
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Frequenza annunci in Vetrina">
-          {SAVER_ANNOUNCEMENT_FREQUENCIES.map((value) => (
-            <Button
-              key={value}
-              type="button"
-              variant={draft.every === value ? "default" : "secondary"}
-              aria-pressed={draft.every === value}
-              onClick={() => setDraft((current) => ({ ...current, every: value }))}
-            >
-              Ogni {value} slide
-            </Button>
-          ))}
+      <div className="rounded-xl border border-border bg-secondary/40 p-3">
+        <label htmlFor="saver-announcement-every" className="text-lg font-semibold">
+          Mostra un annuncio ogni quante slide del menu?
+        </label>
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <span className="text-lg">Mostra un annuncio ogni</span>
+          <Button
+            type="button"
+            variant="secondary"
+            className="min-h-12 min-w-12 text-2xl"
+            aria-label="Diminuisci frequenza annunci"
+            disabled={everyValid && parsedEvery <= SAVER_ANNOUNCEMENT_EVERY_MIN}
+            onClick={() => adjustEvery(-1)}
+          >
+            −
+          </Button>
+          <input
+            id="saver-announcement-every"
+            aria-label="Mostra un annuncio ogni quante slide del menu"
+            aria-describedby="saver-announcement-every-help"
+            aria-invalid={!everyValid}
+            type="number"
+            inputMode="numeric"
+            min={SAVER_ANNOUNCEMENT_EVERY_MIN}
+            max={SAVER_ANNOUNCEMENT_EVERY_MAX}
+            step={1}
+            value={everyText}
+            onChange={(e) => changeEveryText(e.target.value)}
+            className={`h-12 w-24 rounded-xl border-2 bg-background px-3 text-center text-2xl font-bold outline-none focus:ring-2 focus:ring-ring ${
+              everyValid ? "border-border" : "border-destructive"
+            }`}
+          />
+          <Button
+            type="button"
+            variant="secondary"
+            className="min-h-12 min-w-12 text-2xl"
+            aria-label="Aumenta frequenza annunci"
+            disabled={everyValid && parsedEvery >= SAVER_ANNOUNCEMENT_EVERY_MAX}
+            onClick={() => adjustEvery(1)}
+          >
+            +
+          </Button>
+          <span className="text-lg">slide del menu</span>
         </div>
-        <p className="mt-2 text-base text-muted-foreground">
-          Esempio con «Ogni 2 slide»: piatto, piatto, annuncio, piatto, piatto, annuncio successivo.
+        <p
+          id="saver-announcement-every-help"
+          className={`mt-2 text-base ${everyValid ? "text-muted-foreground" : "font-medium text-destructive"}`}
+          role={everyValid ? undefined : "alert"}
+        >
+          {everyValid
+            ? `Scrivi tu il numero, da ${SAVER_ANNOUNCEMENT_EVERY_MIN} a ${SAVER_ANNOUNCEMENT_EVERY_MAX}: dopo ${parsedEvery} slide del menu entra un annuncio, poi il successivo a rotazione.`
+            : `Scrivi un numero intero da ${SAVER_ANNOUNCEMENT_EVERY_MIN} a ${SAVER_ANNOUNCEMENT_EVERY_MAX}.`}
         </p>
       </div>
 

@@ -109,7 +109,7 @@ describe("pubblicità foto e testo in Vetrina", () => {
         { id: "a2", enabled: false, title: 12, text: null, photo: 34 },
       ],
     });
-    expect(cfg.announcementEvery).toBe(2);
+    expect(cfg.announcementEvery).toBe(4);
     expect(cfg.announcements).toHaveLength(2);
     expect(cfg.announcements[0]!.id).toBe("a1");
     expect(cfg.announcements[0]!.title).toHaveLength(80);
@@ -128,7 +128,10 @@ describe("pubblicità foto e testo in Vetrina", () => {
     });
     expect(collectSaverPhotoPaths(cfg)).toContain("saver-a.jpg");
     expect(readSaver({ saverAnnouncementEvery: 5 }).announcementEvery).toBe(5);
-    expect(readSaver({ saverAnnouncementEvery: "3" }).announcementEvery).toBe(3);
+    expect(readSaver({ saverAnnouncementEvery: "7" }).announcementEvery).toBe(7);
+    expect(readSaver({ saverAnnouncementEvery: 0 }).announcementEvery).toBe(1);
+    expect(readSaver({ saverAnnouncementEvery: 31 }).announcementEvery).toBe(30);
+    expect(readSaver({ saverAnnouncementEvery: "non valido" }).announcementEvery).toBe(2);
   });
 
   it("mescola a rotazione ogni N slide e salta spenti o vuoti", () => {
@@ -156,6 +159,13 @@ describe("pubblicità foto e testo in Vetrina", () => {
       mixVetrinaAnnouncements(["m1"], [annuncio({ id: "a1" })], 5)
         .map((x) => (typeof x === "string" ? x : x.announcement.id)),
     ).toEqual(["m1", "a1"]);
+    expect(
+      mixVetrinaAnnouncements(
+        ["m1", "m2", "m3", "m4", "m5", "m6", "m7", "m8"],
+        [annuncio({ id: "a1" })],
+        7,
+      ).map((x) => (typeof x === "string" ? x : x.announcement.id)),
+    ).toEqual(["m1", "m2", "m3", "m4", "m5", "m6", "m7", "a1", "m8"]);
   });
 
   it("senza annunci non cambia le slide; senza slide ruota solo gli annunci attivi", () => {

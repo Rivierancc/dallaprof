@@ -98,8 +98,9 @@ export type SaverAnnouncement = {
 export const SAVER_ANNOUNCEMENT_TITLE_MAX = 80;
 export const SAVER_ANNOUNCEMENT_TEXT_MAX = 300;
 export const SAVER_ANNOUNCEMENT_MAX = 20;
-export const SAVER_ANNOUNCEMENT_FREQUENCIES = [1, 2, 3, 5] as const;
-export type SaverAnnouncementEvery = (typeof SAVER_ANNOUNCEMENT_FREQUENCIES)[number];
+export const SAVER_ANNOUNCEMENT_EVERY_MIN = 1;
+export const SAVER_ANNOUNCEMENT_EVERY_MAX = 30;
+export type SaverAnnouncementEvery = number;
 export const DEFAULT_SAVER_ANNOUNCEMENT_EVERY: SaverAnnouncementEvery = 2;
 
 export const DEFAULT_SAVER_ANNOUNCEMENT_BACKGROUND: SaverAnnouncementBackground = {
@@ -374,9 +375,11 @@ export function cleanSaverAnnouncements(v: unknown): SaverAnnouncement[] {
 
 export function cleanSaverAnnouncementEvery(v: unknown): SaverAnnouncementEvery {
   const n = Number(v);
-  return (SAVER_ANNOUNCEMENT_FREQUENCIES as readonly number[]).includes(n)
-    ? (n as SaverAnnouncementEvery)
-    : DEFAULT_SAVER_ANNOUNCEMENT_EVERY;
+  if (!Number.isFinite(n)) return DEFAULT_SAVER_ANNOUNCEMENT_EVERY;
+  return Math.min(
+    SAVER_ANNOUNCEMENT_EVERY_MAX,
+    Math.max(SAVER_ANNOUNCEMENT_EVERY_MIN, Math.round(n)),
+  );
 }
 
 export function saverAnnouncementIsShowable(item: SaverAnnouncement): boolean {
