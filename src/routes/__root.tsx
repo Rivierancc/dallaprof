@@ -115,6 +115,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-status-bar-style", content: "default" },
       { title: loaderData?.venueName || "Riviera Menu Suite" },
+      { name: "robots", content: "noindex, nofollow, noarchive" },
       { name: "description", content: "Riviera Menu Suite: menu digitale, ordini, cassa, cucina e sala per la ristorazione." },
       { property: "og:title", content: loaderData?.venueName || "Riviera Menu Suite" },
       { property: "og:description", content: "Riviera Menu Suite: menu digitale, ordini, cassa, cucina e sala per la ristorazione." },

@@ -20,7 +20,7 @@ export const Route = createFileRoute("/sala")({
       { property: "og:description", content: "Comande ai tavoli per i camerieri, con invio diretto in cucina." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
-      { name: "robots", content: "noindex" },
+      { name: "robots", content: "noindex, nofollow, noarchive" },
     ],
   }),
   component: Sala,

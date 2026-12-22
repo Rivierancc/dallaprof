@@ -1,14 +1,5 @@
-User-agent: Googlebot
-Allow: /
-
-User-agent: Bingbot
-Allow: /
-
-User-agent: Twitterbot
-Allow: /
-
-User-agent: facebookexternalhit
-Allow: /
-
+# Suite privata: i crawler devono poter leggere l'header X-Robots-Tag
+# e il meta robots "noindex, nofollow, noarchive" presenti su ogni pagina.
+# Un Disallow totale impedirebbe proprio la lettura del noindex.
 User-agent: *
 Allow: /

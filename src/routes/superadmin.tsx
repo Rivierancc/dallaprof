@@ -24,7 +24,7 @@ export const Route = createFileRoute("/superadmin")({
   head: () => ({ meta: [
     { title: "Super Admin — Riviera Menu Suite" }, { name: "description", content: "Gestione riservata di locali, licenze e menu iniziali di Riviera Menu Suite." },
     { property: "og:title", content: "Super Admin — Riviera Menu Suite" }, { property: "og:description", content: "Gestione riservata di locali, licenze e menu iniziali di Riviera Menu Suite." },
-    { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" },
+    { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex, nofollow, noarchive" },
   ] }),
   component: SuperAdmin,
 });

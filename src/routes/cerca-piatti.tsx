@@ -14,7 +14,7 @@ export const Route = createFileRoute("/cerca-piatti")({
   head: ({ matches }) => ({ meta: [
     { title: venuePageTitle("Cerca piatti", matches) }, { name: "description", content: "Cerca i piatti del menu per fascia di prezzo e ingrediente." },
     { property: "og:title", content: venuePageTitle("Cerca piatti", matches) }, { property: "og:description", content: "Cerca i piatti del menu per fascia di prezzo e ingrediente." },
-    { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" },
+    { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex, nofollow, noarchive" },
   ] }),
   component: Gate,
 });

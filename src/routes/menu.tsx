@@ -73,7 +73,7 @@ export const Route = createFileRoute("/menu")({
       { property: "og:description", content: "Pannello riservato al personale: aggiungi, modifica e rimuovi i piatti." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
-      { name: "robots", content: "noindex" },
+      { name: "robots", content: "noindex, nofollow, noarchive" },
     ],
   }),
   component: MenuGate,
