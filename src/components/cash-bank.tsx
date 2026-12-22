@@ -20,6 +20,7 @@ import { CashComposeDetail } from '@/components/cash-compose-detail';
 import { CashOpenAmount } from '@/components/cash-open-amount';
 import { cashVatKey, DEFAULT_CASH_VAT, fiscalLineItems, OPEN_ITEM_NAME, readLastCashVat, type CashVatRate } from '@/lib/cash-open-item';
 import { CashOpenTabs } from '@/components/cash-open-tabs';
+import { CashTotemBell } from '@/components/cash-totem-bell';
 import { cancelCashSolo, cashSoloReady, pollCashSolo, startCashSolo } from '@/lib/sumup-cash.functions';
 import { SOLO_POLL_MS, soloStep, type SoloPoll } from '@/lib/sumup-reader';
 import type { CashSoloTx } from '@/components/cash-payment-screen';
@@ -855,6 +856,7 @@ const fiscalBanner = pendingFiscal ? (
     <div className="flex items-center gap-2">
       <Button variant="outline" disabled={busy} onClick={() => void requestTab('new')} className="cash-command cash-command-new"><Plus size={22}/><span>Nuovo cliente</span></Button>
       <Button variant="outline" disabled={busy} onClick={() => void openTabsList()} className="cash-command cash-command-orders"><FolderOpen size={22}/><span>Ordini aperti</span><span className={`cash-count${awaitingCount > 0 ? ' cash-count-alert' : ''}`} {...(awaitingCount > 0 ? { title: `${awaitingCount} in attesa di una decisione` } : {})}>{data.tabs.length + salaTabs.length}</span></Button>
+      <CashTotemBell tabs={data.tabs} />
       {([['qui', 'Qui'], ['asporto', 'Asporto']] as const).map(([value, text]) => {
         const selected = effectiveDelivery ? value === 'asporto' : dineOption === value;
         const isAsporto = value === 'asporto';
