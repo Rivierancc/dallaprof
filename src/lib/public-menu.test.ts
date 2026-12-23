@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildPublicMenu, isKitchenCategory, publicMenuOrigin, type PublicMenuCategoryRow, type PublicMenuProductRow } from "./public-menu";
+import { buildPublicMenu, isKitchenCategory, publicMenuEnabled, publicMenuOrigin, type PublicMenuCategoryRow, type PublicMenuProductRow } from "./public-menu";
 
 const cat = (over: Partial<PublicMenuCategoryRow>): PublicMenuCategoryRow => ({
   id: "c1", slug: "schiacciate", name: "Schiacciate", image: "", position: 1,
@@ -46,6 +46,14 @@ describe("menu pubblico del sito", () => {
     ], []);
     expect(menu.categories.map((c) => c.name)).toEqual(["Crêpe"]);
     expect(menu.categories[0]!.custom_title).toBe("Crea la tua crêpe");
+  });
+
+  it("opt-in per locale: spento di default, attivo solo Dalla Prof", () => {
+    expect(publicMenuEnabled("dallaprof", null)).toBe(true);
+    expect(publicMenuEnabled("iemme", null)).toBe(false);
+    expect(publicMenuEnabled("nuovo-locale", {})).toBe(false);
+    expect(publicMenuEnabled("iemme", { public_menu_site: true })).toBe(true);
+    expect(publicMenuEnabled("dallaprof", { public_menu_site: false })).toBe(false);
   });
 
   it("CORS solo per dallaprof.food", () => {

@@ -10,18 +10,25 @@ export function DigitalMenuSettings() {
   const { data: saved } = useQuery(bannerQueryOptions);
   const qc = useQueryClient();
   const [show, setShow] = useState<boolean | null>(null);
+  const [publicMenu, setPublicMenu] = useState<boolean | null>(null);
   const [msg, setMsg] = useState("");
   const [url, setUrl] = useState("");
   const [site, setSite] = useState<string | null>(null);
   useEffect(() => { if (site === null && saved) setSite(String(saved["website_url"] ?? "")); }, [saved, site]);
   useEffect(() => { if (show === null && saved) setShow(saved["digital_prices"] !== false); }, [saved, show]);
   useEffect(() => {
+    if (publicMenu !== null || !saved) return;
+    const flag = saved["public_menu_site"];
+    const seg = window.location.pathname.split("/").filter(Boolean)[0];
+    setPublicMenu(typeof flag === "boolean" ? flag : !seg || seg === "admin" || seg === "dallaprof");
+  }, [saved, publicMenu]);
+  useEffect(() => {
     const seg = window.location.pathname.split("/").filter(Boolean)[0];
     setUrl(`${window.location.origin}${seg && seg !== "admin" ? `/${seg}` : ""}/menu-digitale`);
   }, []);
   const [qr, setQr] = useState("");
   useEffect(() => { if (url) void QRCode.toDataURL(url, { width: 600, margin: 2 }).then(setQr); }, [url]);
-  if (show === null || site === null || !saved) return null;
+  if (show === null || site === null || publicMenu === null || !saved) return null;
   const saveSite = async () => {
     setMsg("Salvo…");
     try { await saveBanner({ data: { settings: { ...saved, website_url: site.trim() } } }); await qc.invalidateQueries({ queryKey: ["banner"] }); setMsg("Sito salvato ✓"); }
