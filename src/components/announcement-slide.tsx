@@ -44,10 +44,12 @@ function RichText({
   rich,
   kind,
   orientation,
+  centered = false,
 }: {
   rich: SaverAnnouncementRichText;
   kind: "title" | "body";
   orientation: AnnouncementOrientation;
+  centered?: boolean;
 }) {
   if (!rich.blocks.length) return null;
   const lineHeight =
@@ -66,7 +68,7 @@ function RichText({
     <div
       className={kind === "title" ? "font-display text-accent" : "text-foreground"}
       style={{
-        textAlign: rich.align,
+        textAlign: centered ? "center" : rich.align,
         lineHeight,
         letterSpacing,
         fontSize,
@@ -105,9 +107,11 @@ function RichText({
 function AnnouncementCopy({
   announcement,
   orientation,
+  centered = false,
 }: {
   announcement: SaverAnnouncement;
   orientation: AnnouncementOrientation;
+  centered?: boolean;
 }) {
   const bg = announcement.background;
   const radius =
@@ -132,11 +136,11 @@ function AnnouncementCopy({
           : undefined
       }
     >
-      <RichText rich={announcement.titleRich} kind="title" orientation={orientation} />
+      <RichText rich={announcement.titleRich} kind="title" orientation={orientation} centered={centered} />
       {announcement.titleRich.blocks.length > 0 && announcement.textRich.blocks.length > 0 && (
         <div className="h-[2.2cqh]" />
       )}
-      <RichText rich={announcement.textRich} kind="body" orientation={orientation} />
+      <RichText rich={announcement.textRich} kind="body" orientation={orientation} centered={centered} />
     </div>
   );
 }
@@ -177,6 +181,9 @@ export function AnnouncementSlide({
     </div>
   ) : null;
   const copy = <AnnouncementCopy announcement={announcement} orientation={orientation} />;
+  const centeredCopy = (
+    <AnnouncementCopy announcement={announcement} orientation={orientation} centered />
+  );
 
   let content: React.ReactNode;
   if (layout === "photo-left" || layout === "photo-right") {
@@ -219,20 +226,36 @@ export function AnnouncementSlide({
         </div>
       </div>
     );
+  } else if (layout === "text-only") {
+    // Solo testo: titolo e testo al centro dello schermo, in verticale e in
+    // orizzontale. Padding simmetrico così il blocco resta centrato e il QR
+    // menu in alto a destra resta libero.
+    content = (
+      <div
+        className="relative z-10 flex h-full flex-col items-center justify-center overflow-hidden text-center"
+        style={{
+          padding: landscape ? "8cqh 18cqw" : "16cqh 6cqw",
+        }}
+        data-announcement-position="center"
+      >
+        {!photoUrl && bg.kind === "theme" && (
+          <p aria-hidden="true" className="mb-[2cqh]" style={{ fontSize: landscape ? "7cqh" : "10cqw" }}>
+            📣
+          </p>
+        )}
+        <div className="w-full">{centeredCopy}</div>
+      </div>
+    );
   } else {
-    // Tutto schermo e solo testo: copia in basso a sinistra, QR libero in alto a destra.
+    // Tutto schermo con foto: copia in basso a sinistra, QR libero in alto a destra.
     content = (
       <div
         className="relative z-10 flex h-full flex-col justify-end overflow-hidden"
         style={{
           padding: landscape ? "8cqh 30cqw 7cqh 5cqw" : "30cqh 6cqw 6cqh",
         }}
+        data-announcement-position="bottom"
       >
-        {!photoUrl && layout === "text-only" && bg.kind === "theme" && (
-          <p aria-hidden="true" className="mb-[2cqh]" style={{ fontSize: landscape ? "7cqh" : "10cqw" }}>
-            📣
-          </p>
-        )}
         {copy}
       </div>
     );
