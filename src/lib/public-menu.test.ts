@@ -17,6 +17,7 @@ describe("menu pubblico del sito", () => {
   it("tiene solo la cucina: fuori caffetteria, bevande e birre/vini", () => {
     expect(isKitchenCategory({ name: "Schiacciate" })).toBe(true);
     expect(isKitchenCategory({ name: "Yogurt e Beshake" })).toBe(true);
+    expect(isKitchenCategory({ name: "Yogurt soft e crema caffè" })).toBe(true);
     expect(isKitchenCategory({ name: "Caffetteria" })).toBe(false);
     expect(isKitchenCategory({ name: "Bevande" })).toBe(false);
     expect(isKitchenCategory({ name: "Birre, vini e aperitivi" })).toBe(false);

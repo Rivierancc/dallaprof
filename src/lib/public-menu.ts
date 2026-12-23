@@ -17,7 +17,10 @@ const norm = (s: string) =>
 const NON_KITCHEN = /caff|bevand|bibit|birr|aperitiv|liquor|alcol|bubble|drink|\bvin[oi]\b|\bacqua\b|\bbar\b/;
 
 export function isKitchenCategory(category: { name: string; slug?: string }): boolean {
-  return !NON_KITCHEN.test(norm(`${category.name} ${category.slug ?? ""}`));
+  const n = norm(`${category.name} ${category.slug ?? ""}`);
+  // «Yogurt soft e crema caffè» è cucina anche se nel nome c'è il caffè.
+  if (/yogurt/.test(n)) return true;
+  return !NON_KITCHEN.test(n);
 }
 
 export type PublicMenuCategoryRow = {
