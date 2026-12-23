@@ -16,6 +16,7 @@ import {
 } from "@/lib/screensaver";
 import { browserSlug } from "@/lib/venue"; import { SaverImage } from "@/components/saver-image";
 import { AnnouncementSlide, type AnnouncementOrientation } from "@/components/announcement-slide";
+import { startVetrinaAutoReload } from "@/lib/vetrina-auto-reload";
 
 export const Route = createFileRoute("/vetrina")({
   head: ({ matches }) => ({
@@ -66,6 +67,10 @@ function VetrinaPage() {
     const t = setInterval(() => setNow(new Date()), 30_000);
     return () => clearInterval(t);
   }, []);
+
+  // Il tabellone non ha comandi collegati allo schermo: la Vetrina si
+  // ricarica da sola quando esce una versione nuova (e una volta a notte).
+  useEffect(() => startVetrinaAutoReload(), []);
 
   // Genera il QR code verso il menu digitale dello stesso locale.
   useEffect(() => {
