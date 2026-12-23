@@ -71,6 +71,41 @@ describe("slide annuncio Vetrina formattata", () => {
     expect(container.querySelector("script")).toBeNull();
   });
 
+  it("solo testo: titolo e testo centrati al centro dello schermo", () => {
+    const { container } = render(
+      <AnnouncementSlide
+        announcement={{ ...announcement, layout: "text-only", photo: "" }}
+        photoUrl=""
+        backgroundPhotoUrl=""
+        orientation="landscape"
+        showQrPlaceholder
+      />,
+    );
+    const root = container.firstElementChild as HTMLElement;
+    expect(root.dataset['announcementLayout']).toBe("text-only");
+    const positioned = container.querySelector('[data-announcement-position="center"]') as HTMLElement;
+    expect(positioned).toBeTruthy();
+    expect(positioned.className).toContain("justify-center");
+    expect(positioned.className).toContain("items-center");
+    // Anche con allineamento salvato a destra, il solo testo resta centrato.
+    expect(screen.getByText("Sabato sera").closest("div")?.style.textAlign).toBe("center");
+    expect(screen.getByText("QR menu")).toBeTruthy();
+  });
+
+  it("tutto schermo con foto: copia resta in basso", () => {
+    const { container } = render(
+      <AnnouncementSlide
+        announcement={announcement}
+        photoUrl="https://example.invalid/main.jpg"
+        backgroundPhotoUrl=""
+        orientation="landscape"
+      />,
+    );
+    const positioned = container.querySelector('[data-announcement-position="bottom"]') as HTMLElement;
+    expect(positioned).toBeTruthy();
+    expect(positioned.className).toContain("justify-end");
+  });
+
   it("senza foto degrada a solo testo anche in verticale", () => {
     const { container } = render(
       <AnnouncementSlide
