@@ -2,6 +2,21 @@
 // cucina, nessun prezzo. La lista bianca è qui: qualunque campo non elencato
 // (prezzi, ricette, scorte, extra, combo) non esce mai da questo modulo.
 
+/**
+ * Opt-in per locale, spento di default: la porta menu è attiva solo se il
+ * locale l'ha accesa in Admin (impostazione `public_menu_site`). Unica
+ * eccezione già attivata da Franco il 23/12/2026: Dalla Prof, finché in
+ * Admin non viene spenta esplicitamente. Altri locali presenti o futuri
+ * (demo inclusa) restano spenti finché non accendono l'interruttore.
+ */
+export const PUBLIC_MENU_ACTIVATED_SLUGS = ["dallaprof"] as const;
+
+export function publicMenuEnabled(slug: string, settings: Record<string, unknown> | null | undefined): boolean {
+  const flag = settings?.["public_menu_site"];
+  if (typeof flag === "boolean") return flag;
+  return (PUBLIC_MENU_ACTIVATED_SLUGS as readonly string[]).includes(slug);
+}
+
 export const PUBLIC_MENU_ORIGINS = ["https://dallaprof.food", "https://www.dallaprof.food"] as const;
 
 /** Origine ammessa per CORS, oppure null: il sito del locale e basta. */
@@ -17,7 +32,10 @@ const norm = (s: string) =>
 const NON_KITCHEN = /caff|bevand|bibit|birr|aperitiv|liquor|alcol|bubble|drink|\bvin[oi]\b|\bacqua\b|\bbar\b/;
 
 export function isKitchenCategory(category: { name: string; slug?: string }): boolean {
-  return !NON_KITCHEN.test(norm(`${category.name} ${category.slug ?? ""}`));
+  const n = norm(`${category.name} ${category.slug ?? ""}`);
+  // «Yogurt soft e crema caffè» è cucina anche se nel nome c'è il caffè.
+  if (/yogurt/.test(n)) return true;
+  return !NON_KITCHEN.test(n);
 }
 
 export type PublicMenuCategoryRow = {

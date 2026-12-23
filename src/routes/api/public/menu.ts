@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { MAIN_VENUE, validSlug } from "@/lib/venue";
-import { buildPublicMenu, publicMenuOrigin } from "@/lib/public-menu";
+import { buildPublicMenu, publicMenuEnabled, publicMenuOrigin } from "@/lib/public-menu";
 import { cleanTranslations } from "@/lib/customer";
 import { SEARCH_ROBOTS_DIRECTIVE } from "@/lib/search-privacy";
 
@@ -55,6 +55,12 @@ export const Route = createFileRoute("/api/public/menu")({
           });
         }
         const db = scoped(supabaseAdmin, venue.id);
+        const { data: banner } = await db.from("kiosk_banner").select("settings").maybeSingle();
+        if (!publicMenuEnabled(slug, (banner?.settings ?? null) as Record<string, unknown> | null))
+          return new Response(JSON.stringify({ error: "Menu non disponibile" }), {
+            status: 404,
+            headers: headers(request, "no-store"),
+          });
         const [c, p] = await Promise.all([
           db
             .from("menu_categories")
