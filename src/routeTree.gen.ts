@@ -33,6 +33,7 @@ import { Route as OrdineConfermatoIndexRouteImport } from './routes/ordine-confe
 import { Route as OrdineConfermatoIdRouteImport } from './routes/ordine-confermato.$id'
 import { Route as ApiPublicIconRouteImport } from './routes/api/public/icon'
 import { Route as ApiPublicManifestRouteImport } from './routes/api/public/manifest'
+import { Route as ApiPublicMenuRouteImport } from './routes/api/public/menu'
 import { Route as ApiPublicJobsExpiryAlertsRouteImport } from './routes/api/public/jobs/expiry-alerts'
 
 const IndexRoute = IndexRouteImport.update({
@@ -155,6 +156,11 @@ const ApiPublicManifestRoute = ApiPublicManifestRouteImport.update({
   path: '/api/public/manifest',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicMenuRoute = ApiPublicMenuRouteImport.update({
+  id: '/api/public/menu',
+  path: '/api/public/menu',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicJobsExpiryAlertsRoute =
   ApiPublicJobsExpiryAlertsRouteImport.update({
     id: '/api/public/jobs/expiry-alerts',
@@ -187,6 +193,7 @@ export interface FileRoutesByFullPath {
   '/ordine-confermato/': typeof OrdineConfermatoIndexRoute
   '/api/public/icon': typeof ApiPublicIconRoute
   '/api/public/manifest': typeof ApiPublicManifestRoute
+  '/api/public/menu': typeof ApiPublicMenuRoute
   '/api/public/jobs/expiry-alerts': typeof ApiPublicJobsExpiryAlertsRoute
 }
 export interface FileRoutesByTo {
@@ -214,6 +221,7 @@ export interface FileRoutesByTo {
   '/ordine-confermato': typeof OrdineConfermatoIndexRoute
   '/api/public/icon': typeof ApiPublicIconRoute
   '/api/public/manifest': typeof ApiPublicManifestRoute
+  '/api/public/menu': typeof ApiPublicMenuRoute
   '/api/public/jobs/expiry-alerts': typeof ApiPublicJobsExpiryAlertsRoute
 }
 export interface FileRoutesById {
@@ -242,6 +250,7 @@ export interface FileRoutesById {
   '/ordine-confermato/': typeof OrdineConfermatoIndexRoute
   '/api/public/icon': typeof ApiPublicIconRoute
   '/api/public/manifest': typeof ApiPublicManifestRoute
+  '/api/public/menu': typeof ApiPublicMenuRoute
   '/api/public/jobs/expiry-alerts': typeof ApiPublicJobsExpiryAlertsRoute
 }
 export interface FileRouteTypes {
@@ -271,6 +280,7 @@ export interface FileRouteTypes {
     | '/ordine-confermato/'
     | '/api/public/icon'
     | '/api/public/manifest'
+    | '/api/public/menu'
     | '/api/public/jobs/expiry-alerts'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -298,6 +308,7 @@ export interface FileRouteTypes {
     | '/ordine-confermato'
     | '/api/public/icon'
     | '/api/public/manifest'
+    | '/api/public/menu'
     | '/api/public/jobs/expiry-alerts'
   id:
     | '__root__'
@@ -325,6 +336,7 @@ export interface FileRouteTypes {
     | '/ordine-confermato/'
     | '/api/public/icon'
     | '/api/public/manifest'
+    | '/api/public/menu'
     | '/api/public/jobs/expiry-alerts'
   fileRoutesById: FileRoutesById
 }
@@ -353,6 +365,7 @@ export interface RootRouteChildren {
   OrdineConfermatoIndexRoute: typeof OrdineConfermatoIndexRoute
   ApiPublicIconRoute: typeof ApiPublicIconRoute
   ApiPublicManifestRoute: typeof ApiPublicManifestRoute
+  ApiPublicMenuRoute: typeof ApiPublicMenuRoute
   ApiPublicJobsExpiryAlertsRoute: typeof ApiPublicJobsExpiryAlertsRoute
 }
 
@@ -526,6 +539,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicManifestRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/menu': {
+      id: '/api/public/menu'
+      path: '/api/public/menu'
+      fullPath: '/api/public/menu'
+      preLoaderRoute: typeof ApiPublicMenuRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/jobs/expiry-alerts': {
       id: '/api/public/jobs/expiry-alerts'
       path: '/api/public/jobs/expiry-alerts'
@@ -561,6 +581,7 @@ const rootRouteChildren: RootRouteChildren = {
   OrdineConfermatoIndexRoute: OrdineConfermatoIndexRoute,
   ApiPublicIconRoute: ApiPublicIconRoute,
   ApiPublicManifestRoute: ApiPublicManifestRoute,
+  ApiPublicMenuRoute: ApiPublicMenuRoute,
   ApiPublicJobsExpiryAlertsRoute: ApiPublicJobsExpiryAlertsRoute,
 }
 export const routeTree = rootRouteImport
