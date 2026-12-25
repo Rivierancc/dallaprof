@@ -5,7 +5,7 @@ export type ManualMode = "fast_food" | "restaurant" | "both";
 export type ManualEntry = { only?: "fast_food" | "restaurant"; title: string; where: string; steps: string[]; tips?: string[] };
 export type ManualSection = { only?: "fast_food" | "restaurant"; id: string; title: string; entries: ManualEntry[] };
 
-export const MANUAL_UPDATED = "23 dicembre 2026 (porta menu in sola lettura: solo cucina, senza prezzi)";
+export const MANUAL_UPDATED = "26 dicembre 2026 (numerazione unica totem e Cassa corretta)";
 // 16/11: bandierine e icone del totem disegnate, visibili anche su Windows 7.
 
 export const MANUAL: ManualSection[] = [ { id: "suite-privata-motori-ricerca", title: "Suite privata: fuori dai motori di ricerca", entries: [{ title: "Nessuna pagina della suite deve comparire su Google", where: "Tutta la suite (Totem, Cassa, Cucina, Admin, Display, Vetrina e pagine collegate)", steps: ["La suite è uno strumento privato di lavoro: ogni pagina e risposta del server dichiara ai motori di ricerca «noindex, nofollow, noarchive», cioè non indicizzare, non seguire i collegamenti e non conservare copie in archivio.", "Il file robots.txt resta volutamente permissivo: serve a far leggere ai crawler quel divieto. Bloccare tutto in robots.txt impedirebbe la lettura del noindex e un indirizzo già noto potrebbe restare nell'indice.", "Totem, Cassa, Cucina, Display e Vetrina continuano a funzionare normalmente con i loro indirizzi e QR: cambia solo la visibilità nei motori di ricerca, non l'accesso dei dispositivi del locale."], tips: ["Se una pagina era già stata indicizzata, Google la rimuove dopo averla riletta: può volerci qualche giorno."] }] }, { id: "collegamento-locale", title: "Collegamento al locale", entries: [{ title: "Se il collegamento non è disponibile", where: "Tutte le pagine", steps: ["Se compare Collegamento al locale temporaneamente non disponibile, attendi un momento e premi Riprova: non significa che il locale sia stato cancellato.", "Locale non trovato indica invece che l’indirizzo richiesto non identifica un locale esistente."] }] }, { id: "foto-salvaschermo", title: "Foto salvaschermo senza ritaglio", entries: [{ title: "Foto quadrate o verticali mostrate intere", where: "Totem → salvaschermo / Vetrina TV", steps: ["Le foto orizzontali vicine a 16:9 e abbastanza grandi restano a tutto schermo.", "Le foto quadrate, verticali o piccole si vedono intere, centrate su sfondo sfocato della stessa foto, senza ritaglio né zoom.", "Per la massima nitidezza a tutto schermo caricare foto orizzontali 1920×1080."], tips: ["Se una foto è piccola, resta volutamente non ingrandita oltre la sua risoluzione: si vede più piccola ma non sgranata."] }] },
@@ -124,8 +124,8 @@ export const MANUAL: ManualSection[] = [ { id: "suite-privata-motori-ricerca", t
         title: "Totem, banco e delivery condividono la numerazione",
         where: "Totem, Cassa e delivery",
         steps: [
-          "Ogni conto riceve un solo numero progressivo giornaliero, condiviso tra totem, banco e delivery.",
-          "Le comande inviate in cucina e le aggiunte a un conto riportano il numero del conto: non esiste un secondo progressivo.",
+          "Ogni conto riceve un solo numero progressivo giornaliero, condiviso tra totem, banco e delivery: per esempio banco 24, poi totem 25, poi banco 26.",
+          "In Cassa il Cliente, la comanda in Cucina e il Display riportano lo stesso numero del conto: non esiste un secondo progressivo. Anche le aggiunte a un conto mantengono quel numero.",
           "Il progressivo continua oltre 999 (1000, 1001...) fino a 9999; il reset a 001 resta esplicito a fine servizio.",
         ],
       },
